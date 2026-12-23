@@ -1,4 +1,15 @@
-import type { Annotations, Component, Diagram, Endpoint, Field, Relation, Requirement, System, Tool } from "./diagram.js";
+import type {
+  Annotations,
+  Component,
+  Diagram,
+  Endpoint,
+  Field,
+  Relation,
+  Requirement,
+  Status,
+  System,
+  Tool,
+} from "./diagram.js";
 import { fileName } from "./file-name.js";
 import { isSameRequirement } from "./requirement-name.js";
 
@@ -14,15 +25,16 @@ export const SYSTEMS_FOLDER = "systems";
 
 const HEADER = '> Everything below is decided. Ask only about "Open decisions".';
 
-/** One file per system and the overview; nothing when there are no systems. */
+/** One file per system to build or change, and the overview; nothing when there are no systems. */
 export function exportDiagram(diagram: Diagram): ExportFile[] {
   const systems = diagram.elements;
   const relations = resolveRelations(diagram);
   if (systems.length === 0) return [];
+  const exported = systems.filter((system) => systemStatus(system) !== "existing");
   return [
-    ...systems.map((system) => ({
+    ...exported.map((system) => ({
       path: `${SYSTEMS_FOLDER}/${fileName(system.name)}.md`,
-      content: renderSystem(system, relations),
+      content: renderSystem(system, systems, relations),
     })),
     { path: OVERVIEW_FILE, content: renderOverview(diagram, relations) },
   ];
@@ -34,7 +46,11 @@ function renderOverview(diagram: Diagram, relations: ResolvedRelation[]): string
     ...(diagram.objective ? [renderText("Objective", diagram.objective)] : []),
     ...renderAnnotations(diagram),
   ];
-  const systems = diagram.elements.map((system) => `### ${system.name}\n${systemFacts(system)}`);
+  const systems = diagram.elements.map((system) =>
+    systemStatus(system) === "existing"
+      ? renderExistingSystem(system, relations)
+      : `### ${system.name}\n${systemFacts(system)}`,
+  );
   return joinBlocks([
     `# ${diagram.name}\n${HEADER}`,
     joinLines(facts),
@@ -42,6 +58,18 @@ function renderOverview(diagram: Diagram, relations: ResolvedRelation[]): string
     joinLines(contracts.length ? ["## Relations", ...contracts.map((relation) => `- ${relationTitle(relation)}`)] : []),
     renderSection("Contracts", contracts.map(renderContract)),
   ]);
+}
+
+/** All about an existing system, because it has no file of its own. */
+function renderExistingSystem(system: System, relations: ResolvedRelation[]): string {
+  const summary = joinLines([
+    `### ${system.name}`,
+    systemFacts(system),
+    ...renderRelations(relations.filter(({ from }) => from.system === system && !from.item)),
+    ...renderAnnotations(system),
+  ]);
+  // One heading level below the system.
+  return [summary, ...(system.items ?? []).map((item) => `#${renderItem(item, relations)}`)].join("\n\n");
 }
 
 type Item = Endpoint | Component | Tool;
@@ -152,10 +180,14 @@ function syncMode(sync: boolean): string {
   return sync ? "sync" : "async";
 }
 
-function renderSystem(system: System, relations: ResolvedRelation[]): string {
+function renderSystem(system: System, systems: System[], relations: ResolvedRelation[]): string {
   const contracts = relations.filter(
     (relation) => isContract(relation) && (relation.from.system === system || relation.to.system === system),
   );
+  const itemsWith = (status: Status) =>
+    (system.items ?? [])
+      .filter((item) => itemStatus(item, system) === status)
+      .map((item) => renderItem(item, relations));
   return joinBlocks([
     `# ${system.name}\n${HEADER}`,
     systemFacts(system),
@@ -163,13 +195,44 @@ function renderSystem(system: System, relations: ResolvedRelation[]): string {
       ...renderRelations(relations.filter(({ from }) => from.system === system && !from.item)),
       ...renderAnnotations(system),
     ]),
-    renderSection("Build", (system.items ?? []).map((item) => renderItem(item, relations))),
+    renderSection("Build", itemsWith("build")),
+    renderSection("Change", itemsWith("change")),
+    renderSection("Already exists, do not modify", [
+      ...itemsWith("existing"),
+      ...renderExistingCounterparts(system, systems, contracts),
+    ]),
     renderSection("Contracts", contracts.map(renderContract)),
   ]);
 }
 
+/**
+ * What already exists on the other side of the contracts of a system, in the
+ * order of the diagram. How to use it is left to the contract.
+ */
+function renderExistingCounterparts(system: System, systems: System[], contracts: ResolvedRelation[]): string[] {
+  const ends = contracts.flatMap(({ from, to }) => [from, to]);
+  return systems
+    .filter((other) => other !== system && ends.some((end) => end.system === other))
+    .flatMap((other) => {
+      if (systemStatus(other) === "existing") {
+        return [joinLines([`### ${other.name}`, systemFacts(other), ...renderAnnotations(other)])];
+      }
+      return (other.items ?? [])
+        .filter((item) => itemStatus(item, other) === "existing" && ends.some((end) => end.item === item))
+        .map((item) => `### ${endName({ system: other, item })}`);
+    });
+}
+
+function systemStatus(system: System): Status {
+  return system.status ?? "build";
+}
+
+function itemStatus(item: Item, system: System): Status {
+  return item.status ?? systemStatus(system);
+}
+
 function systemFacts(system: System): string {
-  const facts = ["Status: build"];
+  const facts = [`Status: ${systemStatus(system)}`];
   if (system.stack) facts.push(`Stack: ${system.stack}`);
   if (system.repository) facts.push(`Repo: ${system.repository}`);
   return joinLines([facts.join(" | "), ...renderRequirements(system.requirements)]);

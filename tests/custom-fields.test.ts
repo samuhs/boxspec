@@ -87,11 +87,11 @@ test("a mistyped field is still an error, and the message offers customFields", 
   const { status, stderr } = boxspec(folder, "validate", "test.boxspec.json");
   expect(status).toBe(1);
   expect(stderr.split("\n").map((line) => line.replace(/^\S+ /, ""))).toEqual([
-    "elements[0].stak: Unknown field. Remove it or use one of: id, name, customFields, notes, type, stack, repository, requirements, items.",
+    "elements[0].stak: Unknown field. Remove it or use one of: id, name, status, customFields, notes, type, stack, repository, requirements, items.",
     'elements[0].customFields[0].value: Required field is missing. Add "value" as text.',
     'elements[0].customFields[1].name: This must be a single line. Remove the line breaks; longer text can go in "notes".',
     "elements[0].customFields[2].nota: Unknown field. Remove it or use one of: name, value.",
-    "elements[0].items[0].requirements: Unknown field. Remove it or use one of: id, name, customFields, notes, type, description, input, output.",
+    "elements[0].items[0].requirements: Unknown field. Remove it or use one of: id, name, status, customFields, notes, type, description, input, output.",
     "elements[0].items[0].customFields: This must be a list, but it is an object. Change it to a list.",
     "",
     "errors found.",

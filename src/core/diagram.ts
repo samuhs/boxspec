@@ -25,6 +25,8 @@ function object<Shape extends z.ZodRawShape>(shape: Shape) {
   });
 }
 
+const statuses = ["build", "change", "existing"] as const;
+
 /**
  * Something the format does not foresee, in the author's words. It has a list
  * of its own, so that a mistyped known field is still an error.
@@ -40,6 +42,10 @@ const annotations = {
 const elementBase = {
   id: line,
   name: line,
+  /** An item without it has the status of its system; a system without it is to build. */
+  status: z
+    .enum(statuses, { error: `Unknown status. Use one of: ${statuses.join(", ")}.` })
+    .optional(),
   ...annotations,
 };
 
@@ -129,6 +135,7 @@ export const diagramSchema = object({
 });
 
 export type Diagram = z.infer<typeof diagramSchema>;
+export type Status = (typeof statuses)[number];
 export type System = z.infer<typeof system>;
 export type Endpoint = z.infer<typeof endpoint>;
 export type Component = z.infer<typeof component>;

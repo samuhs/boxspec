@@ -12,6 +12,7 @@ export function checkConsistency(root: unknown): Finding[] {
   return [
     ...checkIds(root, [...elements, ...relations]),
     ...checkFileNames(root),
+    ...checkExistingSystems(root),
     ...checkRequirements(root, elements),
     ...checkRelationEnds(root, elements, relations),
   ];
@@ -19,7 +20,7 @@ export function checkConsistency(root: unknown): Finding[] {
 
 function checkFileNames(root: unknown): Finding[] {
   const names = pathsIn(root, ["elements"])
-    .filter((path) => valueAt(root, [...path, "type"]) === "system")
+    .filter((path) => valueAt(root, [...path, "type"]) === "system" && !isExisting(root, path))
     .map((path) => ({ path: [...path, "name"], name: valueAt(root, [...path, "name"]) }));
   return names.flatMap(({ path, name }, index) => {
     const same = names.slice(0, index).find((other) => isSameFile(other.name, name));
@@ -27,6 +28,24 @@ function checkFileNames(root: unknown): Finding[] {
     const message = `This gives the same export file as ${formatPath(same.path)}. Rename one of them.`;
     return [{ path, message }];
   });
+}
+
+/** An existing system gets no file, so work inside it would be left out of the export without notice. */
+function checkExistingSystems(root: unknown): Finding[] {
+  return pathsIn(root, ["elements"])
+    .filter((path) => isExisting(root, path))
+    .flatMap((system) => {
+      const fix = `Set ${formatPath([...system, "status"])} to change, or this one to existing.`;
+      const message = `An existing system gets no file, so nobody would see this work. ${fix}`;
+      return pathsIn(root, [...system, "items"])
+        .map((item) => [...item, "status"])
+        .filter((path) => ["build", "change"].includes(valueAt(root, path) as string))
+        .map((path) => ({ path, message }));
+    });
+}
+
+function isExisting(root: unknown, element: Path): boolean {
+  return valueAt(root, [...element, "status"]) === "existing";
 }
 
 function checkIds(root: unknown, owners: Path[]): Finding[] {
