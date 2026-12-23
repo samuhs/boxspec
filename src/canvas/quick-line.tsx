@@ -102,9 +102,9 @@ export function QuickLine({ session, state, diagram, selected, isGone, onSelect,
   };
 
   return (
-    <div className="quick-line">
-      <label htmlFor="quick-text">
-        Quick text for <b>{isLost ? "a box that is not there" : about}</b>
+    <div className={`quick-line card ${text.trim() ? "has-text" : ""}`}>
+      <label htmlFor="quick-text" title={`What is typed here is for ${about}`}>
+        <span className="for-screen-readers">Quick text for</span> <b>{isLost ? "a box that is not there" : about}</b>
       </label>
       <textarea
         id="quick-text"
@@ -113,7 +113,7 @@ export function QuickLine({ session, state, diagram, selected, isGone, onSelect,
         autoComplete="off"
         autoCapitalize="off"
         spellCheck={false}
-        placeholder={PLACEHOLDERS[selected?.type ?? "drawing"]}
+        placeholder={`Quick text, such as ${PLACEHOLDERS[selected?.type ?? "drawing"]}`}
         aria-describedby="quick-text-preview"
         aria-invalid={isRefused}
         value={text}
@@ -151,7 +151,7 @@ export function QuickLine({ session, state, diagram, selected, isGone, onSelect,
   );
 }
 
-const STOPPED = "Nothing can be changed until the problem above is solved. This text stays here.";
+export const STOPPED = "Nothing can be changed until the problem above is solved. This text stays here.";
 const LOST =
   "What this line was about is not in the drawing now. Select what it is for, or press Esc for the drawing.";
 

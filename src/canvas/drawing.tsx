@@ -1,13 +1,11 @@
 import {
   Background,
   BackgroundVariant,
-  Controls,
   Handle,
   Position,
   ReactFlow,
   useEdge,
   useInternalNode,
-  useReactFlow,
   type Edge,
   type EdgeTypes,
   type FitViewOptions,
@@ -15,7 +13,7 @@ import {
   type NodeProps,
   type NodeTypes,
 } from "@xyflow/react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   elementStatus,
   endName,
@@ -33,6 +31,7 @@ import {
   type System,
 } from "../core/index.js";
 import { arrowPath, clearBow, textPlace, type Point, type Route } from "./arrow-path.js";
+import { boxUnder } from "./box-under.js";
 import { RelationArrow, type Arrow } from "./relation-arrow.js";
 import {
   isCollapsed,
@@ -44,6 +43,10 @@ import {
   type Box,
   type ElementBox,
 } from "./placement.js";
+import { Outline, SHAPE_NAMES, ShapeIcon, shapeOf, type ShapeId } from "./shapes.js";
+import type { Tool } from "./toolbar.js";
+import { fitOptions, isInFreeArea, useView } from "./view.js";
+import { ZOOM } from "./zoom.js";
 
 type SystemNode = Node<{ system: System; isClosed: boolean }, "system">;
 type ItemNode = Node<{ item: Item; system: System }, "item">;
@@ -55,8 +58,6 @@ const ENDS = { arrive: -6, leave: 6 };
 /** Those of a whole system belong to its heading, and not to the items below it. */
 const HEADING_MIDDLE = 26;
 
-/** The controls are on the left side. */
-const FIT: FitViewOptions = { padding: { x: "32px", y: "32px", left: "72px" }, maxZoom: 1 };
 const edgeTypes: EdgeTypes = { relation: RelationArrow };
 
 /** A box on its way to another place. */
@@ -77,13 +78,20 @@ interface Props {
   /** The last box or arrow that the author created. It is brought into view if it is outside. */
   created: Created | undefined;
   canChange: boolean;
+  tool: Tool;
+  /** With the tool that links, the box where the new relation starts. */
+  linkOrigin: string | undefined;
+  /** The system that a shape from the palette is over. */
+  dropTarget: string | undefined;
+  /** A click on a box, on an arrow or on nothing. */
   onSelect: (id: string | undefined) => void;
   onMove: (id: string, position: Point) => void;
   /** A line was dragged from one box to another. */
   onLink: (from: string, to: string) => void;
 }
 
-export function Drawing({ diagram, selected, created, canChange, onSelect, onMove, onLink }: Props) {
+export function Drawing(props: Props) {
+  const { diagram, selected, created, canChange, tool, linkOrigin, dropTarget, onSelect, onMove, onLink } = props;
   const [moved, setMoved] = useState<Moved>();
   const { nodes, edges } = useMemo(() => draw(diagram, moved), [diagram, moved]);
   /** The box where the line that is being dragged starts. */
@@ -93,11 +101,23 @@ export function Drawing({ diagram, selected, created, canChange, onSelect, onMov
       nodes.map((node) => ({
         ...node,
         selected: node.id === selected,
-        ...(origin && canDrop(diagram, origin, node.id) && { className: "can-drop" }),
+        className: [
+          origin && canDrop(diagram, origin, node.id) && "can-drop",
+          node.id === dropTarget && "drop-target",
+          node.id === linkOrigin && "link-origin",
+        ]
+          .filter(Boolean)
+          .join(" "),
       })),
-    [diagram, nodes, selected, origin],
+    [diagram, nodes, selected, origin, dropTarget, linkOrigin],
   );
   const shownEdges = useMemo(() => edges.map((edge) => ({ ...edge, selected: edge.id === selected })), [edges, selected]);
+
+  // The panels are on the page only after this is drawn, and they say how much is left for it.
+  const [firstFit, setFirstFit] = useState<FitViewOptions>();
+  useLayoutEffect(() => setFirstFit(fitOptions()), []);
+  const [wasEmpty] = useState(nodes.length === 0);
+  if (!firstFit) return null;
 
   const drop = ({ id, position }: Node) => {
     setMoved(undefined);
@@ -109,40 +129,42 @@ export function Drawing({ diagram, selected, created, canChange, onSelect, onMov
       edges={shownEdges}
       nodeTypes={nodeTypes}
       edgeTypes={edgeTypes}
-      nodesDraggable={canChange}
+      className={tool}
+      nodesDraggable={canChange && tool === "select"}
       onNodeDrag={(_, { id, position }) => setMoved({ id, ...position })}
       onNodeDragStop={(_, node) => drop(node)}
-      nodesConnectable={canChange}
+      nodesConnectable={canChange && tool !== "pan"}
       connectOnClick={false}
       connectionRadius={0} // The line can be dropped anywhere in a box, and not only near its border.
       onConnectStart={(_, { nodeId }) => setOrigin(nodeId ?? undefined)}
       onConnectEnd={(event, { fromNode }) => {
         setOrigin(undefined);
-        const target = boxUnder(event);
+        const target = boxUnder(pointOf(event))?.id;
         if (fromNode && target && canDrop(diagram, fromNode.id, target)) onLink(fromNode.id, target);
       }}
-      onNodeClick={(_, { id }) => onSelect(id)}
-      onEdgeClick={(_, { id }) => onSelect(id)}
-      onPaneClick={() => onSelect(undefined)}
+      onNodeClick={(_, { id }) => tool !== "pan" && onSelect(id)}
+      onEdgeClick={(_, { id }) => tool !== "pan" && onSelect(id)}
+      onPaneClick={() => tool !== "pan" && onSelect(undefined)}
+      autoPanOnNodeFocus={false} // The page does it, because only it knows what the panels cover.
       elevateNodesOnSelect={false} // It would also raise the arrows of the box, over what is written on them.
       elevateEdgesOnSelect={false} // It would cover what is written on them.
       deleteKeyCode={null}
       selectionKeyCode={null}
       panActivationKeyCode={null}
       panOnScroll
-      minZoom={0.05}
-      maxZoom={2}
-      fitView
-      fitViewOptions={FIT}
-      attributionPosition="top-right"
+      minZoom={ZOOM.min}
+      maxZoom={ZOOM.max}
+      fitView={!wasEmpty} // Otherwise the first box would jump away from where it was dropped.
+      fitViewOptions={firstFit}
+      attributionPosition="bottom-center"
       ariaLabelConfig={{
         "node.a11yDescription.default": "Enter goes to the quick text, where -> links it to another box, F4 goes to the fields, F2 renames, Delete removes, and Space collapses or expands a system.",
         "edge.a11yDescription.default": "F4 goes to the fields, and Delete removes the relation.",
       }}
     >
-      <Background variant={BackgroundVariant.Lines} gap={24} />
+      <Background id="fine" className="fine" variant={BackgroundVariant.Lines} gap={20} />
+      <Background id="wide" variant={BackgroundVariant.Lines} gap={100} />
       <KeepInView created={created} />
-      <Controls showInteractive={false} position="top-left" fitViewOptions={FIT} />
     </ReactFlow>
   );
 }
@@ -156,19 +178,15 @@ function canDrop(diagram: Diagram, from: string, to: string): boolean {
   return to !== from && to !== system?.id;
 }
 
-/** The box on top where the mouse, or a finger, was released. */
-function boxUnder(event: MouseEvent | TouchEvent): string | undefined {
+/** Where the mouse, or a finger, was released. */
+function pointOf(event: MouseEvent | TouchEvent): Point {
   const { clientX, clientY } = "changedTouches" in event ? event.changedTouches[0]! : event;
-  const boxes = document.elementsFromPoint(clientX, clientY).map((place) => place.closest<HTMLElement>(".react-flow__node"));
-  return boxes.find((box) => box !== null)?.dataset.id;
+  return { x: clientX, y: clientY };
 }
-
-/** Room for the line around a selected box. */
-const EDGE = 8;
 
 /** Shows the whole drawing when a new box or arrow is not all in the part that the author sees. */
 function KeepInView({ created }: Pick<Props, "created">) {
-  const { fitView } = useReactFlow();
+  const { fit } = useView();
   const id = created?.id ?? "";
   const [node, edge] = [useInternalNode(id), useEdge(id)];
   const isDrawn = node !== undefined || edge !== undefined;
@@ -178,24 +196,17 @@ function KeepInView({ created }: Pick<Props, "created">) {
     if (!created || !isDrawn || last.current === created) return;
     const show = () => {
       last.current = created;
-      const area = document.querySelector(".react-flow")?.getBoundingClientRect();
       const drawn = document.querySelector<HTMLElement | SVGElement>(
         `:is(.react-flow__node, .react-flow__edge)[data-id="${CSS.escape(created.id)}"]`,
       );
-      if (!area || !drawn) return;
+      if (!drawn) return;
       if (created.takesFocus) drawn.focus();
-      const box = drawn.getBoundingClientRect();
-      const isInside =
-        box.left >= area.left + EDGE &&
-        box.right <= area.right - EDGE &&
-        box.top >= area.top + EDGE &&
-        box.bottom <= area.bottom - EDGE;
-      if (!isInside) void fitView(FIT);
+      if (!isInFreeArea(drawn.getBoundingClientRect())) fit();
     };
-    // The open decisions of the new box take room from the drawing, which only knows it after the next frame.
+    // The panels and the open decisions may cover more now, and the page only knows it after the next frame.
     let frame = requestAnimationFrame(() => (frame = requestAnimationFrame(show)));
     return () => cancelAnimationFrame(frame);
-  }, [created, isDrawn, fitView]);
+  }, [created, isDrawn, fit]);
   return null;
 }
 
@@ -209,7 +220,16 @@ function draw(diagram: Diagram, moved: Moved | undefined): { nodes: Node[]; edge
     if (isSystem(element)) return systemNodes(element, box, isCollapsed(diagram, element));
     const owner = diagram.elements.find(({ id }) => id === element.owner)?.name;
     const label = `Shared ${element.type} ${element.name}, ${elementStatus(element)}`;
-    return [{ id: element.id, type: "resource", data: { resource: element, owner }, ariaLabel: label, ...place(box) }];
+    return [
+      {
+        id: element.id,
+        type: "resource",
+        data: { resource: element, owner },
+        ariaLabel: label,
+        ...spoken(`shared ${element.type}`),
+        ...place(box),
+      },
+    ];
   });
   return { nodes, edges: arrows(diagram, relations, boxes) };
 }
@@ -221,6 +241,7 @@ function systemNodes(system: System, box: ElementBox, isClosed: boolean): (Syste
       type: "system",
       data: { system, isClosed },
       ariaLabel: `System ${system.name}, ${elementStatus(system)}${isClosed ? ", collapsed" : ""}`,
+      ...spoken(system.kind ? `${system.kind} system` : "system"),
       ...place(box),
     },
     ...(isClosed ? [] : (system.items ?? [])).map((item, index): ItemNode => ({
@@ -230,9 +251,15 @@ function systemNodes(system: System, box: ElementBox, isClosed: boolean): (Syste
       draggable: false,
       data: { item, system },
       ariaLabel: `${capitalize(item.type)} ${item.name} of ${system.name}, ${itemStatus(item, system)}`,
+      ...spoken(itemLabel(item)),
       ...place(itemBox(index, box.itemWidth)),
     })),
   ];
+}
+
+/** What a screen reader says that the box is, after its name. */
+function spoken(what: string) {
+  return { domAttributes: { "aria-roledescription": what } };
 }
 
 function place({ x, y, width, height }: Box) {
@@ -314,9 +341,12 @@ function describe({ details }: ResolvedRelation): string {
   return [valueOf(details.protocol), mode].filter(Boolean).join(", ");
 }
 
-function SystemFrame({ data: { system, isClosed } }: NodeProps<SystemNode>) {
+function SystemFrame({ data: { system, isClosed }, width = 0, height = 0 }: NodeProps<SystemNode>) {
+  const shape = shapeOf(system);
   return (
-    <div className={`frame ${elementStatus(system)}`}>
+    <div className={`frame ${shape} ${elementStatus(system)}`}>
+      <Outline shape={shape} width={width} height={height} />
+      <BoxIcon shape={shape} />
       <Heading name={system.name} status={elementStatus(system)} hidden={isClosed ? system.items!.length : 0} />
       <Summary label={system.kind} text={valueOf(system.stack)} />
       <Ends middle={`${HEADING_MIDDLE}px`} />
@@ -328,6 +358,7 @@ function ItemBox({ data: { item, system } }: NodeProps<ItemNode>) {
   const status = itemStatus(item, system);
   return (
     <div className={`item ${status}`}>
+      <BoxIcon shape={shapeOf(item)} />
       <Heading name={item.name} status={status === elementStatus(system) ? undefined : status} />
       <Summary label={itemLabel(item)} text={itemSummary(item)} />
       <Ends />
@@ -335,15 +366,21 @@ function ItemBox({ data: { item, system } }: NodeProps<ItemNode>) {
   );
 }
 
-function ResourceBox({ data: { resource, owner } }: NodeProps<ResourceNode>) {
+function ResourceBox({ data: { resource, owner }, width = 0, height = 0 }: NodeProps<ResourceNode>) {
   return (
-    <div className={`resource ${elementStatus(resource)}`}>
+    <div className={`resource ${resource.type} ${elementStatus(resource)}`}>
+      <Outline shape={resource.type} width={width} height={height} />
+      <BoxIcon shape={resource.type} />
       <Heading name={resource.name} status={elementStatus(resource)} />
       <Summary label={`shared ${resource.type}`} text={valueOf(resource.technology)} />
       <Summary text={owner && `Owner: ${owner}`} />
       <Ends />
     </div>
   );
+}
+
+function BoxIcon({ shape }: { shape: ShapeId }) {
+  return <ShapeIcon shape={shape} label={SHAPE_NAMES[shape]} />;
 }
 
 /** `hidden` is how many items a collapsed system has. */

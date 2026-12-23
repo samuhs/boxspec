@@ -1,5 +1,6 @@
 import { useRef } from "react";
 import { BOX_KINDS } from "../core/index.js";
+import { IconButton } from "./icon-button.js";
 
 const KEYS: [keys: string[], result: string][] = [
   [["Enter"], "In the drawing or in a box: goes to the line. In the line: applies it"],
@@ -7,7 +8,8 @@ const KEYS: [keys: string[], result: string][] = [
   [["Esc"], "In the line: goes from a relation to where it starts, from an item to its system, and from there to the drawing"],
   [["Tab"], "Goes to the next box or relation. In the line: goes to the suggestions"],
   [["F4"], "Goes to the fields of what is selected and, from there, to its box"],
-  [["F2"], "Renames the box"],
+  [["F2"], "Renames the box. Esc keeps the name that it had"],
+  [["←", "↑", "→", "↓"], "In the shapes: go from one to another. Enter adds it to the selected system or, without one, to the drawing"],
   [["Space"], "Collapses or expands a system"],
   [["Delete", "Backspace"], "Removes the box or relation"],
   [["Ctrl+Z", "Ctrl+Shift+Z"], "Undoes and redoes (Cmd on a Mac)"],
@@ -45,9 +47,7 @@ export function Shortcuts() {
   const dialog = useRef<HTMLDialogElement>(null);
   return (
     <>
-      <button type="button" onClick={() => dialog.current?.showModal()}>
-        Shortcuts
-      </button>
+      <IconButton icon="keyboard" label="Shortcuts" tip="left" onClick={() => dialog.current?.showModal()} />
       <dialog ref={dialog} className="shortcuts" aria-labelledby="shortcuts-title">
         <h2 id="shortcuts-title">Shortcuts</h2>
         {/* First, because the list opens where the keyboard goes. */}

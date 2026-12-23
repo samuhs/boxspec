@@ -1,6 +1,8 @@
-import { useEffect, useRef } from "react";
-import type { Part } from "./fields.js";
-import type { Draft, Session, SessionState } from "./session.js";
+import { useEffect, useRef, type ReactNode } from "react";
+import type { Diagram } from "../core/index.js";
+import { CopyButtons } from "./copy-buttons.js";
+import { IconButton } from "./icon-button.js";
+import type { Session, SessionState } from "./session.js";
 
 export interface BoxActions {
   /** A relation has no name. */
@@ -11,63 +13,133 @@ export interface BoxActions {
   isClosed?: boolean;
 }
 
+/** What the mouse does in the drawing. */
+export type Tool = "select" | "pan" | "link";
+
 interface Props {
   session: Session;
   state: SessionState;
-  selected: Part | undefined;
+  diagram: Diagram;
+  /** The name of the file and how much there is in it. */
+  about: ReactNode;
+  /** The type of what is selected, such as "system" or "relation". */
+  selected: string | undefined;
   /** Undefined while nothing can be changed. */
   actions: BoxActions | undefined;
-  /** Gives the keyboard back to a box, after its name was typed. */
-  onFocusBox: (id: string) => void;
+  tool: Tool;
+  onTool: (tool: Tool) => void;
+  /** The two panels at the sides, and whether each one is open. */
+  hasPalette: boolean;
+  onPalette: (isOpen: boolean) => void;
+  hasPanel: boolean;
+  onPanel: (isOpen: boolean) => void;
 }
 
-/** What can be done to the diagram, and what happened to the last change. */
-export function Toolbar({ session, state, selected, actions, onFocusBox }: Props) {
+/** What the diagram is, what can be done to it, and what happened to the last change. */
+export function Toolbar(props: Props) {
+  const { session, state, diagram, about, selected, actions, tool, onTool } = props;
   const undo = useRef<HTMLButtonElement>(null);
   const isStopped = state.trouble !== undefined;
+  const status = isStopped ? "" : state.pending.length > 0 ? "Saving…" : state.done?.summary;
   return (
-    <div className="toolbar" role="group" aria-label="Edit">
-      <button ref={undo} type="button" disabled={isStopped} onClick={session.undo}>
-        Undo
-      </button>
-      <button type="button" disabled={isStopped} onClick={session.redo}>
-        Redo
-      </button>
-      {state.draft ? (
-        <RenameForm session={session} draft={state.draft} onFocusBox={onFocusBox} />
-      ) : selected ? (
-        <>
-          <p className="selected-box" title={selected.name}>
-            <span className="kind">{selected.type}</span>
-            {selected.name}
-          </p>
-          {selected.type !== "relation" && (
-            <button type="button" disabled={!actions} aria-keyshortcuts="F2" onClick={actions?.rename}>
-              Rename <kbd aria-hidden="true">F2</kbd>
-            </button>
+    <header className="toolbar">
+      <div className="toolbar-start">
+        <Logo />
+        <div className="title-block">
+          <h1 title={diagram.name}>{diagram.name}</h1>
+          {diagram.objective && (
+            <p className="objective" title={diagram.objective}>
+              {diagram.objective}
+            </p>
           )}
-          {actions?.toggle && (
-            <button type="button" aria-keyshortcuts="Space" onClick={actions.toggle}>
-              {actions.isClosed ? "Expand" : "Collapse"} <kbd aria-hidden="true">Space</kbd>
-            </button>
-          )}
-          <button type="button" disabled={!actions} aria-keyshortcuts="Delete" onClick={actions?.remove}>
-            Remove <kbd aria-hidden="true">Del</kbd>
-          </button>
-        </>
-      ) : (
-        <p className="hint">Select a box or a relation to change it. Drag a system or shared resource to move it, or the dot on any box to link it.</p>
-      )}
-      <p role="status">{isStopped ? "" : state.pending.length > 0 ? "Saving…" : state.done?.summary}</p>
-      {state.pending.length === 0 && state.done?.isRemoval && !isStopped && (
-        <UndoRemoval
-          onUndo={() => {
-            session.undo();
-            undo.current?.focus(); // This button leaves, and the keyboard needs a place to go on from.
-          }}
+          <p className="file">{about}</p>
+        </div>
+        <div className="tools" role="group" aria-label="Edit">
+          <IconButton
+            icon="shapes"
+            label="Shapes panel"
+            aria-pressed={props.hasPalette}
+            onClick={() => props.onPalette(!props.hasPalette)}
+          />
+          <IconButton ref={undo} icon="undo" label="Undo" shortcut="Ctrl+Z" disabled={isStopped} onClick={session.undo} />
+          <IconButton icon="redo" label="Redo" shortcut="Ctrl+Shift+Z" disabled={isStopped} onClick={session.redo} />
+        </div>
+        {selected && (
+          <div className="tools" role="group" aria-label="Selected box">
+            {selected !== "relation" && (
+              <IconButton
+                icon="rename"
+                label="Rename"
+                shortcut="F2"
+                aria-keyshortcuts="F2"
+                disabled={!actions}
+                onClick={actions?.rename}
+              />
+            )}
+            {actions?.toggle && (
+              <IconButton
+                icon={actions.isClosed ? "expand" : "collapse"}
+                label={actions.isClosed ? "Expand" : "Collapse"}
+                shortcut="Space"
+                aria-keyshortcuts="Space"
+                onClick={actions.toggle}
+              />
+            )}
+            <IconButton
+              icon="remove"
+              label="Remove"
+              shortcut="Del"
+              aria-keyshortcuts="Delete"
+              disabled={!actions}
+              onClick={actions?.remove}
+            />
+          </div>
+        )}
+      </div>
+
+      <div className="tools modes" role="group" aria-label="What the mouse does">
+        <IconButton icon="select" label="Select and move" aria-pressed={tool === "select"} onClick={() => onTool("select")} />
+        <IconButton icon="pan" label="Move the view" aria-pressed={tool === "pan"} onClick={() => onTool("pan")} />
+        <IconButton
+          icon="link"
+          label="Link two boxes"
+          aria-pressed={tool === "link"}
+          disabled={isStopped}
+          onClick={() => onTool("link")}
         />
-      )}
-    </div>
+      </div>
+
+      <div className="toolbar-end">
+        <p role="status" title={status}>
+          {status}
+        </p>
+        {state.pending.length === 0 && state.done?.isRemoval && !isStopped && (
+          <UndoRemoval
+            onUndo={() => {
+              session.undo();
+              undo.current?.focus(); // This button leaves, and the keyboard needs a place to go on from.
+            }}
+          />
+        )}
+        <IconButton
+          icon="fields"
+          label="Fields panel"
+          aria-pressed={props.hasPanel}
+          onClick={() => props.onPanel(!props.hasPanel)}
+        />
+        <CopyButtons diagram={diagram} />
+      </div>
+    </header>
+  );
+}
+
+/** The same drawing as the icon of the page. */
+function Logo() {
+  return (
+    <svg className="logo" viewBox="0 0 32 32" role="img" aria-label="boxspec">
+      <path d="M4 7h10v8H4zM18 17h10v8H18zM9 15v6h7" />
+      <path className="head" d="M15 18l3.500 3-3.500 3z" />
+    </svg>
   );
 }
 
@@ -78,46 +150,8 @@ function UndoRemoval({ onUndo }: { onUndo: () => void }) {
     if (document.activeElement === document.body) button.current?.focus();
   }, []);
   return (
-    <button ref={button} type="button" onClick={onUndo}>
+    <button ref={button} type="button" className="undo-removal" onClick={onUndo}>
       Undo removal
     </button>
-  );
-}
-
-function RenameForm({ session, draft, onFocusBox }: Pick<Props, "session" | "onFocusBox"> & { draft: Draft }) {
-  const input = useRef<HTMLInputElement>(null);
-  useEffect(() => input.current?.select(), []);
-  return (
-    <form
-      className="rename"
-      onSubmit={(event) => {
-        event.preventDefault();
-        session.finishRename();
-        if (!session.getState().draft) onFocusBox(draft.id);
-      }}
-      onKeyDown={(event) => {
-        if (event.key !== "Escape" || event.nativeEvent.isComposing) return;
-        session.cancelRename();
-        onFocusBox(draft.id);
-      }}
-    >
-      <label htmlFor="new-name">
-        New name of {draft.type} <b>{draft.oldName}</b>
-      </label>
-      <input
-        id="new-name"
-        ref={input}
-        aria-label="New name"
-        aria-describedby="new-name-problem"
-        aria-invalid={draft.messages.length > 0}
-        value={draft.name}
-        onChange={(event) => session.typeName(event.target.value)}
-        // Whoever goes on to something else meant the name to stay.
-        onBlur={session.finishRename}
-      />
-      <p id="new-name-problem" role="alert" className="refusal">
-        {draft.messages.join(" ")}
-      </p>
-    </form>
   );
 }

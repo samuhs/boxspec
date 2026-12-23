@@ -2,7 +2,7 @@ import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from "
 import { delimiter, join } from "node:path";
 import { expect, test } from "vitest";
 import { boxspec, filesIn, ordersExample, ordersFolder, readInRepo, tempFolder, writeDiagram } from "../cli.js";
-import { openCanvas, serveCanvas } from "./canvas.js";
+import { openCanvas, openCopies, openDecisions, serveCanvas } from "./canvas.js";
 
 test("open shows the systems, items, relations, statuses and open decisions of the example", async () => {
   const { page } = await openCanvas(ordersFolder());
@@ -26,6 +26,7 @@ test("open shows the systems, items, relations, statuses and open decisions of t
   await box("Relation from stock-api to orders-api").waitFor();
 
   await page.getByRole("button", { name: "4 open decisions" }).waitFor();
+  await openDecisions(page);
   expect(await page.getByRole("list", { name: "Open decisions" }).getByRole("listitem").allInnerTexts()).toEqual([
     "orders-api GET /orders/{order_id}: error responses not defined",
     "stock-api -> orders-api: destination endpoint not defined",
@@ -47,6 +48,7 @@ test("each copy button gives the same text as the export", async () => {
   const { page } = await openCanvas(folder);
   await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
   const copied: Record<string, string> = {};
+  await openCopies(page);
   for (const button of await page.getByRole("button", { name: /^Copy / }).all()) {
     const name = (await button.innerText()).replace("Copy ", "");
     await button.click();
@@ -65,6 +67,7 @@ test("each copy button gives the same text as the export", async () => {
 
 test("without clipboard permission, the text is shown selected", async () => {
   const { page } = await openCanvas(ordersFolder());
+  await openCopies(page);
   await page.getByRole("button", { name: "Copy integration" }).click();
   const dialog = page.getByRole("dialog", { name: "Copy integration" });
   await dialog.waitFor();
@@ -83,6 +86,7 @@ test("the text shown for a manual copy also keeps the author's line breaks", asy
   writeDiagram(folder, { formatVersion: 1, name: "Test", elements });
   boxspec(folder, "export", "test.boxspec.json");
   const { page } = await openCanvas(folder, "test.boxspec.json");
+  await openCopies(page);
   await page.getByRole("button", { name: "Copy api" }).click();
   await page.getByRole("dialog").waitFor();
   await page.keyboard.press("ControlOrMeta+c");
@@ -95,6 +99,7 @@ test("a system with the name of another text has a button that can be told apart
   writeDiagram(folder, { formatVersion: 1, name: "Test", elements: [{ id: "a", type: "system", name: "Overview" }] });
   const { page } = await openCanvas(folder, "test.boxspec.json");
   const buttons = page.getByRole("button", { name: /^Copy / });
+  await openCopies(page);
   await buttons.first().waitFor();
   expect(await buttons.allInnerTexts()).toEqual(["Copy systems/overview", "Copy overview"]);
 });

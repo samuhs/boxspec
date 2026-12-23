@@ -1,0 +1,58 @@
+import type { ButtonHTMLAttributes, ReactNode, Ref } from "react";
+
+/** Lines on a square of 20, for what the page can do. The drawings of the boxes are apart. */
+const ICONS = {
+  shapes: <path d="M3 4.500h14v11H3zM8 4.500v11M4.900 7.300h1.200M4.900 9.800h1.200" />,
+  fields: <path d="M3 4.500h14v11H3zM12 4.500v11M13.900 7.300h1.200M13.900 9.800h1.200" />,
+  undo: <path d="M7 4 3.500 7.500 7 11M3.500 7.500H12a4.250 4.250 0 0 1 0 8.500H7.500" />,
+  redo: <path d="M13 4l3.500 3.500L13 11M16.500 7.500H8a4.250 4.250 0 0 0 0 8.500h4.500" />,
+  select: <path d="M5 3.500l10.500 6.200-4.700 1.200-2.400 4.300z" />,
+  pan: (
+    <path d="M10 3v14M3 10h14M8 5l2-2 2 2M8 15l2 2 2-2M5 8l-2 2 2 2M15 8l2 2-2 2" />
+  ),
+  link: <path d="M3 12h4v4H3zM13 4h4v4h-4zM7 14h3V6h3" />,
+  rename: <path d="M4 16l.7-3.200L13 4.500l2.500 2.500-8.300 8.300zM11.300 6.200l2.500 2.500" />,
+  collapse: <path d="M4 10h12M7 3.500l3 3 3-3M7 16.500l3-3 3 3" />,
+  expand: <path d="M4 10h12M7 6l3-3 3 3M7 14l3 3 3-3" />,
+  remove: <path d="M4 5.500h12M8 5.500V3.500h4v2M5.500 5.500l.7 11h7.600l.7-11M8.500 8.500v5M11.500 8.500v5" />,
+  close: <path d="M5 5l10 10M15 5 5 15" />,
+  zoomOut: <path d="M5 10h10" />,
+  zoomIn: <path d="M5 10h10M10 5v10" />,
+  fit: <path d="M4 7.500V4h3.500M12.500 4H16v3.500M16 12.500V16h-3.500M7.500 16H4v-3.500" />,
+  keyboard: <path d="M2.500 5.500h15v9h-15zM5.500 8.500h.01M8.500 8.500h.01M11.500 8.500h.01M14.500 8.500h.01M6.500 11.500h7" />,
+  search: <path d="M13 13l3.500 3.500M9 14A5 5 0 1 0 9 4a5 5 0 0 0 0 10z" />,
+  copy: <path d="M7 7h9v9.500H7zM13 7V3.500H4V13h3" />,
+  arrow: <path d="M6 8l4 4 4-4" />,
+};
+
+export function Icon({ name }: { name: keyof typeof ICONS }) {
+  return (
+    <svg className="icon" viewBox="0 0 20 20" aria-hidden="true">
+      {ICONS[name]}
+    </svg>
+  );
+}
+
+interface Props extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, "children"> {
+  icon: keyof typeof ICONS;
+  /** Its name, which is also what shows when the mouse or the keyboard is at it. */
+  label: string;
+  /** The key that does the same, as the author sees it on the keyboard. */
+  shortcut?: string;
+  /** Where the name shows, if below would be outside the window. */
+  tip?: "below" | "above" | "left" | "corner";
+  ref?: Ref<HTMLButtonElement>;
+  children?: ReactNode;
+}
+
+export function IconButton({ icon, label, shortcut, tip = "below", className = "", ...rest }: Props) {
+  return (
+    <button type="button" className={`icon-button ${className}`} aria-label={label} {...rest}>
+      <Icon name={icon} />
+      <span className={`tip ${tip}`} aria-hidden="true">
+        {label}
+        {shortcut && <kbd>{shortcut}</kbd>}
+      </span>
+    </button>
+  );
+}
