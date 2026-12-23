@@ -7,9 +7,9 @@ import {
   type KeyboardEvent as ReactKeyboardEvent,
   type SyntheticEvent,
 } from "react";
-import { isSystem, listOpenDecisions, type Diagram, type OpenDecision, type Target } from "../core/index.js";
+import { applyOperations, isSystem, listOpenDecisions, type Diagram, type OpenDecision, type Operation, type Target } from "../core/index.js";
 import { CopyButtons } from "./copy-buttons.js";
-import { Drawing } from "./drawing.js";
+import { Drawing, type Created } from "./drawing.js";
 import { findPart, partOf, THE_DIAGRAM, type Part } from "./fields.js";
 import { Notice } from "./notice.js";
 import { isCollapsed, placing } from "./placement.js";
@@ -24,7 +24,7 @@ export function Sheet({ diagram, file, session }: { diagram: Diagram; file: stri
   const decisions = useMemo(() => listOpenDecisions(diagram), [diagram]);
   // With its system, because a file changed outside can give the same id to an item of another one.
   const [selection, setSelection] = useState<{ id: string; systemId: string | undefined }>();
-  const [created, setCreated] = useState<{ id: string }>();
+  const [created, setCreated] = useState<Created>();
   const selected = useMemo(() => {
     const found = findPart(diagram, selection?.id);
     return found?.system?.id === selection?.systemId ? found : undefined;
@@ -41,6 +41,17 @@ export function Sheet({ diagram, file, session }: { diagram: Diagram; file: stri
     setWanted({ path });
   };
   const actions = selected && !state.trouble ? actionsOn(selected, diagram, session) : undefined;
+  const link = (from: string, to: string) => {
+    // Saving may have stopped while the line was being dragged.
+    const { source, trouble } = session.getState();
+    const operations: Operation[] = [{ op: "connect", from, to }];
+    const result = applyOperations(source, operations);
+    if (trouble || !result.ok || result.selected?.kind !== "relation") return;
+    const { id } = result.selected;
+    session.edit(operations);
+    setSelectedId(id, undefined);
+    setCreated({ id, takesFocus: true });
+  };
   const drawing = useRef<HTMLElement>(null);
   const focusBox = (id: string) =>
     drawing.current?.querySelector<HTMLElement>(`:is(${SELECTABLE})[data-id="${CSS.escape(id)}"]`)?.focus();
@@ -116,9 +127,10 @@ export function Sheet({ diagram, file, session }: { diagram: Diagram; file: stri
             diagram={diagram}
             selected={shownId}
             created={created}
-            canMove={!state.trouble}
+            canChange={!state.trouble}
             onSelect={setSelectedId}
             onMove={(id, position) => session.edit(placing(diagram, id, { position }))}
+            onLink={link}
           />
         ) : (
           <Notice title="This diagram is empty.">
