@@ -9,13 +9,16 @@ test("open shows the systems, items, relations, statuses and open decisions of t
   await page.getByRole("heading", { name: "Orders and stock" }).waitFor();
 
   const box = (name: string) => page.getByRole("group", { name, exact: true });
-  expect(await box("System orders-api, build").innerText()).toMatch(/^orders-api\s+build\s+FastAPI$/);
-  expect(await box("System stock-api, change").innerText()).toMatch(/^stock-api\s+change\s+Go$/);
+  expect(await box("System orders-api, build").innerText()).toMatch(/^orders-api\s+build\s+api\s*FastAPI$/);
+  expect(await box("System stock-api, change").innerText()).toMatch(/^stock-api\s+change\s+api\s*Go$/);
   // An item shows its status only when it is not the one of its system.
   expect(await box("Endpoint POST /orders of orders-api, build").innerText()).toMatch(/^POST \/orders\s+endpoint/);
   expect(await box("Endpoint POST /orders of orders-api, build").innerText()).not.toContain("build");
   expect(await box("Endpoint GET /stock/{sku} of stock-api, build").innerText()).toContain("build");
-  expect(await box("Component OrderService of orders-api, build").innerText()).toContain("valida estoque");
+  expect(await box("Component OrderService of orders-api, build").innerText()).toMatch(
+    /^OrderService\s+domain service component\s*valida estoque/,
+  );
+  expect(await box("Component StockCounter of stock-api, change").innerText()).toMatch(/^StockCounter\s+component\s*soma/);
   expect(await box("Database stock-db of stock-api, existing").innerText()).toMatch(/existing[^]*MySQL/);
 
   expect(await page.getByRole("group", { name: /^Relation from / }).count()).toBe(7);

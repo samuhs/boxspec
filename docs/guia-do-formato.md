@@ -57,6 +57,7 @@ O painel à direita tem **todos os campos** do que está selecionado: um system,
 - **Um campo é gravado quando você sai dele**, e cada saída é um passo para desfazer. `Enter` grava sem sair de um campo de uma linha, e `Esc` desiste do que foi digitado nele. Listas de opções e "não se aplica" são gravados ao escolher; em uma lista, também ao apagar uma entrada.
 - **Em `errors`, `entities` e `scenarios`**, escreva um por linha. Em `input`, `requirements` e outras listas com campos, `Enter` abre a próxima entrada, e as vazias são ignoradas.
 - **Campo vazio** é o mesmo que não definido. `n/a` marca "não se aplica", onde o formato aceita.
+- **`kind`** sugere os valores conhecidos e aceita qualquer outro texto.
 - **Um valor recusado** fica no campo, com o motivo ao lado, até você corrigir ou usar `Discard`. Se você selecionar outra coisa, o painel mostra um link para voltar a ele.
 - **Clicar em uma open decision** abre o campo dela.
 
