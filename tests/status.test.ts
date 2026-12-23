@@ -62,7 +62,7 @@ test("items go to the section of their status, inherited from the system unless 
       "",
       "### Rules",
       "",
-      "## Already exists, do not modify",
+      "## Do not modify",
       "### GET /old",
       "- Protocol: HTTP",
       "- Business note: usado pelo app",
@@ -192,7 +192,7 @@ test("what a system uses and already exists is listed as not to be modified, and
   expect(files["systems/orders.md"]).toContain(
     [
       "",
-      "## Already exists, do not modify",
+      "## Do not modify",
       "### Legacy",
       "- Relations: Payments POST /refunds",
       "",
@@ -243,7 +243,7 @@ test("an existing system shows its requirements, custom fields and tools where i
     "- Business note: serviço de terceiros",
   ].join("\n");
   expect(Object.keys(files)).toEqual(["overview.md", "systems/support.md"]);
-  expect(files["systems/support.md"]).toContain(`\n## Already exists, do not modify\n${crm}\n\n## Contracts\n`);
+  expect(files["systems/support.md"]).toContain(`\n## Do not modify\n${crm}\n\n## Contracts\n`);
   expect(block(files["overview.md"], "### Crm")).toBe(crm);
   expect(block(files["overview.md"], "#### find_client")).toBe(
     "#### find_client\n- Type: tool\n- Description: busca cliente\n- Used by: Support",

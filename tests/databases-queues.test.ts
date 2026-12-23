@@ -45,7 +45,7 @@ test("a database shows its technology and entities, in the section of its status
       "### Rules",
       "- Relations: orders-db (SQL)",
       "",
-      "## Already exists, do not modify",
+      "## Do not modify",
       "### legacy",
       "- Type: database",
       "",

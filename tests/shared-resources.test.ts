@@ -120,7 +120,7 @@ test("the owner has the shared resource as its work, by status, and the systems 
       "Status: change | Owner: Orders",
       "- Type: database",
       "",
-      "## Already exists, do not modify",
+      "## Do not modify",
       "### legacy-db",
       "Status: existing | Owner: Orders",
       "- Type: database",
@@ -139,7 +139,7 @@ test("the owner has the shared resource as its work, by status, and the systems 
       "",
       "Status: build",
       "",
-      "## Already exists, do not modify",
+      "## Do not modify",
       "### events",
       "Status: build | Owner: Orders",
       "",
@@ -168,7 +168,7 @@ test("a shared resource without an owner is the work of none of the systems that
   });
   for (const path of ["systems/orders.md", "systems/reports.md"]) {
     expect(files[path]).toContain(
-      "\n\n## Already exists, do not modify\n### orders-db\nStatus: build\n\n## Contracts\n",
+      "\n\n## Do not modify\n### orders-db\nStatus: build\n\n## Contracts\n",
     );
     expect(files[path]).not.toMatch(/## (Build|Change)/);
   }
@@ -196,8 +196,8 @@ test("a shared resource that feeds another one is a contract for the owners of b
     ...topicLines,
   ].join("\n");
   for (const content of Object.values(files)) expect(block(content, "### orders-db -> changes")).toBe(contract);
-  expect(files["systems/orders.md"]).toContain("do not modify\n### changes\nStatus: build | Owner: Reports\n\n");
-  expect(files["systems/reports.md"]).toContain("do not modify\n### orders-db\nStatus: build | Owner: Orders\n\n");
+  expect(files["systems/orders.md"]).toContain("Do not modify\n### changes\nStatus: build | Owner: Reports\n\n");
+  expect(files["systems/reports.md"]).toContain("Do not modify\n### orders-db\nStatus: build | Owner: Orders\n\n");
 });
 
 /** The errors of a diagram that must be invalid, without the position. Nothing may be exported. */

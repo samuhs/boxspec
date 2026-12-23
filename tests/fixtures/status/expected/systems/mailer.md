@@ -10,7 +10,7 @@ Status: build | Stack: Node
 - Protocol: HTTP
 - Input: order_id (string, required)
 
-## Already exists, do not modify
+## Do not modify
 ### orders-api GET /orders/{id}
 
 ## Contracts
