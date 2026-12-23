@@ -1,8 +1,9 @@
-import { useEffect, useRef, useState, type FocusEvent, type KeyboardEvent, type ReactNode } from "react";
-import type { Diagram } from "../core/index.js";
+import { useEffect, useId, useRef, useState, type FocusEvent, type KeyboardEvent, type ReactNode } from "react";
+import type { Diagram, Target } from "../core/index.js";
 import {
   fieldsOf,
   labelOf,
+  problemsAt,
   saving,
   shownValue,
   typedValue,
@@ -27,10 +28,14 @@ interface Props {
   diagram: Diagram;
   part: Part;
   wanted: Wanted | undefined;
+  /** Goes to a field of something else. */
+  onOpen: (field: { target: Target; field: string }) => void;
+  /** Gives the keyboard back to the box or arrow. */
+  onBack: () => void;
 }
 
 /** All the fields of what is selected. Each one is saved when the author leaves it. */
-export function Panel({ session, state, diagram, part, wanted }: Props) {
+export function Panel({ session, state, diagram, part, wanted, onOpen, onBack }: Props) {
   const panel = useRef<HTMLElement>(null);
   const { target, title, type, system } = part;
   const key = JSON.stringify(target);
@@ -38,12 +43,35 @@ export function Panel({ session, state, diagram, part, wanted }: Props) {
   useEffect(() => {
     if (wanted) controlAt(panel.current!, wanted.path)?.focus();
   }, [wanted]);
+  useEffect(() => {
+    const onKey = (event: globalThis.KeyboardEvent) => {
+      if (event.key !== "F4" || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
+      if (document.querySelector("dialog[open]")) return;
+      event.preventDefault();
+      if (panel.current!.contains(document.activeElement)) onBack();
+      else controlAt(panel.current!)?.focus();
+    };
+    addEventListener("keydown", onKey);
+    return () => removeEventListener("keydown", onKey);
+  }, [onBack]);
+  const elsewhere = state.fields.filter((draft) => !draft.isSaved && JSON.stringify(draft.target) !== key);
   return (
     <aside ref={panel} className="panel" aria-label={`Fields of ${title}`}>
       <h2>
         {type === "diagram" ? "Diagram" : title}
         {system && <span className="of-system"> of {system.name}</span>}
+        <kbd title="F4 goes to these fields and back">F4</kbd>
       </h2>
+      {elsewhere.length > 0 && (
+        <div className="elsewhere" role="group" aria-label="Typed and not saved">
+          <p>Typed and not saved:</p>
+          {elsewhere.map((draft) => (
+            <button key={`${JSON.stringify(draft.target)} ${draft.field}`} type="button" onClick={() => onOpen(draft)}>
+              {wordsOf(draft.field)} of {draft.title}
+            </button>
+          ))}
+        </div>
+      )}
       {fieldsOf(diagram, part).map((spec) => {
         const draft = state.fields.find((other) => isDraftOf(other, target, spec.field));
         return (
@@ -63,8 +91,9 @@ export function Panel({ session, state, diagram, part, wanted }: Props) {
   );
 }
 
-/** A list with nothing in it has only the button that adds to it. */
-function controlAt(panel: HTMLElement, path = ""): HTMLElement | null {
+/** The first one, without a path. A list with nothing in it has only the button that adds to it. */
+function controlAt(panel: HTMLElement, path?: string): HTMLElement | null {
+  if (path === undefined) return panel.querySelector<HTMLElement>(".field :is(input, textarea, select, button):enabled");
   const [field = ""] = path.split("[");
   return (
     panel.querySelector<HTMLElement>(`[data-path="${CSS.escape(path)}"]`) ??
@@ -87,6 +116,9 @@ function Field({ spec, part, draft, session, isStopped }: FieldProps) {
   const isNotApplicable = typeof saved === "object" && saved !== null && "notApplicable" in saved;
   const label = labelOf(field);
 
+  const problems = problemsAt(part, spec, draft?.shown, draft?.messages ?? []);
+  const id = useId();
+
   const type = (shown: unknown, value = typedValue(spec, shown, saved)) =>
     session.typeField({ target, title, field, shown, operation: saving(target, field, value) });
   const finish = () => session.finishField(target, field);
@@ -96,29 +128,20 @@ function Field({ spec, part, draft, session, isStopped }: FieldProps) {
 
   return (
     <div className={`field ${spec.kind}`} data-field={field}>
-      <div className="field-heading">
-        <span className="field-name" aria-hidden="true">
-          {label}
-        </span>
-        {spec.canBeNotApplicable && (
-          <label className="not-applicable" title="Does not apply">
-            <input
-              type="checkbox"
-              aria-label={`${label} n/a`}
-              checked={isNotApplicable}
-              disabled={isStopped}
-              onChange={() => {
-                type(shownValue(spec, undefined), isNotApplicable ? undefined : { notApplicable: true });
-                finish();
-              }}
-            />
-            n/a
-          </label>
-        )}
-      </div>
+      <span className="field-name" aria-hidden="true">
+        {label}
+      </span>
       {spec.kind === "closed" && <p className="reason">{spec.reason}</p>}
       {!isNotApplicable && spec.kind !== "closed" && spec.kind !== "mark" && (
-        <div onBlur={leave}>
+        <div
+          className="value"
+          onBlur={leave}
+          onKeyDown={(event) => {
+            // Only one line. More than that would be too much to lose with a key.
+            if (spec.kind !== "line" || event.key !== "Escape" || event.nativeEvent.isComposing) return;
+            session.discardField(target, field);
+          }}
+        >
           <Value
             spec={spec}
             label={label}
@@ -127,10 +150,50 @@ function Field({ spec, part, draft, session, isStopped }: FieldProps) {
             isStopped={isStopped}
             onType={type}
             onFinish={finish}
+            problems={problems}
+            problemId={id}
           />
         </div>
       )}
+      {problems.size > 0 && (
+        <div className="refused">
+          <Problem id={id} path={field} problems={problems} />
+          {draft!.isOutdated && (
+            <button type="button" aria-label={`Replace ${label}`} onClick={() => session.replaceField(target, field)}>
+              Replace
+            </button>
+          )}
+          <button type="button" aria-label={`Discard ${label}`} onClick={() => session.discardField(target, field)}>
+            Discard
+          </button>
+        </div>
+      )}
+      {spec.canBeNotApplicable && (
+        <label className="not-applicable" title="Does not apply">
+          <input
+            type="checkbox"
+            aria-label={`${label} n/a`}
+            checked={isNotApplicable}
+            disabled={isStopped}
+            onChange={() => {
+              type(shownValue(spec, undefined), isNotApplicable ? undefined : { notApplicable: true });
+              finish();
+            }}
+          />
+          n/a
+        </label>
+      )}
     </div>
+  );
+}
+
+/** Why the diagram does not accept what a control has. */
+function Problem({ id, path, problems }: { id: string; path: string; problems: Map<string, string> }) {
+  if (!problems.has(path)) return null;
+  return (
+    <p id={`${id}-${path}`} role="alert" className="refusal">
+      {problems.get(path)}
+    </p>
   );
 }
 
@@ -146,12 +209,23 @@ interface ValueProps {
   onType: (shown: unknown) => void;
   /** Saves without waiting for the author to leave the field. */
   onFinish: () => void;
+  /** By path. */
+  problems: Map<string, string>;
+  /** Starts the id of what says each problem. */
+  problemId: string;
 }
 
 /** The control of a field, or of a field inside an entry of a list. */
 function Value(props: ValueProps) {
-  const { spec, label, path, shown, isStopped, hasFocus, onType, onFinish } = props;
-  const common = { "aria-label": label, "data-path": path, autoFocus: hasFocus };
+  const { spec, label, path, shown, isStopped, hasFocus, onType, onFinish, problems, problemId } = props;
+  const isWrong = problems.has(path);
+  const common = {
+    "aria-label": label,
+    "data-path": path,
+    "aria-invalid": isWrong,
+    "aria-describedby": isWrong ? `${problemId}-${path}` : undefined,
+    autoFocus: hasFocus,
+  };
   switch (spec.kind) {
     case "line":
       return (
@@ -218,7 +292,10 @@ function Value(props: ValueProps) {
                   hasFocus={hasFocus && position === 0}
                   onType={(value) => onChange({ ...row, [column.field]: value })}
                   onFinish={column.kind === "line" ? onNext : () => {}}
+                  problems={problems}
+                  problemId={problemId}
                 />
+                <Problem id={problemId} path={`${path}[${index}].${column.field}`} problems={problems} />
               </div>
             ))
           }
@@ -288,6 +365,8 @@ function Entries<Entry>({ list, blank, label, isStopped, onType, onFinish, child
 interface LongTextProps {
   "aria-label": string;
   "data-path": string;
+  "aria-invalid"?: boolean;
+  "aria-describedby"?: string | undefined;
   autoFocus?: boolean | undefined;
   text: string;
   placeholder?: string | undefined;
@@ -312,6 +391,8 @@ function LongText({ text, onType, ...props }: LongTextProps) {
 interface ChoiceProps {
   "aria-label": string;
   "data-path": string;
+  "aria-invalid"?: boolean;
+  "aria-describedby"?: string | undefined;
   autoFocus?: boolean | undefined;
   options: Option[];
   chosen: unknown;

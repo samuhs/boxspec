@@ -74,7 +74,11 @@ function Changes({ title, changes, children }: ChangesProps) {
           ))}
         </ul>
       )}
-      <div className="unsaved-actions">
+      {/* Leaving a field saves it, which can add a line above and move the button before the end of a click. */}
+      <div
+        className="unsaved-actions"
+        onMouseDown={(event) => (event.target as HTMLElement).closest("button") && event.preventDefault()}
+      >
         {changes.length > 0 && (
           <button type="button" onClick={copy}>
             Copy

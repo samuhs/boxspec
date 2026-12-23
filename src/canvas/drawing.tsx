@@ -104,8 +104,8 @@ export function Drawing({ diagram, selected, canMove, onSelect, onMove }: Props)
       fitViewOptions={FIT}
       attributionPosition="top-right"
       ariaLabelConfig={{
-        "node.a11yDescription.default": "F2 renames, Delete removes, and Space collapses or expands a system.",
-        "edge.a11yDescription.default": "Delete removes the relation.",
+        "node.a11yDescription.default": "F4 goes to the fields, F2 renames, Delete removes, and Space collapses or expands a system.",
+        "edge.a11yDescription.default": "F4 goes to the fields, and Delete removes the relation.",
       }}
     >
       <Background variant={BackgroundVariant.Lines} gap={24} />

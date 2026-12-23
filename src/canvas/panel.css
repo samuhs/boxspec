@@ -44,19 +44,25 @@
 }
 
 .field {
+  display: grid;
+  grid-template: "name mark" minmax(22px, auto) "value value" auto / minmax(0, 1fr) auto;
+  align-items: center;
   padding: 5px 0;
 }
 
-.field-heading {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  min-height: 22px;
+.field-name,
+.not-applicable {
   color: var(--ink-soft);
   font-size: 12.5px;
 }
 
+.value,
+.reason {
+  grid-area: value;
+}
+
 .not-applicable {
+  grid-area: mark;
   display: flex;
   align-items: center;
   gap: 4px;
@@ -159,4 +165,47 @@
   justify-self: start;
   padding: 1px 10px;
   font-size: 12.5px;
+}
+
+.panel [aria-invalid="true"] {
+  border-color: var(--red-pencil) !important;
+}
+
+.panel .refusal {
+  font-size: 12.5px;
+  overflow-wrap: anywhere;
+}
+
+.refused {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  padding-top: 4px;
+}
+
+.refused .refusal {
+  flex: 1 0 100%;
+}
+
+.refused button {
+  padding: 1px 10px;
+  font-size: 12.5px;
+}
+
+.elsewhere {
+  margin-bottom: 8px;
+  padding: 8px 10px;
+  border: 1px solid var(--red-pencil);
+}
+
+.elsewhere button {
+  display: block;
+  padding: 2px 0;
+  color: var(--red-pencil);
+  text-align: left;
+  text-decoration: underline;
+  background: none;
+  border: 0;
+  overflow-wrap: anywhere;
 }

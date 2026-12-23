@@ -273,6 +273,34 @@ function textsIn(value: unknown): string[] {
   return typeof value === "object" && value !== null ? Object.values(value).flatMap(textsIn) : [];
 }
 
+/** Where a problem starts, such as "input[0].name of GET /orders: ". */
+const PROBLEM_PLACE = /^(\w+(?:\[\d+\]|\.\w+)*)(?=: | of )/;
+
+/** What to say at each control of a field. A problem of another place is told in full at the field. */
+export function problemsAt(part: Part, spec: FieldSpec, shown: unknown, messages: string[]): Map<string, string> {
+  const paths = pathsOf(spec, spec.field, shown);
+  const typedName = spec.field === "name" ? shown : part.values.name;
+  const names = [`this ${part.type}`, String(typedName).trim()].map((name) => ` of ${name}: `);
+  const problems = new Map<string, string>();
+  for (const message of messages) {
+    const [path = ""] = PROBLEM_PLACE.exec(message) ?? [];
+    const rest = message.slice(path.length);
+    const lead = [": ", ...names].find((start) => rest.startsWith(start));
+    const isHere = lead !== undefined && paths.includes(path);
+    const [place, text] = isHere ? [path, rest.slice(lead.length)] : [spec.field, message];
+    problems.set(place, [problems.get(place), text].filter(Boolean).join(" "));
+  }
+  return problems;
+}
+
+/** The controls of a field: itself, or those of each entry of its list. */
+function pathsOf(spec: FieldSpec, path: string, shown: unknown): string[] {
+  if (spec.kind !== "rows") return [path];
+  return ((shown ?? []) as Row[]).flatMap((row, index) =>
+    spec.columns.flatMap((column) => pathsOf(column, `${path}[${index}].${column.field}`, row[column.field])),
+  );
+}
+
 /** The operation that gives a value to a field, or that leaves it not defined. */
 export function saving(target: Target, field: string, value: unknown): Operation {
   return value === undefined ? { op: "clear", target, field } : { op: "set", target, field, value };

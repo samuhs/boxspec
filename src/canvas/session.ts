@@ -1,4 +1,5 @@
-import { applyOperations, type Operation, type Target } from "../core/index.js";
+import { applyOperations, type Diagram, type Operation, type Target } from "../core/index.js";
+import { partOf } from "./fields.js";
 import type { Snapshot } from "../server/diagram-file.js";
 import { loadDiagram, save, type Request } from "./api.js";
 
@@ -30,6 +31,12 @@ export interface FieldDraft {
   shown: unknown;
   /** What saves it. */
   operation: Operation;
+  /** What the file had, as JSON, when the author started to type. */
+  before: string;
+  /** Why the diagram did not accept it. */
+  messages: string[];
+  /** The field got another value in the meantime. Only the author can say which one stays. */
+  isOutdated?: boolean;
   /** It is in the file, and stays here because its control still shows more, such as an empty entry of a list. */
   isSaved?: boolean;
 }
@@ -84,6 +91,7 @@ export class Session {
       // An undo that did not happen has nothing to copy.
       const left = pending.filter(({ request }) => request.call === "operations");
       const typed = draft && isChanged(draft) ? [{ summary: describeDraft(draft), messages: draft.messages }] : [];
+      const inFields = this.#state.fields.filter((field) => isTyped(field, this.#state.source)).map(leftField);
       this.#set({
         snapshot,
         source: snapshot.source,
@@ -91,7 +99,8 @@ export class Session {
         trouble: undefined,
         done: undefined,
         draft: undefined,
-        unsaved: [...unsaved, ...left.map(({ summary }) => ({ summary, messages: [] })), ...typed],
+        fields: [],
+        unsaved: [...unsaved, ...left.map(({ summary }) => ({ summary, messages: [] })), ...typed, ...inFields],
       });
     } catch (error) {
       const { message } = error as Error;
@@ -124,8 +133,9 @@ export class Session {
 
   /** Whether closing the page would lose something that the author did. */
   hasUnsaved(): boolean {
-    const { pending, unsaved, draft } = this.#state;
-    return pending.length > 0 || unsaved.length > 0 || (draft !== undefined && isChanged(draft));
+    const { pending, unsaved, draft, fields, source } = this.#state;
+    if (pending.length > 0 || unsaved.length > 0 || (draft !== undefined && isChanged(draft))) return true;
+    return fields.some((field) => isTyped(field, source));
   }
 
   readonly discardUnsaved = () => this.#set({ unsaved: [] });
@@ -135,7 +145,7 @@ export class Session {
     const result = applyOperations(this.#state.source, operations);
     if (!result.ok) return result.messages;
     if (result.source === this.#state.source) return [];
-    this.#set({ source: result.source });
+    this.#set({ source: result.source, ...this.#fieldsWith(result.source) });
     this.#add({ request: { call: "operations", operations }, summary: result.summary });
     return [];
   }
@@ -168,21 +178,74 @@ export class Session {
     this.#set({ draft: messages.length > 0 ? { ...draft, messages } : undefined });
   };
 
-  typeField(draft: FieldDraft) {
-    this.#set({ fields: [...this.#otherFields(draft.target, draft.field), draft] });
+  typeField(typed: Omit<FieldDraft, "before" | "messages">) {
+    const { target, field } = typed;
+    const draft = this.#fieldDraft(target, field);
+    const before = draft && !draft.isSaved ? draft.before : jsonOf(this.#state.source, target, field);
+    this.#set({ fields: [...this.#otherFields(target, field), { ...typed, before, messages: [] }] });
   }
 
+  /** Saves what was typed in a field, or keeps it and says why if the diagram does not accept it. */
   finishField(target: Target, field: string) {
-    const draft = this.#state.fields.find((other) => isDraftOf(other, target, field));
-    if (!draft) return;
-    this.edit([draft.operation]);
+    const draft = this.#fieldDraft(target, field);
+    if (!draft || draft.isSaved) return;
+    const keep = (changes: Partial<FieldDraft>) =>
+      this.#set({ fields: [...this.#otherFields(target, field), { ...draft, ...changes }] });
+    const current = jsonOf(this.#state.source, target, field);
+    if (current !== draft.before && isTyped(draft, this.#state.source)) {
+      const now = current === "" ? "cleared" : `changed to ${current.replace(/^"(.*)"$/, "$1")}`;
+      return keep({ isOutdated: true, messages: [`This was ${now} while you were typing.`] });
+    }
+    const messages = this.edit([draft.operation]);
+    if (messages.length > 0) {
+      // The problems count the entries of a list without the empty ones.
+      const { operation } = draft;
+      const isList = Array.isArray(draft.shown) && operation.op === "set";
+      return keep({ messages, ...(isList && { shown: operation.value }) });
+    }
     // An empty entry of a list that went away now would move what the author is about to click.
-    const stays = Array.isArray(draft.shown) ? [{ ...draft, isSaved: true }] : [];
-    this.#set({ fields: [...this.#otherFields(target, field), ...stays] });
+    if (Array.isArray(draft.shown)) return keep({ isSaved: true, messages: [] });
+    this.discardField(target, field);
   }
 
-  /** The author went on to something else. */
-  readonly closeFields = () => this.#set({ fields: this.#state.fields.filter(({ isSaved }) => !isSaved) });
+  /** The author chose what was typed over what the field has now. */
+  replaceField(target: Target, field: string) {
+    const draft = this.#fieldDraft(target, field);
+    if (!draft) return;
+    const { isOutdated, ...rest } = draft;
+    const before = jsonOf(this.#state.source, target, field);
+    this.#set({ fields: [...this.#otherFields(target, field), { ...rest, before }] });
+    this.finishField(target, field);
+  }
+
+  /** The author went on to something else, which can happen without leaving the field first. */
+  readonly closeFields = () => {
+    for (const { target, field, isSaved } of this.#state.fields) if (!isSaved) this.finishField(target, field);
+    this.#set({ fields: this.#state.fields.filter(({ isSaved }) => !isSaved) });
+  };
+
+  discardField(target: Target, field: string) {
+    this.#set({ fields: this.#otherFields(target, field) });
+  }
+
+  #fieldDraft(target: Target, field: string): FieldDraft | undefined {
+    return this.#state.fields.find((draft) => isDraftOf(draft, target, field));
+  }
+
+  /** What is left in the fields when the page goes on to another text of the diagram. */
+  #fieldsWith(source: string): Partial<SessionState> {
+    const { fields, unsaved, source: old } = this.#state;
+    if (source === old || fields.length === 0) return {};
+    const diagram: Diagram = JSON.parse(source);
+    const kept = fields.filter((draft) =>
+      // One that is saved gives way to the new value.
+      draft.isSaved
+        ? jsonOf(source, draft.target, draft.field) === jsonOf(old, draft.target, draft.field)
+        : partOf(diagram, draft.target),
+    );
+    const lost = fields.filter((draft) => !kept.includes(draft) && isTyped(draft, old));
+    return { fields: kept, unsaved: [...unsaved, ...lost.map(leftField)] };
+  }
 
   #otherFields(target: Target, field: string): FieldDraft[] {
     return this.#state.fields.filter((draft) => !isDraftOf(draft, target, field));
@@ -227,7 +290,7 @@ export class Session {
       const result = request.call === "operations" && applyOperations(before, request.operations);
       return result && result.ok ? result.source : before; // If it no longer fits, the server says why in its turn.
     }, snapshot.source);
-    this.#set({ snapshot, source, pending });
+    this.#set({ snapshot, source, pending, ...this.#fieldsWith(source) });
   }
 
   #set(changes: Partial<SessionState>) {
@@ -238,6 +301,23 @@ export class Session {
 
 export function isDraftOf(draft: FieldDraft, target: Target, field: string): boolean {
   return draft.field === field && JSON.stringify(draft.target) === JSON.stringify(target);
+}
+
+/** The value of a field as JSON, or nothing if it is not there. */
+function jsonOf(source: string, target: Target, field: string): string {
+  return JSON.stringify(partOf(JSON.parse(source), target)?.values[field]) ?? "";
+}
+
+/** Whether a field has something that the text of the diagram does not. */
+function isTyped({ operation }: FieldDraft, source: string): boolean {
+  const result = applyOperations(source, [operation]);
+  return !result.ok || result.source !== source;
+}
+
+function leftField({ operation, title, field, messages }: FieldDraft): Unsaved {
+  if (operation.op !== "set") return { summary: `Cleared ${field} of ${title}.`, messages };
+  const { value } = operation;
+  return { summary: `Set ${field} of ${title} to ${typeof value === "string" ? value : JSON.stringify(value)}.`, messages };
 }
 
 function isDoneIn({ source }: Snapshot, before: Snapshot, { request }: Change): boolean {
