@@ -71,10 +71,12 @@ export function Toolbar({ session, state, selected, actions, onFocusBox }: Props
   );
 }
 
-/** The box that had the keyboard is gone, so this takes it. */
+/** The box that had the keyboard is gone, so this takes it, unless the author is already somewhere else. */
 function UndoRemoval({ onUndo }: { onUndo: () => void }) {
   const button = useRef<HTMLButtonElement>(null);
-  useEffect(() => button.current?.focus(), []);
+  useEffect(() => {
+    if (document.activeElement === document.body) button.current?.focus();
+  }, []);
   return (
     <button ref={button} type="button" onClick={onUndo}>
       Undo removal

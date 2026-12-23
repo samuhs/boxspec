@@ -345,16 +345,16 @@ test("boxes can be selected, renamed, collapsed and removed with the keyboard on
 test("moving one box keeps the others where they were", async () => {
   const folder = ordersFolder();
   const { layout, ...diagram } = JSON.parse(ordersText);
-  diagram.elements.push({ id: "events", type: "queue", name: "events" });
+  diagram.elements.push({ id: "2024", type: "queue", name: "events" });
   writeDiagram(folder, diagram, "orders.boxspec.json");
   const { page } = await openCanvas(folder);
   const queue = "Shared queue events, build";
   const places = async () => [await box(page, ORDERS).boundingBox(), await box(page, queue).boundingBox()];
   const before = await places();
   await drag(page, STOCK, 40, 120);
-  await status(page, /^Moved system stock-api/);
+  await status(page, /^Moved system stock-api to \d+, \d+\. Saved the place of 3 boxes\.$/);
   expect(await places()).toEqual(before);
-  expect(Object.keys(JSON.parse(ordersIn(folder)).layout).sort()).toEqual(["events", "orders-api", "stock-api"]);
+  expect(Object.keys(JSON.parse(ordersIn(folder)).layout).sort()).toEqual(["2024", "orders-api", "stock-api"]);
   // Only its heading moves a system, and a click moves nothing.
   const saved = ordersIn(folder);
   await box(page, ORDERS).click({ position: { x: 20, y: 12 } });
@@ -409,4 +409,55 @@ test("a file that became invalid shows its errors and what was not saved", async
   await page.getByRole("heading", { name: "orders.boxspec.json has 1 error" }).waitFor();
   await page.getByRole("alert").getByText("Renamed system stock-api to inventory-api.").waitFor();
   expect(ordersIn(folder)).toBe("{");
+});
+
+test("a slow removal does not take the keyboard from a name being typed", async () => {
+  const folder = ordersFolder();
+  const { page } = await openCanvas(folder);
+  let release = () => {};
+  const held = new Promise<void>((resolve) => (release = resolve));
+  await page.route("**/api/operations", async (route) => {
+    await held;
+    await route.continue();
+  });
+  await box(page, "Component StockCounter of stock-api, change").click();
+  await page.keyboard.press("Delete");
+  await box(page, STOCK).click({ position: { x: 20, y: 12 } });
+  await page.keyboard.press("F2");
+  await page.keyboard.type("inven");
+  release();
+  await page.getByRole("button", { name: "Undo removal" }).waitFor();
+  await page.keyboard.type("tory-api");
+  await page.keyboard.press("Enter");
+  await status(page, "Renamed system stock-api to inventory-api.");
+});
+
+test("a change that was written, but whose answer was lost, is not shown as a conflict", async () => {
+  const folder = ordersFolder();
+  const { page } = await openCanvas(folder);
+  await page.route(
+    "**/api/operations",
+    async (route) => {
+      await route.fetch();
+      await route.abort();
+    },
+    { times: 1 },
+  );
+  await rename(page, STOCK, "inventory-api");
+  const alert = page.getByRole("alert", { name: "This change is not saved." });
+  await alert.getByRole("button", { name: "Try again" }).click();
+  await status(page, "Renamed system stock-api to inventory-api.");
+  expect(await page.getByRole("alert").count()).toBe(0);
+  expect(ordersIn(folder)).toBe(ordersText.replace('"name": "stock-api"', '"name": "inventory-api"'));
+});
+
+test("collapsing does not change the position that the author wrote", async () => {
+  const folder = ordersFolder();
+  const text = ordersText.replace('{ "x": 480, "y": 80 }', '{ "x": 480.4, "y": 80.6 }');
+  writeFileSync(join(folder, "orders.boxspec.json"), text);
+  const { page } = await openCanvas(folder);
+  await box(page, STOCK).click({ position: { x: 20, y: 12 } });
+  await page.getByRole("button", { name: "Collapse" }).click();
+  await status(page, "Collapsed system stock-api.");
+  expect(ordersIn(folder)).toBe(text.replace('"y": 80.6 }', '"y": 80.6, "collapsed": true }'));
 });

@@ -90,6 +90,7 @@ test("what is not a change, or is too big, is refused", async () => {
     JSON.stringify({ revision, operations: [{ op: "set", target, field: "stack" }] }),
     JSON.stringify({ revision, operations: [{ op: "remove", target, path: "/etc/passwd" }] }),
     JSON.stringify({ revision, operations: [{ op: "add", element: { id: "mine", type: "system", name: "a" } }] }),
+    JSON.stringify({ revision, operations: [{ op: "add", element: { type: "system", name: "a", items: [] } }] }),
     JSON.stringify({ operations: [{ op: "remove", target }] }),
   ];
   for (const body of bodies) expect((await post(body)).status, body).toBe(400);

@@ -49,17 +49,23 @@ export function replaceFile(path: string, before: Buffer, after: Buffer): boolea
   }
 }
 
-/** Whoever could read or change the file still can. */
+/** Whoever could read or change the file still can, and nobody else. */
 function copyAccess({ uid, gid, mode }: Stats, file: number): void {
   const own = fstatSync(file);
-  if (own.uid !== uid || own.gid !== gid) {
-    try {
-      fchownSync(file, uid, gid);
-    } catch {
-      // Only some users can give a file away. The permissions below are still the same.
-    }
+  const isGroupKept = own.gid === gid || changeOwner(file, own.uid, gid);
+  if (own.uid !== uid) changeOwner(file, uid, isGroupKept ? gid : own.gid);
+  // What the old group could do is not for another one.
+  fchmodSync(file, isGroupKept ? mode : mode & ~0o070);
+}
+
+/** Gives false if this user cannot give the file away. */
+function changeOwner(file: number, uid: number, gid: number): boolean {
+  try {
+    fchownSync(file, uid, gid);
+    return true;
+  } catch {
+    return false;
   }
-  fchmodSync(file, mode);
 }
 
 /** Says what the author can do about an error of the disk. */
