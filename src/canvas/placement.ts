@@ -79,6 +79,20 @@ export function isCollapsed(diagram: Diagram, element: System | SharedResource):
   return isChosen && isSystem(element) && Boolean(element.items?.length);
 }
 
+/** The collapsed system that would hide what the operations create: an item, or a relation that stays inside it. */
+export function systemToOpen(diagram: Diagram, operations: Operation[]): System | undefined {
+  const holds = ({ id, items = [] }: System, wanted: string) => id === wanted || items.some((item) => item.id === wanted);
+  return diagram.elements.filter(isSystem).find(
+    (system) =>
+      isCollapsed(diagram, system) &&
+      operations.some(
+        (operation) =>
+          (operation.op === "add" && operation.parent === system.id) ||
+          (operation.op === "connect" && holds(system, operation.from) && holds(system, operation.to)),
+      ),
+  );
+}
+
 /**
  * What to do when the author moves or collapses a box. The boxes without a position go along,
  * as they are now: otherwise they would all jump, because their places depend on those that have one.

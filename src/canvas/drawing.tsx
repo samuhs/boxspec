@@ -5,6 +5,7 @@ import {
   Handle,
   Position,
   ReactFlow,
+  useEdge,
   useInternalNode,
   useReactFlow,
   type Edge,
@@ -67,7 +68,7 @@ interface Props {
   diagram: Diagram;
   /** The id of a box or an arrow. */
   selected: string | undefined;
-  /** The last box that the author typed. It is brought into view if it is outside. */
+  /** The last box or arrow that the author created. It is brought into view if it is outside. */
   created: { id: string } | undefined;
   canMove: boolean;
   onSelect: (id: string | undefined) => void;
@@ -123,18 +124,22 @@ export function Drawing({ diagram, selected, created, canMove, onSelect, onMove 
 /** Room for the line around a selected box. */
 const EDGE = 8;
 
-/** Shows the whole drawing when a new box is not all in the part that the author sees. */
+/** Shows the whole drawing when a new box or arrow is not all in the part that the author sees. */
 function KeepInView({ created }: Pick<Props, "created">) {
   const { fitView } = useReactFlow();
-  const isDrawn = useInternalNode(created?.id ?? "") !== undefined;
+  const id = created?.id ?? "";
+  const [node, edge] = [useInternalNode(id), useEdge(id)];
+  const isDrawn = node !== undefined || edge !== undefined;
   const last = useRef<Props["created"]>(undefined);
   useEffect(() => {
-    // Once for each box: after that, the author decides what to see.
+    // Once for each one: after that, the author decides what to see.
     if (!created || !isDrawn || last.current === created) return;
     const show = () => {
       last.current = created;
       const area = document.querySelector(".react-flow")?.getBoundingClientRect();
-      const box = document.querySelector(`.react-flow__node[data-id="${CSS.escape(created.id)}"]`)?.getBoundingClientRect();
+      const box = document
+        .querySelector(`:is(.react-flow__node, .react-flow__edge)[data-id="${CSS.escape(created.id)}"]`)
+        ?.getBoundingClientRect();
       if (!area || !box) return;
       const isInside =
         box.left >= area.left + EDGE &&

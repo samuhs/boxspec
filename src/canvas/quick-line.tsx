@@ -2,14 +2,13 @@ import { useEffect, useMemo, useRef, type KeyboardEvent as ReactKeyboardEvent } 
 import {
   applyOperations,
   interpretQuickText,
-  isSystem,
   type Diagram,
   type Operation,
   type QuickText,
   type Target,
 } from "../core/index.js";
 import { THE_DIAGRAM, type Part } from "./fields.js";
-import { isCollapsed, placing } from "./placement.js";
+import { placing, systemToOpen } from "./placement.js";
 import type { Session, SessionState } from "./session.js";
 import { Shortcuts } from "./shortcuts.js";
 
@@ -80,9 +79,8 @@ export function QuickLine({ session, state, diagram, selected, isGone, onSelect,
     if (!text.trim()) return;
     const isAdding = plan.operations.some(({ op }) => op === "add" || op === "connect");
     // What is new must be seen.
-    const system = diagram.elements.filter(isSystem).find((element) => element === selected?.values);
-    const isHidden = isAdding && system !== undefined && isCollapsed(diagram, system);
-    const opening = isHidden ? placing(diagram, system.id, { collapsed: false }) : [];
+    const system = systemToOpen(diagram, plan.operations);
+    const opening = system ? placing(diagram, system.id, { collapsed: false }) : [];
     const isDone =
       !trouble && !isLost && plan.operations.length > 0 && session.edit([...opening, ...plan.operations]).length === 0;
     session.typeLine({ text: isDone ? plan.rest : text, about: isLost ? state.line.about : about, isRefused: cannot !== undefined });
