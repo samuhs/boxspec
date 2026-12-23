@@ -7,24 +7,38 @@ import {
   type KeyboardEvent as ReactKeyboardEvent,
   type SyntheticEvent,
 } from "react";
-import { isSystem, listOpenDecisions, relationTitle, resolveRelations, type Diagram } from "../core/index.js";
+import {
+  isSystem,
+  listOpenDecisions,
+  relationTitle,
+  resolveRelations,
+  type Diagram,
+  type OpenDecision,
+} from "../core/index.js";
 import { CopyButtons } from "./copy-buttons.js";
 import { Drawing } from "./drawing.js";
 import { findPart, partOf, THE_DIAGRAM } from "./fields.js";
 import { Notice } from "./notice.js";
 import { isCollapsed, placing } from "./placement.js";
-import { readDecision } from "./decision-text.js";
-import { Panel } from "./panel.js";
+import { Panel, type Wanted } from "./panel.js";
 import type { Session } from "./session.js";
 import { Toolbar, type Box, type BoxActions } from "./toolbar.js";
 
 /** The whole screen of a valid diagram: the drawing, what is still open and what can be taken from it. */
 export function Sheet({ diagram, file, session }: { diagram: Diagram; file: string; session: Session }) {
   const state = useSyncExternalStore(session.subscribe, session.getState);
-  const decisions = useMemo(() => listOpenDecisions(diagram).map(({ text }) => text), [diagram]);
+  const decisions = useMemo(() => listOpenDecisions(diagram), [diagram]);
   const [selectedId, setSelectedId] = useState<string>();
   const selected = useMemo(() => findBox(diagram, selectedId), [diagram, selectedId]);
   const part = findPart(diagram, selectedId) ?? partOf(diagram, THE_DIAGRAM)!;
+  // The box of an item is not in the drawing while its system is collapsed.
+  const isHidden = part.system !== undefined && isCollapsed(diagram, part.system);
+  const shownId = isHidden ? part.system!.id : selected?.id;
+  const [wanted, setWanted] = useState<Wanted>();
+  const open = ({ target, field, question }: OpenDecision) => {
+    setSelectedId(target.kind === "diagram" ? undefined : target.id);
+    setWanted({ path: question ? `questions[${question.index}]` : field });
+  };
   const actions = selected && !state.trouble ? actionsOn(selected, diagram, session) : undefined;
   const drawing = useRef<HTMLElement>(null);
   const focusBox = (id: string) =>
@@ -86,7 +100,7 @@ export function Sheet({ diagram, file, session }: { diagram: Diagram; file: stri
         {diagram.elements.length > 0 ? (
           <Drawing
             diagram={diagram}
-            selected={selected?.id}
+            selected={shownId}
             canMove={!state.trouble}
             onSelect={setSelectedId}
             onMove={(id, position) => session.edit(placing(diagram, id, { position }))}
@@ -100,13 +114,13 @@ export function Sheet({ diagram, file, session }: { diagram: Diagram; file: stri
         )}
       </main>
 
-      <Panel session={session} state={state} diagram={diagram} part={part} />
+      <Panel session={session} state={state} diagram={diagram} part={part} wanted={wanted} />
 
       {showsDecisions && decisions.length > 0 && (
         <div id="open-decisions" className="decisions" tabIndex={0} role="region" aria-label="Open decisions">
           <ul aria-label="Open decisions">
-            {decisions.map((text, index) => (
-              <Decision key={index} text={text} />
+            {decisions.map((decision, index) => (
+              <Decision key={index} decision={decision} onOpen={() => open(decision)} />
             ))}
           </ul>
         </div>
@@ -163,11 +177,10 @@ function hasModifier({ ctrlKey, metaKey, altKey }: KeyboardEvent | ReactKeyboard
   return ctrlKey || metaKey || altKey;
 }
 
-/** What has the id, if the drawing shows it. */
+/** What has the id. */
 function findBox(diagram: Diagram, id: string | undefined): Box | undefined {
   const boxes = diagram.elements.flatMap((element): Box[] => {
-    const isOpen = isSystem(element) && !isCollapsed(diagram, element);
-    return [element, ...(isOpen ? (element.items ?? []) : [])];
+    return [element, ...(isSystem(element) ? (element.items ?? []) : [])];
   });
   const relations = resolveRelations(diagram).map((relation): Box => {
     return { type: "relation", id: relation.details.id, name: relationTitle(relation) };
@@ -175,12 +188,25 @@ function findBox(diagram: Diagram, id: string | undefined): Box | undefined {
   return [...boxes, ...relations].find((box) => box.id === id);
 }
 
-function Decision({ text }: { text: string }) {
-  const { subject, question } = readDecision(text);
+function Decision({ decision: { text, question }, onOpen }: { decision: OpenDecision; onOpen: () => void }) {
+  // It is an entry of a Markdown list. A question with several lines has them in a code fence, below the first line.
+  const [subject, ...fenced] = text.slice(2).split("\n");
   return (
     <li>
-      {subject}
-      {question !== undefined && <span className="question">{question}</span>}
+      <button
+        type="button"
+        // Leaving a field saves it, which can take a decision out of this list. That would move
+        // the others before the end of a click, so this does not wait for it.
+        onMouseDown={(event) => {
+          if (event.button !== 0) return;
+          event.preventDefault();
+          onOpen();
+        }}
+        onClick={(event) => event.detail === 0 && onOpen()}
+      >
+        {subject}
+        {fenced.length > 0 && <span className="question">{question!.text}</span>}
+      </button>
     </li>
   );
 }

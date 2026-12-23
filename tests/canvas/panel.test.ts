@@ -249,3 +249,52 @@ test("notes and questions keep their line breaks", async () => {
     questions: ["first\n\n  second"],
   });
 });
+
+test("clicking an open decision opens its field", async () => {
+  const folder = ordersFolder();
+  const diagram = JSON.parse(ordersText);
+  const [orders, stock] = diagram.elements;
+  diagram.questions = ["quem paga o frete?"];
+  delete stock.stack;
+  delete orders.items[0].input;
+  orders.items[3].questions = ["uma?", "duas\nlinhas?"];
+  diagram.relations[3].protocol = "gRPC";
+  diagram.elements.push({ id: "events", type: "queue", name: "events" });
+  // The box of an item is not in the drawing while its system is collapsed.
+  diagram.layout["orders-api"].collapsed = true;
+  writeDiagram(folder, diagram, "orders.boxspec.json");
+  const before = ordersIn(folder);
+  const { page } = await openCanvas(folder);
+  const list = page.getByRole("list", { name: "Open decisions" });
+  const focused = () => page.evaluate("document.activeElement.getAttribute('aria-label')");
+
+  const expected: [decision: string, title: string, control: string][] = [
+    ["Author's question: quem paga o frete?", "the diagram", "Questions 1"],
+    ["orders-api POST /orders: input not defined", "endpoint POST /orders", "Add to Input"],
+    ["orders-api GET /orders/{order_id}: error responses not defined", "endpoint GET /orders/{order_id}", "Errors"],
+    ["Author's question about orders-api OrderService: uma?", "component OrderService", "Questions 1"],
+    ["Author's question about orders-api OrderService:\nduas\nlinhas?", "component OrderService", "Questions 2"],
+    ["stock-api: stack not defined", "system stock-api", "Stack"],
+    ["events: technology not defined", "queue events", "Technology"],
+    ["events: owner not defined", "queue events", "Owner"],
+    [
+      'orders-api OrderService -> stock-api GET /stock/{sku}: protocol differs, "gRPC" in the relation and "HTTP", the default, in the endpoint',
+      "relation orders-api OrderService -> stock-api GET /stock/{sku}",
+      "Protocol",
+    ],
+    ["stock-api -> orders-api: destination endpoint not defined", "relation stock-api -> orders-api", "To"],
+    ["stock-api -> orders-api: failure behavior not defined", "relation stock-api -> orders-api", "On failure"],
+    [
+      "Author's question about stock-api -> orders-api: avisa também quando a volta vem de um pedido cancelado?",
+      "relation stock-api -> orders-api",
+      "Questions 1",
+    ],
+  ];
+  expect(await list.getByRole("listitem").allInnerTexts()).toEqual(expected.map(([decision]) => decision));
+  for (const [index, [, title, control]] of expected.entries()) {
+    await list.getByRole("button").nth(index).click();
+    await panel(page, title).waitFor();
+    await expect.poll(focused).toBe(control);
+  }
+  expect(ordersIn(folder)).toBe(before);
+});

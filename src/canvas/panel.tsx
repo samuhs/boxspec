@@ -15,20 +15,31 @@ import {
 import "./panel.css";
 import { isDraftOf, type FieldDraft, type Session, type SessionState } from "./session.js";
 
+/** A field that the author asked for. Each request is another object. */
+export interface Wanted {
+  /** Such as "stack" or "questions[1]". */
+  path: string | undefined;
+}
+
 interface Props {
   session: Session;
   state: SessionState;
   diagram: Diagram;
   part: Part;
+  wanted: Wanted | undefined;
 }
 
 /** All the fields of what is selected. Each one is saved when the author leaves it. */
-export function Panel({ session, state, diagram, part }: Props) {
+export function Panel({ session, state, diagram, part, wanted }: Props) {
+  const panel = useRef<HTMLElement>(null);
   const { target, title, type, system } = part;
   const key = JSON.stringify(target);
   useEffect(() => session.closeFields, [session, key]);
+  useEffect(() => {
+    if (wanted) controlAt(panel.current!, wanted.path)?.focus();
+  }, [wanted]);
   return (
-    <aside className="panel" aria-label={`Fields of ${title}`}>
+    <aside ref={panel} className="panel" aria-label={`Fields of ${title}`}>
       <h2>
         {type === "diagram" ? "Diagram" : title}
         {system && <span className="of-system"> of {system.name}</span>}
@@ -49,6 +60,15 @@ export function Panel({ session, state, diagram, part }: Props) {
         );
       })}
     </aside>
+  );
+}
+
+/** A list with nothing in it has only the button that adds to it. */
+function controlAt(panel: HTMLElement, path = ""): HTMLElement | null {
+  const [field = ""] = path.split("[");
+  return (
+    panel.querySelector<HTMLElement>(`[data-path="${CSS.escape(path)}"]`) ??
+    panel.querySelector<HTMLElement>(`[data-field="${CSS.escape(field)}"] :is(button, input):enabled:not([type="checkbox"])`)
   );
 }
 
