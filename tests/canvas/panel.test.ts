@@ -298,3 +298,255 @@ test("clicking an open decision opens its field", async () => {
   }
   expect(ordersIn(folder)).toBe(before);
 });
+
+test("open decisions can be answered one after the other, without a lost click", async () => {
+  const folder = tempFolder();
+  const system = (id: string) => ({ id, type: "system", name: id });
+  writeDiagram(folder, { formatVersion: 1, name: "Test", elements: ["a", "b", "c", "d"].map(system) });
+  const { page } = await openCanvas(folder, "test.boxspec.json");
+  const list = page.getByRole("list", { name: "Open decisions" });
+  // Each answer takes its decision out of the list, which moves the next ones.
+  for (const [name, stack] of [["a", "Go"], ["b", "Rust"], ["c", "Python"], ["d", "Java"]] as const) {
+    await list.getByRole("button", { name: `${name}: stack not defined` }).click();
+    await expect.poll(() => page.evaluate("document.activeElement.getAttribute('aria-label')")).toBe("Stack");
+    await panel(page, `system ${name}`).waitFor();
+    await page.keyboard.type(stack);
+  }
+  await page.keyboard.press("Enter");
+  await page.getByText("No open decisions").waitFor();
+  const stacks = () =>
+    JSON.parse(readFileSync(join(folder, "test.boxspec.json"), "utf8")).elements.map(({ stack }: { stack: string }) => stack);
+  await expect.poll(stacks).toEqual(["Go", "Rust", "Python", "Java"]);
+});
+
+test("the panel works with the keyboard and its fields have labels", async () => {
+  const folder = ordersFolder();
+  const { page } = await openCanvas(folder);
+  await box(page, STOCK).waitFor();
+  const press = async (...keys: string[]) => {
+    for (const key of keys) await page.keyboard.press(key);
+  };
+  const focused = () => page.evaluate("document.activeElement.getAttribute('aria-label')");
+  const goTo = async (name: string) => {
+    for (let count = 0; count < 60; count++) {
+      if ((await focused()) === name) return;
+      await press("Tab");
+    }
+    throw new Error(`Tab does not reach ${name}`);
+  };
+
+  // From a box to its fields and back.
+  await goTo(STOCK);
+  await press("F4");
+  expect(await focused()).toBe("Stack");
+  await press("ControlOrMeta+a");
+  await page.keyboard.type("Rust");
+  await press("Escape"); // Gives up what was typed.
+  const stack = panel(page, "system stock-api").getByLabel("Stack", { exact: true });
+  expect(await stack.inputValue()).toBe("Go");
+  await goTo("Add to Requirements");
+  await press("Enter");
+  await page.keyboard.type("p95");
+  await press("Tab");
+  await page.keyboard.type("300 ms");
+  await press("F4");
+  await status(page, 'Set requirements of system stock-api to [{"name":"p95","value":"300 ms"}].');
+  expect(await focused()).toBe(STOCK);
+  const saved = ordersText.replace(
+    '"repository": "stock-api",',
+    '"repository": "stock-api",\n      "requirements": [{ "name": "p95", "value": "300 ms" }],',
+  );
+  expect(JSON.parse(ordersIn(folder))).toEqual(JSON.parse(saved));
+
+  // A relation too, which only its arrow shows.
+  await goTo("Relation from stock-api to orders-api");
+  await press("F4");
+  expect(await focused()).toBe("Protocol");
+  await goTo("Timeout");
+  await page.keyboard.type("2 s");
+  await press("Enter");
+  await status(page, "Set timeout of relation stock-api -> orders-api to 2 s.");
+  await press("F4");
+  expect(await focused()).toBe("Relation from stock-api to orders-api");
+  await press("Delete");
+  await status(page, "Removed relation stock-api -> orders-api.");
+
+  const diagram = JSON.parse(ordersIn(folder));
+  expect(diagram.relations).toHaveLength(6);
+  // Every control has a name, whatever is selected.
+  for (const { id } of [...diagram.elements.flatMap((element: any) => [element, ...element.items]), ...diagram.relations]) {
+    await page.locator(`[data-id="${id}"]`).focus();
+    const names = await page
+      .getByRole("complementary")
+      .locator("input, textarea, select, button")
+      .evaluateAll((controls) => controls.map((control) => control.getAttribute("aria-label")));
+    expect(names.length).toBeGreaterThan(3);
+    expect(names).not.toContain(null);
+    expect(new Set(names).size).toBe(names.length);
+  }
+});
+
+test("a relation can be selected with the mouse", async () => {
+  const { page } = await openCanvas(ordersFolder());
+  const arrow = box(page, "Relation from stock-api to orders-api");
+  // Its line, and not the middle of the area that it takes.
+  const { x, y } = (await arrow.locator(".react-flow__edge-path").evaluate((path: any) => {
+    const point = path.getPointAtLength(path.getTotalLength() / 3).matrixTransform(path.getScreenCTM());
+    return { x: point.x, y: point.y };
+  })) as { x: number; y: number };
+  await page.mouse.click(x, y);
+  await panel(page, "relation stock-api -> orders-api").waitFor();
+  expect(await arrow.getAttribute("class")).toContain("selected");
+  await page.getByRole("button", { name: "Remove" }).waitFor();
+  expect(await page.getByRole("button", { name: "Rename" }).count()).toBe(0);
+  // Nothing selected: the diagram itself.
+  await page.locator(".react-flow__pane").click({ position: { x: 300, y: 5 } });
+  await panel(page, "the diagram").waitFor();
+});
+
+/** What a control says is wrong with it. */
+const problemOf = async (page: Page, control: Locator) => {
+  await expect.poll(() => control.getAttribute("aria-invalid")).toBe("true");
+  return page.locator(`[id="${await control.getAttribute("aria-describedby")}"]`).innerText();
+};
+
+test("an invalid value shows the reason next to the field and is not saved", async () => {
+  const folder = ordersFolder();
+  const { page } = await openCanvas(folder);
+  await select(page, STOCK);
+  const fields = panel(page, "system stock-api");
+  const name = fields.getByLabel("Name", { exact: true });
+  await name.fill("Orders API");
+  await page.keyboard.press("Enter");
+  expect(await problemOf(page, name)).toBe(
+    "This gives the same export file as name of orders-api. Rename one of them.",
+  );
+  expect(ordersIn(folder)).toBe(ordersText);
+  // Typing again takes the reason away, and the refused text can be given up.
+  await name.press("End");
+  await page.keyboard.type("!");
+  expect(await name.getAttribute("aria-invalid")).toBe("false");
+  await page.keyboard.press("Enter");
+  await problemOf(page, name);
+  await fields.getByRole("button", { name: "Discard Name" }).click();
+  expect(await name.inputValue()).toBe("stock-api");
+
+  // Inside a list, next to the entry that has the problem, whatever was left empty before it.
+  const add = fields.getByRole("button", { name: "Add to Requirements" });
+  await add.click();
+  await add.click();
+  await fields.getByLabel("Requirements 2 name", { exact: true }).fill("p95");
+  await fields.getByLabel("Requirements 2 value", { exact: true }).fill("1 s");
+  await add.click();
+  await page.keyboard.type("uptime");
+  await name.focus();
+  const value = fields.getByLabel("Requirements 2 value", { exact: true });
+  expect(await problemOf(page, value)).toBe("This is empty. Write a value.");
+  expect(await fields.getByLabel("Requirements 1 value", { exact: true }).getAttribute("aria-invalid")).toBe("false");
+  expect(ordersIn(folder)).toBe(ordersText);
+  await value.fill("99%");
+  await name.focus();
+  await status(page, /^Set requirements of system stock-api to /);
+
+  // A problem that the change causes in another place is shown where the change was made.
+  const list = fields.getByLabel("Status", { exact: true });
+  await choose(list, "existing");
+  expect(await problemOf(page, list)).toMatch(/^status of GET \/stock\/\{sku\}: An existing system gets no file/);
+  expect(JSON.parse(ordersIn(folder)).elements[1].status).toBe("change");
+});
+
+test("a relation inside one system says why it has no scenarios", async () => {
+  const { page } = await openCanvas(ordersFolder());
+  await box(page, "Relation from orders-api POST /orders to orders-api OrderService").focus();
+  const fields = panel(page, "relation orders-api POST /orders -> orders-api OrderService");
+  await fields.getByText("This one stays inside one system.").waitFor();
+  expect(await fields.getByLabel("Scenarios", { exact: true }).count()).toBe(0);
+});
+
+test("a refused value stays when something else is selected", async () => {
+  const folder = ordersFolder();
+  const { page } = await openCanvas(folder);
+  await select(page, STOCK);
+  await panel(page, "system stock-api").getByLabel("Name", { exact: true }).fill("Orders API");
+  await select(page, ORDERS);
+  await panel(page, "system orders-api").getByRole("button", { name: "name of system stock-api" }).click();
+  const name = panel(page, "system stock-api").getByLabel("Name", { exact: true });
+  expect(await name.inputValue()).toBe("Orders API");
+  await problemOf(page, name);
+  await expect.poll(() => page.evaluate("document.activeElement.getAttribute('aria-label')")).toBe("Name");
+
+  // Without its system there is no field for it, but it can still be copied.
+  await box(page, STOCK).focus();
+  await page.keyboard.press("Delete");
+  const unsaved = page.getByRole("alert", { name: "This change is not in the file." });
+  await unsaved.getByText("Set name of system stock-api to Orders API.").waitFor();
+});
+
+test("what is being typed is not lost when the file changes outside or the server stops", async () => {
+  const folder = ordersFolder();
+  const path = join(folder, "orders.boxspec.json");
+  const { page, stop } = await openCanvas(folder);
+  await select(page, STOCK);
+  const stack = panel(page, "system stock-api").getByLabel("Stack", { exact: true });
+  await stack.fill("Rust");
+  const outside = ordersText.replace('"stack": "Go"', '"stack": "Zig"');
+  writeFileSync(path, outside);
+  await page.evaluate("dispatchEvent(new Event('focus'))");
+  const conflict = page.getByRole("alert", { name: "The file was changed outside this page." });
+  await conflict.waitFor();
+  // It can be finished, but nothing else can be started.
+  expect(await stack.inputValue()).toBe("Rust");
+  await page.keyboard.type(", Axum");
+  expect(await panel(page, "system stock-api").getByLabel("Repository").getAttribute("readonly")).not.toBeNull();
+  await conflict.getByRole("button", { name: "Reload" }).click();
+  const unsaved = page.getByRole("alert", { name: "This change is not in the file." });
+  await unsaved.getByText("Set stack of system stock-api to Rust, Axum.").waitFor();
+  expect(await stack.inputValue()).toBe("Zig");
+  expect(readFileSync(path, "utf8")).toBe(outside);
+  await unsaved.getByRole("button", { name: "Discard" }).click();
+
+  await stop();
+  await stack.fill("Odin");
+  await page.keyboard.press("Enter");
+  const failed = page.getByRole("alert", { name: "This change is not saved." });
+  await failed.getByText("Set stack of system stock-api to Odin.").waitFor();
+  expect(await stack.inputValue()).toBe("Odin");
+  expect(readFileSync(path, "utf8")).toBe(outside);
+});
+
+test("closing the page asks about a field that was not saved yet", async () => {
+  const { page } = await openCanvas(ordersFolder());
+  await select(page, STOCK);
+  await panel(page, "system stock-api").getByLabel("Name", { exact: true }).fill("Orders API");
+  await page.keyboard.press("Enter");
+  const question = page.waitForEvent("dialog");
+  const leaving = page.reload().catch(() => undefined);
+  const dialog = await question;
+  expect(dialog.type()).toBe("beforeunload");
+  await dialog.dismiss();
+  await leaving;
+});
+
+test("a field that changed while it was being typed is not replaced without asking", async () => {
+  const folder = ordersFolder();
+  const { page } = await openCanvas(folder);
+  await select(page, ORDERS);
+  const fields = panel(page, "system orders-api");
+  // Refused, so it stays while the same name is changed by the other way.
+  const name = fields.getByLabel("Name", { exact: true });
+  await name.fill("stock-api");
+  await page.keyboard.press("Enter");
+  await problemOf(page, name);
+  await page.getByRole("button", { name: "Rename" }).click();
+  await page.getByRole("textbox", { name: "New name" }).fill("sales-api");
+  await page.keyboard.press("Enter");
+  await status(page, "Renamed system orders-api to sales-api.");
+  const renamed = panel(page, "system sales-api");
+  const again = renamed.getByLabel("Name", { exact: true });
+  await again.fill("shop-api");
+  await page.keyboard.press("Enter");
+  expect(await problemOf(page, again)).toBe("This was changed to sales-api while you were typing.");
+  expect(JSON.parse(ordersIn(folder)).elements[0].name).toBe("sales-api");
+  await renamed.getByRole("button", { name: "Replace Name" }).click();
+  await status(page, "Renamed system sales-api to shop-api.");
+});

@@ -167,7 +167,7 @@ test("author text is shown as text", async () => {
   );
   // A note is only in the texts to copy.
   await page.getByRole("button", { name: "Copy overview" }).click();
-  expect(await page.getByRole("textbox").inputValue()).toContain(`- Business note: ${attack}`);
+  expect(await page.getByRole("dialog").getByRole("textbox").inputValue()).toContain(`- Business note: ${attack}`);
   expect(await page.locator("img").count()).toBe(0);
   expect(await page.title()).toBe("test.boxspec.json - boxspec");
 });

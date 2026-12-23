@@ -14,6 +14,7 @@ import {
   resolveRelations,
   type Diagram,
   type OpenDecision,
+  type Target,
 } from "../core/index.js";
 import { CopyButtons } from "./copy-buttons.js";
 import { Drawing } from "./drawing.js";
@@ -35,14 +36,14 @@ export function Sheet({ diagram, file, session }: { diagram: Diagram; file: stri
   const isHidden = part.system !== undefined && isCollapsed(diagram, part.system);
   const shownId = isHidden ? part.system!.id : selected?.id;
   const [wanted, setWanted] = useState<Wanted>();
-  const open = ({ target, field, question }: OpenDecision) => {
+  const open = (target: Target, path: string | undefined) => {
     setSelectedId(target.kind === "diagram" ? undefined : target.id);
-    setWanted({ path: question ? `questions[${question.index}]` : field });
+    setWanted({ path });
   };
   const actions = selected && !state.trouble ? actionsOn(selected, diagram, session) : undefined;
   const drawing = useRef<HTMLElement>(null);
   const focusBox = (id: string) =>
-    drawing.current?.querySelector<HTMLElement>(`.react-flow__node[data-id="${CSS.escape(id)}"]`)?.focus();
+    drawing.current?.querySelector<HTMLElement>(`:is(${SELECTABLE})[data-id="${CSS.escape(id)}"]`)?.focus();
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       const key = event.key.toLowerCase();
@@ -114,13 +115,21 @@ export function Sheet({ diagram, file, session }: { diagram: Diagram; file: stri
         )}
       </main>
 
-      <Panel session={session} state={state} diagram={diagram} part={part} wanted={wanted} />
+      <Panel
+        session={session}
+        state={state}
+        diagram={diagram}
+        part={part}
+        wanted={wanted}
+        onOpen={({ target, field }) => open(target, field)}
+        onBack={() => shownId && focusBox(shownId)}
+      />
 
       {showsDecisions && decisions.length > 0 && (
         <div id="open-decisions" className="decisions" tabIndex={0} role="region" aria-label="Open decisions">
           <ul aria-label="Open decisions">
             {decisions.map((decision, index) => (
-              <Decision key={index} decision={decision} onOpen={() => open(decision)} />
+              <Decision key={index} decision={decision} onOpen={() => open(decision.target, pathOf(decision))} />
             ))}
           </ul>
         </div>
@@ -168,9 +177,12 @@ function actionsOn(box: Box, diagram: Diagram, session: Session): BoxActions {
   };
 }
 
+/** Boxes and arrows. */
+const SELECTABLE = ".react-flow__node, .react-flow__edge";
+
 /** The id of the box or arrow where an event of the keyboard happened, if it was in one. */
 function boxAt({ target }: SyntheticEvent): string | undefined {
-  return (target as HTMLElement).closest<HTMLElement>(".react-flow__node, .react-flow__edge")?.dataset.id;
+  return (target as HTMLElement).closest<HTMLElement>(SELECTABLE)?.dataset.id;
 }
 
 function hasModifier({ ctrlKey, metaKey, altKey }: KeyboardEvent | ReactKeyboardEvent): boolean {
@@ -186,6 +198,11 @@ function findBox(diagram: Diagram, id: string | undefined): Box | undefined {
     return { type: "relation", id: relation.details.id, name: relationTitle(relation) };
   });
   return [...boxes, ...relations].find((box) => box.id === id);
+}
+
+/** Its field or, for a question of the author, the entry that has it. */
+function pathOf({ field, question }: OpenDecision): string | undefined {
+  return question ? `questions[${question.index}]` : field;
 }
 
 function Decision({ decision: { text, question }, onOpen }: { decision: OpenDecision; onOpen: () => void }) {
