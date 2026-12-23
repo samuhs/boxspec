@@ -26,7 +26,7 @@ const RESOURCE_HEIGHT = 88;
 const MIN_WIDTH = 250;
 const MAX_WIDTH = 460;
 /** Between two neighbours: room for the arrows and what is written on them. */
-const COLUMN_GAP = 190;
+const COLUMN_GAP = 200;
 const ROW_GAP = 56;
 /** Past this height, a column goes on beside itself. */
 const MAX_COLUMN_HEIGHT = 1100;
@@ -68,14 +68,15 @@ export function itemBox(index: number, width: number): Box {
   };
 }
 
-export interface ElementSize {
-  width: number;
-  height: number;
+/** Of a system or shared resource. */
+export interface ElementBox extends Box {
   /** Of the items inside it. The rest of the width is for the arrows between them. */
   itemWidth: number;
 }
 
-export function elementSize(element: System | SharedResource, relations: ResolvedRelation[]): ElementSize {
+type Size = Omit<ElementBox, "x" | "y">;
+
+function sizeOf(element: System | SharedResource, relations: ResolvedRelation[]): Size {
   // About the width of a letter in the font of the names, plus the status beside it.
   const nameWidth = (name: string, letter: number, status: string) => name.length * letter + status.length * 8 + 60;
   const header = nameWidth(element.name, 9.4, elementStatus(element));
@@ -101,11 +102,11 @@ export function elementSize(element: System | SharedResource, relations: Resolve
  * Where each system and shared resource is. The positions of the author come from "layout".
  * The others go in columns, below those, so that every arrow that can goes from left to right.
  */
-export function placeElements(diagram: Diagram, relations: ResolvedRelation[]): Map<string, Box> {
-  const boxes = new Map<string, Box>();
+export function placeElements(diagram: Diagram, relations: ResolvedRelation[]): Map<string, ElementBox> {
+  const boxes = new Map<string, ElementBox>();
   for (const element of diagram.elements) {
     const position = savedPosition(diagram.layout?.[element.id]);
-    if (position) boxes.set(element.id, { ...position, ...elementSize(element, relations) });
+    if (position) boxes.set(element.id, { ...position, ...sizeOf(element, relations) });
   }
 
   const placed = [...boxes.values()];
@@ -116,7 +117,7 @@ export function placeElements(diagram: Diagram, relations: ResolvedRelation[]): 
     let width = 0;
     for (const element of column) {
       if (boxes.has(element.id)) continue;
-      const size = elementSize(element, relations);
+      const size = sizeOf(element, relations);
       if (y > top && y + size.height > top + MAX_COLUMN_HEIGHT) {
         x += width + COLUMN_GAP;
         y = top;

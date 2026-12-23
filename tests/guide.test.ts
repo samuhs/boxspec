@@ -1,6 +1,7 @@
 import { cpSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test } from "vitest";
+import { serveCanvas } from "./canvas/canvas.js";
 import { boxspec, filesIn, ordersExample, readInRepo, tempFolder, writeDiagram } from "./cli.js";
 import { publishedSchema, verdicts } from "./published-schema.js";
 
@@ -16,19 +17,24 @@ test("every diagram in the guide passes the JSON Schema and validate", () => {
   }
 });
 
-test("the boxspec commands in the guide work as written", () => {
+test("the boxspec commands in the guide work as written", async () => {
   const prefix = "node dist/cli/main.js ";
   const commands = blocks("sh")
     .flatMap((code) => code.split("\n"))
     .filter((line) => line.startsWith(prefix))
     .map((line) => line.slice(prefix.length).split(" "));
-  expect(commands.map(([command]) => command)).toEqual(["validate", "export"]);
+  expect(commands.map(([command]) => command)).toEqual(["validate", "export", "open"]);
 
   const folder = tempFolder();
   const example = join(folder, "examples", "orders");
   cpSync(join(ordersExample, "orders.boxspec.json"), join(example, "orders.boxspec.json"));
+  const [, file] = commands.pop()!;
   for (const command of commands) expect(boxspec(folder, ...command)).toMatchObject({ status: 0, stderr: "" });
   expect(filesIn(example)).toEqual(filesIn(ordersExample));
+
+  const { url, stop } = await serveCanvas(folder, file);
+  expect((await fetch(url)).status).toBe(200);
+  expect(await stop()).toBe(0);
 });
 
 test("the guide names every field, type and status of the format", () => {

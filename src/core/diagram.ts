@@ -193,6 +193,11 @@ export const diagramSchema = object({
   description: "The format of a *.boxspec.json file. `boxspec validate` also checks ids, references and owners.",
 });
 
+/** The text of a new file, with nothing drawn yet. */
+export function emptyDiagram(name: string): string {
+  return `${JSON.stringify({ formatVersion: FORMAT_VERSION, name, elements: [] }, null, 2)}\n`;
+}
+
 export type NotApplicable = z.infer<typeof notApplicable>;
 
 export function isNotApplicable(value: unknown): value is NotApplicable {
