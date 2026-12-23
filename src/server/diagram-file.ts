@@ -22,6 +22,9 @@ export type SaveResult =
 
 const BYTE_ORDER_MARK = Buffer.from([0xef, 0xbb, 0xbf]);
 
+const NOT_UTF8 =
+  "The file is not saved as UTF-8, so changing it here would damage some letters. Save it as UTF-8 first.";
+
 export function readSnapshot(path: string): Snapshot {
   return snapshotOf(path, readFileSync(path));
 }
@@ -46,10 +49,12 @@ export class DiagramFile {
 
   edit(revision: string, operations: Operation[]): SaveResult {
     return this.#change(revision, ({ source }, bytes) => {
+      const mark = bytes.subarray(0, 3).equals(BYTE_ORDER_MARK) ? [BYTE_ORDER_MARK] : [];
+      const encode = (text: string) => Buffer.concat([...mark, Buffer.from(text)]);
+      if (!encode(source).equals(bytes)) return { outcome: "refused", messages: [NOT_UTF8] };
       const result = applyOperations(source, operations);
       if (!result.ok) return { outcome: "refused", messages: result.messages };
-      const mark = bytes.subarray(0, 3).equals(BYTE_ORDER_MARK) ? [BYTE_ORDER_MARK] : [];
-      const after = Buffer.concat([...mark, Buffer.from(result.source)]);
+      const after = encode(result.source);
       const isChanged = !after.equals(bytes);
       const saved = this.#write(bytes, after);
       if (saved.outcome !== "saved") return saved;

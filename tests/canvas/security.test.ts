@@ -1,35 +1,10 @@
 import { createHash } from "node:crypto";
 import { readFileSync, rmSync } from "node:fs";
-import { request } from "node:http";
 import { networkInterfaces } from "node:os";
 import { join } from "node:path";
 import { expect, test } from "vitest";
 import { filesIn, ordersFolder, tempFolder, writeDiagram } from "../cli.js";
-import { newPage, openCanvas, serveCanvas } from "./canvas.js";
-
-interface Call {
-  path?: string;
-  method?: string;
-  headers?: Record<string, string>;
-  /** Where to connect to, whatever the "Host" header says. */
-  address?: string;
-}
-
-/** Without a browser, because it does not let a page choose "Host" or "Origin". */
-function call(url: string, { path = "/api/diagram", method = "GET", headers = {}, address = "127.0.0.1" }: Call) {
-  return new Promise<{ status: number; body: string; headers: NodeJS.Dict<string | string[]> }>((resolve, reject) => {
-    const { port } = new URL(url);
-    request({ host: address, port, path, method, headers, agent: false }, (response) => {
-      let body = "";
-      response.setEncoding("utf8").on("data", (text: string) => (body += text));
-      response.on("end", () => resolve({ status: response.statusCode!, body, headers: response.headers }));
-    })
-      .on("error", reject)
-      .end();
-  });
-}
-
-const tokenOf = (url: string) => new URL(url).hash.slice(1);
+import { call, newPage, openCanvas, serveCanvas, tokenOf, type Call } from "./canvas.js";
 
 test("the api refuses a call without the token, from another origin or for another host", async () => {
   const folder = ordersFolder();
@@ -65,6 +40,67 @@ test("the api refuses a call without the token, from another origin or for anoth
       body: { message: "boxspec does not accept this address. Open the one that it shows in the terminal." },
     });
   }
+});
+
+test("a change is refused without the token, from another origin or for another host", async () => {
+  const folder = ordersFolder();
+  const before = filesIn(folder);
+  const { url } = await serveCanvas(folder);
+  const token = { "X-Boxspec-Token": tokenOf(url) };
+  const { revision } = JSON.parse((await call(url, { headers: token })).body);
+  const target = { kind: "element", id: "stock-api" };
+  const body = JSON.stringify({ revision, operations: [{ op: "remove", target }] });
+  for (const path of ["/api/operations", "/api/undo", "/api/redo"]) {
+    const refused: Record<string, string>[] = [
+      {},
+      { "X-Boxspec-Token": "x" },
+      { ...token, Origin: "http://example.com" },
+      { ...token, Host: "example.com" },
+    ];
+    for (const headers of refused) {
+      const answer = await call(url, { path, method: "POST", headers, body });
+      expect(answer.status, `${path} ${JSON.stringify(headers)}`).toBe(403);
+      expect(answer.body).not.toContain("orders-api");
+    }
+    expect((await call(url, { path, headers: token })).status).toBe(405);
+  }
+  expect(filesIn(folder)).toEqual(before);
+  // The same change, asked for by the canvas.
+  const allowed = { path: "/api/operations", method: "POST", headers: { ...token, Origin: new URL(url).origin }, body };
+  expect((await call(url, allowed)).status).toBe(200);
+});
+
+test("what is not a change, or is too big, is refused", async () => {
+  const folder = ordersFolder();
+  const before = filesIn(folder);
+  const { url } = await serveCanvas(folder);
+  const headers = { "X-Boxspec-Token": tokenOf(url) };
+  const { revision } = JSON.parse((await call(url, { headers })).body);
+  const post = (body: string, path = "/api/operations") => call(url, { path, method: "POST", headers, body });
+  const target = { kind: "element", id: "stock-api" };
+  const bodies = [
+    "",
+    "{",
+    "null",
+    "[]",
+    JSON.stringify({ revision }),
+    JSON.stringify({ revision, operations: [] }),
+    JSON.stringify({ revision, operations: [{ op: "other" }] }),
+    JSON.stringify({ revision, operations: [{ op: "remove", target: { kind: "file", id: "x" } }] }),
+    JSON.stringify({ revision, operations: [{ op: "set", target, field: "stack" }] }),
+    JSON.stringify({ revision, operations: [{ op: "remove", target, path: "/etc/passwd" }] }),
+    JSON.stringify({ revision, operations: [{ op: "add", element: { id: "mine", type: "system", name: "a" } }] }),
+    JSON.stringify({ operations: [{ op: "remove", target }] }),
+  ];
+  for (const body of bodies) expect((await post(body)).status, body).toBe(400);
+  expect((await post("{}", "/api/undo")).status).toBe(400);
+
+  const long = JSON.stringify({ revision, operations: [{ op: "set", target, field: "notes", value: ["x".repeat(2 ** 21)] }] });
+  expect(await post(long)).toMatchObject({
+    status: 413,
+    body: JSON.stringify({ message: "This change is too big for the canvas. Make it in the file." }),
+  });
+  expect(filesIn(folder)).toEqual(before);
 });
 
 test("only this computer can reach the server", async () => {
