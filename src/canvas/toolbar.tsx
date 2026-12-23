@@ -14,7 +14,8 @@ export interface BoxActions {
 }
 
 /** What the mouse does in the drawing. */
-export type Tool = "select" | "pan" | "link";
+/** What the mouse does in the drawing. */
+export type MouseMode = "select" | "pan" | "link";
 
 interface Props {
   session: Session;
@@ -26,8 +27,8 @@ interface Props {
   selected: string | undefined;
   /** Undefined while nothing can be changed. */
   actions: BoxActions | undefined;
-  tool: Tool;
-  onTool: (tool: Tool) => void;
+  mode: MouseMode;
+  onMode: (mode: MouseMode) => void;
   /** The two panels at the sides, and whether each one is open. */
   hasPalette: boolean;
   onPalette: (isOpen: boolean) => void;
@@ -37,7 +38,7 @@ interface Props {
 
 /** What the diagram is, what can be done to it, and what happened to the last change. */
 export function Toolbar(props: Props) {
-  const { session, state, diagram, about, selected, actions, tool, onTool } = props;
+  const { session, state, diagram, about, selected, actions, mode, onMode } = props;
   const undo = useRef<HTMLButtonElement>(null);
   const isStopped = state.trouble !== undefined;
   const status = isStopped ? "" : state.pending.length > 0 ? "Saving…" : state.done?.summary;
@@ -98,14 +99,14 @@ export function Toolbar(props: Props) {
       </div>
 
       <div className="tools modes" role="group" aria-label="What the mouse does">
-        <IconButton icon="select" label="Select and move" aria-pressed={tool === "select"} onClick={() => onTool("select")} />
-        <IconButton icon="pan" label="Move the view" aria-pressed={tool === "pan"} onClick={() => onTool("pan")} />
+        <IconButton icon="select" label="Select and move" aria-pressed={mode === "select"} onClick={() => onMode("select")} />
+        <IconButton icon="pan" label="Move the view" aria-pressed={mode === "pan"} onClick={() => onMode("pan")} />
         <IconButton
           icon="link"
           label="Link two boxes"
-          aria-pressed={tool === "link"}
+          aria-pressed={mode === "link"}
           disabled={isStopped}
-          onClick={() => onTool("link")}
+          onClick={() => onMode("link")}
         />
       </div>
 

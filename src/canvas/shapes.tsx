@@ -106,7 +106,6 @@ export function ShapeIcon({ shape, label }: { shape: ShapeId; label?: string }) 
     <svg
       className="shape-icon"
       viewBox="0 0 24 24"
-      data-shape={shape}
       {...(label ? { role: "img", "aria-label": label } : { "aria-hidden": true })}
     >
       {ICONS[shape]}
@@ -125,7 +124,7 @@ interface Size {
  */
 export function Outline({ shape, width: w, height: h }: Size & { shape: ShapeId }) {
   return (
-    <svg className="outline" width={w} height={h} viewBox={`0 0 ${w} ${h}`} data-outline={shape} aria-hidden="true">
+    <svg className="outline" width={w} height={h} viewBox={`0 0 ${w} ${h}`} aria-hidden="true">
       {outline(shape, w, h)}
     </svg>
   );

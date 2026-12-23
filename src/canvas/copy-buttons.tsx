@@ -35,6 +35,12 @@ export function CopyButtons({ diagram }: { diagram: Diagram }) {
         id="copy-texts"
         popover="auto"
         className="copy-texts card"
+        // Below its button, which goes down when there is a notice above.
+        onBeforeToggle={({ currentTarget }) => {
+          const { bottom } = currentTarget.parentElement!.getBoundingClientRect();
+          currentTarget.style.top = `${bottom + 15}px`;
+          currentTarget.style.maxHeight = `calc(100dvh - ${bottom + 27}px)`;
+        }}
         onToggle={(event) => event.newState === "open" && setCopied(undefined)}
       >
         {groups.map((group) => (
