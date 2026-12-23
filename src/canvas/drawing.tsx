@@ -12,7 +12,7 @@ import {
   type NodeProps,
   type NodeTypes,
 } from "@xyflow/react";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import {
   elementStatus,
   endName,
@@ -31,7 +31,16 @@ import {
 } from "../core/index.js";
 import { arrowPath, clearBow, textPlace, type Point, type Route } from "./arrow-path.js";
 import { RelationArrow, type Arrow } from "./relation-arrow.js";
-import { itemBox, laneOffset, lanesIn, placeElements, type Box, type ElementBox } from "./placement.js";
+import {
+  hasSavedPosition,
+  itemBox,
+  laneOffset,
+  lanesIn,
+  placeElements,
+  type Box,
+  type ElementBox,
+  type Places,
+} from "./placement.js";
 
 type SystemNode = Node<{ system: System }, "system">;
 type ItemNode = Node<{ item: Item; system: System }, "item">;
@@ -47,16 +56,39 @@ const HEADING_MIDDLE = 26;
 const FIT: FitViewOptions = { padding: { x: "32px", y: "32px", left: "72px" }, maxZoom: 1 };
 const edgeTypes: EdgeTypes = { relation: RelationArrow };
 
-export function Drawing({ diagram }: { diagram: Diagram }) {
-  const { nodes, edges } = useMemo(() => draw(diagram), [diagram]);
+/** A box on its way to another place. */
+interface Moved extends Point {
+  id: string;
+}
+
+interface Props {
+  diagram: Diagram;
+  /** The id of a box. */
+  selected: string | undefined;
+  onSelect: (id: string | undefined) => void;
+  onPlace: (places: Places) => void;
+}
+
+export function Drawing({ diagram, selected, onSelect, onPlace }: Props) {
+  const [moved, setMoved] = useState<Moved>();
+  const { nodes, edges, boxes } = useMemo(() => draw(diagram, moved), [diagram, moved]);
+  const shown = useMemo(() => nodes.map((node) => ({ ...node, selected: node.id === selected })), [nodes, selected]);
+
+  const drop = ({ id, position }: Node) => {
+    setMoved(undefined);
+    onPlace(placesWith(diagram, boxes, id, position));
+  };
   return (
     <ReactFlow
-      nodes={nodes}
+      nodes={shown}
       edges={edges}
       nodeTypes={nodeTypes}
       edgeTypes={edgeTypes}
-      nodesDraggable={false}
+      onNodeDrag={(_, { id, position }) => setMoved({ id, ...position })}
+      onNodeDragStop={(_, node) => drop(node)}
       nodesConnectable={false}
+      onNodeClick={(_, { id }) => onSelect(id)}
+      onPaneClick={() => onSelect(undefined)}
       deleteKeyCode={null}
       selectionKeyCode={null}
       panOnScroll
@@ -74,9 +106,30 @@ export function Drawing({ diagram }: { diagram: Diagram }) {
   );
 }
 
-function draw(diagram: Diagram): { nodes: Node[]; edges: Edge<Arrow>[] } {
+/**
+ * What to save when a box moves. The boxes without a position go along, as they are now:
+ * otherwise they would all jump, because their places depend on those that have one.
+ */
+function placesWith(diagram: Diagram, boxes: Map<string, ElementBox>, id: string, { x, y }: Point): Places {
+  const others = [...boxes].filter(([other]) => other !== id && !hasSavedPosition(diagram, other));
+  return Object.fromEntries([[id, { x, y }] as const, ...others].map(([key, place]) => [key, rounded(place)]));
+}
+
+function rounded({ x, y }: Point): Point {
+  return { x: Math.round(x), y: Math.round(y) };
+}
+
+interface DrawnDiagram {
+  nodes: Node[];
+  edges: Edge<Arrow>[];
+  boxes: Map<string, ElementBox>;
+}
+
+function draw(diagram: Diagram, moved: Moved | undefined): DrawnDiagram {
   const relations = resolveRelations(diagram);
   const boxes = placeElements(diagram, relations);
+  const movedBox = moved && boxes.get(moved.id);
+  if (movedBox) boxes.set(moved.id, { ...movedBox, x: moved.x, y: moved.y });
   const nodes = diagram.elements.flatMap((element): Node[] => {
     const box = boxes.get(element.id)!;
     if (isSystem(element)) return systemNodes(element, box);
@@ -84,7 +137,7 @@ function draw(diagram: Diagram): { nodes: Node[]; edges: Edge<Arrow>[] } {
     const label = `Shared ${element.type} ${element.name}, ${elementStatus(element)}`;
     return [{ id: element.id, type: "resource", data: { resource: element, owner }, ariaLabel: label, ...place(box) }];
   });
-  return { nodes, edges: arrows(diagram, relations, boxes) };
+  return { nodes, edges: arrows(diagram, relations, boxes), boxes };
 }
 
 function systemNodes(system: System, box: ElementBox): (SystemNode | ItemNode)[] {
@@ -100,6 +153,7 @@ function systemNodes(system: System, box: ElementBox): (SystemNode | ItemNode)[]
       id: item.id,
       type: "item",
       parentId: system.id,
+      draggable: false,
       data: { item, system },
       ariaLabel: `${capitalize(item.type)} ${item.name} of ${system.name}, ${itemStatus(item, system)}`,
       ...place(itemBox(index, box.itemWidth)),
@@ -108,7 +162,8 @@ function systemNodes(system: System, box: ElementBox): (SystemNode | ItemNode)[]
 }
 
 function place({ x, y, width, height }: Box) {
-  return { position: { x, y }, width, height };
+  // "measured" keeps React Flow from forgetting where the arrows end each time that a box changes.
+  return { position: { x, y }, width, height, measured: { width, height } };
 }
 
 function arrows(diagram: Diagram, relations: ResolvedRelation[], boxes: Map<string, ElementBox>): Edge<Arrow>[] {

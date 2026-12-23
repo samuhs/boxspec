@@ -1,13 +1,21 @@
-import { useMemo, useState } from "react";
-import { isSystem, listOpenDecisions, type Diagram } from "../core/index.js";
+import { useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { isSystem, listOpenDecisions, type Diagram, type Item, type SharedResource, type System } from "../core/index.js";
 import { CopyButtons } from "./copy-buttons.js";
 import { Drawing } from "./drawing.js";
 import { Notice } from "./notice.js";
 import { readDecision } from "./decision-text.js";
+import type { Session } from "./session.js";
+import { Toolbar } from "./toolbar.js";
 
 /** The whole screen of a valid diagram: the drawing, what is still open and what can be taken from it. */
-export function Sheet({ diagram, file }: { diagram: Diagram; file: string }) {
+export function Sheet({ diagram, file, session }: { diagram: Diagram; file: string; session: Session }) {
+  const state = useSyncExternalStore(session.subscribe, session.getState);
   const decisions = useMemo(() => listOpenDecisions(diagram).map(({ text }) => text), [diagram]);
+  const [selectedId, setSelectedId] = useState<string>();
+  const selected = useMemo(() => findBox(diagram, selectedId), [diagram, selectedId]);
+  const drawing = useRef<HTMLElement>(null);
+  const focusBox = (id: string) =>
+    drawing.current?.querySelector<HTMLElement>(`.react-flow__node[data-id="${CSS.escape(id)}"]`)?.focus();
   const [showsDecisions, setShowsDecisions] = useState(true);
 
   return (
@@ -25,9 +33,16 @@ export function Sheet({ diagram, file }: { diagram: Diagram; file: string }) {
         </p>
       </header>
 
-      <main aria-label="Diagram">
+      <Toolbar session={session} state={state} selected={selected} onFocusBox={focusBox} />
+
+      <main aria-label="Diagram" ref={drawing}>
         {diagram.elements.length > 0 ? (
-          <Drawing diagram={diagram} />
+          <Drawing
+            diagram={diagram}
+            selected={selected?.id}
+            onSelect={setSelectedId}
+            onPlace={(layout) => session.edit([{ op: "place", layout }])}
+          />
         ) : (
           <Notice title="This diagram is empty.">
             <p>
@@ -65,6 +80,12 @@ export function Sheet({ diagram, file }: { diagram: Diagram; file: string }) {
       </footer>
     </div>
   );
+}
+
+/** What has the id: a system, an item or a shared resource. */
+function findBox(diagram: Diagram, id: string | undefined): System | SharedResource | Item | undefined {
+  const boxes = diagram.elements.flatMap((element) => [element, ...(isSystem(element) ? (element.items ?? []) : [])]);
+  return boxes.find((box) => box.id === id);
 }
 
 function Decision({ text }: { text: string }) {

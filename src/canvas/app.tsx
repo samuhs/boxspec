@@ -1,31 +1,26 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { parseDiagram } from "../core/index.js";
-import type { Snapshot } from "../server/diagram-file.js";
-import { loadDiagram } from "./api.js";
 import { Notice } from "./notice.js";
 import { Problems } from "./problems.js";
+import { Session } from "./session.js";
 import { Sheet } from "./sheet.js";
 
 export function App() {
-  const [snapshot, setSnapshot] = useState<Snapshot>();
-  const [failure, setFailure] = useState<string>();
-  const load = useCallback(() => {
-    setFailure(undefined);
-    loadDiagram().then(setSnapshot, (error: Error) => setFailure(error.message));
-  }, []);
-  useEffect(load, [load]);
+  const [session] = useState(() => new Session());
+  const { snapshot, source, failure } = useSyncExternalStore(session.subscribe, session.getState);
   useEffect(() => {
+    void session.load();
     // The author may paste the right address in this same tab, which does not load the page again.
-    addEventListener("hashchange", load);
-    return () => removeEventListener("hashchange", load);
-  }, [load]);
+    addEventListener("hashchange", session.load);
+    return () => removeEventListener("hashchange", session.load);
+  }, [session]);
 
   if (failure) {
     return (
       <main>
         <Notice title="The diagram could not be opened.">
           <p>{failure}</p>
-          <button type="button" onClick={load}>
+          <button type="button" onClick={session.load}>
             Try again
           </button>
         </Notice>
@@ -33,14 +28,14 @@ export function App() {
     );
   }
   if (!snapshot) return <p className="loading">Opening the diagram…</p>;
-  return <OpenFile snapshot={snapshot} onReload={load} />;
+  return <OpenFile session={session} file={snapshot.name} source={source} />;
 }
 
-function OpenFile({ snapshot, onReload }: { snapshot: Snapshot; onReload: () => void }) {
-  const result = useMemo(() => parseDiagram(snapshot.source), [snapshot]);
+function OpenFile({ session, file, source }: { session: Session; file: string; source: string }) {
+  const result = useMemo(() => parseDiagram(source), [source]);
   useEffect(() => {
-    document.title = `${snapshot.name} - boxspec`;
-  }, [snapshot]);
-  if (!result.ok) return <Problems file={snapshot.name} problems={result.problems} onRetry={onReload} />;
-  return <Sheet diagram={result.diagram} file={snapshot.name} />;
+    document.title = `${file} - boxspec`;
+  }, [file]);
+  if (!result.ok) return <Problems file={file} problems={result.problems} onRetry={session.load} />;
+  return <Sheet diagram={result.diagram} file={file} session={session} />;
 }
