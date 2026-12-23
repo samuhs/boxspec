@@ -1,0 +1,46 @@
+{
+  "formatVersion": 1,
+  "name": "Orders and stock",
+  "elements": [
+    {
+      "id": "orders-api",
+      "type": "system",
+      "name": "orders-api",
+      "stack": "FastAPI",
+      "repository": "orders-api",
+      "notes": ["atende só o canal web nesta fase"],
+      "items": [
+        {
+          "id": "create-order",
+          "type": "endpoint",
+          "name": "POST /orders",
+          "input": [
+            { "name": "sku", "type": "string", "required": true },
+            { "name": "quantity", "type": "integer", "required": true, "note": "mínimo 1" },
+            { "name": "coupon", "type": "string", "required": false }
+          ],
+          "output": [{ "name": "order_id", "type": "string", "required": true }],
+          "errors": ["409: sem estoque", "422: quantidade inválida"],
+          "authentication": "Bearer JWT",
+          "notes": ["rejeita pedido sem estoque"]
+        },
+        {
+          "id": "watch-order",
+          "type": "endpoint",
+          "name": "WatchOrder",
+          "protocol": "gRPC"
+        },
+        {
+          "id": "order-service",
+          "type": "component",
+          "name": "OrderService",
+          "responsibility": "valida estoque e calcula total"
+        }
+      ]
+    }
+  ],
+  "layout": {
+    "orders-api": { "x": 40, "y": 80 },
+    "create-order": { "x": 60, "y": 120 }
+  }
+}

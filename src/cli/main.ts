@@ -1,0 +1,71 @@
+#!/usr/bin/env node
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { exportDiagram, parseDiagram, type Diagram, type Problem } from "../core/index.js";
+
+const USAGE = "Usage:\n  boxspec validate <diagram>\n  boxspec export <diagram>";
+
+/** A failure explained to the user, without a stack trace. */
+class CliError extends Error {}
+
+function run(args: string[]): void {
+  const [command, path] = args;
+  if (args.length !== 2 || !path || (command !== "validate" && command !== "export")) throw new CliError(USAGE);
+
+  const result = parseDiagram(read(path));
+  if (!result.ok) {
+    const outcome = command === "export" ? " Nothing was exported." : "";
+    throw new CliError(`${describeProblems(path, result.problems)}${outcome}`);
+  }
+
+  if (command === "validate") console.log(`${path} is valid.`);
+  else writeExport(result.diagram, join(dirname(path), "export"));
+}
+
+function read(path: string): string {
+  try {
+    return readFileSync(path, "utf8").replace(/^\uFEFF/, ""); // Windows editors may add this invisible mark.
+  } catch (error) {
+    throw new CliError(`Cannot read ${path}: ${describeFileError(error)}`);
+  }
+}
+
+function writeExport(diagram: Diagram, folder: string): void {
+  const files = exportDiagram(diagram);
+  if (files.length === 0) console.log("The diagram has no systems. Nothing was exported.");
+  for (const file of files) {
+    const target = join(folder, file.path);
+    try {
+      mkdirSync(dirname(target), { recursive: true });
+      writeFileSync(target, file.content);
+    } catch (error) {
+      throw new CliError(`Cannot write ${target}: ${describeFileError(error)}`);
+    }
+    console.log(`Wrote ${target}`);
+  }
+}
+
+function describeProblems(path: string, problems: Problem[]): string {
+  const lines = problems.map(
+    (problem) =>
+      `${path}:${problem.line}:${problem.column} ${problem.path && `${problem.path}: `}${problem.message}`,
+  );
+  const count = problems.length === 1 ? "1 error" : `${problems.length} errors`;
+  return `${lines.join("\n")}\n\n${count} found.`;
+}
+
+function describeFileError(error: unknown): string {
+  if (error instanceof Error && "code" in error) {
+    if (error.code === "ENOENT") return "the file does not exist. Check the path.";
+    if (error.code === "EISDIR") return "it is a folder. Pass the path of a file.";
+  }
+  return error instanceof Error ? error.message : String(error);
+}
+
+try {
+  run(process.argv.slice(2));
+} catch (error) {
+  if (!(error instanceof CliError)) throw error;
+  console.error(error.message);
+  process.exitCode = 1;
+}

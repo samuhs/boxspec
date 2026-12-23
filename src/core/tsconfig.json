@@ -1,0 +1,6 @@
+{
+  // Checks the core without Node or DOM types, so disk, network or UI access fails to compile.
+  "extends": "../../tsconfig.json",
+  "compilerOptions": { "types": [], "noEmit": true, "rootDir": "." },
+  "include": ["."]
+}
