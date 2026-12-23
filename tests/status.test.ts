@@ -87,6 +87,67 @@ test("an existing system has no file of its own, only its data and business note
   });
 });
 
+test("the overview has everything about the items of an existing system, even those no other system uses", () => {
+  const files = exportedFiles({
+    elements: [
+      {
+        id: "p",
+        type: "system",
+        name: "Payments",
+        status: "existing",
+        notes: ["serviço de terceiros"],
+        items: [
+          { id: "p1", type: "component", name: "Webhooks", responsibility: "avisa", notes: ["tenta 5 vezes\nem 1 h"] },
+          { id: "p2", type: "endpoint", name: "GET /balance", output: [{ name: "total" }] },
+        ],
+      },
+      { id: "o", type: "system", name: "Orders" },
+    ],
+    relations: [
+      { id: "r1", from: "p1", to: "p2", notes: ["uma vez por dia"] },
+      { id: "r2", from: "p", to: "p1", sync: false },
+      { id: "r3", from: "p1", to: "o" },
+    ],
+  });
+  expect(files["overview.md"]).toBe(
+    [
+      "# Test",
+      header,
+      "",
+      "## Systems",
+      "### Payments",
+      "Status: existing",
+      "- Relations: Webhooks (async)",
+      "- Business note: serviço de terceiros",
+      "",
+      "#### Webhooks",
+      "- Responsibility: avisa",
+      "- Relations: GET /balance; Orders",
+      "- Business note for GET /balance: uma vez por dia",
+      "- Business note:",
+      "",
+      "```text",
+      "tenta 5 vezes",
+      "em 1 h",
+      "```",
+      "",
+      "#### GET /balance",
+      "- Protocol: HTTP",
+      "- Output: total",
+      "",
+      "### Orders",
+      "Status: build",
+      "",
+      "## Relations",
+      "- Payments Webhooks -> Orders",
+      "",
+      "## Contracts",
+      "### Payments Webhooks -> Orders",
+      "",
+    ].join("\n"),
+  );
+});
+
 test("what a system uses and already exists is listed as not to be modified, and its contract stays the same", () => {
   const files = exportedFiles({
     elements: [
@@ -216,7 +277,7 @@ test("a diagram with only existing systems exports just the overview", () => {
   expect(files).toEqual({ "overview.md": `# Test\n${header}\n\n## Systems\n### Orders\nStatus: existing\n` });
 });
 
-test("export writes the expected files for a diagram with the three statuses and a third-party service", () => {
+test("export writes the expected files for a diagram with the three statuses and a third-party system", () => {
   const fixture = fileURLToPath(new URL("./fixtures/status/", import.meta.url));
   const folder = tempFolder();
   cpSync(join(fixture, "status.boxspec.json"), join(folder, "status.boxspec.json"));

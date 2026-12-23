@@ -14,6 +14,16 @@ Status: build | Stack: Node
 Status: existing
 - Business note: serviço de terceiros, cobra por chamada
 
+#### POST /charges
+- Protocol: HTTP
+- Input:
+  - amount (integer, required): em centavos
+  - card_token (string, required)
+- Output: charge_id (string, required)
+- Errors:
+  - 402: cartão recusado
+- Authentication: API key
+
 ## Relations
 - orders-api OrderService -> payment-gateway POST /charges
 - orders-api OrderService -> mailer POST /receipts

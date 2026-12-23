@@ -18,8 +18,9 @@ export function exportDiagram(diagram: Diagram): ExportFile[] {
   const systems = diagram.elements;
   const relations = resolveRelations(diagram);
   if (systems.length === 0) return [];
+  const exported = systems.filter((system) => systemStatus(system) !== "existing");
   return [
-    ...systems.filter((system) => systemStatus(system) !== "existing").map((system) => ({
+    ...exported.map((system) => ({
       path: `${SYSTEMS_FOLDER}/${fileName(system.name)}.md`,
       content: renderSystem(system, systems, relations),
     })),
@@ -33,7 +34,11 @@ function renderOverview(diagram: Diagram, relations: ResolvedRelation[]): string
     ...(diagram.objective ? [renderText("Objective", diagram.objective)] : []),
     ...renderNotes(diagram.notes),
   ];
-  const systems = diagram.elements.map(renderSystemSummary);
+  const systems = diagram.elements.map((system) =>
+    systemStatus(system) === "existing"
+      ? renderExistingSystem(system, relations)
+      : `### ${system.name}\n${systemFacts(system)}`,
+  );
   return joinBlocks([
     `# ${diagram.name}\n${HEADER}`,
     joinLines(facts),
@@ -43,10 +48,16 @@ function renderOverview(diagram: Diagram, relations: ResolvedRelation[]): string
   ]);
 }
 
-/** An existing system has no file of its own, so its business notes go here. */
-function renderSystemSummary(system: System): string {
-  const notes = systemStatus(system) === "existing" ? renderNotes(system.notes) : [];
-  return joinLines([`### ${system.name}`, systemFacts(system), ...notes]);
+/** All about an existing system, because it has no file of its own. */
+function renderExistingSystem(system: System, relations: ResolvedRelation[]): string {
+  const summary = joinLines([
+    `### ${system.name}`,
+    systemFacts(system),
+    ...renderRelations(relations.filter(({ from }) => from.system === system && !from.item)),
+    ...renderNotes(system.notes),
+  ]);
+  // One heading level below the system.
+  return [summary, ...(system.items ?? []).map((item) => `#${renderItem(item, relations)}`)].join("\n\n");
 }
 
 type Item = Endpoint | Component;
@@ -159,7 +170,7 @@ function renderSystem(system: System, systems: System[], relations: ResolvedRela
     renderSection("Change", itemsWith("change")),
     renderSection("Already exists, do not modify", [
       ...itemsWith("existing"),
-      ...renderExistingDependencies(system, systems, contracts),
+      ...renderExistingCounterparts(system, systems, contracts),
     ]),
     renderSection("Contracts", contracts.map(renderContract)),
   ]);
@@ -169,12 +180,14 @@ function renderSystem(system: System, systems: System[], relations: ResolvedRela
  * What already exists on the other side of the contracts of a system, in the
  * order of the diagram. How to use it is left to the contract.
  */
-function renderExistingDependencies(system: System, systems: System[], contracts: ResolvedRelation[]): string[] {
+function renderExistingCounterparts(system: System, systems: System[], contracts: ResolvedRelation[]): string[] {
   const ends = contracts.flatMap(({ from, to }) => [from, to]);
   return systems
     .filter((other) => other !== system && ends.some((end) => end.system === other))
     .flatMap((other) => {
-      if (systemStatus(other) === "existing") return [renderSystemSummary(other)];
+      if (systemStatus(other) === "existing") {
+        return [joinLines([`### ${other.name}`, systemFacts(other), ...renderNotes(other.notes)])];
+      }
       return (other.items ?? [])
         .filter((item) => itemStatus(item, other) === "existing" && ends.some((end) => end.item === item))
         .map((item) => `### ${endName({ system: other, item })}`);
