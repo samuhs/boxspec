@@ -44,13 +44,17 @@ export function endsIn(diagram: Diagram): End[] {
 }
 
 export function resolveRelations(diagram: Diagram): ResolvedRelation[] {
-  const ends = new Map(endsIn(diagram).map((end) => [(end.item ?? end.element).id, end]));
+  const ends = new Map(endsIn(diagram).map((end) => [endId(end), end]));
   // The validation has already rejected ids that do not exist.
   return (diagram.relations ?? []).map((relation) => ({
     details: relation,
     from: ends.get(relation.from)!,
     to: ends.get(relation.to)!,
   }));
+}
+
+export function endId({ element, item }: End): string {
+  return (item ?? element).id;
 }
 
 export function endName({ element, item }: End): string {

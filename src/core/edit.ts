@@ -4,7 +4,7 @@ import { fileName } from "./file-name.js";
 import { isObject, rewriteJson } from "./json-text.js";
 import { parseDiagram, type Problem } from "./parse.js";
 import { valueAt, type Path } from "./path.js";
-import { isSystem, type Item } from "./resolved-diagram.js";
+import { isSystem, relationTitle, resolveRelations, type Item } from "./resolved-diagram.js";
 
 const target = z.discriminatedUnion("kind", [
   z.strictObject({ kind: z.literal("diagram") }),
@@ -126,8 +126,9 @@ function connect(diagram: Diagram, from: string, to: string): Done {
   for (const id of [from, to]) findElement(diagram, id);
   const id = newId(diagram, `${from}-${to}`, "relation");
   (diagram.relations ??= []).push({ id, from, to });
-  const selected: Target = { kind: "relation", id };
-  return { selected, summary: `Added ${labelOf(diagram, selected)}.` };
+  // With the systems, because this may be all that is left to do it again.
+  const title = relationTitle(resolveRelations(diagram).at(-1)!);
+  return { selected: { kind: "relation", id }, summary: `Added relation ${title}.` };
 }
 
 /** It comes from the name, and stays the same when the name changes. */

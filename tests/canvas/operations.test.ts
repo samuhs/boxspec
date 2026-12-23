@@ -43,7 +43,7 @@ test("new boxes and relations get an id from their name, and it is unique", asyn
   expect(await add({ parent: "pedidos-ola", element: { type: "component", name: "Pedidos olá" } })).toBe("pedidos-ola-3");
   expect(await apply({ op: "connect", from: "pedidos-ola-3", to: "database" })).toMatchObject({
     selected: { kind: "relation", id: "pedidos-ola-3-database" },
-    summary: "Added relation Pedidos olá -> !!.",
+    summary: "Added relation Pedidos Olá Pedidos olá -> !!.",
   });
   await apply({ op: "connect", from: "pedidos-ola-3", to: "database" });
 

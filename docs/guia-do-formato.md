@@ -38,7 +38,7 @@ node dist/cli/main.js open examples/orders/orders.boxspec.json
 
 O comando abre o diagram no navegador e mostra o endereço no terminal. `Ctrl+C` encerra. A tela mostra os systems, os itens, as relations, o status e as open decisions, e tem um botão de copiar para cada texto do export, sem gravar nada em `export/`.
 
-A tela cria e descreve systems, shared resources, itens e relations por [texto rápido](#texto-rápido) e altera tudo o que já está no diagram. Para mover um system ou shared resource, arraste-o pelo título. Para ligar duas caixas com o mouse, passe sobre a primeira e arraste o ponto da borda direita até a segunda. Soltar fora de uma caixa não cria nada. Os outros comandos ficam no alto e no teclado, e `Shortcuts` mostra a lista:
+A tela cria e descreve systems, shared resources, itens e relations por [texto rápido](#texto-rápido) e altera tudo o que já está no diagram. Para mover um system ou shared resource, arraste-o pelo título. Para ligar duas caixas com o mouse, passe sobre a primeira e arraste o ponto da borda direita até a segunda. Soltar fora de uma caixa não cria nada, nem soltar um item no fundo do seu próprio system: para isso, use o texto rápido. Os outros comandos ficam no alto e no teclado, e `Shortcuts` mostra a lista:
 
 | Tecla | O que faz |
 |---|---|

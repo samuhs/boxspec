@@ -2,7 +2,7 @@ import { isNotApplicable, type Diagram, type Field, type NotApplicable, type Req
 import { applyOperations, type Operation, type Target } from "./edit.js";
 import { parseDiagram } from "./parse.js";
 import { isSameRequirement } from "./requirement-name.js";
-import { endName, endsIn, isContract, isSystem, relationTitle, resolveRelations, type End, type Item } from "./resolved-diagram.js";
+import { endId, endName, endsIn, isContract, isSystem, relationTitle, resolveRelations, type End, type Item } from "./resolved-diagram.js";
 
 export type QuickText =
   /** `summary` says what the line will do. `suggestions` are whole lines, or the start of one. */
@@ -244,7 +244,7 @@ interface Destination {
 
 /** Everything in the diagram. What starts the relation is there too, because it can have the name of another box. */
 function destinationsIn(diagram: Diagram): Destination[] {
-  const boxes = endsIn(diagram).map((end) => ({ id: (end.item ?? end.element).id, name: tidyName(endName(end)) }));
+  const boxes = endsIn(diagram).map((end) => ({ id: endId(end), name: tidyName(endName(end)) }));
   return boxes.map(({ id, name }) => {
     const hasTwin = boxes.some((other) => other.id !== id && other.name === name);
     return { id, name, label: hasTwin ? `${name} (id ${id})` : name };
@@ -261,7 +261,7 @@ function link({ target, kind, name, diagram }: Subject, wanted: string): Change 
   const others = all.filter((other) => other !== origin);
   if (others.length === 0) throw new Refusal("There is no other box to link to yet. Create it first.");
   if (!wanted) throw new Refusal(`Write where the relation goes after "${ARROW}", such as "${ARROW} ${others[0]!.label}".`);
-  const destination = findDestination(others, origin, tidyName(wanted));
+  const destination = findDestination(all, origin, tidyName(wanted));
   const isRepeated = diagram.relations?.some(({ from, to }) => from === origin.id && to === destination.id);
   return {
     operations: [{ op: "connect", from: origin.id, to: destination.id }],
@@ -270,18 +270,22 @@ function link({ target, kind, name, diagram }: Subject, wanted: string): Change 
 }
 
 /** The only one with the name. Between two of them, only the author can choose. */
-function findDestination(others: Destination[], origin: Destination, wanted: string): Destination {
+function findDestination(all: Destination[], origin: Destination, wanted: string): Destination {
   const isNamed = ({ name, label }: Destination) => name === wanted || label === wanted;
   const isAlike = ({ name, label }: Destination) => [name, label].some((text) => isSameText(text, wanted));
-  const exact = others.filter(isNamed);
-  const found = exact.length > 0 ? exact : others.filter(isAlike);
-  if (found.length === 1) return found[0]!;
+  const isOther = (destination: Destination) => destination !== origin;
+  const exact = all.filter(isNamed);
+  // With the origin, because its name must not lead to another box that has it too.
+  const found = exact.length > 0 ? exact : all.filter(isAlike);
   if (found.length > 1) {
-    throw new Refusal(`${found.length} boxes are named ${wanted}. Choose one: ${listLabels(found)}.`);
+    const choices = listLabels(found.filter(isOther));
+    throw new Refusal(`${found.length} boxes are named ${wanted}. Choose one: ${choices}.`);
   }
-  if (isAlike(origin)) {
+  if (found[0] === origin) {
     throw new Refusal(`A relation links two boxes, and this one would go from ${origin.label} to itself.`);
   }
+  if (found[0]) return found[0];
+  const others = all.filter(isOther);
   throw new Refusal(`No box is named ${wanted}. There is: ${listLabels(likely(others, wanted))}.`);
 }
 
@@ -494,9 +498,11 @@ function suggestDestinations({ target, diagram }: Subject, typed: string): strin
   const wanted = tidyName(typed.slice(ARROW.length));
   const all = destinationsIn(diagram);
   const origin = all.find(({ id }) => id === target.id)!;
-  if (isSameText(origin.label, wanted)) return [];
   const others = all.filter((other) => other !== origin);
-  return likely(others, wanted)
+  const found = likely(others, wanted);
+  // All of them would be no help to finish the name of the box itself.
+  if (found === others && isSameText(origin.label, wanted)) return [];
+  return found
     .filter(({ label }) => label !== wanted)
     .map(({ label }) => `${ARROW} ${label}`);
 }

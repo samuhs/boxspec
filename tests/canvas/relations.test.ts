@@ -178,6 +178,29 @@ test("between destinations with the same name, the author chooses", async () => 
   await expect.poll(() => relationsIn(folder)).toMatchObject([{ from: "service", to: "counter-2" }]);
 });
 
+test("the name of the box itself is never taken for another one", async () => {
+  const items = [...stock.items, { id: "counter-2", type: "component", name: "StockCounter" }];
+  const elements = [orders, { ...stock, items }, events, { id: "loud", type: "database", name: "EVENTS" }];
+  const { folder, page } = await openProject({ ...project, elements });
+  const before = textIn(folder);
+  await startLine(page, "events");
+  await enter(page, "-> events");
+  await page.getByRole("alert").getByText("A relation links two boxes, and this one would go from events to itself.").waitFor();
+  await line(page).fill("-> Events");
+  await preview(page, "2 boxes are named Events. Choose one: EVENTS.");
+  await line(page).fill("");
+  await box(page, BOXES.counter).first().focus();
+  await line(page).fill("-> stock-api StockCounter");
+  await preview(page, "2 boxes are named stock-api StockCounter. Choose one: stock-api StockCounter (id counter-2).");
+  expect(await suggestions(page).allInnerTexts()).toEqual(["-> stock-api StockCounter (id counter-2)"]);
+  // It can also be the start of the names of its items.
+  await line(page).fill("");
+  await box(page, BOXES.orders).focus();
+  await line(page).fill("-> orders-api");
+  await expect.poll(() => suggestions(page).allInnerTexts()).toEqual(["-> orders-api POST /orders", "-> orders-api OrderService"]);
+  expect(textIn(folder)).toBe(before);
+});
+
 test("a destination can have any name", async () => {
   const names = ["a: b {c}", "case", "x -> y", "?", "n/a", "caf\u00e9  bar"];
   const others = names.map((name, index) => ({ id: `n${index}`, type: "database", name }));
@@ -456,7 +479,7 @@ test("a line typed for a relation that did not reach the file is not applied to 
   writeDiagram(folder, outside);
   await page.keyboard.press("Enter");
   const conflict = page.getByRole("alert", { name: "The file was changed outside this page." });
-  await conflict.getByText("Added relation OrderService -> events.").waitFor();
+  await conflict.getByText("Added relation orders-api OrderService -> events.").waitFor();
   await page.keyboard.type("note: um");
   await conflict.getByRole("button", { name: "Reload" }).click();
   await page.getByRole("banner").getByText("Vender").waitFor();
