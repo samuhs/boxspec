@@ -77,15 +77,43 @@ Status: change | Stack: Go | Repo: stock-api
 - Um servidor abre um diagram.
 
 ## Parte 3: a tela
+Layout inspirado no draw.io, pedido pelo autor depois de usar a primeira versão da tela.
 ```
-┌ orders-api ─────────────── build ┐     ┌ stock-api ── change ┐
-│ Python, FastAPI                  │     │ Go                  │
-│ ▸ POST /orders                   │     │ ▸ GET /stock/{sku}  │
-│ ▸ OrderService ──────────────────┼────▶│                     │
-│ + GET /orders/{id}_              │     └─────────────────────┘
-└──────────────────────────────────┘
-  ⚠ 3 open decisions       [Copy orders-api] [Copy integration] [Export]
+┌ boxspec  Pedidos ─ [▤] ↶ ↷ ──── [▸ select] [✋ pan] [↗ link] ──── Copy ▾  [▥] ┐
+│┌ Shapes ────────┐                                         ┌ orders-api ─── x ┐│
+││ Search…        │   ╭─ ⇄ orders-api ────╮      ╭───────╮  │ Stack            ││
+││ Systems        │   │ Python, FastAPI   │      │ banco │  │ [Python, FastAPI]││
+││  ⇄API ⚙Worker  │   │ ▸ POST /orders    │─────▶╰───────╯  │ Repository       ││
+││  ⤳DAG ▭Frontend│   │ ⚙ envia-email     │                 │ [orders-api]     ││
+││  ✦Agent        │   ╰────────┬──────────╯                 │ Requirements  +  ││
+││ Data           │            ▼                            │ Notes         +  ││
+││  ⛁Database ≡Queue       [≡ fila ≡]                       └──────────────────┘│
+││ Inside a system│                                                             │
+││  Endpoint Tool │  > quick text: POST /orders                                 │
+│└────────────────┘  ⚠ 3 open decisions                        − 100% +  ⛶      │
+└──────────────────────────────────────────────────────────────────────────────┘
 ```
+- **Paleta à esquerda**, com busca: arrastar uma forma para o desenho ou clicar nela cria a caixa, já selecionada e com o nome pronto para digitar.
+- **Onde se solta define o que é criado:**
+
+| Forma | No fundo | Dentro de um system |
+|---|---|---|
+| API, worker, DAG, frontend, agent | System com o `kind` | Componente com o `kind` |
+| Database, queue | Shared resource | Banco ou fila do system |
+| Endpoint, tool, component | Recusado, com o motivo | Item do system |
+
+- Clicar em uma forma, ou `Enter` nela, vale como soltar no system selecionado ou, sem system selecionado, no fundo.
+- **Cada entidade tem desenho próprio**, que a distingue sem depender de cor: banco em cilindro, fila com mensagens, DAG com nós ligados. Dentro de um system, os itens ficam em lista, cada um com seu ícone.
+- Paleta e painel flutuam sobre o desenho e podem ser fechados. A tela lembra a escolha neste navegador **(proposta)**.
+- Barra do alto: mostrar painéis, desfazer, refazer, selecionar, mover a vista, ligar e copiar. Embaixo: texto rápido, open decisions e zoom.
+- Ficam de fora, porque não viram texto para o agente: cores escolhidas pelo autor, texto solto, desenho livre, várias páginas e compartilhar.
+
+### `kind`
+- Systems e componentes aceitam `kind`, opcional: um texto de uma linha que diz o que a caixa é. `api`, `worker`, `dag`, `frontend` e `agent` têm desenho próprio; qualquer outro valor, como `cron`, é aceito e usa o desenho comum **(proposta)**.
+- O export mostra `Kind: worker`. Sem `kind`, nada muda no export e não há open decision.
+- `kind: worker` no texto rápido e um campo no painel alteram o valor.
+
+### Regras da tela
 - Systems são molduras recolhíveis, com seus itens dentro. Shared resources ficam fora das molduras.
 - Status visível em cada system e nos itens que o trocam, com texto além da cor.
 - Clicar em algo abre o painel lateral com **todos** os campos, inclusive "não se aplica", dúvidas, notas e campos livres.
@@ -96,7 +124,7 @@ Status: change | Stack: Go | Repo: stock-api
 - Interface em inglês, como o export. O texto do autor fica como foi escrito.
 
 ### Texto rápido
-Uma linha fica sempre visível no alto da tela, e `Enter` leva o cursor até ela. Sem nada selecionado, ela cria systems e shared resources. Com um system selecionado, cria itens ou altera o system. Com um item, shared resource ou relation, altera o selecionado. A tela mostra o que vai acontecer antes de `Enter`.
+Uma linha fica sempre visível embaixo do desenho, e `Enter` leva o cursor até ela. Sem nada selecionado, ela cria systems e shared resources. Com um system selecionado, cria itens ou altera o system. Com um item, shared resource ou relation, altera o selecionado. A tela mostra o que vai acontecer antes de `Enter`.
 
 | Onde | Digitar | Resultado |
 |---|---|---|
@@ -108,6 +136,7 @@ Uma linha fica sempre visível no alto da tela, e `Enter` leva o cursor até ela
 | System | `tool find_orders: busca pedidos` | Tool com descrição |
 | System | `db orders-db: PostgreSQL`, `queue jobs: Redis` | Banco ou fila do system |
 | System | `stack: Python, FastAPI`, `repo: orders` | Campo do system |
+| System ou componente | `kind: worker` | O que a caixa é |
 | Endpoint ou tool | `in: sku string*, coupon string?` | Entrada; `*` obrigatório, `?` opcional, sem marca fica indefinido |
 | Endpoint ou tool | `out: order_id string*` | Saída |
 | Endpoint | `err: 409: sem estoque` | Acrescenta um erro |
@@ -170,7 +199,9 @@ navegador (React, React Flow) --HTTP--> servidor local (node:http) --> core --> 
 4. Texto rápido para systems, shared resources e itens.
 5. Relations por texto e por arraste, com cenários.
 6. Painel lateral com todos os campos.
-7. Export pela tela e projeto real.
+7. `kind` no formato e no export.
+8. Novo layout, com a paleta de formas.
+9. Export pela tela e projeto real.
 
 Cada passo é útil sozinho. O autor já pode copiar os textos pelo navegador no 2 e desenhar no 5.
 
