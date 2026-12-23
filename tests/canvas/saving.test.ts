@@ -284,3 +284,60 @@ test("when the server stops, the page says so and keeps the unsaved change", asy
   await leaving;
   await alert.waitFor();
 });
+
+test("boxes can be selected, renamed, collapsed and removed with the keyboard only", async () => {
+  const folder = ordersFolder();
+  const { page } = await openCanvas(folder);
+  await box(page, STOCK).waitFor();
+  const press = (...keys: string[]) => keys.reduce((before, key) => before.then(() => page.keyboard.press(key)), Promise.resolve());
+  /** Goes on with Tab until the keyboard is at the box. */
+  const goTo = async (name: string) => {
+    for (let count = 0; count < 40; count++) {
+      if ((await page.evaluate("document.activeElement.getAttribute('aria-label')")) === name) return;
+      await press("Tab");
+    }
+    throw new Error(`Tab does not reach ${name}`);
+  };
+
+  await goTo(STOCK);
+  await press("ArrowRight", "ArrowDown"); // Only the mouse moves boxes.
+  await press("F2");
+  await page.keyboard.type("inventory-api");
+  await press("Enter");
+  await status(page, "Renamed system stock-api to inventory-api.");
+  const renamed = ordersText.replace('"name": "stock-api"', '"name": "inventory-api"');
+  expect(ordersIn(folder)).toBe(renamed);
+
+  // The keyboard is back at the box.
+  await press("F2");
+  await page.keyboard.type("another");
+  await press("Escape", "Space");
+  await status(page, "Collapsed system inventory-api.");
+  const collapsed = renamed.replace('{ "x": 480, "y": 80 }', '{ "x": 480, "y": 80, "collapsed": true }');
+  expect(ordersIn(folder)).toBe(collapsed);
+  await box(page, "System inventory-api, change, collapsed").getByText("3 items").waitFor();
+  await box(page, "Component StockCounter of inventory-api, change").waitFor({ state: "hidden" });
+  // Relations with what is inside go to the system; those that stay inside are not seen.
+  expect(await page.getByRole("group", { name: /^Relation from / }).count()).toBe(5);
+  await box(page, "Relation from orders-api OrderService to inventory-api GET /stock/{sku}").waitFor();
+
+  await press("Space");
+  await status(page, "Expanded system inventory-api.");
+  expect(ordersIn(folder)).toBe(renamed);
+
+  await goTo("Component StockCounter of inventory-api, change");
+  await press("Delete");
+  await status(page, "Removed component StockCounter and 2 relations.");
+  const removed = ordersIn(folder);
+  await press("Enter"); // The keyboard is at the button that undoes it.
+  await box(page, "Component StockCounter of inventory-api, change").waitFor();
+  await expect.poll(() => ordersIn(folder)).toBe(renamed);
+
+  await press("ControlOrMeta+Shift+z");
+  await status(page, "Redid the last undone change.");
+  expect(ordersIn(folder)).toBe(removed);
+  await press("ControlOrMeta+z");
+  await expect.poll(() => ordersIn(folder)).toBe(renamed);
+  await press("ControlOrMeta+z", "ControlOrMeta+z", "ControlOrMeta+z");
+  await expect.poll(() => ordersIn(folder)).toBe(ordersText);
+});

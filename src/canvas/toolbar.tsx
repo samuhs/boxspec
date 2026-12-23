@@ -2,16 +2,29 @@ import { useEffect, useRef } from "react";
 import type { Item, SharedResource, System } from "../core/index.js";
 import type { Draft, Session, SessionState } from "./session.js";
 
+/** What the author can select. */
+export type Box = System | SharedResource | Item;
+
+export interface BoxActions {
+  rename: () => void;
+  remove: () => void;
+  /** Collapses or expands a system that has items. */
+  toggle?: () => void;
+  isClosed?: boolean;
+}
+
 interface Props {
   session: Session;
   state: SessionState;
-  selected: System | SharedResource | Item | undefined;
+  selected: Box | undefined;
+  /** Undefined while nothing can be changed. */
+  actions: BoxActions | undefined;
   /** Gives the keyboard back to a box, after its name was typed. */
   onFocusBox: (id: string) => void;
 }
 
 /** What can be done to the diagram, and what happened to the last change. */
-export function Toolbar({ session, state, selected, onFocusBox }: Props) {
+export function Toolbar({ session, state, selected, actions, onFocusBox }: Props) {
   const undo = useRef<HTMLButtonElement>(null);
   const isStopped = state.trouble !== undefined;
   return (
@@ -30,18 +43,15 @@ export function Toolbar({ session, state, selected, onFocusBox }: Props) {
             <span className="kind">{selected.type}</span>
             {selected.name}
           </p>
-          <button
-            type="button"
-            disabled={isStopped}
-            onClick={() => session.startRename(selected.id, selected.type, selected.name)}
-          >
+          <button type="button" disabled={!actions} aria-keyshortcuts="F2" onClick={actions?.rename}>
             Rename <kbd aria-hidden="true">F2</kbd>
           </button>
-          <button
-            type="button"
-            disabled={isStopped}
-            onClick={() => session.edit([{ op: "remove", target: { kind: "element", id: selected.id } }])}
-          >
+          {actions?.toggle && (
+            <button type="button" aria-keyshortcuts="Space" onClick={actions.toggle}>
+              {actions.isClosed ? "Expand" : "Collapse"} <kbd aria-hidden="true">Space</kbd>
+            </button>
+          )}
+          <button type="button" disabled={!actions} aria-keyshortcuts="Delete" onClick={actions?.remove}>
             Remove <kbd aria-hidden="true">Del</kbd>
           </button>
         </>

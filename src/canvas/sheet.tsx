@@ -1,11 +1,20 @@
-import { useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { isSystem, listOpenDecisions, type Diagram, type Item, type SharedResource, type System } from "../core/index.js";
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type KeyboardEvent as ReactKeyboardEvent,
+  type SyntheticEvent,
+} from "react";
+import { isSystem, listOpenDecisions, type Diagram } from "../core/index.js";
 import { CopyButtons } from "./copy-buttons.js";
 import { Drawing } from "./drawing.js";
 import { Notice } from "./notice.js";
+import { isCollapsed, placesWith } from "./placement.js";
 import { readDecision } from "./decision-text.js";
 import type { Session } from "./session.js";
-import { Toolbar } from "./toolbar.js";
+import { Toolbar, type Box, type BoxActions } from "./toolbar.js";
 
 /** The whole screen of a valid diagram: the drawing, what is still open and what can be taken from it. */
 export function Sheet({ diagram, file, session }: { diagram: Diagram; file: string; session: Session }) {
@@ -13,9 +22,24 @@ export function Sheet({ diagram, file, session }: { diagram: Diagram; file: stri
   const decisions = useMemo(() => listOpenDecisions(diagram).map(({ text }) => text), [diagram]);
   const [selectedId, setSelectedId] = useState<string>();
   const selected = useMemo(() => findBox(diagram, selectedId), [diagram, selectedId]);
+  const actions = selected && !state.trouble ? actionsOn(selected, diagram, session) : undefined;
   const drawing = useRef<HTMLElement>(null);
   const focusBox = (id: string) =>
     drawing.current?.querySelector<HTMLElement>(`.react-flow__node[data-id="${CSS.escape(id)}"]`)?.focus();
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      const key = event.key.toLowerCase();
+      const isRedo = key === "y" || (key === "z" && event.shiftKey);
+      if (!(event.ctrlKey || event.metaKey) || event.altKey || (key !== "z" && !isRedo)) return;
+      // In a text, these keys are about the text.
+      if ((event.target as HTMLElement).closest?.("input, textarea") || session.getState().trouble) return;
+      event.preventDefault();
+      if (isRedo) session.redo();
+      else session.undo();
+    };
+    addEventListener("keydown", onKey);
+    return () => removeEventListener("keydown", onKey);
+  }, [session]);
   const [showsDecisions, setShowsDecisions] = useState(true);
 
   return (
@@ -33,16 +57,36 @@ export function Sheet({ diagram, file, session }: { diagram: Diagram; file: stri
         </p>
       </header>
 
-      <Toolbar session={session} state={state} selected={selected} onFocusBox={focusBox} />
+      <Toolbar session={session} state={state} selected={selected} actions={actions} onFocusBox={focusBox} />
 
-      <main aria-label="Diagram" ref={drawing}>
+      <main
+        aria-label="Diagram"
+        ref={drawing}
+        // The box with the keyboard is the selected one, so there is never a doubt about which one a key changes.
+        onFocus={(event) => {
+          const id = boxAt(event);
+          if (id !== undefined) setSelectedId(id);
+        }}
+        onKeyDownCapture={(event) => {
+          // React Flow would move the box, and only the mouse does that here.
+          if (event.key.startsWith("Arrow") && boxAt(event) !== undefined) event.stopPropagation();
+        }}
+        onKeyDown={(event) => {
+          if (boxAt(event) === undefined || hasModifier(event)) return;
+          if (event.key === "Escape") return setSelectedId(undefined);
+          const action = actions?.[KEYS[event.key]!];
+          if (!action) return;
+          event.preventDefault();
+          if (!event.repeat) action();
+        }}
+      >
         {diagram.elements.length > 0 ? (
           <Drawing
             diagram={diagram}
             selected={selected?.id}
             canMove={!state.trouble}
             onSelect={setSelectedId}
-            onPlace={(layout) => session.edit([{ op: "place", layout }])}
+            onMove={(id, position) => session.edit([{ op: "place", layout: placesWith(diagram, id, { position }) }])}
           />
         ) : (
           <Notice title="This diagram is empty.">
@@ -83,9 +127,43 @@ export function Sheet({ diagram, file, session }: { diagram: Diagram; file: stri
   );
 }
 
-/** What has the id: a system, an item or a shared resource. */
-function findBox(diagram: Diagram, id: string | undefined): System | SharedResource | Item | undefined {
-  const boxes = diagram.elements.flatMap((element) => [element, ...(isSystem(element) ? (element.items ?? []) : [])]);
+const KEYS: Record<string, "rename" | "toggle" | "remove"> = {
+  F2: "rename",
+  " ": "toggle",
+  Delete: "remove",
+  Backspace: "remove",
+};
+
+function actionsOn(box: Box, diagram: Diagram, session: Session): BoxActions {
+  const { id, type, name } = box;
+  const isClosed = box.type === "system" && isCollapsed(diagram, box);
+  const toggle = () => {
+    session.edit([{ op: "place", layout: placesWith(diagram, id, { collapsed: !isClosed }) }]);
+  };
+  return {
+    rename: () => session.startRename(id, type, name),
+    remove: () => {
+      session.edit([{ op: "remove", target: { kind: "element", id } }]);
+    },
+    ...(box.type === "system" && box.items?.length && { toggle, isClosed }),
+  };
+}
+
+/** The id of the box where an event of the keyboard happened, if it was in one. */
+function boxAt({ target }: SyntheticEvent): string | undefined {
+  return (target as HTMLElement).closest<HTMLElement>(".react-flow__node")?.dataset.id;
+}
+
+function hasModifier({ ctrlKey, metaKey, altKey }: KeyboardEvent | ReactKeyboardEvent): boolean {
+  return ctrlKey || metaKey || altKey;
+}
+
+/** What has the id, if the drawing shows it. */
+function findBox(diagram: Diagram, id: string | undefined): Box | undefined {
+  const boxes = diagram.elements.flatMap((element): Box[] => {
+    const isOpen = isSystem(element) && !isCollapsed(diagram, element);
+    return [element, ...(isOpen ? (element.items ?? []) : [])];
+  });
   return boxes.find((box) => box.id === id);
 }
 

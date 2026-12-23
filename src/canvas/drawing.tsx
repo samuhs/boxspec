@@ -32,17 +32,17 @@ import {
 import { arrowPath, clearBow, textPlace, type Point, type Route } from "./arrow-path.js";
 import { RelationArrow, type Arrow } from "./relation-arrow.js";
 import {
-  hasSavedPosition,
+  isCollapsed,
   itemBox,
   laneOffset,
   lanesIn,
   placeElements,
+  shownRelations,
   type Box,
   type ElementBox,
-  type Places,
 } from "./placement.js";
 
-type SystemNode = Node<{ system: System }, "system">;
+type SystemNode = Node<{ system: System; isClosed: boolean }, "system">;
 type ItemNode = Node<{ item: Item; system: System }, "item">;
 type ResourceNode = Node<{ resource: SharedResource; owner: string | undefined }, "resource">;
 
@@ -67,17 +67,17 @@ interface Props {
   selected: string | undefined;
   canMove: boolean;
   onSelect: (id: string | undefined) => void;
-  onPlace: (places: Places) => void;
+  onMove: (id: string, position: Point) => void;
 }
 
-export function Drawing({ diagram, selected, canMove, onSelect, onPlace }: Props) {
+export function Drawing({ diagram, selected, canMove, onSelect, onMove }: Props) {
   const [moved, setMoved] = useState<Moved>();
-  const { nodes, edges, boxes } = useMemo(() => draw(diagram, moved), [diagram, moved]);
+  const { nodes, edges } = useMemo(() => draw(diagram, moved), [diagram, moved]);
   const shown = useMemo(() => nodes.map((node) => ({ ...node, selected: node.id === selected })), [nodes, selected]);
 
   const drop = ({ id, position }: Node) => {
     setMoved(undefined);
-    onPlace(placesWith(diagram, boxes, id, position));
+    onMove(id, position);
   };
   return (
     <ReactFlow
@@ -93,14 +93,18 @@ export function Drawing({ diagram, selected, canMove, onSelect, onPlace }: Props
       onPaneClick={() => onSelect(undefined)}
       deleteKeyCode={null}
       selectionKeyCode={null}
+      panActivationKeyCode={null}
       panOnScroll
       minZoom={0.05}
       maxZoom={2}
       fitView
       fitViewOptions={FIT}
       attributionPosition="top-right"
-      // The names of the boxes and arrows say enough: here they can only be read.
-      ariaLabelConfig={{ "node.a11yDescription.default": "", "edge.a11yDescription.default": "" }}
+      ariaLabelConfig={{
+        "node.a11yDescription.default": "F2 renames, Delete removes, and Space collapses or expands a system.",
+        // An arrow can only be read.
+        "edge.a11yDescription.default": "",
+      }}
     >
       <Background variant={BackgroundVariant.Lines} gap={24} />
       <Controls showInteractive={false} position="top-left" fitViewOptions={FIT} />
@@ -108,50 +112,31 @@ export function Drawing({ diagram, selected, canMove, onSelect, onPlace }: Props
   );
 }
 
-/**
- * What to save when a box moves. The boxes without a position go along, as they are now:
- * otherwise they would all jump, because their places depend on those that have one.
- */
-function placesWith(diagram: Diagram, boxes: Map<string, ElementBox>, id: string, { x, y }: Point): Places {
-  const others = [...boxes].filter(([other]) => other !== id && !hasSavedPosition(diagram, other));
-  return Object.fromEntries([[id, { x, y }] as const, ...others].map(([key, place]) => [key, rounded(place)]));
-}
-
-function rounded({ x, y }: Point): Point {
-  return { x: Math.round(x), y: Math.round(y) };
-}
-
-interface DrawnDiagram {
-  nodes: Node[];
-  edges: Edge<Arrow>[];
-  boxes: Map<string, ElementBox>;
-}
-
-function draw(diagram: Diagram, moved: Moved | undefined): DrawnDiagram {
-  const relations = resolveRelations(diagram);
+function draw(diagram: Diagram, moved: Moved | undefined): { nodes: Node[]; edges: Edge<Arrow>[] } {
+  const relations = shownRelations(diagram);
   const boxes = placeElements(diagram, relations);
   const movedBox = moved && boxes.get(moved.id);
   if (movedBox) boxes.set(moved.id, { ...movedBox, x: moved.x, y: moved.y });
   const nodes = diagram.elements.flatMap((element): Node[] => {
     const box = boxes.get(element.id)!;
-    if (isSystem(element)) return systemNodes(element, box);
+    if (isSystem(element)) return systemNodes(element, box, isCollapsed(diagram, element));
     const owner = diagram.elements.find(({ id }) => id === element.owner)?.name;
     const label = `Shared ${element.type} ${element.name}, ${elementStatus(element)}`;
     return [{ id: element.id, type: "resource", data: { resource: element, owner }, ariaLabel: label, ...place(box) }];
   });
-  return { nodes, edges: arrows(diagram, relations, boxes), boxes };
+  return { nodes, edges: arrows(diagram, relations, boxes) };
 }
 
-function systemNodes(system: System, box: ElementBox): (SystemNode | ItemNode)[] {
+function systemNodes(system: System, box: ElementBox, isClosed: boolean): (SystemNode | ItemNode)[] {
   return [
     {
       id: system.id,
       type: "system",
-      data: { system },
-      ariaLabel: `System ${system.name}, ${elementStatus(system)}`,
+      data: { system, isClosed },
+      ariaLabel: `System ${system.name}, ${elementStatus(system)}${isClosed ? ", collapsed" : ""}`,
       ...place(box),
     },
-    ...(system.items ?? []).map((item, index): ItemNode => ({
+    ...(isClosed ? [] : (system.items ?? [])).map((item, index): ItemNode => ({
       id: item.id,
       type: "item",
       parentId: system.id,
@@ -172,6 +157,13 @@ function arrows(diagram: Diagram, relations: ResolvedRelation[], boxes: Map<stri
   const lanes = new Map(diagram.elements.flatMap((element) => [...lanesIn(element, relations)]));
   let around = 0;
   const taken: Box[] = [...boxes.values()];
+  // With the items of a collapsed system, which the drawing leaves out.
+  const names = new Map(
+    resolveRelations(diagram).map(({ details, from, to }) => [
+      details.id,
+      `Relation from ${endName(from)} to ${endName(to)}`,
+    ]),
+  );
   return relations.map((relation) => {
     const { details, from, to } = relation;
     const source = boxes.get(from.element.id)!;
@@ -199,11 +191,11 @@ function arrows(diagram: Diagram, relations: ResolvedRelation[], boxes: Map<stri
     return {
       id: details.id,
       type: "relation",
-      source: details.from,
-      target: details.to,
+      source: boxId(from),
+      target: boxId(to),
       sourceHandle: goesLeft ? "out-left" : "out-right",
       targetHandle: goesRight ? "in-left" : "in-right",
-      ariaLabel: `Relation from ${endName(from)} to ${endName(to)}`,
+      ariaLabel: names.get(details.id)!,
       data: { route, isInside, text, textAt: textAt.progress },
     };
   });
@@ -219,9 +211,13 @@ function endPoint({ element, item }: End, box: ElementBox, side: "left" | "right
   return { x: side === "left" ? own.x : own.x + own.width, y: own.y + middle + offset };
 }
 
+function boxId({ element, item }: End): string {
+  return (item ?? element).id;
+}
+
 /** Relations with the same two ends spread out, so that each one can be seen and read. */
 function bowOf(relation: ResolvedRelation, relations: ResolvedRelation[]): number {
-  const ends = ({ details: { from, to } }: ResolvedRelation) => [from, to].sort().join("\n");
+  const ends = ({ from, to }: ResolvedRelation) => [boxId(from), boxId(to)].sort().join("\n");
   const same = relations.filter((other) => ends(other) === ends(relation));
   return (same.indexOf(relation) - (same.length - 1) / 2) * 32;
 }
@@ -231,10 +227,10 @@ function describe({ details }: ResolvedRelation): string {
   return [valueOf(details.protocol), mode].filter(Boolean).join(", ");
 }
 
-function SystemFrame({ data: { system } }: NodeProps<SystemNode>) {
+function SystemFrame({ data: { system, isClosed } }: NodeProps<SystemNode>) {
   return (
     <div className={`frame ${elementStatus(system)}`}>
-      <Heading name={system.name} status={elementStatus(system)} />
+      <Heading name={system.name} status={elementStatus(system)} hidden={isClosed ? system.items!.length : 0} />
       <Summary text={valueOf(system.stack)} />
       <Ends middle={`${HEADING_MIDDLE}px`} />
     </div>
@@ -263,12 +259,14 @@ function ResourceBox({ data: { resource, owner } }: NodeProps<ResourceNode>) {
   );
 }
 
-function Heading({ name, status }: { name: string; status: Status | undefined }) {
+/** `hidden` is how many items a collapsed system has. */
+function Heading({ name, status, hidden = 0 }: { name: string; status: Status | undefined; hidden?: number }) {
   return (
     <p className="heading">
       <span className="name" title={name}>
         {name}
       </span>
+      {hidden > 0 && <span className="hidden-items">{hidden === 1 ? "1 item" : `${hidden} items`}</span>}
       {status && <span className={`status ${status}`}>{status}</span>}
     </p>
   );
