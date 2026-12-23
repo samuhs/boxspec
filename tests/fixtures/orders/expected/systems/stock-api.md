@@ -39,3 +39,7 @@ Status: build | Stack: Go | Repo: stock-api
 - Protocol: webhook
 - Mode: async
 - Business note: avisa quando um produto volta ao estoque
+
+## Open decisions
+- stock-api -> orders-api: destination endpoint not defined
+- stock-api -> orders-api: failure behavior not defined

@@ -1,7 +1,7 @@
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test } from "vitest";
-import { boxspec, exportedFiles, filesIn, header, ordersFixture, ordersFolder, tempFolder, writeDiagram } from "./cli.js";
+import { boxspec, decidedFiles, filesIn, header, ordersFixture, ordersFolder, tempFolder, writeDiagram } from "./cli.js";
 
 test("export writes the expected files for two systems and the overview", () => {
   const folder = ordersFolder();
@@ -15,7 +15,7 @@ test("export writes the expected files for two systems and the overview", () => 
 });
 
 function exportSystem(system: object): Record<string, string> {
-  const files = exportedFiles({ elements: [{ id: "s", type: "system", ...system }] });
+  const files = decidedFiles({ elements: [{ id: "s", type: "system", ...system }] });
   return Object.fromEntries(
     Object.entries(files)
       .filter(([path]) => path.startsWith("systems/"))

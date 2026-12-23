@@ -46,3 +46,11 @@ Status: build | Stack: FastAPI | Repo: orders-api
 - Protocol: webhook
 - Mode: async
 - Business note: avisa quando um produto volta ao estoque
+
+## Open decisions
+- orders-api WatchOrder: input not defined
+- orders-api WatchOrder: output not defined
+- orders-api WatchOrder: error responses not defined
+- orders-api WatchOrder: authentication not defined
+- stock-api -> orders-api: destination endpoint not defined
+- stock-api -> orders-api: failure behavior not defined

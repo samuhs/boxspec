@@ -2,10 +2,10 @@ import { cpSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { expect, test } from "vitest";
-import { block, boxspec, errorLines, exportedFiles, filesIn, header, tempFolder, writeDiagram } from "./cli.js";
+import { block, boxspec, decidedFiles, errorLines, exportedFiles, filesIn, header, tempFolder, writeDiagram } from "./cli.js";
 
 test("the status of a system is shown in its file and in the overview, and is build when omitted", () => {
-  const files = exportedFiles({
+  const files = decidedFiles({
     elements: [
       { id: "a", type: "system", name: "Orders", status: "change", stack: "Go" },
       { id: "b", type: "system", name: "Stock", status: "build" },
@@ -44,7 +44,7 @@ test("items go to the section of their status, inherited from the system unless 
     { id: "e3", type: "endpoint", name: "POST /new", status: "build" },
     { id: "c1", type: "component", name: "Rules", status: "change" },
   ];
-  const files = exportedFiles({ elements: [{ id: "a", type: "system", name: "Orders", status: "change", items }] });
+  const files = decidedFiles({ elements: [{ id: "a", type: "system", name: "Orders", status: "change", items }] });
   expect(files["systems/orders.md"]).toBe(
     [
       "# Orders",
@@ -72,7 +72,7 @@ test("items go to the section of their status, inherited from the system unless 
 });
 
 test("an existing system has no file of its own, only its data and business notes in the overview", () => {
-  const files = exportedFiles({
+  const files = decidedFiles({
     elements: [
       { id: "a", type: "system", name: "Orders", notes: ["só web"] },
       { id: "p", type: "system", name: "Payments", status: "existing", stack: "SaaS", notes: ["cobra por chamada"] },
@@ -85,7 +85,7 @@ test("an existing system has no file of its own, only its data and business note
 });
 
 test("the overview has everything about the items of an existing system, even those no other system uses", () => {
-  const files = exportedFiles({
+  const files = decidedFiles({
     elements: [
       {
         id: "p",
@@ -146,7 +146,7 @@ test("the overview has everything about the items of an existing system, even th
 });
 
 test("what a system uses and already exists is listed as not to be modified, and its contract stays the same", () => {
-  const files = exportedFiles({
+  const files = decidedFiles({
     elements: [
       {
         id: "p",

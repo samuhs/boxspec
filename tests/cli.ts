@@ -42,6 +42,13 @@ export function exportedFiles(diagram: object): Record<string, string> {
   return filesIn(join(folder, "export"));
 }
 
+/** The exported files without their open decisions, for tests about what is decided. */
+export function decidedFiles(diagram: object): Record<string, string> {
+  return Object.fromEntries(
+    Object.entries(exportedFiles(diagram)).map(([path, content]) => [path, content.split("\n## Open decisions\n")[0]!]),
+  );
+}
+
 /** Every file under `folder`, by relative path. */
 export function filesIn(folder: string): Record<string, string> {
   return Object.fromEntries(
