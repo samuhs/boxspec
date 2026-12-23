@@ -84,8 +84,8 @@ export function Sheet({ diagram, file, session }: { diagram: Diagram; file: stri
         selected={selected}
         isGone={selection !== undefined && !selected}
         onSelect={setSelectedId}
-        onCreate={(id) => {
-          setSelectedId(id, selected && selection!.id);
+        onCreate={(id, systemId) => {
+          setSelectedId(id, systemId);
           setCreated({ id });
         }}
       />

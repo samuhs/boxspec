@@ -1,5 +1,6 @@
 import {
   elementStatus,
+  endName,
   isContract,
   isSystem,
   relationTitle,
@@ -24,6 +25,8 @@ export interface Part {
   values: Record<string, unknown>;
   /** The system that an item is in. */
   system?: System;
+  /** The box where a relation starts. */
+  origin?: { id: string; name: string };
 }
 
 export const THE_DIAGRAM: Target = { kind: "diagram" };
@@ -39,7 +42,8 @@ export function findPart(diagram: Diagram, id: string | undefined): Part | undef
   const relation = resolveRelations(diagram).find(({ details }) => details.id === id);
   if (!relation) return undefined;
   const name = relationTitle(relation);
-  return { target: { kind: "relation", id }, type: "relation", name, title: `relation ${name}`, values: relation.details };
+  const origin = { id: relation.details.from, name: endName(relation.from) };
+  return { target: { kind: "relation", id }, type: "relation", name, title: `relation ${name}`, values: relation.details, origin };
 }
 
 function elementPart(element: System | SharedResource | Item): Part {

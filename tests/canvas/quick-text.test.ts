@@ -167,10 +167,10 @@ test.each<[about: Id | undefined, text: string, reason: string]>([
   ["shop", "db: PostgreSQL", 'Write a name after "db", such as "db name: value".'],
   ["shop", "post /orders", "Write the method in capital letters: POST /orders"],
   ["shop", "POST orders", 'Write the route after POST, starting with "/".'],
-  ["part", "OrderService: valida", "A component takes only lines that start with status:, note: or ?."],
+  ["part", "OrderService: valida", "A component takes only lines that start with status:, note:, -> or ?."],
   ["part", "status: done", "status of Part: Unknown status. Use one of: build, change, existing."],
-  ["buy", "-> events", "Relations cannot be typed here yet. Create them in the file, and change them in the panel."],
-  ["buy", "timeout: 1 s", "Relations cannot be typed here yet. Create them in the file, and change them in the panel."],
+  ["buy", "-> event", "No box is named event. There is: events."],
+  ["buy", "timeout: 1 s", '"timeout" is for a relation, and POST /buy is an endpoint.'],
   [undefined, "POST /orders", "An endpoint goes in a system. Select the system first."],
   [undefined, "stack: Go", '"stack" is for a system, and this line is about the drawing.'],
   [undefined, "Shop: Go", "name of Shop: This gives the same export file as name of shop. Rename one of them."],
@@ -522,7 +522,7 @@ test("suggestions complete the line, with the owners by name", async () => {
   const { folder, page } = await openShop();
   await startLine(page, "rates");
   const suggestions = page.getByRole("group", { name: "Suggestions" }).getByRole("button");
-  await expect.poll(() => suggestions.allInnerTexts()).toEqual(["entities:", "owner:", "status:", "note:", "?"]);
+  await expect.poll(() => suggestions.allInnerTexts()).toEqual(["entities:", "owner:", "status:", "note:", "->", "?"]);
   await page.keyboard.type("ow");
   await page.keyboard.press("Tab");
   await page.keyboard.press("Enter");
@@ -582,7 +582,7 @@ test("the list of shortcuts is one click away and has the same lines as the guid
   const rows = section.split("\n").filter((row) => row.startsWith("|")).slice(2);
   // The second column has what is typed.
   expect(rows.flatMap((row) => [...row.split(" | ")[1]!.matchAll(/`([^`]+)`/g)].map(([, code]) => code))).toEqual(examples);
-  expect(examples).toHaveLength(23);
+  expect(examples).toHaveLength(30);
 
   await page.keyboard.press("Escape");
   await dialog.waitFor({ state: "hidden" });
@@ -624,12 +624,13 @@ test("the quick text and the panel work on the same box, and an outside change l
   await expect.poll(() => JSON.parse(textIn(folder)).elements[0]).toMatchObject({ stack: "Go, Echo", repository: "api-go" });
 });
 
-test("a line for a selected relation says where to change it", async () => {
+test("a line for a selected relation changes it", async () => {
   const relations = [{ id: "link", from: "buy", to: "events" }];
-  const { page } = await openShop({ ...shop, relations });
+  const { folder, page } = await openShop({ ...shop, relations });
   await box(page, "Relation from shop POST /buy to events").focus();
   await page.keyboard.press("Enter");
   await line(page, "Quick text for relation shop POST /buy -> events").waitFor();
   await page.keyboard.type("timeout: 1 s");
-  await preview(page, "Relations cannot be typed here yet. Create them in the file, and change them in the panel.");
+  await page.keyboard.press("Enter");
+  await expect.poll(() => JSON.parse(textIn(folder)).relations).toEqual([{ ...relations[0], timeout: "1 s" }]);
 });

@@ -3,7 +3,7 @@ import { useRef } from "react";
 const KEYS: [keys: string[], result: string][] = [
   [["Enter"], "In the drawing or in a box: goes to the line. In the line: applies it"],
   [["Shift+Enter"], "In the line: starts another one. They are applied together"],
-  [["Esc"], "In the line: goes from an item to its system, and from there to the drawing"],
+  [["Esc"], "In the line: goes from a relation to where it starts, from an item to its system, and from there to the drawing"],
   [["Tab"], "Goes to the next box or relation. In the line: goes to the suggestions"],
   [["F4"], "Goes to the fields of what is selected and, from there, to its box"],
   [["F2"], "Renames the box"],
@@ -30,7 +30,11 @@ const LINES: [place: string, lines: string[], result: string][] = [
   ["Queue", ["topic order.created: order_id string*"], "Adds a topic, or changes the one with that name"],
   ["Shared resource", ["owner: orders-api"], "Owner, by its name"],
   ["System or endpoint", ["req p95: 300 ms"], "Adds a requirement, or changes the one with that name"],
-  ["Any box", ["status: change", "note: …", "? …"], "Status, business note, question of the author"],
+  ["Any box", ["-> stock-api GET /stock/{sku}"], "Relation to another box, by its name"],
+  ["Relation", ["protocol: gRPC", "sync", "async", "timeout: 1 s", "fail: recusa com 503"], "Data of the relation"],
+  ["Relation between systems", ["case: sku sem estoque: pedido recusado"], "Adds a case to verify, with its result"],
+  ["Any box", ["status: change"], "Status"],
+  ["Anywhere", ["note: …", "? …"], "Business note, question of the author"],
   ["Field that accepts it", ["auth: n/a"], "Does not apply"],
 ];
 

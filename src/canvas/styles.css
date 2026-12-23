@@ -255,6 +255,7 @@ kbd {
 .quick-help {
   grid-column: 1 / -1;
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
   min-height: 24px;
 }
@@ -273,11 +274,14 @@ kbd {
   color: var(--ink-soft);
 }
 
+/* Long ones, such as destinations, go below what Enter will do, and never take its place. */
 .suggestions {
   display: flex;
-  flex: 1 0 auto;
+  flex: 1 1 auto;
   flex-wrap: wrap;
   gap: 4px;
+  max-height: 84px;
+  overflow-y: auto;
 }
 
 .quick-help .hint {

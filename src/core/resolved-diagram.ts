@@ -35,13 +35,16 @@ export interface ResolvedRelation {
   to: End;
 }
 
+/** Everything that a relation can link. */
+export function endsIn(diagram: Diagram): End[] {
+  return diagram.elements.flatMap((element) => {
+    const items = isSystem(element) ? (element.items ?? []) : [];
+    return [{ element }, ...items.map((item) => ({ element, item }))];
+  });
+}
+
 export function resolveRelations(diagram: Diagram): ResolvedRelation[] {
-  const ends = new Map<string, End>();
-  for (const element of diagram.elements) {
-    ends.set(element.id, { element });
-    if (!isSystem(element)) continue;
-    for (const item of element.items ?? []) ends.set(item.id, { element, item });
-  }
+  const ends = new Map(endsIn(diagram).map((end) => [(end.item ?? end.element).id, end]));
   // The validation has already rejected ids that do not exist.
   return (diagram.relations ?? []).map((relation) => ({
     details: relation,
