@@ -1,0 +1,85 @@
+{
+  "formatVersion": 1,
+  "name": "Support agent",
+  "objective": "responder dúvidas sobre pedidos sem abrir chamado",
+  "customFields": [{ "name": "Prazo", "value": "piloto em março" }],
+  "elements": [
+    {
+      "id": "support-agent",
+      "type": "system",
+      "name": "support-agent",
+      "stack": "Python",
+      "repository": "support-agent",
+      "requirements": [{ "name": "p95", "value": "5 s" }],
+      "customFields": [{ "name": "Modelo", "value": "o mais barato que passe na avaliação" }],
+      "items": [
+        {
+          "id": "planner",
+          "type": "component",
+          "name": "Planner",
+          "responsibility": "escolhe a tool e escreve a resposta",
+          "customFields": [{ "name": "Limite de passos", "value": "6 por conversa" }]
+        }
+      ]
+    },
+    {
+      "id": "orders-api",
+      "type": "system",
+      "name": "orders-api",
+      "stack": "FastAPI",
+      "repository": "orders-api",
+      "requirements": [
+        { "name": "p95", "value": "300 ms" },
+        { "name": "availability", "value": "99.9%" }
+      ],
+      "items": [
+        {
+          "id": "find-orders",
+          "type": "tool",
+          "name": "find_orders",
+          "description": "busca os pedidos de um cliente pelo e-mail",
+          "input": [{ "name": "email", "type": "string", "required": true }],
+          "output": [
+            { "name": "orders", "type": "Order[]", "required": true, "note": "do mais novo para o mais antigo" }
+          ],
+          "customFields": [{ "name": "Exemplo de uso", "value": "cliente: cadê meu pedido?\nagente: find_orders(email)" }],
+          "notes": ["nunca devolve dados de pagamento"]
+        },
+        {
+          "id": "get-order",
+          "type": "endpoint",
+          "name": "GET /orders/{id}",
+          "input": [{ "name": "id", "type": "string", "required": true }],
+          "output": [{ "name": "status", "type": "string", "required": true }],
+          "errors": ["404: pedido desconhecido"],
+          "authentication": "API key",
+          "requirements": [
+            { "name": "p95", "value": "50 ms" },
+            { "name": "volume", "value": "200 req/s" }
+          ],
+          "customFields": [{ "name": "Cache", "value": "30 s por pedido" }]
+        },
+        {
+          "id": "list-orders",
+          "type": "endpoint",
+          "name": "GET /orders",
+          "authentication": "API key"
+        }
+      ]
+    }
+  ],
+  "relations": [
+    {
+      "id": "planner-finds-orders",
+      "from": "planner",
+      "to": "find-orders",
+      "protocol": "MCP",
+      "sync": true,
+      "timeout": "2 s",
+      "onFailure": "pede para o cliente tentar mais tarde",
+      "customFields": [{ "name": "Limite de uso", "value": "3 chamadas por conversa" }]
+    },
+    { "id": "planner-reads-order", "from": "planner", "to": "get-order", "sync": true },
+    { "id": "agent-lists-orders", "from": "support-agent", "to": "list-orders" }
+  ]
+}
