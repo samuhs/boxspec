@@ -3,7 +3,7 @@ import { cpSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, write
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { onTestFinished } from "vitest";
+import { expect, onTestFinished } from "vitest";
 
 const main = fileURLToPath(new URL("../dist/cli/main.js", import.meta.url));
 export const ordersFixture = fileURLToPath(new URL("./fixtures/orders/", import.meta.url));
@@ -29,6 +29,17 @@ export function ordersFolder(): string {
 
 export function writeDiagram(folder: string, diagram: unknown, name = "test.boxspec.json"): void {
   writeFileSync(join(folder, name), typeof diagram === "string" ? diagram : JSON.stringify(diagram, null, 2));
+}
+
+/** The line that opens every exported file. */
+export const header = '> Everything below is decided. Ask only about "Open decisions".';
+
+/** Exports a diagram that must be valid and returns the files, by path inside `export/`. */
+export function exportedFiles(diagram: object): Record<string, string> {
+  const folder = tempFolder();
+  writeDiagram(folder, { formatVersion: 1, name: "Test", ...diagram });
+  expect(boxspec(folder, "export", "test.boxspec.json")).toMatchObject({ status: 0, stderr: "" });
+  return filesIn(join(folder, "export"));
 }
 
 /** Every file under `folder`, by relative path. */

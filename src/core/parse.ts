@@ -1,8 +1,8 @@
 import { findNodeAtLocation, ParseErrorCode, parseTree, type Node, type ParseError } from "jsonc-parser";
 import type { z } from "zod";
+import { checkConsistency } from "./consistency.js";
 import { diagramSchema, elementBaseSchema, FORMAT_VERSION, type Diagram } from "./diagram.js";
-import { formatPath, valueAt, type Path } from "./path.js";
-import { checkReferences } from "./references.js";
+import { formatPath, valueAt, type Finding, type Path } from "./path.js";
 
 export interface Problem {
   line: number;
@@ -40,7 +40,7 @@ export function parseDiagram(source: string): ParseResult {
   }
 
   const result = diagramSchema.safeParse(value);
-  const found = [...(result.error?.issues ?? []).flatMap((issue) => explain(issue, value)), ...checkReferences(value)];
+  const found = [...(result.error?.issues ?? []).flatMap((issue) => explain(issue, value)), ...checkConsistency(value)];
   if (result.success && found.length === 0) return { ok: true, diagram: result.data };
 
   const problems = found
@@ -50,7 +50,7 @@ export function parseDiagram(source: string): ParseResult {
   return { ok: false, problems };
 }
 
-function explain(issue: Issue, root: unknown): { path: Path; message: string }[] {
+function explain(issue: Issue, root: unknown): Finding[] {
   const { path } = issue;
   const value = valueAt(root, path);
 
