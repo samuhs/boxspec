@@ -20,8 +20,8 @@ npm run build
 ```
 
 1. **Edite** o arquivo `.boxspec.json`. Mantenha os `id` existentes, porque as relations dependem deles, e os textos do autor.
-2. **Valide** e corrija até o comando terminar com `is valid.` e código 0. Só ele confere ids repetidos, referências, owners e nomes de arquivo; passar no JSON Schema não basta. As open decisions listadas não são erros.
-3. **Exporte.** Os arquivos vão para `export/`, ao lado do diagram. Mantenha um diagram por pasta, porque dois gravariam no mesmo `export/`.
+2. **Valide** e corrija até o comando mostrar `is valid.` e retornar código 0. A lista de open decisions que pode vir depois não é erro. Passar no JSON Schema não basta: só `validate` compara as partes do diagram, como ids repetidos, referências, owners, nomes de arquivo e requisitos repetidos.
+3. **Exporte.** Os arquivos vão para `export/`, ao lado do diagram. Mantenha um diagram por pasta, porque dois gravariam no mesmo `export/`. Se um system mudou de nome ou saiu, o arquivo antigo fica no disco e o comando avisa.
 
 ```sh
 node dist/cli/main.js validate examples/orders/orders.boxspec.json
@@ -44,12 +44,13 @@ Todo elemento tem `id`, `type` e `name`. O resto é opcional, então um desenho 
 | `queue` | Uma fila | Igual a `database` | `technology`, `topics`, cada um com `name` e `fields`; `owner` em `elements` |
 
 - **Listas de campos** (`input`, `output` e `fields`): cada campo tem `name`, `type`, `required` e `note`. Não há objetos aninhados; explique-os em uma nota.
+- **Listas de textos** (`errors` e `entities`): um texto por erro, como `404: sku desconhecido`, ou por entidade.
 - **Requisitos** (`requirements`): pares de `name` e `value`, como `p95` e `300 ms`. O do endpoint prevalece sobre o do system.
 - **`owner`**: o `id` do system que cria e altera o shared resource.
 
 O diagram, os elementos e as relations também aceitam:
 
-- **`notes`**: regras e contexto de negócio, nas palavras do autor.
+- **`notes`**: business notes, com regras e contexto de negócio nas palavras do autor. Aceitam várias linhas; quase todos os outros campos são de uma linha só.
 - **`questions`**: o que o autor ainda não decidiu.
 - **`customFields`**: pares de `name` e `value` para o que o formato não prevê. Um campo desconhecido fora dessa lista é erro.
 
@@ -58,7 +59,7 @@ O diagram, os elementos e as relations também aceitam:
 Uma relation tem `id` e vai de `from` para `to`, que são ids de systems, itens ou shared resources. Os outros campos são `protocol`, `sync` (`true` se quem chama espera a resposta), `timeout` e `onFailure` (o que acontece em caso de falha).
 
 - **Entre systems, ou com um shared resource**, ela vira um contract, igual nos arquivos dos dois lados. Aponte `to` para o endpoint, e não para o system inteiro: o contract traz a entrada, a saída e os erros dele.
-- **Com uma tool**, `from` é o agente que a chama.
+- **Para uma tool**, `from` é o agente que a chama.
 - **Com uma fila**, `system -> fila` publica e `fila -> system` consome.
 
 ### Status
@@ -124,7 +125,7 @@ Uma open decision é algo importante que o diagram ainda não define. `validate`
 - **Não se aplica:** `{ "notApplicable": true }` no lugar do valor. O autor decidiu que o campo não existe ali, como a autenticação de um `GET /health`. `notApplicable` só aceita `true`; para voltar atrás, troque o objeto pelo valor do campo.
 - **Não definido:** o campo está ausente ou é uma lista vazia. Se for um campo importante, vira uma open decision.
 
-"Não se aplica" só vale nos campos da tabela abaixo.
+"Não se aplica" só vale em `stack`, `input`, `output`, `errors`, `authentication`, `description`, `technology` e `owner` e, em uma relation, em `protocol`, `endpoint` e `onFailure`. Se `to` já aponta para um endpoint, `endpoint` não pode dizer que ele não existe.
 
 ### Registrar as respostas de um grilling
 
