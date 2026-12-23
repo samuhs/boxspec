@@ -86,6 +86,7 @@ A linha acima do desenho cria e descreve caixas e relations. Ela diz de que trat
 | System | `tool find_orders: busca pedidos` | Tool com descrição |
 | System | `db orders-db: PostgreSQL`, `queue jobs: Redis` | Banco ou fila do system |
 | System | `stack: Python, FastAPI`, `repo: orders` | Campo do system |
+| System ou componente | `kind: worker` | O que a caixa é: `api`, `worker`, `dag`, `frontend`, `agent` ou outro texto |
 | Endpoint ou tool | `in: sku string*, coupon string?` | Entrada: `*` é obrigatório, `?` é opcional, e sem marca fica indefinido |
 | Endpoint ou tool | `out: order_id string*` | Saída |
 | Endpoint | `err: 409: sem estoque` | Acrescenta um erro |

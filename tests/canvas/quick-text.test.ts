@@ -119,6 +119,8 @@ test.each<[about: Id, text: string, field: string, value: unknown]>([
   ["rates", "owner: shop", "owner", "shop"],
   ["shop", "req p95: 300 ms", "requirements", [{ name: "p95", value: "300 ms" }]],
   ["buy", "req p95: 300 ms", "requirements", [{ name: "p95", value: "300 ms" }]],
+  ["shop", "kind: worker", "kind", "worker"],
+  ["part", "kind: cálculo de frete", "kind", "cálculo de frete"],
   ["shop", "status: change", "status", "change"],
   ["part", "status: change", "status", "change"],
   ["events", "status: existing", "status", "existing"],
@@ -167,10 +169,13 @@ test.each<[about: Id | undefined, text: string, reason: string]>([
   ["shop", "db: PostgreSQL", 'Write a name after "db", such as "db name: value".'],
   ["shop", "post /orders", "Write the method in capital letters: POST /orders"],
   ["shop", "POST orders", 'Write the route after POST, starting with "/".'],
-  ["part", "OrderService: valida", "A component takes only lines that start with status:, note:, -> or ?."],
+  ["part", "OrderService: valida", "A component takes only lines that start with kind:, status:, note:, -> or ?."],
   ["part", "status: done", "status of Part: Unknown status. Use one of: build, change, existing."],
   ["buy", "-> event", "No box is named event. There is: events."],
   ["buy", "timeout: 1 s", '"timeout" is for a relation, and POST /buy is an endpoint.'],
+  ["buy", "kind: api", '"kind" is for a system or a component, and POST /buy is an endpoint.'],
+  ["part", "kind: n/a", '"kind" cannot be "n/a". Write its value, or leave it out.'],
+  [undefined, "kind: worker", '"kind" is for a system or a component, and this line is about the drawing.'],
   [undefined, "POST /orders", "An endpoint goes in a system. Select the system first."],
   [undefined, "stack: Go", '"stack" is for a system, and this line is about the drawing.'],
   [undefined, "Shop: Go", "name of Shop: This gives the same export file as name of shop. Rename one of them."],
@@ -535,6 +540,35 @@ test("suggestions complete the line, with the owners by name", async () => {
   await expect.poll(() => elementIn(folder, ({ id }) => id === "rates").owner).toBe("shop");
 });
 
+test("the known kinds are suggested, and the one that goes away is shown", async () => {
+  const { folder, page } = await openShop();
+  await startLine(page, "part");
+  await page.keyboard.type("kind: ");
+  const suggestions = page.getByRole("group", { name: "Suggestions" }).getByRole("button");
+  await expect.poll(() => suggestions.allInnerTexts()).toEqual(["api", "worker", "dag", "frontend", "agent"].map((kind) => `kind: ${kind}`));
+  await page.keyboard.type("w");
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("Enter");
+  expect(await typed(page)).toBe("kind: worker");
+  await page.keyboard.press("Enter");
+  await expect.poll(() => elementIn(folder, ({ id }) => id === "part").kind).toBe("worker");
+  await page.keyboard.type("kind: cron");
+  await preview(page, "Change kind of Part from worker to cron");
+});
+
+test("a system that is already named kind can still be described and linked", async () => {
+  const { folder, page } = await openShop({ ...shop, elements: [...shop.elements, { id: "kind", type: "system", name: "kind" }] });
+  await box(page, "System kind, build").click({ position: { x: 20, y: 12 } });
+  await page.keyboard.press("Enter");
+  await page.keyboard.type("kind: api");
+  await page.keyboard.press("Enter");
+  await expect.poll(() => elementIn(folder, ({ id }) => id === "kind")).toEqual({ id: "kind", type: "system", name: "kind", kind: "api" });
+  await startLine(page, "part");
+  await page.keyboard.type("-> kind");
+  await page.keyboard.press("Enter");
+  await expect.poll(() => JSON.parse(textIn(folder)).relations).toMatchObject([{ from: "part", to: "kind" }]);
+});
+
 test("the preview shows a note that goes away, and which of two systems will be the owner", async () => {
   const system = (id: string) => ({ id, type: "system", name: "pay", status: "existing" });
   const events = { ...shop.elements[2], status: "existing", topics: [{ name: "paid", fields: [{ name: "id", note: "da Stripe" }] }] };
@@ -582,7 +616,7 @@ test("the list of shortcuts is one click away and has the same lines as the guid
   const rows = section.split("\n").filter((row) => row.startsWith("|")).slice(2);
   // The second column has what is typed.
   expect(rows.flatMap((row) => [...row.split(" | ")[1]!.matchAll(/`([^`]+)`/g)].map(([, code]) => code))).toEqual(examples);
-  expect(examples).toHaveLength(30);
+  expect(examples).toHaveLength(31);
 
   await page.keyboard.press("Escape");
   await dialog.waitFor({ state: "hidden" });
