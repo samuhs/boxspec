@@ -7,12 +7,14 @@ import {
   type KeyboardEvent as ReactKeyboardEvent,
   type SyntheticEvent,
 } from "react";
-import { isSystem, listOpenDecisions, type Diagram } from "../core/index.js";
+import { isSystem, listOpenDecisions, relationTitle, resolveRelations, type Diagram } from "../core/index.js";
 import { CopyButtons } from "./copy-buttons.js";
 import { Drawing } from "./drawing.js";
+import { findPart, partOf, THE_DIAGRAM } from "./fields.js";
 import { Notice } from "./notice.js";
 import { isCollapsed, placing } from "./placement.js";
 import { readDecision } from "./decision-text.js";
+import { Panel } from "./panel.js";
 import type { Session } from "./session.js";
 import { Toolbar, type Box, type BoxActions } from "./toolbar.js";
 
@@ -22,6 +24,7 @@ export function Sheet({ diagram, file, session }: { diagram: Diagram; file: stri
   const decisions = useMemo(() => listOpenDecisions(diagram).map(({ text }) => text), [diagram]);
   const [selectedId, setSelectedId] = useState<string>();
   const selected = useMemo(() => findBox(diagram, selectedId), [diagram, selectedId]);
+  const part = findPart(diagram, selectedId) ?? partOf(diagram, THE_DIAGRAM)!;
   const actions = selected && !state.trouble ? actionsOn(selected, diagram, session) : undefined;
   const drawing = useRef<HTMLElement>(null);
   const focusBox = (id: string) =>
@@ -97,6 +100,8 @@ export function Sheet({ diagram, file, session }: { diagram: Diagram; file: stri
         )}
       </main>
 
+      <Panel session={session} state={state} diagram={diagram} part={part} />
+
       {showsDecisions && decisions.length > 0 && (
         <div id="open-decisions" className="decisions" tabIndex={0} role="region" aria-label="Open decisions">
           <ul aria-label="Open decisions">
@@ -141,17 +146,17 @@ function actionsOn(box: Box, diagram: Diagram, session: Session): BoxActions {
     session.edit(placing(diagram, id, { collapsed: !isClosed }));
   };
   return {
-    rename: () => session.startRename(id, type, name),
+    ...(type !== "relation" && { rename: () => session.startRename(id, type, name) }),
     remove: () => {
-      session.edit([{ op: "remove", target: { kind: "element", id } }]);
+      session.edit([{ op: "remove", target: { kind: type === "relation" ? type : "element", id } }]);
     },
     ...(box.type === "system" && box.items?.length && { toggle, isClosed }),
   };
 }
 
-/** The id of the box where an event of the keyboard happened, if it was in one. */
+/** The id of the box or arrow where an event of the keyboard happened, if it was in one. */
 function boxAt({ target }: SyntheticEvent): string | undefined {
-  return (target as HTMLElement).closest<HTMLElement>(".react-flow__node")?.dataset.id;
+  return (target as HTMLElement).closest<HTMLElement>(".react-flow__node, .react-flow__edge")?.dataset.id;
 }
 
 function hasModifier({ ctrlKey, metaKey, altKey }: KeyboardEvent | ReactKeyboardEvent): boolean {
@@ -164,7 +169,10 @@ function findBox(diagram: Diagram, id: string | undefined): Box | undefined {
     const isOpen = isSystem(element) && !isCollapsed(diagram, element);
     return [element, ...(isOpen ? (element.items ?? []) : [])];
   });
-  return boxes.find((box) => box.id === id);
+  const relations = resolveRelations(diagram).map((relation): Box => {
+    return { type: "relation", id: relation.details.id, name: relationTitle(relation) };
+  });
+  return [...boxes, ...relations].find((box) => box.id === id);
 }
 
 function Decision({ text }: { text: string }) {

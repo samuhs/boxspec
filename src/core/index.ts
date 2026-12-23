@@ -11,6 +11,7 @@ export {
   isContract,
   isSystem,
   itemStatus,
+  relationTitle,
   resolveRelations,
   type End,
   type Item,

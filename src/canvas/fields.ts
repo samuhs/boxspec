@@ -1,0 +1,289 @@
+import {
+  elementStatus,
+  isContract,
+  isSystem,
+  relationTitle,
+  resolveRelations,
+  type Diagram,
+  type Item,
+  type Operation,
+  type SharedResource,
+  type System,
+  type Target,
+} from "../core/index.js";
+
+/** What can be selected, or the diagram itself, with what the panel says about it. */
+export interface Part {
+  target: Target;
+  type: string;
+  /** Such as "system orders-api", with both ends for a relation. */
+  title: string;
+  /** Its fields, as they are in the diagram. */
+  values: Record<string, unknown>;
+  /** The system that an item is in. */
+  system?: System;
+}
+
+export const THE_DIAGRAM: Target = { kind: "diagram" };
+
+/** The element or relation with the id. An id is unique among all of them. */
+export function findPart(diagram: Diagram, id: string | undefined): Part | undefined {
+  if (id === undefined) return undefined;
+  for (const element of diagram.elements) {
+    if (element.id === id) return elementPart(element);
+    const item = isSystem(element) ? element.items?.find((other) => other.id === id) : undefined;
+    if (item) return { ...elementPart(item), system: element as System };
+  }
+  const relation = resolveRelations(diagram).find(({ details }) => details.id === id);
+  if (!relation) return undefined;
+  const title = `relation ${relationTitle(relation)}`;
+  return { target: { kind: "relation", id }, type: "relation", title, values: relation.details };
+}
+
+function elementPart(element: System | SharedResource | Item): Part {
+  const { id, type, name } = element;
+  return { target: { kind: "element", id }, type, title: `${type} ${name}`, values: element };
+}
+
+export function partOf(diagram: Diagram, target: Target): Part | undefined {
+  if (target.kind !== "diagram") return findPart(diagram, target.id);
+  return { target, type: "diagram", title: "the diagram", values: diagram };
+}
+
+export interface Option {
+  /** Undefined clears the field. */
+  value: unknown;
+  label: string;
+  /** Options with the same group are shown together. */
+  group?: string;
+}
+
+/** How a value is typed. The list of a "rows" has objects, each with its own fields. */
+export type Control =
+  | { kind: "line"; hint?: string }
+  /** Several lines. */
+  | { kind: "text" }
+  /** A list with one entry in each line. */
+  | { kind: "lines"; hint?: string }
+  /** A list whose entries can have several lines. */
+  | { kind: "texts" }
+  | { kind: "rows"; columns: FieldSpec[] }
+  | { kind: "choice"; options: Option[] }
+  /** Nothing to type: it only applies or not. */
+  | { kind: "mark" }
+  /** Why there is nothing to fill in here. */
+  | { kind: "closed"; reason: string };
+
+export type FieldSpec = Control & {
+  field: string;
+  isRequired?: boolean;
+  /** Whether the author can say that it does not apply. */
+  canBeNotApplicable?: boolean;
+};
+
+const NAME: FieldSpec = { field: "name", kind: "line", isRequired: true };
+const ANNOTATIONS: FieldSpec[] = [
+  { field: "notes", kind: "texts" },
+  { field: "questions", kind: "texts" },
+  { field: "customFields", kind: "rows", columns: [NAME, { field: "value", kind: "text", isRequired: true }] },
+];
+const REQUIREMENTS: FieldSpec = {
+  field: "requirements",
+  kind: "rows",
+  columns: [NAME, { field: "value", kind: "line", isRequired: true }],
+};
+const DATA_FIELDS: FieldSpec[] = [
+  NAME,
+  { field: "type", kind: "line" },
+  {
+    field: "required",
+    kind: "choice",
+    options: [
+      { value: undefined, label: "not said" },
+      { value: true, label: "required" },
+      { value: false, label: "optional" },
+    ],
+  },
+  { field: "note", kind: "line" },
+];
+const INPUT: FieldSpec = { field: "input", kind: "rows", columns: DATA_FIELDS, canBeNotApplicable: true };
+const OUTPUT: FieldSpec = { ...INPUT, field: "output" };
+const technology = (hint: string): FieldSpec => ({ field: "technology", kind: "line", hint, canBeNotApplicable: true });
+
+/**
+ * The fields of a part, in the order that they are filled in. What is decided comes before the name,
+ * because the heading of the panel already shows it and F2 changes it.
+ */
+export function fieldsOf(diagram: Diagram, part: Part): FieldSpec[] {
+  const rest = [NAME, ...ANNOTATIONS];
+  const status = statusOf(part);
+  // Only a shared resource has one.
+  const owner = part.system ? [] : [ownerIn(diagram)];
+  switch (part.type) {
+    case "diagram":
+      return [{ field: "objective", kind: "text" }, ...rest];
+    case "system":
+      return [
+        { field: "stack", kind: "line", hint: "Python, FastAPI", canBeNotApplicable: true },
+        status,
+        { field: "repository", kind: "line" },
+        REQUIREMENTS,
+        ...rest,
+      ];
+    case "endpoint":
+      return [
+        { field: "protocol", kind: "line", hint: "HTTP, if left empty" },
+        INPUT,
+        OUTPUT,
+        { field: "errors", kind: "lines", hint: "404: unknown order", canBeNotApplicable: true },
+        { field: "authentication", kind: "line", hint: "Bearer JWT", canBeNotApplicable: true },
+        status,
+        REQUIREMENTS,
+        ...rest,
+      ];
+    case "component":
+      return [{ field: "responsibility", kind: "text" }, status, ...rest];
+    case "tool":
+      return [{ field: "description", kind: "text", canBeNotApplicable: true }, INPUT, OUTPUT, status, ...rest];
+    case "database":
+      return [technology("PostgreSQL"), { field: "entities", kind: "lines", hint: "orders" }, ...owner, status, ...rest];
+    case "queue": {
+      const topics: FieldSpec = {
+        field: "topics",
+        kind: "rows",
+        columns: [NAME, { field: "fields", kind: "rows", columns: DATA_FIELDS }],
+      };
+      return [technology("RabbitMQ"), topics, ...owner, status, ...rest];
+    }
+    default:
+      return [...relationFields(diagram, part), ...ANNOTATIONS];
+  }
+}
+
+function relationFields(diagram: Diagram, { values }: Part): FieldSpec[] {
+  const relation = resolveRelations(diagram).find(({ details }) => details.id === values.id)!;
+  const end: Control = { kind: "choice", options: endsIn(diagram) };
+  return [
+    { field: "protocol", kind: "line", hint: "HTTP/JSON", canBeNotApplicable: true },
+    {
+      field: "sync",
+      kind: "choice",
+      options: [
+        { value: undefined, label: "not said" },
+        { value: true, label: "sync, the origin waits for the answer" },
+        { value: false, label: "async" },
+      ],
+    },
+    { field: "timeout", kind: "line", hint: "1 s" },
+    { field: "onFailure", kind: "line", canBeNotApplicable: true },
+    isContract(relation)
+      ? { field: "scenarios", kind: "lines", hint: "unknown sku: order refused" }
+      : {
+          field: "scenarios",
+          kind: "closed",
+          reason: "Only for a relation between systems or with a shared resource. This one stays inside one system.",
+        },
+    { field: "from", ...end, isRequired: true },
+    { field: "to", ...end, isRequired: true },
+    relation.to.item?.type === "endpoint"
+      ? { field: "endpoint", kind: "closed", reason: "“To” already points to an endpoint." }
+      : { field: "endpoint", kind: "mark", canBeNotApplicable: true },
+  ];
+}
+
+function statusOf({ system }: Part): FieldSpec {
+  const inherited = system ? `${elementStatus(system)}, as the system` : "build, if not said";
+  const options = ["build", "change", "existing"].map((value): Option => ({ value, label: value }));
+  return { field: "status", kind: "choice", options: [{ value: undefined, label: inherited }, ...options] };
+}
+
+function ownerIn(diagram: Diagram): FieldSpec {
+  const systems = diagram.elements.filter(isSystem).map(({ id, name }): Option => ({ value: id, label: name }));
+  return {
+    field: "owner",
+    kind: "choice",
+    options: [{ value: undefined, label: "not defined" }, ...systems],
+    canBeNotApplicable: true,
+  };
+}
+
+/** Everything that a relation can link. */
+function endsIn(diagram: Diagram): Option[] {
+  return diagram.elements.flatMap((element) => {
+    if (!isSystem(element)) return [{ value: element.id, label: element.name, group: "Shared resources" }];
+    const items = (element.items ?? []).map(({ id, name }) => ({ value: id, label: name, group: element.name }));
+    return [{ value: element.id, label: `${element.name}, the whole system`, group: element.name }, ...items];
+  });
+}
+
+/** What a control shows for the value of a field. */
+export function shownValue({ kind }: Control, saved: unknown): unknown {
+  if (kind === "choice" || kind === "mark") return saved;
+  if (kind === "line" || kind === "text") return typeof saved === "string" ? saved : "";
+  const list = Array.isArray(saved) ? saved : [];
+  return kind === "lines" ? list.join("\n") : list;
+}
+
+/** The value of a field for what its control shows, or undefined if nothing was filled in. */
+export function typedValue(spec: FieldSpec, shown: unknown, saved: unknown): unknown {
+  return tidy(spec, shown, new Set(textsIn(saved)), Array.isArray(saved) && saved.length === 0);
+}
+
+/** What the file already has, in `known`, stays as it is. Spaces around what was typed now are dropped. */
+function tidy(spec: FieldSpec, shown: unknown, known: Set<string>, isEmptyList = false): unknown {
+  const tidyLine = (text: string) => (known.has(text) ? text : text.trim());
+  const listOrNothing = (list: unknown[]) => (list.length > 0 || isEmptyList ? list : undefined);
+  const nothing = spec.isRequired ? "" : undefined; // The format says why a required field cannot be empty.
+  switch (spec.kind) {
+    case "line":
+      return tidyLine((shown as string | undefined) ?? "") || nothing;
+    case "text":
+      return isBlank(shown) ? nothing : shown;
+    case "lines":
+      return listOrNothing((shown as string).split("\n").filter((line) => !isBlank(line)).map(tidyLine));
+    case "texts":
+      return listOrNothing((shown as string[]).filter((text) => !isBlank(text)));
+    case "rows":
+      return listOrNothing(
+        ((shown ?? []) as Row[]).flatMap((row) => {
+          const cells = spec.columns.map((column) => [column.field, tidy(column, row[column.field], known)] as const);
+          if (cells.every(([, value]) => value === undefined || value === "")) return [];
+          const tidied: Row = { ...row };
+          for (const [field, value] of cells) {
+            if (value === undefined) delete tidied[field];
+            else tidied[field] = value;
+          }
+          return [tidied];
+        }),
+      );
+    default:
+      return shown;
+  }
+}
+
+/** An entry of a list, with whatever else the file has in it. */
+export type Row = Record<string, unknown>;
+
+function isBlank(value: unknown): boolean {
+  return value === undefined || (value as string).trim() === "";
+}
+
+function textsIn(value: unknown): string[] {
+  if (typeof value === "string") return [value];
+  return typeof value === "object" && value !== null ? Object.values(value).flatMap(textsIn) : [];
+}
+
+/** The operation that gives a value to a field, or that leaves it not defined. */
+export function saving(target: Target, field: string, value: unknown): Operation {
+  return value === undefined ? { op: "clear", target, field } : { op: "set", target, field, value };
+}
+
+/** "onFailure" as "On failure". */
+export function labelOf(field: string): string {
+  const words = wordsOf(field);
+  return words[0]!.toUpperCase() + words.slice(1);
+}
+
+export function wordsOf(field: string): string {
+  return field.replace(/[A-Z]/g, (letter) => ` ${letter.toLowerCase()}`);
+}

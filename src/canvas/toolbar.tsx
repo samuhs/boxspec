@@ -3,10 +3,11 @@ import type { Item, SharedResource, System } from "../core/index.js";
 import type { Draft, Session, SessionState } from "./session.js";
 
 /** What the author can select. */
-export type Box = System | SharedResource | Item;
+export type Box = System | SharedResource | Item | { type: "relation"; id: string; name: string };
 
 export interface BoxActions {
-  rename: () => void;
+  /** A relation has no name. */
+  rename?: () => void;
   remove: () => void;
   /** Collapses or expands a system that has items. */
   toggle?: () => void;
@@ -43,9 +44,11 @@ export function Toolbar({ session, state, selected, actions, onFocusBox }: Props
             <span className="kind">{selected.type}</span>
             {selected.name}
           </p>
-          <button type="button" disabled={!actions} aria-keyshortcuts="F2" onClick={actions?.rename}>
-            Rename <kbd aria-hidden="true">F2</kbd>
-          </button>
+          {selected.type !== "relation" && (
+            <button type="button" disabled={!actions} aria-keyshortcuts="F2" onClick={actions?.rename}>
+              Rename <kbd aria-hidden="true">F2</kbd>
+            </button>
+          )}
           {actions?.toggle && (
             <button type="button" aria-keyshortcuts="Space" onClick={actions.toggle}>
               {actions.isClosed ? "Expand" : "Collapse"} <kbd aria-hidden="true">Space</kbd>
@@ -56,7 +59,7 @@ export function Toolbar({ session, state, selected, actions, onFocusBox }: Props
           </button>
         </>
       ) : (
-        <p className="hint">Select a box to change it. Drag a system or shared resource to move it.</p>
+        <p className="hint">Select a box or an arrow to change it. Drag a system or shared resource to move it.</p>
       )}
       <p role="status">{isStopped ? "" : state.pending.length > 0 ? "Saving…" : state.done?.summary}</p>
       {state.pending.length === 0 && state.done?.isRemoval && !isStopped && (
