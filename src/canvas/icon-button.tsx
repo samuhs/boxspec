@@ -1,4 +1,4 @@
-import type { ButtonHTMLAttributes, ReactNode, Ref } from "react";
+import type { ButtonHTMLAttributes, Ref } from "react";
 
 /** Lines on a square of 20, for what the page can do. The drawings of the boxes are apart. */
 const ICONS = {
@@ -33,7 +33,7 @@ export function Icon({ name }: { name: keyof typeof ICONS }) {
   );
 }
 
-interface Props extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, "children"> {
+interface Props extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, "children" | "className"> {
   icon: keyof typeof ICONS;
   /** Its name, which is also what shows when the mouse or the keyboard is at it. */
   label: string;
@@ -42,12 +42,11 @@ interface Props extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, "children"
   /** Where the name shows, if below would be outside the window. */
   tip?: "below" | "above" | "left" | "corner";
   ref?: Ref<HTMLButtonElement>;
-  children?: ReactNode;
 }
 
-export function IconButton({ icon, label, shortcut, tip = "below", className = "", ...rest }: Props) {
+export function IconButton({ icon, label, shortcut, tip = "below", ...rest }: Props) {
   return (
-    <button type="button" className={`icon-button ${className}`} aria-label={label} {...rest}>
+    <button type="button" className="icon-button" aria-label={label} {...rest}>
       <Icon name={icon} />
       <span className={`tip ${tip}`} aria-hidden="true">
         {label}

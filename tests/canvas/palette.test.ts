@@ -219,6 +219,23 @@ test("a name is typed right after the drop, and Escape keeps the one that the bo
   await expect.poll(() => textIn(folder)).toBe(before);
 });
 
+test("a name that was not accepted is solved before another box is added", async () => {
+  const { folder, page } = await openShop({ ...shop, elements: [...shop.elements, { id: "x", type: "system", name: "sales" }] });
+  const before = textIn(folder);
+  await box(page, "System sales, build").focus();
+  await page.keyboard.press("F2");
+  await page.keyboard.type("shop"); // Another system has this name.
+  await shape(page, "Queue").click();
+  await refusal(page, "The name typed for sales was not accepted. Solve that before adding a shape.");
+  await expect.poll(() => newName(page).evaluate((input) => input === input.ownerDocument.activeElement)).toBe(true);
+  expect(await newName(page).inputValue()).toBe("shop");
+  expect(textIn(folder)).toBe(before);
+
+  await page.keyboard.press("Escape");
+  await shape(page, "Queue").click();
+  await expect.poll(() => newName(page).inputValue()).toBe("queue");
+});
+
 test("names of new boxes are never repeated", async () => {
   const elements = [...shop.elements, { id: "x", type: "system", name: "API" }];
   const { folder, page } = await openShop({ ...shop, elements });
@@ -445,7 +462,7 @@ test("a drop while the file is in conflict changes nothing and says why", async 
   await conflict.getByText("Renamed component api to orders-api.").waitFor();
 
   // Now it knows.
-  const why = "Nothing can be changed until the problem above is solved.";
+  const why = "No shape can be added until the problem above is solved.";
   await dragShape(page, "Queue", await placeIn(page, SHOP));
   await page.getByText(why).waitFor();
   await page.mouse.up();
@@ -453,7 +470,14 @@ test("a drop while the file is in conflict changes nothing and says why", async 
   expect(await box(page, "Queue queue of shop, build").count()).toBe(0);
   expect(textIn(folder)).toBe(JSON.stringify(outside, null, 2));
 
+  // The list of texts opens below the notice, and not over it.
+  await page.getByRole("banner").getByRole("button", { name: "Copy", exact: true }).click();
+  const notice = (await conflict.boundingBox())!;
+  expect((await page.getByRole("group", { name: "Text of each system" }).boundingBox())!.y).toBeGreaterThan(notice.y + notice.height);
+  await page.keyboard.press("Escape");
+
   await conflict.getByRole("button", { name: "Reload" }).click();
+  await page.getByText(why).waitFor({ state: "hidden" });
   await page.getByRole("alert", { name: "These changes are not in the file." }).getByText("Renamed component api to orders-api.").waitFor();
 });
 
@@ -477,7 +501,7 @@ async function expectFree(page: Page, name: string) {
 }
 
 test("the panels never cover the drawing when it is opened, nor a box that gets the keyboard", async () => {
-  const layout = { shop: { x: 0, y: 0 }, rates: { x: 1500, y: 900 } };
+  const layout = { shop: { x: 0, y: 0 }, rates: { x: 600, y: 1800 } };
   const { page } = await openShop({ ...shop, layout });
   const RATES = "Shared database rates, build";
   await expectFree(page, SHOP);
@@ -490,6 +514,12 @@ test("the panels never cover the drawing when it is opened, nor a box that gets 
   await page.getByRole("button", { name: "Fit View" }).click();
   await expectFree(page, SHOP);
   await expectFree(page, RATES);
+
+  // Nor does what the page says at the top.
+  await toggle(page, "Link two boxes").click();
+  await page.getByRole("button", { name: "Fit View" }).click();
+  const hint = (await page.getByText("Choose the box where the relation starts").boundingBox())!;
+  await expect.poll(async () => (await box(page, SHOP).boundingBox())!.y).toBeGreaterThan(hint.y + hint.height);
 });
 
 const relationsIn = (folder: string) => JSON.parse(textIn(folder)).relations;

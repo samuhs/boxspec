@@ -44,7 +44,7 @@ import {
   type ElementBox,
 } from "./placement.js";
 import { Outline, SHAPE_NAMES, ShapeIcon, shapeOf, type ShapeId } from "./shapes.js";
-import type { Tool } from "./toolbar.js";
+import type { MouseMode } from "./toolbar.js";
 import { fitOptions, isInFreeArea, useView } from "./view.js";
 import { ZOOM } from "./zoom.js";
 
@@ -78,8 +78,8 @@ interface Props {
   /** The last box or arrow that the author created. It is brought into view if it is outside. */
   created: Created | undefined;
   canChange: boolean;
-  tool: Tool;
-  /** With the tool that links, the box where the new relation starts. */
+  mode: MouseMode;
+  /** While two boxes are being linked, the box where the new relation starts. */
   linkOrigin: string | undefined;
   /** The system that a shape from the palette is over. */
   dropTarget: string | undefined;
@@ -91,7 +91,7 @@ interface Props {
 }
 
 export function Drawing(props: Props) {
-  const { diagram, selected, created, canChange, tool, linkOrigin, dropTarget, onSelect, onMove, onLink } = props;
+  const { diagram, selected, created, canChange, mode, linkOrigin, dropTarget, onSelect, onMove, onLink } = props;
   const [moved, setMoved] = useState<Moved>();
   const { nodes, edges } = useMemo(() => draw(diagram, moved), [diagram, moved]);
   /** The box where the line that is being dragged starts. */
@@ -129,11 +129,11 @@ export function Drawing(props: Props) {
       edges={shownEdges}
       nodeTypes={nodeTypes}
       edgeTypes={edgeTypes}
-      className={tool}
-      nodesDraggable={canChange && tool === "select"}
+      className={mode}
+      nodesDraggable={canChange && mode === "select"}
       onNodeDrag={(_, { id, position }) => setMoved({ id, ...position })}
       onNodeDragStop={(_, node) => drop(node)}
-      nodesConnectable={canChange && tool !== "pan"}
+      nodesConnectable={canChange && mode !== "pan"}
       connectOnClick={false}
       connectionRadius={0} // The line can be dropped anywhere in a box, and not only near its border.
       onConnectStart={(_, { nodeId }) => setOrigin(nodeId ?? undefined)}
@@ -142,9 +142,9 @@ export function Drawing(props: Props) {
         const target = boxUnder(pointOf(event))?.id;
         if (fromNode && target && canDrop(diagram, fromNode.id, target)) onLink(fromNode.id, target);
       }}
-      onNodeClick={(_, { id }) => tool !== "pan" && onSelect(id)}
-      onEdgeClick={(_, { id }) => tool !== "pan" && onSelect(id)}
-      onPaneClick={() => tool !== "pan" && onSelect(undefined)}
+      onNodeClick={(_, { id }) => mode !== "pan" && onSelect(id)}
+      onEdgeClick={(_, { id }) => mode !== "pan" && onSelect(id)}
+      onPaneClick={() => mode !== "pan" && onSelect(undefined)}
       autoPanOnNodeFocus={false} // The page does it, because only it knows what the panels cover.
       elevateNodesOnSelect={false} // It would also raise the arrows of the box, over what is written on them.
       elevateEdgesOnSelect={false} // It would cover what is written on them.

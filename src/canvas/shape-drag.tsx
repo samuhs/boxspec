@@ -107,7 +107,7 @@ export function DropPreview({ drag, diagram, zoom }: { drag: Drag; diagram: Diag
       )}
       <ShapeIcon shape={shape.id} />
       {outcome && (
-        <p className={isAccepted ? "drop-result" : "drop-reason"}>{"result" in outcome ? outcome.result : outcome.reason}</p>
+        <p className={isAccepted ? undefined : "drop-reason"}>{"result" in outcome ? outcome.result : outcome.reason}</p>
       )}
     </div>
   );

@@ -2,7 +2,7 @@ import { useReactFlow, type FitViewOptions } from "@xyflow/react";
 import { useMemo } from "react";
 
 /** The part of the drawing that nothing covers, in pixels of the screen. */
-export interface Area {
+interface Area {
   left: number;
   top: number;
   right: number;
@@ -14,6 +14,8 @@ const COVERS = [
   [".palette", "left"],
   [".panel", "right"],
   [".dock", "bottom"],
+  [".mode-hint", "top"],
+  [".closed-panel", "top"],
 ] as const;
 /** Between the drawing and what is around it. */
 const MARGIN = 24;
@@ -37,9 +39,10 @@ export function freeArea(): Area {
     if (side === "left") free.left = cover.right;
     if (side === "right") free.right = cover.left;
     if (side === "bottom") free.bottom = cover.top;
+    if (side === "top") free.top = Math.max(free.top, cover.bottom);
   }
   if (free.right - free.left < LEAST) [free.left, free.right] = [whole.left, whole.right];
-  if (free.bottom - free.top < LEAST / 2) free.bottom = whole.bottom;
+  if (free.bottom - free.top < LEAST / 2) [free.top, free.bottom] = [whole.top, whole.bottom];
   return free;
 }
 
@@ -78,6 +81,8 @@ export function useView() {
       fit: () => void fitView(fitOptions()),
       /** Moves the drawing as little as possible for a box to be seen, or its start if it is too big. */
       reveal: (element: Element) => {
+        // The browser has scrolled to a box outside the window, and React Flow takes that back later.
+        for (let outer = element.parentElement; outer; outer = outer.parentElement) outer.scrollTo(0, 0);
         const box = element.getBoundingClientRect();
         if (isInFreeArea(box)) return;
         const free = freeArea();

@@ -151,7 +151,7 @@ export function QuickLine({ session, state, diagram, selected, isGone, onSelect,
   );
 }
 
-export const STOPPED = "Nothing can be changed until the problem above is solved. This text stays here.";
+const STOPPED = "Nothing can be changed until the problem above is solved. This text stays here.";
 const LOST =
   "What this line was about is not in the drawing now. Select what it is for, or press Esc for the drawing.";
 

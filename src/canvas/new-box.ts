@@ -83,7 +83,7 @@ export function sizeInDrawing(diagram: Diagram, shape: Shape): { width: number; 
   return element && newBoxSize(diagram, element);
 }
 
-export type Creation = { operations: Operation[]; id: string; type: string; name: string } | { reason: string };
+type Creation = { operations: Operation[]; id: string; type: string; name: string } | { reason: string };
 
 /** What creates a box from a shape, as one step to undo. */
 export function creating(source: string, diagram: Diagram, shape: Shape, { systemId, middle }: Place): Creation {

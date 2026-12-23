@@ -19,11 +19,11 @@ import { Notice } from "./notice.js";
 import { Palette } from "./palette.js";
 import { isCollapsed, placing } from "./placement.js";
 import { Panel, type Wanted } from "./panel.js";
-import { QuickLine, STOPPED } from "./quick-line.js";
+import { QuickLine } from "./quick-line.js";
 import { useRemembered } from "./remembered.js";
 import { Rename } from "./rename.js";
-import type { Session } from "./session.js";
-import { Toolbar, type BoxActions, type Tool } from "./toolbar.js";
+import type { Session, SessionState } from "./session.js";
+import { Toolbar, type BoxActions, type MouseMode } from "./toolbar.js";
 import { useView } from "./view.js";
 import { Zoom } from "./zoom.js";
 
@@ -57,6 +57,10 @@ function OpenSheet({ diagram, file, session }: Props) {
   const [created, setCreated] = useState<Created>();
   /** Why the last shape was not added. */
   const [refusal, setRefusal] = useState<string>();
+  const isStopped = whyStopped(state) !== undefined;
+  useEffect(() => {
+    if (!isStopped) setRefusal(undefined);
+  }, [isStopped]);
   const selected = useMemo(() => {
     const found = findPart(diagram, selection?.id);
     return found?.system?.id === selection?.systemId ? found : undefined;
@@ -77,21 +81,23 @@ function OpenSheet({ diagram, file, session }: Props) {
   };
   const actions = selected && !state.trouble ? actionsOn(selected, diagram, session) : undefined;
 
-  const [tool, setTool] = useState<Tool>("select");
-  /** With the tool that links, the box where the new relation starts. */
+  const [mode, setMode] = useState<MouseMode>("select");
+  /** While two boxes are being linked, the box where the new relation starts. */
   const [linkOriginId, setLinkOrigin] = useState<string>();
   const linkOrigin = findPart(diagram, linkOriginId);
-  const changeTool = useCallback((next: Tool) => {
-    setTool(next);
+  const changeMode = useCallback((next: MouseMode) => {
+    setMode(next);
     setLinkOrigin(undefined);
   }, []);
   const link = (from: string, to: string) => {
-    changeTool("select");
+    changeMode("select");
     // Saving may have stopped while the line was being dragged.
     const { source, trouble } = session.getState();
     const operations: Operation[] = [{ op: "connect", from, to }];
     const result = applyOperations(source, operations);
-    if (trouble || !result.ok || result.selected?.kind !== "relation") return;
+    if (trouble) return;
+    if (!result.ok) return setRefusal(result.messages.join(" "));
+    if (result.selected?.kind !== "relation") return;
     const { id } = result.selected;
     session.edit(operations);
     setSelectedId(id, undefined);
@@ -108,8 +114,13 @@ function OpenSheet({ diagram, file, session }: Props) {
   const [dropTarget, setDropTarget] = useState<string>();
   const add = (shape: Shape, place: Place = { systemId: systemIdOf(selected) }) => {
     setRefusal(undefined);
-    const { source, trouble } = session.getState();
-    if (trouble) return setRefusal(STOPPED);
+    const now = session.getState();
+    const stopped = whyStopped(now);
+    if (stopped) {
+      setRefusal(stopped);
+      return document.querySelector<HTMLElement>("#new-name")?.focus();
+    }
+    const { source } = now;
     const creation = creating(source, JSON.parse(source), shape, place);
     if ("reason" in creation) return setRefusal(creation.reason);
     const { operations, id, type, name } = creation;
@@ -127,7 +138,7 @@ function OpenSheet({ diagram, file, session }: Props) {
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       const isInText = (event.target as HTMLElement).closest?.("input, textarea");
-      if (event.key === "Escape" && !isInText) changeTool("select");
+      if (event.key === "Escape" && !isInText) changeMode("select");
       const key = event.key.toLowerCase();
       const isRedo = key === "y" || (key === "z" && event.shiftKey);
       if (!(event.ctrlKey || event.metaKey) || event.altKey || (key !== "z" && !isRedo)) return;
@@ -139,7 +150,7 @@ function OpenSheet({ diagram, file, session }: Props) {
     };
     addEventListener("keydown", onKey);
     return () => removeEventListener("keydown", onKey);
-  }, [session, changeTool]);
+  }, [session, changeMode]);
 
   return (
     <div className={`sheet ${hasPalette ? "has-palette" : ""} ${hasPanel ? "has-panel" : ""}`}>
@@ -150,8 +161,8 @@ function OpenSheet({ diagram, file, session }: Props) {
         about={`${file} \u00b7 ${describeSize(diagram)}`}
         selected={selected?.type}
         actions={actions}
-        tool={tool}
-        onTool={changeTool}
+        mode={mode}
+        onMode={changeMode}
         hasPalette={hasPalette}
         onPalette={setHasPalette}
         hasPanel={hasPanel}
@@ -161,7 +172,7 @@ function OpenSheet({ diagram, file, session }: Props) {
       {hasPalette && (
         <Palette
           diagram={diagram}
-          stopped={state.trouble && STOPPED}
+          stopped={whyStopped(state)}
           onAdd={add}
           onTarget={setDropTarget}
           onClose={() => setHasPalette(false)}
@@ -176,7 +187,7 @@ function OpenSheet({ diagram, file, session }: Props) {
           const id = boxAt(event);
           const isByKeyboard = event.target.matches(":focus-visible");
           // To move the view, the mouse may start anywhere, and that chooses nothing.
-          if (id === undefined || (tool === "pan" && !isByKeyboard)) return;
+          if (id === undefined || (mode === "pan" && !isByKeyboard)) return;
           setSelectedId(id);
           if (isByKeyboard && event.target.matches(".react-flow__node")) reveal(event.target);
         }}
@@ -187,11 +198,11 @@ function OpenSheet({ diagram, file, session }: Props) {
         onKeyDown={(event) => {
           const id = boxAt(event);
           if (id === undefined || hasModifier(event)) return;
-          if (event.key === "Enter" && tool === "link") {
+          if (event.key === "Enter" && mode === "link") {
             event.preventDefault();
             return pickEnd(id);
           }
-          if (event.key === "Escape") return tool === "link" ? undefined : setSelectedId(undefined);
+          if (event.key === "Escape") return mode === "link" ? undefined : setSelectedId(undefined);
           const action = actions?.[KEYS[event.key]!];
           if (!action) return;
           event.preventDefault();
@@ -203,10 +214,10 @@ function OpenSheet({ diagram, file, session }: Props) {
           selected={shownId}
           created={created}
           canChange={!state.trouble}
-          tool={tool}
+          mode={mode}
           linkOrigin={linkOriginId}
           dropTarget={dropTarget}
-          onSelect={tool === "link" ? pickEnd : setSelectedId}
+          onSelect={mode === "link" ? pickEnd : setSelectedId}
           onMove={(id, position) => session.edit(placing(diagram, id, { position }))}
           onLink={link}
         />
@@ -220,7 +231,7 @@ function OpenSheet({ diagram, file, session }: Props) {
         )}
       </main>
 
-      {tool === "link" && (
+      {mode === "link" && (
         <p className="mode-hint card" role="status">
           {linkOrigin
             ? `From ${linkOrigin.name}: choose the box where it goes.`
@@ -275,6 +286,15 @@ function OpenSheet({ diagram, file, session }: Props) {
       </div>
     </div>
   );
+}
+
+const STOPPED = "No shape can be added until the problem above is solved.";
+
+/** Why no shape can be added now, whatever it is. */
+function whyStopped({ trouble, draft }: SessionState): string | undefined {
+  if (trouble) return STOPPED;
+  if (!draft?.messages.length) return undefined;
+  return `The name typed for ${draft.oldName} was not accepted. Solve that before adding a shape.`;
 }
 
 const KEYS: Record<string, "rename" | "toggle" | "remove"> = {
