@@ -47,7 +47,7 @@ body {
 
 .sheet {
   display: grid;
-  grid-template-rows: auto minmax(0, 1fr) auto auto;
+  grid-template-rows: auto auto minmax(0, 1fr) auto auto;
   grid-template-columns: minmax(0, 1fr);
   height: 100dvh;
 }
@@ -96,6 +96,79 @@ body {
   color: var(--ink);
 }
 
+/* Toolbar */
+
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 7px 20px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
+}
+
+.selected {
+  max-width: 40%;
+  margin-right: 8px;
+  overflow: hidden;
+  font: 600 13px/20px var(--names);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.selected .kind {
+  color: var(--ink-soft);
+  font: 13px/20px var(--prose);
+}
+
+.hint {
+  color: var(--ink-soft);
+}
+
+kbd {
+  margin-left: 6px;
+  color: var(--ink-soft);
+  font: 11px/1 var(--names);
+}
+
+.rename {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  min-width: 0;
+}
+
+.rename input {
+  flex: 0 1 340px;
+  min-width: 0;
+  padding: 5px 8px;
+  color: var(--ink);
+  background: var(--raised);
+  border: 1px solid var(--ink);
+  border-radius: 0;
+  font: 13px/20px var(--names);
+}
+
+.rename input[aria-invalid="true"] {
+  border-color: var(--red-pencil);
+}
+
+.refusal {
+  color: var(--red-pencil);
+}
+
+.toolbar [role="status"] {
+  min-width: 0;
+  margin-left: auto;
+  overflow: hidden;
+  color: var(--ink-soft);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 /* Drawing */
 
 main {
@@ -122,6 +195,11 @@ main {
 .react-flow__node:focus-visible {
   outline: 3px solid var(--focus);
   outline-offset: 2px;
+}
+
+.react-flow__node.selected {
+  outline: 2px solid var(--focus);
+  outline-offset: 3px;
 }
 
 .react-flow__controls {

@@ -69,6 +69,9 @@ export function itemBox(index: number, width: number): Box {
   };
 }
 
+/** Positions to save, by element id. */
+export type Places = Record<string, { x: number; y: number; collapsed?: boolean }>;
+
 /** Of a system or shared resource. */
 export interface ElementBox extends Box {
   /** Of the items inside it. The rest of the width is for the arrows between them. */
@@ -131,6 +134,10 @@ export function placeElements(diagram: Diagram, relations: ResolvedRelation[]): 
     if (width) x += width + COLUMN_GAP;
   }
   return boxes;
+}
+
+export function hasSavedPosition(diagram: Diagram, id: string): boolean {
+  return savedPosition(diagram.layout?.[id]) !== undefined;
 }
 
 /** `layout` accepts anything, so what is not a position counts as none. */

@@ -1,4 +1,5 @@
 export { emptyDiagram, valueOf, type Diagram, type SharedResource, type Status, type System } from "./diagram.js";
+export { applyOperations, readOperations, type EditResult, type Operation, type Target } from "./edit.js";
 export { exportDiagram, OVERVIEW_FILE, SYSTEMS_FOLDER, type ExportFile } from "./export.js";
 export { INTEGRATION_FILE } from "./integration.js";
 export { diagramJsonSchema } from "./json-schema.js";

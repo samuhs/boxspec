@@ -1,0 +1,70 @@
+import { readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import type { Page } from "playwright";
+import { expect, test } from "vitest";
+import { boxspec, filesIn, ordersExample, ordersFolder } from "../cli.js";
+import { openCanvas } from "./canvas.js";
+
+const box = (page: Page, name: string) => page.getByRole("group", { name, exact: true });
+/** What the page says about the last change. */
+const status = (page: Page, text: string | RegExp) => page.getByRole("status").getByText(text).waitFor();
+
+const ORDERS = "System orders-api, build";
+const STOCK = "System stock-api, change";
+const ordersText = readFileSync(join(ordersExample, "orders.boxspec.json"), "utf8");
+const ordersIn = (folder: string) => readFileSync(join(folder, "orders.boxspec.json"), "utf8");
+
+/** Selects a box and gives it another name, without waiting for the result. */
+async function rename(page: Page, name: string, newName: string) {
+  await box(page, name).click({ position: { x: 20, y: 12 } });
+  await page.getByRole("button", { name: "Rename" }).click();
+  await page.getByRole("textbox", { name: "New name" }).fill(newName);
+  await page.keyboard.press("Enter");
+}
+
+/** Drags a box by its heading, in pixels of the screen. */
+async function drag(page: Page, name: string, x: number, y: number) {
+  const { x: left, y: top } = (await box(page, name).boundingBox())!;
+  await page.mouse.move(left + 20, top + 12);
+  await page.mouse.down();
+  await page.mouse.move(left + 22, top + 12); // The box leaves from where the drag is noticed.
+  await page.mouse.move(left + 22 + x, top + 12 + y, { steps: 3 });
+  await page.mouse.up();
+}
+
+test("moving a box changes only the layout, and the export stays the same", async () => {
+  const folder = ordersFolder();
+  const { page } = await openCanvas(folder);
+  const before = (await box(page, STOCK).boundingBox())!;
+  await drag(page, STOCK, 60, 90);
+  await status(page, /^Moved system stock-api to /);
+
+  const after = (await box(page, STOCK).boundingBox())!;
+  expect([after.x - before.x, after.y - before.y].map(Math.round)).toEqual([60, 90]);
+  // One line of the file, in the style that it had.
+  const position = /"stock-api": \{ "x": (\d+), "y": (\d+) \}/;
+  const [, x, y] = position.exec(ordersIn(folder))!;
+  expect(Number(x)).toBeGreaterThan(480);
+  expect(Number(y)).toBeGreaterThan(80);
+  expect(ordersIn(folder)).toBe(ordersText.replace(position, `"stock-api": { "x": ${x}, "y": ${y} }`));
+
+  await page.reload();
+  await box(page, STOCK).waitFor();
+  boxspec(folder, "export", "orders.boxspec.json");
+  expect(filesIn(join(folder, "export"))).toEqual(filesIn(join(ordersExample, "export")));
+});
+
+test("an edit changes only its own lines", async () => {
+  const folder = ordersFolder();
+  const path = join(folder, "orders.boxspec.json");
+  const text = `\uFEFF${ordersText.trimEnd().replace(/^ +/gm, (spaces) => "\t".repeat(spaces.length / 2)).replaceAll("\n", "\r\n")}`;
+  writeFileSync(path, text);
+  const { page } = await openCanvas(folder);
+  await rename(page, ORDERS, 'Pedidos "web"');
+  await status(page, 'Renamed system orders-api to Pedidos "web".');
+  await box(page, 'System Pedidos "web", build').waitFor();
+  // Only the name: the id is the same, and so are the tabs, the line breaks and the mark at the start.
+  const name = '"type": "system",\r\n\t\t\t"name": ';
+  expect(text).toContain(`${name}"orders-api"`);
+  expect(readFileSync(path, "utf8")).toBe(text.replace(`${name}"orders-api"`, `${name}"Pedidos \\"web\\""`));
+});

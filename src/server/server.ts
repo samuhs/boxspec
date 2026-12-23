@@ -4,13 +4,18 @@ import { createServer, type IncomingMessage, type ServerResponse } from "node:ht
 import type { AddressInfo } from "node:net";
 import { extname, join, sep } from "node:path";
 import { fileURLToPath } from "node:url";
+import { readOperations } from "../core/index.js";
 import { describeFileError } from "../file-error.js";
-import { readSnapshot } from "./diagram-file.js";
+import { DiagramFile, readSnapshot, type SaveResult } from "./diagram-file.js";
 
 /** Only the author's own computer can reach it. */
 const ADDRESS = "127.0.0.1";
 
-const DIAGRAM_CALL = "/api/diagram";
+/** What the canvas can ask for, and how. */
+const CALLS: Record<string, "GET" | "POST"> = {
+  "/api/diagram": "GET",
+  "/api/operations": "POST",
+};
 
 /** The browser runs and loads only what this server sends, and nothing written inside the page. */
 const SECURITY_HEADERS = {
@@ -49,6 +54,7 @@ export interface CanvasServer {
 export async function startServer(diagramPath: string): Promise<CanvasServer> {
   const token = randomBytes(32).toString("base64url");
   const files = canvasFiles();
+  const diagram = new DiagramFile(diagramPath);
   let origin = "";
 
   const server = createServer((request, response) => {
@@ -61,10 +67,15 @@ export async function startServer(diagramPath: string): Promise<CanvasServer> {
       });
     }
     const file = files.get(path);
-    if (path !== DIAGRAM_CALL && !file) return sendJson(response, 404, { message: "Not found." });
-    if (request.method !== "GET") return sendJson(response, 405, { message: "Only GET is accepted here." });
+    const method = file ? "GET" : Object.hasOwn(CALLS, path) && CALLS[path];
+    if (!method) return sendJson(response, 404, { message: "Not found." });
+    if (request.method !== method) return sendJson(response, 405, { message: `Only ${method} is accepted here.` });
     if (file) return send(response, 200, file.type, file.content);
-    sendDiagram(response, diagramPath);
+    if (method === "GET") return sendDiagram(response, diagramPath);
+    readBody(request).then(
+      (body) => saveChange(response, diagram, diagramPath, body),
+      () => response.destroy(), // The page is gone.
+    );
   });
   await new Promise<void>((resolve, reject) => {
     server.once("error", reject);
@@ -104,6 +115,38 @@ function sendDiagram(response: ServerResponse, path: string): void {
     return sendJson(response, 500, { message: `Cannot read ${path}: ${describeFileError(error)}` });
   }
   sendJson(response, 200, snapshot);
+}
+
+async function readBody(request: IncomingMessage): Promise<unknown> {
+  const chunks: Buffer[] = [];
+  for await (const chunk of request) chunks.push(chunk);
+  try {
+    return JSON.parse(Buffer.concat(chunks).toString());
+  } catch {
+    return undefined;
+  }
+}
+
+function saveChange(response: ServerResponse, diagram: DiagramFile, path: string, body: unknown): void {
+  const { revision, operations: wanted } = (body ?? {}) as Record<string, unknown>;
+  const operations = readOperations(wanted);
+  if (typeof revision !== "string" || !operations) {
+    return sendJson(response, 400, { message: "This is not a change that boxspec knows." });
+  }
+  let result: SaveResult;
+  try {
+    result = diagram.edit(revision, operations);
+  } catch (error) {
+    return sendJson(response, 500, { message: `Cannot save ${path}: ${describeFileError(error)}` });
+  }
+  switch (result.outcome) {
+    case "saved":
+      return sendJson(response, 200, { ...result.snapshot, selected: result.selected, summary: result.summary });
+    case "conflict":
+      return sendJson(response, 409, { current: result.current });
+    case "refused":
+      return sendJson(response, 422, { messages: result.messages });
+  }
 }
 
 /** Every file of the canvas, by its address. Reading them now means that no path ever comes from the browser. */
