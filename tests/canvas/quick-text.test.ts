@@ -606,6 +606,7 @@ test("the quick text and the panel work on the same box, and an outside change l
   await preview(page, "Change stack of api from Go, Gin to Go, Echo");
   await page.keyboard.press("Enter");
   await expect.poll(() => stack.inputValue()).toBe("Go, Echo");
+  await status(page, "Set stack of system api to Go, Echo."); // The page shows it before the file has it.
 
   // Something typed in both. The field is still being typed, so it is not saved yet.
   await page.keyboard.type("repo: api-go");

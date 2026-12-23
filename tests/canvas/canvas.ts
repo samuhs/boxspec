@@ -4,8 +4,16 @@ import { afterAll, onTestFinished, vi } from "vitest";
 import { chromium, type Browser, type BrowserContextOptions, type Page } from "playwright";
 import { main } from "../cli.js";
 
+/** How long to wait for something to happen, on the page or in a file. */
+const WAIT = 5_000;
+
 // Longer than the time limit of the page, whose error says what was missing.
-vi.setConfig({ testTimeout: 30_000, hookTimeout: 30_000 });
+vi.setConfig({
+  testTimeout: 30_000,
+  hookTimeout: 30_000,
+  // The same as for the page. A busy disk can take most of a second to save a change.
+  expect: { poll: { timeout: WAIT } },
+});
 
 /** One browser for all the tests of a file. It starts with the first test that needs it. */
 let browser: Promise<Browser> | undefined;
@@ -61,7 +69,7 @@ function addressIn(child: ChildProcess, output: { stdout: string; stderr: string
 export async function newPage(options?: BrowserContextOptions): Promise<Page> {
   const context = await (await (browser ??= launch())).newContext(options);
   onTestFinished(() => context.close());
-  context.setDefaultTimeout(5_000);
+  context.setDefaultTimeout(WAIT);
   return context.newPage();
 }
 
