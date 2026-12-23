@@ -2,7 +2,7 @@
 > Everything below is decided. Ask only about "Open decisions".
 
 - Objective: responder dúvidas sobre pedidos sem abrir chamado
-- Prazo: piloto em março
+- Custom field "Prazo": piloto em março
 
 ## Systems
 ### support-agent
@@ -24,7 +24,7 @@ Requirements: p95 300 ms; availability 99.9%
 - Mode: sync
 - Timeout: 2 s
 - On failure: pede para o cliente tentar mais tarde
-- Limite de uso: 3 chamadas por conversa
+- Custom field "Limite de uso": 3 chamadas por conversa
 - Used by: support-agent Planner
 - Type: tool
 - Description: busca os pedidos de um cliente pelo e-mail
@@ -32,7 +32,7 @@ Requirements: p95 300 ms; availability 99.9%
 - Output:
   - orders (Order[], required): do mais novo para o mais antigo
 - Requirements: p95 300 ms; availability 99.9%
-- Exemplo de uso:
+- Custom field "Exemplo de uso":
 
 ```text
 cliente: cadê meu pedido?
@@ -50,7 +50,7 @@ agente: find_orders(email)
   - 404: pedido desconhecido
 - Authentication: API key
 - Requirements: p95 50 ms; volume 200 req/s; availability 99.9%
-- Cache: 30 s por pedido
+- Custom field "Cache": 30 s por pedido
 
 ### support-agent -> orders-api GET /orders
 - Protocol: HTTP
