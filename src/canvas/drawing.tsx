@@ -94,6 +94,7 @@ export function Drawing({ diagram, selected, canMove, onSelect, onMove }: Props)
       onEdgeClick={(_, { id }) => onSelect(id)}
       onPaneClick={() => onSelect(undefined)}
       elevateNodesOnSelect={false} // It would also raise the arrows of the box, over what is written on them.
+      elevateEdgesOnSelect={false} // It would cover what is written on them.
       deleteKeyCode={null}
       selectionKeyCode={null}
       panActivationKeyCode={null}

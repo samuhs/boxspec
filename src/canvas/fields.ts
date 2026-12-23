@@ -64,13 +64,13 @@ export type Control =
   /** Several lines. */
   | { kind: "text" }
   /** A list with one entry in each line. */
-  | { kind: "lines"; hint?: string }
+  | { kind: "lines"; hint: string }
   /** A list whose entries can have several lines. */
   | { kind: "texts" }
   | { kind: "rows"; columns: FieldSpec[] }
   | { kind: "choice"; options: Option[] }
   /** Nothing to type: it only applies or not. */
-  | { kind: "mark" }
+  | { kind: "mark"; reason: string }
   /** Why there is nothing to fill in here. */
   | { kind: "closed"; reason: string };
 
@@ -108,7 +108,7 @@ const DATA_FIELDS: FieldSpec[] = [
 ];
 const INPUT: FieldSpec = { field: "input", kind: "rows", columns: DATA_FIELDS, canBeNotApplicable: true };
 const OUTPUT: FieldSpec = { ...INPUT, field: "output" };
-const technology = (hint: string): FieldSpec => ({ field: "technology", kind: "line", hint, canBeNotApplicable: true });
+const technology = (hint: string): FieldSpec => ({ field: "technology", kind: "line", hint: `such as ${hint}`, canBeNotApplicable: true });
 
 /**
  * The fields of a part, in the order that they are filled in. What is decided comes before the name,
@@ -124,7 +124,7 @@ export function fieldsOf(diagram: Diagram, part: Part): FieldSpec[] {
       return [{ field: "objective", kind: "text" }, ...rest];
     case "system":
       return [
-        { field: "stack", kind: "line", hint: "Python, FastAPI", canBeNotApplicable: true },
+        { field: "stack", kind: "line", hint: "such as Python, FastAPI", canBeNotApplicable: true },
         status,
         { field: "repository", kind: "line" },
         REQUIREMENTS,
@@ -135,8 +135,8 @@ export function fieldsOf(diagram: Diagram, part: Part): FieldSpec[] {
         { field: "protocol", kind: "line", hint: "HTTP, if left empty" },
         INPUT,
         OUTPUT,
-        { field: "errors", kind: "lines", hint: "404: unknown order", canBeNotApplicable: true },
-        { field: "authentication", kind: "line", hint: "Bearer JWT", canBeNotApplicable: true },
+        { field: "errors", kind: "lines", hint: "such as 404: unknown order", canBeNotApplicable: true },
+        { field: "authentication", kind: "line", hint: "such as Bearer JWT", canBeNotApplicable: true },
         status,
         REQUIREMENTS,
         ...rest,
@@ -146,7 +146,7 @@ export function fieldsOf(diagram: Diagram, part: Part): FieldSpec[] {
     case "tool":
       return [{ field: "description", kind: "text", canBeNotApplicable: true }, INPUT, OUTPUT, status, ...rest];
     case "database":
-      return [technology("PostgreSQL"), { field: "entities", kind: "lines", hint: "orders" }, ...owner, status, ...rest];
+      return [technology("PostgreSQL"), { field: "entities", kind: "lines", hint: "such as orders" }, ...owner, status, ...rest];
     case "queue": {
       const topics: FieldSpec = {
         field: "topics",
@@ -164,7 +164,7 @@ function relationFields(diagram: Diagram, { values }: Part): FieldSpec[] {
   const relation = resolveRelations(diagram).find(({ details }) => details.id === values.id)!;
   const end: Control = { kind: "choice", options: endsIn(diagram) };
   return [
-    { field: "protocol", kind: "line", hint: "HTTP/JSON", canBeNotApplicable: true },
+    { field: "protocol", kind: "line", hint: "such as HTTP/JSON", canBeNotApplicable: true },
     {
       field: "sync",
       kind: "choice",
@@ -174,10 +174,10 @@ function relationFields(diagram: Diagram, { values }: Part): FieldSpec[] {
         { value: false, label: "async" },
       ],
     },
-    { field: "timeout", kind: "line", hint: "1 s" },
+    { field: "timeout", kind: "line", hint: "such as 1 s" },
     { field: "onFailure", kind: "line", canBeNotApplicable: true },
     isContract(relation)
-      ? { field: "scenarios", kind: "lines", hint: "unknown sku: order refused" }
+      ? { field: "scenarios", kind: "lines", hint: "such as unknown sku: order refused" }
       : {
           field: "scenarios",
           kind: "closed",
@@ -187,12 +187,12 @@ function relationFields(diagram: Diagram, { values }: Part): FieldSpec[] {
     { field: "to", ...end, isRequired: true },
     relation.to.item?.type === "endpoint"
       ? { field: "endpoint", kind: "closed", reason: "“To” already points to an endpoint." }
-      : { field: "endpoint", kind: "mark", canBeNotApplicable: true },
+      : { field: "endpoint", kind: "mark", reason: "Mark n/a if the destination has no endpoint.", canBeNotApplicable: true },
   ];
 }
 
 function statusOf({ system }: Part): FieldSpec {
-  const inherited = system ? `${elementStatus(system)}, as the system` : "build, if not said";
+  const inherited = system ? `not said (${elementStatus(system)}, as the system)` : "not said (build)";
   const options = ["build", "change", "existing"].map((value): Option => ({ value, label: value }));
   return { field: "status", kind: "choice", options: [{ value: undefined, label: inherited }, ...options] };
 }

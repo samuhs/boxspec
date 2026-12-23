@@ -50,13 +50,18 @@
   padding: 5px 0;
 }
 
+/* A list with nothing in it takes one line, so that it does not get in the way. */
+.field.empty {
+  grid-template: "name value mark" minmax(22px, auto) / 110px minmax(0, 1fr) auto;
+}
+
 .field-name,
 .not-applicable {
   color: var(--ink-soft);
   font-size: 12.5px;
 }
 
-.value,
+.field-value,
 .reason {
   grid-area: value;
 }
@@ -145,11 +150,12 @@
 }
 
 /* Name, type and required in one line, and the note below them. */
-.cell:is(.name, .type, .required):not(:nth-last-child(2):first-child) {
+.entry-fields:has(> .type) > .cell {
   grid-column: span 2;
 }
 
-.cell:is(.note, .fields) {
+.panel .cell:is(.note, .fields),
+.custom-fields .cell {
   grid-column: 1 / -1;
 }
 

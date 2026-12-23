@@ -38,15 +38,26 @@ node dist/cli/main.js open examples/orders/orders.boxspec.json
 
 O comando abre o diagram no navegador e mostra o endereço no terminal. `Ctrl+C` encerra. A tela mostra os systems, os itens, as relations, o status e as open decisions, e tem um botão de copiar para cada texto do export, sem gravar nada em `export/`.
 
-Por enquanto, a tela move, recolhe, renomeia e apaga caixas. O resto se edita no arquivo. Para mover um system ou shared resource, arraste-o pelo título. Os outros comandos ficam na barra do alto e no teclado:
+Por enquanto, a tela altera o que já está no diagram; systems, itens e relations novos se criam no arquivo. Para mover um system ou shared resource, arraste-o pelo título. Os outros comandos ficam na barra do alto e no teclado:
 
 | Tecla | O que faz |
 |---|---|
-| `Tab` | Vai para a próxima caixa e a seleciona |
+| `Tab` | Vai para a próxima caixa ou seta e a seleciona |
+| `F4` | Vai para os campos do que está selecionado e volta |
 | `F2` | Renomeia: `Enter` confirma e `Esc` desiste. O `id` não muda |
 | `Espaço` | Recolhe ou expande um system |
-| `Delete` ou `Backspace` | Apaga a caixa, seus itens e as relations ligadas a eles, e limpa o `owner` que apontava para ela |
+| `Delete` ou `Backspace` | Apaga a relation ou a caixa, com seus itens e as relations ligadas a eles, e limpa o `owner` que apontava para ela |
 | `Ctrl+Z` e `Ctrl+Shift+Z` (`Cmd` no Mac) | Desfaz e refaz, enquanto o comando roda |
+
+O painel à direita tem **todos os campos** do que está selecionado: um system, um item, um shared resource ou uma relation, com a seta. Sem seleção, mostra os do próprio diagram.
+
+- **Um campo é gravado quando você sai dele**, e cada saída é um passo para desfazer. `Enter` grava sem sair de um campo de uma linha, e `Esc` desiste do que foi digitado nele. Listas de opções e "não se aplica" são gravados ao escolher; em uma lista, também ao apagar uma entrada.
+- **Em `errors`, `entities` e `scenarios`**, escreva um por linha. Em `input`, `requirements` e outras listas com campos, `Enter` abre a próxima entrada, e as vazias são ignoradas.
+- **Campo vazio** é o mesmo que não definido. `n/a` marca "não se aplica", onde o formato aceita.
+- **Um valor recusado** fica no campo, com o motivo ao lado, até você corrigir ou usar `Discard`. Se você selecionar outra coisa, o painel mostra um link para voltar a ele.
+- **Clicar em uma open decision** abre o campo dela.
+
+Em toda a tela:
 
 - **Cada alteração é gravada na hora**, sem botão, e muda só o seu trecho do arquivo. O que deixaria o diagram inválido é recusado com o motivo.
 - **Se o arquivo mudar por fora ou em outra aba**, nada é sobrescrito: a tela avisa ao voltar para ela ou na próxima alteração. Use `Reload` para ver o arquivo atual. O que não entrou continua na tela, com um botão para copiar, até você descartar. O histórico de desfazer recomeça.
