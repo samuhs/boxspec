@@ -1,0 +1,51 @@
+# boxspec
+
+Desenho de sistemas em caixas e setas que vira texto pronto para agentes de desenvolvimento. Os termos ficam em inglês porque são os mesmos usados no export.
+
+## Language
+
+### Desenho
+
+**Diagram**:
+O conjunto de sistemas, itens e relações de um projeto, visto em uma única tela.
+_Avoid_: Canvas (é a tela de edição), board
+
+**System**:
+Uma unidade que roda sozinha, como uma API, um worker ou um front. Dois systems podem viver no mesmo repositório, e um serviço de terceiros também é um system.
+_Avoid_: Repositório, projeto, serviço, externo
+
+**Tool**:
+Uma função que um system oferece para um agente de IA chamar.
+_Avoid_: Ferramenta, plugin
+
+**Relation**:
+Uma ligação com direção entre dois systems ou entre itens dentro deles.
+_Avoid_: Seta, edge, conexão
+
+**Status**:
+A situação de uma parte do desenho em relação ao trabalho pedido: **build** (construir), **change** (alterar) ou **existing** (já existe). Um item herda o status do seu system, salvo indicação contrária.
+
+**Shared resource**:
+Um banco ou fila que não pertence a um único system.
+_Avoid_: Banco externo
+
+**Owner**:
+O system responsável por criar e alterar um shared resource.
+
+**Contract**:
+O que entra e o que sai na comunicação entre dois systems, igual para os dois lados.
+_Avoid_: Schema, payload
+
+**Business note**:
+Texto livre com uma regra ou contexto de negócio, preso a qualquer parte do desenho.
+_Avoid_: Comentário, descrição
+
+### Saída
+
+**Export**:
+O texto gerado a partir do diagram, que descreve o que foi decidido e o que falta decidir, sem dizer como desenvolver.
+_Avoid_: Prompt, spec
+
+**Open decision**:
+Algo importante que o desenho ainda não define, detectado por um campo vazio ou escrito pelo autor como dúvida.
+_Avoid_: Warning, TODO, pendência
