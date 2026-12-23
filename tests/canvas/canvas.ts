@@ -85,6 +85,15 @@ export async function openCanvas(
   return { page, url, stop };
 }
 
+/** The button of each text is in a list that opens. */
+export const openCopies = (page: Page) => page.getByRole("button", { name: "Copy", exact: true }).click();
+
+/** The page shows only how many there are, until the author opens the list. */
+export async function openDecisions(page: Page): Promise<void> {
+  await page.getByRole("button", { name: /^\d+ open decisions?$/ }).click();
+  await page.getByRole("list", { name: "Open decisions" }).waitFor();
+}
+
 export interface Call {
   path?: string;
   method?: string;

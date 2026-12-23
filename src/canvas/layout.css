@@ -1,0 +1,568 @@
+/* The bar at the top, and under it the drawing, with everything else floating over it. */
+
+.sheet {
+  --gap: 12px;
+  --palette: 232px;
+  --panel: clamp(280px, 24vw, 340px);
+  position: relative;
+  display: grid;
+  grid-row: 2;
+  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
+  min-height: 0;
+}
+
+.sheet > main {
+  position: relative;
+  grid-area: 2 / 1;
+  min-height: 0;
+}
+
+.palette,
+.panel,
+.closed-panel,
+.dock,
+.mode-hint {
+  z-index: 5;
+  grid-area: 2 / 1;
+}
+
+.palette {
+  place-self: stretch start;
+  width: var(--palette);
+  margin: var(--gap);
+}
+
+.panel {
+  place-self: stretch end;
+  width: var(--panel);
+  margin: var(--gap);
+}
+
+.closed-panel {
+  place-self: start end;
+  width: var(--panel);
+  margin: var(--gap);
+}
+
+/* Between the two panels. What is in it grows up, over the drawing. */
+.dock {
+  align-self: end;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  max-height: 100%;
+  margin: var(--gap);
+  pointer-events: none;
+}
+
+.dock > .card,
+.dock-end > * {
+  pointer-events: auto;
+}
+
+.has-palette > .dock {
+  margin-left: calc(var(--palette) + 2 * var(--gap));
+}
+
+.has-panel > .dock {
+  margin-right: calc(var(--panel) + 2 * var(--gap));
+}
+
+/* Without room between the panels, what is typed goes over them. */
+@media (max-width: 899px) {
+  .sheet > .dock {
+    z-index: 6;
+    margin-inline: var(--gap);
+  }
+
+  .palette,
+  .panel {
+    margin-bottom: 118px;
+  }
+}
+
+/* Bar */
+
+.toolbar {
+  z-index: 10;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  height: 52px;
+  padding: 0 12px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
+}
+
+.toolbar-start,
+.toolbar-end,
+.tools {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
+.toolbar-start {
+  gap: 10px;
+}
+
+.logo {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  background: #12305c;
+  border-radius: 7px;
+  fill: none;
+  stroke: #fff;
+  stroke-width: 2;
+}
+
+.logo .head {
+  fill: #fff;
+  stroke: none;
+}
+
+.title-block {
+  display: grid;
+  grid-template-columns: fit-content(60%) minmax(40px, 1fr);
+  column-gap: 10px;
+  align-items: baseline;
+  min-width: 90px;
+}
+
+.title-block > * {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.title-block h1 {
+  font-size: 14px;
+  font-weight: 650;
+  line-height: 19px;
+}
+
+.title-block > :is(h1:nth-last-child(2), .file) {
+  grid-column: 1 / -1;
+}
+
+.objective,
+.file {
+  color: var(--ink-soft);
+  font-size: 11.5px;
+  line-height: 16px;
+}
+
+.tools {
+  flex: none;
+  gap: 2px;
+}
+
+.toolbar-start .tools {
+  padding-left: 9px;
+  border-left: 1px solid var(--line);
+}
+
+.modes {
+  padding: 3px;
+  background: var(--canvas);
+  border: 1px solid var(--line);
+  border-radius: 11px;
+}
+
+.toolbar-end {
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.toolbar-end > [role="status"] {
+  overflow: hidden;
+  color: var(--ink-soft);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.undo-removal {
+  flex: none;
+  color: var(--accent);
+  background: var(--accent-soft);
+  border-color: transparent;
+}
+
+.primary {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 8px 0 10px;
+  color: var(--on-accent);
+  background: var(--accent);
+  border-color: transparent;
+  border-radius: 9px;
+  font-weight: 600;
+}
+
+.primary:hover {
+  border-color: transparent;
+  filter: brightness(1.08);
+}
+
+/* Texts to copy */
+
+.copy {
+  flex: none;
+}
+
+.copy-texts {
+  position: fixed;
+  inset: 0 12px auto auto;
+  width: 270px;
+  max-height: calc(100dvh - 72px);
+  margin: 58px 0 0;
+  padding: 10px;
+  overflow-y: auto;
+  color: var(--ink);
+}
+
+.copy-texts:popover-open {
+  display: grid;
+  gap: 12px;
+}
+
+.copy-group {
+  display: grid;
+  gap: 2px;
+}
+
+.copy-group > p {
+  padding: 2px 8px;
+  color: var(--ink-soft);
+  font-size: 11.5px;
+}
+
+.copy-group button {
+  padding: 6px 8px;
+  text-align: left;
+  background: none;
+  border: 0;
+  overflow-wrap: anywhere;
+}
+
+.copy-group button:hover {
+  background: var(--raised);
+}
+
+.copy-texts [role="status"] {
+  padding: 0 8px;
+  color: var(--accent);
+  overflow-wrap: anywhere;
+}
+
+.copy-texts [role="status"]:empty {
+  display: none;
+}
+
+/* Name of a box */
+
+.rename {
+  z-index: 8;
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: grid;
+  gap: 5px;
+  width: min(320px, calc(100% - 16px));
+  padding: 9px 10px 10px;
+  border-color: var(--accent);
+}
+
+.rename label {
+  overflow: hidden;
+  color: var(--ink-soft);
+  font-size: 11.5px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rename b {
+  font: 600 11.5px/1 var(--names);
+}
+
+.rename input {
+  min-width: 0;
+  padding: 5px 8px;
+  color: var(--ink);
+  background: var(--raised);
+  border: 1px solid var(--control);
+  border-radius: 7px;
+  font: 600 14px/22px var(--names);
+}
+
+.rename input[aria-invalid="true"] {
+  border-color: var(--alarm);
+}
+
+.rename .refusal:empty {
+  display: none;
+}
+
+.mode-hint {
+  place-self: start center;
+  max-width: calc(100% - 24px);
+  margin: var(--gap);
+  padding: 7px 14px;
+}
+
+/* Quick text */
+
+.quick-line {
+  display: grid;
+  grid-template-columns: fit-content(38%) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0 8px;
+  padding: 4px 5px 4px 12px;
+}
+
+.quick-line:focus-within {
+  border-color: var(--accent);
+}
+
+.quick-line label {
+  grid-area: 2 / 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.quick-line b {
+  color: var(--ink-soft);
+  font: 600 12px/20px var(--names);
+}
+
+.quick-line textarea {
+  grid-area: 2 / 2;
+  height: auto;
+  margin: 0;
+  padding: 5px 8px;
+  background: none;
+  border: 0;
+  border-radius: 7px;
+  font: 13px/20px var(--names);
+  resize: none;
+}
+
+/* The whole card shows it. */
+.quick-line textarea:focus-visible {
+  outline: none;
+}
+
+.quick-line:has(textarea:focus-visible) {
+  outline: 2px solid var(--accent);
+}
+
+.quick-line textarea::placeholder {
+  overflow: hidden;
+  color: var(--ink-soft);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  opacity: 1;
+}
+
+.quick-line textarea::placeholder,
+.quick-line:not(:focus-within) textarea::placeholder {
+  font-style: italic;
+}
+
+/* After the suggestions for the keyboard, and beside the line for the eyes. */
+.quick-line > button {
+  grid-area: 2 / 3;
+}
+
+/*
+ * It comes when there is something typed, or about to be. It is above, because the line must
+ * not move when it is clicked.
+ */
+.quick-help {
+  display: none;
+  grid-area: 1 / 1 / auto / -1;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 0;
+  margin: 4px 7px 4px 0;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--line);
+}
+
+.quick-line:is(:focus-within, .has-text) > .quick-help {
+  display: flex;
+}
+
+#quick-text-preview {
+  max-height: 24dvh;
+  overflow-y: auto;
+  overflow-wrap: anywhere;
+}
+
+:is(#quick-text-preview, .suggestions):not(:empty) {
+  margin-right: 16px;
+}
+
+#quick-text-preview .unfinished {
+  color: var(--ink-soft);
+}
+
+/* Long ones, such as destinations, go below what Enter will do, and never take its place. */
+.suggestions {
+  display: flex;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  gap: 4px;
+  max-height: 88px;
+  /* Room for the line around the one with the keyboard, which scrolling would cut. */
+  margin: -4px;
+  padding: 4px;
+  overflow-y: auto;
+}
+
+.suggestions button {
+  padding: 1px 7px;
+  border-radius: 6px;
+  font: 12px/18px var(--names);
+}
+
+.quick-help .hint {
+  flex: none;
+  font-size: 12px;
+}
+
+/* Open decisions, messages and zoom */
+
+.dock-end {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.decisions-toggle,
+.all-decided,
+.zoom {
+  height: 38px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  box-shadow: var(--shadow);
+}
+
+.decisions-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 12px 0 10px;
+  font-weight: 600;
+}
+
+.decisions-toggle::before {
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  color: var(--surface);
+  background: var(--alarm);
+  border-radius: 50%;
+  font: 700 12px/1 var(--prose);
+  content: "?" / "";
+}
+
+.decisions-toggle[aria-expanded="true"] {
+  border-color: var(--alarm);
+}
+
+.all-decided {
+  padding: 0 12px;
+  color: var(--ink-soft);
+  line-height: 36px;
+}
+
+.zoom {
+  display: flex;
+  align-items: center;
+  padding: 0 3px;
+}
+
+.zoom-level {
+  width: 52px;
+  padding: 5px 0;
+  background: none;
+  border: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.shape-refusal {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 5px 5px 5px 14px;
+  color: var(--alarm);
+  background: var(--alarm-soft);
+  border-color: var(--alarm);
+}
+
+.decisions {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  max-height: min(38dvh, 340px);
+  padding: 8px 6px 8px 14px;
+}
+
+.decisions header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.decisions header p {
+  flex: 1;
+  color: var(--ink-soft);
+}
+
+.decisions ul {
+  overflow-y: auto;
+  list-style: none;
+}
+
+.decisions li {
+  overflow-wrap: anywhere;
+}
+
+.decisions li button {
+  position: relative;
+  width: calc(100% - 8px);
+  margin: 2px 4px 2px 0;
+  padding: 4px 8px 4px 24px;
+  text-align: left;
+  background: none;
+  border: 0;
+}
+
+.decisions li button::before {
+  position: absolute;
+  left: 8px;
+  color: var(--alarm);
+  font-weight: 700;
+  content: "?" / "";
+}
+
+.decisions li button:hover {
+  background: var(--raised);
+}
+
+.question {
+  display: block;
+  color: var(--ink-soft);
+  white-space: pre-wrap;
+}

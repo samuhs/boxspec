@@ -4,7 +4,7 @@ import type { Locator, Page } from "playwright";
 import { expect, test } from "vitest";
 import { ordersExample, ordersFolder, tempFolder, writeDiagram } from "../cli.js";
 import { publishedSchema } from "../published-schema.js";
-import { openCanvas } from "./canvas.js";
+import { openCanvas, openDecisions } from "./canvas.js";
 
 const box = (page: Page, name: string) => page.getByRole("group", { name, exact: true });
 /** What the page says about the last change. */
@@ -27,6 +27,7 @@ const ordersIn = (folder: string) => readFileSync(join(folder, "orders.boxspec.j
 test("a field is saved when the author leaves it, as one step to undo", async () => {
   const folder = ordersFolder();
   const { page } = await openCanvas(folder);
+  await openDecisions(page);
   await select(page, STOCK);
   const stack = panel(page, "system stock-api").getByLabel("Stack", { exact: true });
   expect(await stack.inputValue()).toBe("Go");
@@ -225,6 +226,7 @@ test("the panel suggests the known kinds and accepts any other", async () => {
 test("a field can be marked as not applicable and back", async () => {
   const folder = ordersFolder();
   const { page } = await openCanvas(folder);
+  await openDecisions(page);
   await select(page, "Endpoint POST /orders of orders-api, build");
   const fields = panel(page, "endpoint POST /orders");
   const mark = fields.getByRole("checkbox", { name: "Authentication n/a" });
@@ -294,6 +296,7 @@ test("clicking an open decision opens its field", async () => {
   const before = ordersIn(folder);
   const { page } = await openCanvas(folder);
   const list = page.getByRole("list", { name: "Open decisions" });
+  await openDecisions(page);
   const focused = () => page.evaluate("document.activeElement.getAttribute('aria-label')");
 
   const expected: [decision: string, title: string, control: string][] = [
@@ -333,6 +336,7 @@ test("open decisions can be answered one after the other, without a lost click",
   writeDiagram(folder, { formatVersion: 1, name: "Test", elements: ["a", "b", "c", "d"].map(system) });
   const { page } = await openCanvas(folder, "test.boxspec.json");
   const list = page.getByRole("list", { name: "Open decisions" });
+  await openDecisions(page);
   // Each answer takes its decision out of the list, which moves the next ones.
   for (const [name, stack] of [["a", "Go"], ["b", "Rust"], ["c", "Python"], ["d", "Java"]] as const) {
     await list.getByRole("button", { name: `${name}: stack not defined` }).click();

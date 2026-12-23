@@ -4,7 +4,7 @@ import { networkInterfaces } from "node:os";
 import { join } from "node:path";
 import { expect, test } from "vitest";
 import { filesIn, ordersFolder, tempFolder, writeDiagram } from "../cli.js";
-import { call, newPage, openCanvas, serveCanvas, tokenOf, type Call } from "./canvas.js";
+import { call, newPage, openCanvas, openCopies, openDecisions, serveCanvas, tokenOf, type Call } from "./canvas.js";
 
 test("the api refuses a call without the token, from another origin or for another host", async () => {
   const folder = ordersFolder();
@@ -161,11 +161,13 @@ test("author text is shown as text", async () => {
   });
   const { page } = await openCanvas(folder, "test.boxspec.json");
   await page.getByRole("heading", { name: attack }).waitFor();
+  await openDecisions(page);
   const decisions = page.getByRole("list", { name: "Open decisions" }).getByRole("listitem");
   expect(await decisions.allInnerTexts()).toEqual(
     expect.arrayContaining([`Author's question: ${attack}`, `Author's question:\n${attack}\n${attack}`]),
   );
   // A note is only in the texts to copy.
+  await openCopies(page);
   await page.getByRole("button", { name: "Copy overview" }).click();
   expect(await page.getByRole("dialog").getByRole("textbox").inputValue()).toContain(`- Business note: ${attack}`);
   expect(await page.locator("img").count()).toBe(0);

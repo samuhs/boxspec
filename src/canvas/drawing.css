@@ -1,0 +1,360 @@
+.react-flow {
+  --xy-background-color: transparent;
+  --xy-background-pattern-color: var(--grid-wide);
+  --xy-attribution-background-color: transparent;
+  background: var(--canvas);
+}
+
+.react-flow__background.fine {
+  --xy-background-pattern-color: var(--grid-fine);
+}
+
+.react-flow__attribution {
+  margin-bottom: 2px;
+}
+
+.react-flow__attribution a {
+  color: var(--ink-soft);
+}
+
+.react-flow__node,
+.react-flow__node.selectable,
+.react-flow__edge.selectable {
+  cursor: default;
+}
+
+.react-flow.pan .react-flow__node,
+.react-flow.pan .react-flow__pane {
+  cursor: grab;
+}
+
+.react-flow.link .react-flow__node {
+  cursor: crosshair;
+}
+
+.react-flow__node:is(.selected, :focus-visible, .link-origin) {
+  outline: 2px solid var(--accent);
+  outline-offset: 4px;
+  border-radius: 6px;
+}
+
+.react-flow__node:focus-visible {
+  outline-width: 3px;
+}
+
+.react-flow__node.drop-target {
+  outline: 3px solid var(--accent);
+  outline-offset: 4px;
+  border-radius: 6px;
+}
+
+.react-flow__node.drop-target .outline .body {
+  fill: var(--accent-soft);
+}
+
+/* Over an empty drawing, which still takes a shape. */
+.sheet > main > .notice {
+  position: absolute;
+  inset: 0 0 110px;
+  align-content: center;
+  justify-items: center;
+  max-width: 400px;
+  margin: 0 auto;
+  color: var(--ink-soft);
+  text-align: center;
+  pointer-events: none;
+}
+
+.sheet > main > .notice h2 {
+  color: var(--ink);
+}
+
+/* Boxes */
+
+.shape-icon {
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.shape-icon .thick {
+  stroke-width: 2.6;
+  stroke-linecap: butt;
+}
+
+.outline {
+  z-index: -1;
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+  fill: none;
+  stroke: var(--outline);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+
+.outline :is(.body, .message) {
+  fill: var(--surface);
+}
+
+.outline .body {
+  filter: drop-shadow(0 1px 1px light-dark(#1b1e261f, #00000059));
+}
+
+.outline .dots {
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+
+.outline .message {
+  stroke: var(--ink-soft);
+  stroke-width: 1.2;
+}
+
+.change > .outline {
+  stroke: var(--change);
+}
+
+.existing > .outline {
+  stroke: var(--existing);
+  stroke-dasharray: 6 4;
+}
+
+.existing > .outline :is(.dots, .message) {
+  stroke-dasharray: none;
+}
+
+.frame,
+.item,
+.resource {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-content: start;
+  height: 100%;
+}
+
+.frame > .shape-icon,
+.resource > .shape-icon,
+.item > .shape-icon {
+  grid-row: 1 / span 2;
+}
+
+.frame,
+.resource {
+  z-index: 0;
+  column-gap: 10px;
+  padding: 15px 14px 0;
+}
+
+.resource.database {
+  padding-top: 23px;
+}
+
+.resource.queue {
+  padding: 13px 30px 0 20px;
+}
+
+:is(.frame, .resource) > .shape-icon {
+  width: 26px;
+  height: 26px;
+  margin-top: 6px;
+}
+
+.resource > .summary {
+  grid-column: 2;
+}
+
+.item {
+  column-gap: 8px;
+  align-content: center;
+  padding: 0 9px;
+  background: var(--raised);
+  border: 1px solid var(--line);
+  border-radius: 7px;
+}
+
+.item > .shape-icon {
+  align-self: center;
+  width: 20px;
+  height: 20px;
+  color: var(--ink-soft);
+}
+
+.item.existing {
+  border-color: var(--control);
+  border-style: dashed;
+}
+
+.item.change {
+  border-color: var(--change);
+}
+
+.heading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font: 600 13px/20px var(--names);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+:is(.frame, .resource) .name {
+  font-size: 15px;
+  line-height: 21px;
+}
+
+.hidden-items {
+  flex: none;
+  color: var(--ink-soft);
+  font-size: 12px;
+}
+
+.status {
+  flex: none;
+  padding: 0 6px;
+  border: 1px solid currentColor;
+  border-radius: 5px;
+  font: 600 11px/16px var(--prose);
+}
+
+.status.build {
+  color: var(--accent);
+  background: var(--accent-soft);
+  border-color: transparent;
+}
+
+.status.change {
+  color: var(--change);
+}
+
+.status.existing {
+  color: var(--existing);
+  border-style: dashed;
+}
+
+.summary {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--ink-soft);
+  font-size: 12px;
+  line-height: 18px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.kind {
+  margin-right: 8px;
+  color: var(--ink);
+}
+
+/* Relations */
+
+.react-flow__handle {
+  width: 1px;
+  min-width: 0;
+  height: 1px;
+  min-height: 0;
+  border: 0;
+  opacity: 0;
+}
+
+/* Where a new relation is dragged from. Half of it is outside the box. */
+.react-flow__handle.link-dot {
+  width: 16px;
+  height: 16px;
+  background: var(--accent);
+  border: 3px solid var(--surface);
+  border-radius: 50%;
+}
+
+.react-flow__node:is(:hover, .selected, :focus-visible) > * > .link-dot.connectable {
+  opacity: 1;
+}
+
+/* With the tool that links, the whole box takes the place of the dot. */
+.react-flow.link .link-dot.connectable {
+  inset: 0 !important;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  border-radius: 6px;
+  opacity: 0 !important;
+  cursor: crosshair;
+  transform: none;
+}
+
+.react-flow__node.can-drop:hover {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.react-flow__connection-path {
+  stroke: var(--accent);
+  stroke-width: 2.5;
+  stroke-dasharray: 6 4;
+}
+
+.arrow {
+  color: var(--arrow);
+}
+
+.arrow.inside {
+  color: var(--arrow-soft);
+}
+
+.arrow .react-flow__edge-path {
+  stroke: currentColor;
+  stroke-width: 1.75;
+}
+
+.arrow.inside .react-flow__edge-path {
+  stroke-width: 1.25;
+}
+
+.arrow-head {
+  fill: currentColor;
+}
+
+.react-flow__edge:hover .arrow,
+.react-flow__edge.selected .arrow,
+.react-flow__edge:focus-visible .arrow {
+  color: var(--accent);
+}
+
+/* Its own line shows the focus better than a box around it, which the items would cover. */
+.react-flow__edge:focus-visible {
+  outline: none;
+}
+
+.react-flow__edge.selected .react-flow__edge-path {
+  stroke: currentColor;
+  stroke-width: 3;
+}
+
+.react-flow__edge:focus-visible .react-flow__edge-path {
+  stroke: currentColor;
+  stroke-width: 4;
+}
+
+.arrow-text {
+  z-index: 1;
+  position: absolute;
+  padding: 0 6px;
+  color: var(--arrow);
+  background: var(--canvas);
+  border-radius: 5px;
+  font: 11.5px/18px var(--names);
+  white-space: nowrap;
+}

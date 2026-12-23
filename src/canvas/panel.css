@@ -1,47 +1,41 @@
-/* The sheet gets a column for the panel, beside the drawing and what is still open. */
-
-.sheet {
-  grid-template-columns: minmax(0, 1fr) clamp(280px, 28vw, 380px);
-}
-
-.sheet > .title-block,
-.sheet > .toolbar,
-.sheet > .quick-line,
-.sheet > .bar {
-  grid-column: 1 / -1;
-}
-
-.sheet > main {
-  grid-row: 4;
-}
-
-.sheet > .decisions {
-  grid-row: 5;
-}
-
-.sheet > .bar {
-  grid-row: 6;
-}
+/* The fields of what is selected. */
 
 .panel {
-  grid-row: 4 / 6;
-  grid-column: 2;
-  min-height: 0;
-  padding: 12px 16px 24px;
+  padding: 0 16px 20px;
   overflow-y: auto;
+}
+
+.panel > header {
+  z-index: 1;
+  position: sticky;
+  top: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 2px 8px;
+  margin: 0 -16px 6px;
+  padding: 9px 9px 8px 16px;
   background: var(--surface);
-  border-left: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
 }
 
 .panel h2 {
-  margin-bottom: 10px;
-  font: 600 14px/20px var(--names);
+  max-height: 60px;
+  overflow-y: auto;
+  line-height: 20px;
   overflow-wrap: anywhere;
 }
 
-.of-system {
+.what {
+  grid-column: 1 / -1;
   color: var(--ink-soft);
-  font: 13px/20px var(--prose);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.panel > .hint {
+  padding: 4px 0 6px;
+  font-size: 12px;
 }
 
 .field {
@@ -78,7 +72,7 @@
   width: 15px;
   height: 15px;
   margin: 0;
-  accent-color: var(--build);
+  accent-color: var(--accent);
 }
 
 .panel input:not([type="checkbox"]),
@@ -92,8 +86,8 @@
   padding: 4px 7px;
   color: var(--ink);
   background: var(--raised);
-  border: 1px solid var(--line);
-  border-radius: 0;
+  border: 1px solid var(--control);
+  border-radius: 7px;
   font: 13px/19px var(--names);
 }
 
@@ -108,7 +102,8 @@
 
 .panel ::placeholder {
   color: var(--ink-soft);
-  opacity: 0.75;
+  opacity: 1;
+  font-style: italic;
 }
 
 .panel :is(input, textarea, select):focus-visible {
@@ -175,7 +170,7 @@
 }
 
 .panel .field :is(input, textarea, select)[aria-invalid="true"] {
-  border-color: var(--red-pencil);
+  border-color: var(--alarm);
 }
 
 .panel .refusal {
@@ -203,13 +198,25 @@
 .elsewhere {
   margin-bottom: 8px;
   padding: 8px 10px;
-  border: 1px solid var(--red-pencil);
+  background: var(--alarm-soft);
+  border: 1px solid var(--alarm);
+  border-radius: 9px;
+}
+
+.closed-panel .elsewhere {
+  margin: 0;
+  border: 0;
+  border-radius: 13px;
+}
+
+.closed-panel {
+  border-color: var(--alarm);
 }
 
 .elsewhere button {
   display: block;
   padding: 2px 0;
-  color: var(--red-pencil);
+  color: var(--alarm);
   text-align: left;
   text-decoration: underline;
   background: none;

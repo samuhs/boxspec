@@ -1,4 +1,6 @@
+import { ReactFlowProvider } from "@xyflow/react";
 import {
+  useCallback,
   useEffect,
   useMemo,
   useRef,
@@ -8,29 +10,61 @@ import {
   type SyntheticEvent,
 } from "react";
 import { applyOperations, isSystem, listOpenDecisions, type Diagram, type OpenDecision, type Operation, type Target } from "../core/index.js";
-import { CopyButtons } from "./copy-buttons.js";
+import { Decisions, DecisionsToggle } from "./decisions.js";
 import { Drawing, type Created } from "./drawing.js";
 import { findPart, partOf, THE_DIAGRAM, type Part } from "./fields.js";
+import { IconButton } from "./icon-button.js";
+import { creating, type Place, type Shape } from "./new-box.js";
 import { Notice } from "./notice.js";
+import { Palette } from "./palette.js";
 import { isCollapsed, placing } from "./placement.js";
 import { Panel, type Wanted } from "./panel.js";
-import { QuickLine } from "./quick-line.js";
+import { QuickLine, STOPPED } from "./quick-line.js";
+import { useRemembered } from "./remembered.js";
+import { Rename } from "./rename.js";
 import type { Session } from "./session.js";
-import { Toolbar, type BoxActions } from "./toolbar.js";
+import { Toolbar, type BoxActions, type Tool } from "./toolbar.js";
+import { useView } from "./view.js";
+import { Zoom } from "./zoom.js";
 
-/** The whole screen of a valid diagram: the drawing, what is still open and what can be taken from it. */
-export function Sheet({ diagram, file, session }: { diagram: Diagram; file: string; session: Session }) {
+interface Props {
+  diagram: Diagram;
+  file: string;
+  session: Session;
+}
+
+/** The whole screen of a valid diagram. */
+export function Sheet(props: Props) {
+  return (
+    <ReactFlowProvider>
+      <OpenSheet {...props} />
+    </ReactFlowProvider>
+  );
+}
+
+/** Both panels fit beside the drawing. */
+const isWide = () => innerWidth >= 1000;
+
+/** The drawing, and what floats over it: the shapes, the fields, and what is typed and still open. */
+function OpenSheet({ diagram, file, session }: Props) {
   const state = useSyncExternalStore(session.subscribe, session.getState);
   const decisions = useMemo(() => listOpenDecisions(diagram), [diagram]);
+  const [showsDecisions, setShowsDecisions] = useState(false);
+  const [hasPalette, setHasPalette] = useRemembered("palette", isWide);
+  const [hasPanel, setHasPanel] = useRemembered("panel", isWide);
   // With its system, because a file changed outside can give the same id to an item of another one.
   const [selection, setSelection] = useState<{ id: string; systemId: string | undefined }>();
   const [created, setCreated] = useState<Created>();
+  /** Why the last shape was not added. */
+  const [refusal, setRefusal] = useState<string>();
   const selected = useMemo(() => {
     const found = findPart(diagram, selection?.id);
     return found?.system?.id === selection?.systemId ? found : undefined;
   }, [diagram, selection]);
-  const setSelectedId = (id: string | undefined, systemId = findPart(diagram, id)?.system?.id) =>
+  const setSelectedId = (id: string | undefined, systemId = findPart(diagram, id)?.system?.id) => {
+    if (id !== selection?.id) setRefusal(undefined);
     setSelection(id === undefined ? undefined : { id, systemId });
+  };
   const part = selected ?? partOf(diagram, THE_DIAGRAM)!;
   // The box of an item is not in the drawing while its system is collapsed.
   const isHidden = selected?.system !== undefined && isCollapsed(diagram, selected.system);
@@ -38,10 +72,21 @@ export function Sheet({ diagram, file, session }: { diagram: Diagram; file: stri
   const [wanted, setWanted] = useState<Wanted>();
   const open = (target: Target, path: string | undefined) => {
     setSelectedId(target.kind === "diagram" ? undefined : target.id);
+    setHasPanel(true);
     setWanted({ path });
   };
   const actions = selected && !state.trouble ? actionsOn(selected, diagram, session) : undefined;
+
+  const [tool, setTool] = useState<Tool>("select");
+  /** With the tool that links, the box where the new relation starts. */
+  const [linkOriginId, setLinkOrigin] = useState<string>();
+  const linkOrigin = findPart(diagram, linkOriginId);
+  const changeTool = useCallback((next: Tool) => {
+    setTool(next);
+    setLinkOrigin(undefined);
+  }, []);
   const link = (from: string, to: string) => {
+    changeTool("select");
     // Saving may have stopped while the line was being dragged.
     const { source, trouble } = session.getState();
     const operations: Operation[] = [{ op: "connect", from, to }];
@@ -52,54 +97,76 @@ export function Sheet({ diagram, file, session }: { diagram: Diagram; file: stri
     setSelectedId(id, undefined);
     setCreated({ id, takesFocus: true });
   };
+  /** A click on a box or on nothing, or Enter in a box. */
+  const pickEnd = (id: string | undefined) => {
+    setSelectedId(id);
+    if (findPart(diagram, id)?.type === "relation") return;
+    if (linkOrigin && id !== undefined && id !== linkOriginId) link(linkOriginId!, id);
+    else setLinkOrigin(id);
+  };
+
+  const [dropTarget, setDropTarget] = useState<string>();
+  const add = (shape: Shape, place: Place = { systemId: systemIdOf(selected) }) => {
+    setRefusal(undefined);
+    const { source, trouble } = session.getState();
+    if (trouble) return setRefusal(STOPPED);
+    const creation = creating(source, JSON.parse(source), shape, place);
+    if ("reason" in creation) return setRefusal(creation.reason);
+    const { operations, id, type, name } = creation;
+    session.edit(operations);
+    setSelectedId(id, place.systemId);
+    // In the drawing, the author has just chosen where it is.
+    if (place.systemId !== undefined || !place.middle) setCreated({ id });
+    session.startRename(id, type, name);
+  };
+
   const drawing = useRef<HTMLElement>(null);
+  const { reveal } = useView();
   const focusBox = (id: string) =>
     drawing.current?.querySelector<HTMLElement>(`:is(${SELECTABLE})[data-id="${CSS.escape(id)}"]`)?.focus();
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
+      const isInText = (event.target as HTMLElement).closest?.("input, textarea");
+      if (event.key === "Escape" && !isInText) changeTool("select");
       const key = event.key.toLowerCase();
       const isRedo = key === "y" || (key === "z" && event.shiftKey);
       if (!(event.ctrlKey || event.metaKey) || event.altKey || (key !== "z" && !isRedo)) return;
       // In a text, these keys are about the text.
-      if ((event.target as HTMLElement).closest?.("input, textarea") || session.getState().trouble) return;
+      if (isInText || session.getState().trouble) return;
       event.preventDefault();
       if (isRedo) session.redo();
       else session.undo();
     };
     addEventListener("keydown", onKey);
     return () => removeEventListener("keydown", onKey);
-  }, [session]);
-  const [showsDecisions, setShowsDecisions] = useState(true);
+  }, [session, changeTool]);
 
   return (
-    <div className="sheet">
-      <header className="title-block">
-        <h1>{diagram.name}</h1>
-        {diagram.objective && (
-          <p className="objective" title={diagram.objective}>
-            {diagram.objective}
-          </p>
-        )}
-        <p className="file">
-          <span>{file}</span>
-          <span>{describeSize(diagram)}</span>
-        </p>
-      </header>
-
-      <Toolbar session={session} state={state} selected={selected} actions={actions} onFocusBox={focusBox} />
-
-      <QuickLine
+    <div className={`sheet ${hasPalette ? "has-palette" : ""} ${hasPanel ? "has-panel" : ""}`}>
+      <Toolbar
         session={session}
         state={state}
         diagram={diagram}
-        selected={selected}
-        isGone={selection !== undefined && !selected}
-        onSelect={setSelectedId}
-        onCreate={(id, systemId) => {
-          setSelectedId(id, systemId);
-          setCreated({ id });
-        }}
+        about={`${file} \u00b7 ${describeSize(diagram)}`}
+        selected={selected?.type}
+        actions={actions}
+        tool={tool}
+        onTool={changeTool}
+        hasPalette={hasPalette}
+        onPalette={setHasPalette}
+        hasPanel={hasPanel}
+        onPanel={setHasPanel}
       />
+
+      {hasPalette && (
+        <Palette
+          diagram={diagram}
+          stopped={state.trouble && STOPPED}
+          onAdd={add}
+          onTarget={setDropTarget}
+          onClose={() => setHasPalette(false)}
+        />
+      )}
 
       <main
         aria-label="Diagram"
@@ -107,76 +174,105 @@ export function Sheet({ diagram, file, session }: { diagram: Diagram; file: stri
         // The box with the keyboard is the selected one, so there is never a doubt about which one a key changes.
         onFocus={(event) => {
           const id = boxAt(event);
-          if (id !== undefined) setSelectedId(id);
+          const isByKeyboard = event.target.matches(":focus-visible");
+          // To move the view, the mouse may start anywhere, and that chooses nothing.
+          if (id === undefined || (tool === "pan" && !isByKeyboard)) return;
+          setSelectedId(id);
+          if (isByKeyboard && event.target.matches(".react-flow__node")) reveal(event.target);
         }}
         onKeyDownCapture={(event) => {
           // React Flow would move the box, and only the mouse does that here.
           if (event.key.startsWith("Arrow") && boxAt(event) !== undefined) event.stopPropagation();
         }}
         onKeyDown={(event) => {
-          if (boxAt(event) === undefined || hasModifier(event)) return;
-          if (event.key === "Escape") return setSelectedId(undefined);
+          const id = boxAt(event);
+          if (id === undefined || hasModifier(event)) return;
+          if (event.key === "Enter" && tool === "link") {
+            event.preventDefault();
+            return pickEnd(id);
+          }
+          if (event.key === "Escape") return tool === "link" ? undefined : setSelectedId(undefined);
           const action = actions?.[KEYS[event.key]!];
           if (!action) return;
           event.preventDefault();
           if (!event.repeat) action();
         }}
       >
-        {diagram.elements.length > 0 ? (
-          <Drawing
-            diagram={diagram}
-            selected={shownId}
-            created={created}
-            canChange={!state.trouble}
-            onSelect={setSelectedId}
-            onMove={(id, position) => session.edit(placing(diagram, id, { position }))}
-            onLink={link}
-          />
-        ) : (
+        <Drawing
+          diagram={diagram}
+          selected={shownId}
+          created={created}
+          canChange={!state.trouble}
+          tool={tool}
+          linkOrigin={linkOriginId}
+          dropTarget={dropTarget}
+          onSelect={tool === "link" ? pickEnd : setSelectedId}
+          onMove={(id, position) => session.edit(placing(diagram, id, { position }))}
+          onLink={link}
+        />
+        {diagram.elements.length === 0 && (
           <Notice title="This diagram is empty.">
             <p>
-              Type a system and its stack above, such as <code>orders-api: Python, FastAPI</code>, and press Enter.
+              Drag a shape here, or type a system and its stack below, such as <code>orders-api: Python, FastAPI</code>,
+              and press Enter.
             </p>
           </Notice>
         )}
       </main>
+
+      {tool === "link" && (
+        <p className="mode-hint card" role="status">
+          {linkOrigin
+            ? `From ${linkOrigin.name}: choose the box where it goes.`
+            : "Choose the box where the relation starts, or drag from one box to the other."}{" "}
+          <kbd>Esc</kbd> stops.
+        </p>
+      )}
+      {state.draft && <Rename key={state.draft.id} session={session} draft={state.draft} onFocusBox={focusBox} />}
 
       <Panel
         session={session}
         state={state}
         diagram={diagram}
         part={part}
+        isOpen={hasPanel}
+        onClose={() => setHasPanel(false)}
         wanted={wanted}
         onOpen={({ target, field }) => open(target, field)}
         onBack={() => shownId && focusBox(shownId)}
       />
 
-      {showsDecisions && decisions.length > 0 && (
-        <div id="open-decisions" className="decisions" tabIndex={0} role="region" aria-label="Open decisions">
-          <ul aria-label="Open decisions">
-            {decisions.map((decision, index) => (
-              <Decision key={index} decision={decision} onOpen={() => open(decision.target, pathOf(decision))} />
-            ))}
-          </ul>
-        </div>
-      )}
-
-      <footer className="bar">
-        {decisions.length > 0 ? (
-          <button
-            type="button"
-            className="decisions-toggle"
-            aria-expanded={showsDecisions}
-            aria-controls="open-decisions"
-            onClick={() => setShowsDecisions(!showsDecisions)}
-          >
-            {count(decisions.length, "open decision")}
-          </button>
-        ) : (
-          <p className="all-decided">No open decisions</p>
+      <div className="dock">
+        {showsDecisions && decisions.length > 0 && (
+          <Decisions
+            decisions={decisions}
+            onToggle={setShowsDecisions}
+            onOpen={(decision) => open(decision.target, pathOf(decision))}
+          />
         )}
-        <CopyButtons diagram={diagram} />
-      </footer>
+        {refusal !== undefined && (
+          <div className="shape-refusal card" role="alert" onMouseDown={(event) => event.preventDefault()}>
+            <p>{refusal}</p>
+            <IconButton icon="close" label="Close message" tip="left" onClick={() => setRefusal(undefined)} />
+          </div>
+        )}
+        <QuickLine
+          session={session}
+          state={state}
+          diagram={diagram}
+          selected={selected}
+          isGone={selection !== undefined && !selected}
+          onSelect={setSelectedId}
+          onCreate={(id, systemId) => {
+            setSelectedId(id, systemId);
+            setCreated({ id });
+          }}
+        />
+        <div className="dock-end">
+          <DecisionsToggle decisions={decisions} isOpen={showsDecisions} onToggle={setShowsDecisions} />
+          <Zoom />
+        </div>
+      </div>
     </div>
   );
 }
@@ -206,6 +302,12 @@ function actionsOn({ target, type, name, values }: Part, diagram: Diagram, sessi
   };
 }
 
+/** Where a shape goes when the author does not say it: the selected system, or the one of the selected item. */
+function systemIdOf(selected: Part | undefined): string | undefined {
+  if (selected?.type === "system") return selected.values.id as string;
+  return selected?.system?.id;
+}
+
 /** Boxes and arrows. */
 const SELECTABLE = ".react-flow__node, .react-flow__edge";
 
@@ -221,29 +323,6 @@ function hasModifier({ ctrlKey, metaKey, altKey }: KeyboardEvent | ReactKeyboard
 /** Its field or, for a question of the author, the entry that has it. */
 function pathOf({ field, question }: OpenDecision): string | undefined {
   return question ? `questions[${question.index}]` : field;
-}
-
-function Decision({ decision: { text, question }, onOpen }: { decision: OpenDecision; onOpen: () => void }) {
-  // It is an entry of a Markdown list. A question with several lines has them in a code fence, below the first line.
-  const [subject, ...fenced] = text.slice(2).split("\n");
-  return (
-    <li>
-      <button
-        type="button"
-        // Leaving a field saves it, which can take a decision out of this list. That would move
-        // the others before the end of a click, so this does not wait for it.
-        onMouseDown={(event) => {
-          if (event.button !== 0) return;
-          event.preventDefault();
-          onOpen();
-        }}
-        onClick={(event) => event.detail === 0 && onOpen()}
-      >
-        {subject}
-        {fenced.length > 0 && <span className="question">{question!.text}</span>}
-      </button>
-    </li>
-  );
 }
 
 function describeSize(diagram: Diagram): string {

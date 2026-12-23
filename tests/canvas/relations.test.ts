@@ -423,8 +423,9 @@ test("a line dropped on nothing, or back where it comes from, creates nothing", 
   const { folder, page } = await openProject({ ...project, layout: spread });
   const before = textIn(folder);
   const area = (await page.getByRole("main").boundingBox())!;
-  const empty = { x: area.x + area.width / 2, y: area.y + area.height - 10 };
-  const panel = { x: area.x + area.width + 60, y: area.y + 100 };
+  const empty = { x: area.x + area.width / 2, y: area.y + 10 };
+  const fields = (await page.getByRole("complementary").boundingBox())!;
+  const panel = { x: fields.x + 60, y: fields.y + 100 };
   // The system around an item is what the mouse passes over on the way out.
   for (const place of [empty, panel, await placeIn(page, BOXES.service), await placeIn(page, BOXES.orders)]) {
     await dragFrom(page, BOXES.service, place);
@@ -605,6 +606,8 @@ test("two systems and their integration can be described with the keyboard only"
   expect(boxspec(equivalent, "export", "test.boxspec.json")).toMatchObject({ status: 0, stderr: "" });
   const files = filesIn(join(equivalent, "export"));
   await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+  await tabTo(page, "Copy");
+  await page.keyboard.press("Enter");
   for (const [button, file] of [
     ["Copy stock-api", "systems/stock-api.md"],
     ["Copy orders-api", "systems/orders-api.md"],

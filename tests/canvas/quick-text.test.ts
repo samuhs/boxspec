@@ -3,7 +3,7 @@ import { join } from "node:path";
 import type { Page } from "playwright";
 import { expect, test } from "vitest";
 import { boxspec, filesIn, ordersFolder, readInRepo, tempFolder, writeDiagram } from "../cli.js";
-import { openCanvas } from "./canvas.js";
+import { openCanvas, openDecisions } from "./canvas.js";
 
 const box = (page: Page, name: string) => page.getByRole("group", { name, exact: true });
 /** Where a line is typed. Its name says what the line is about. */
@@ -515,6 +515,7 @@ test("a new box is brought into view", async () => {
 test("a new box is all in view when the list of open decisions grows with it", async () => {
   const folder = ordersFolder();
   const { page } = await openCanvas(folder);
+  await openDecisions(page);
   await box(page, "System orders-api, build").click({ position: { x: 20, y: 12 } });
   await page.keyboard.press("Enter");
   await page.keyboard.type("POST /refunds");

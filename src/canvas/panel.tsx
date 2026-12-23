@@ -14,6 +14,7 @@ import {
   type Part,
   type Row,
 } from "./fields.js";
+import { IconButton } from "./icon-button.js";
 import "./panel.css";
 import { isDraftOf, type FieldDraft, type Session, type SessionState } from "./session.js";
 
@@ -28,51 +29,68 @@ interface Props {
   state: SessionState;
   diagram: Diagram;
   part: Part;
+  /** Closed, it only shows what was typed and is not saved. */
+  isOpen: boolean;
+  onClose: () => void;
   wanted: Wanted | undefined;
   /** Goes to a field of something else. */
-  onOpen: (field: { target: Target; field: string }) => void;
+  onOpen: (field: { target: Target; field?: string }) => void;
   /** Gives the keyboard back to the box or arrow. */
   onBack: () => void;
 }
 
 /** All the fields of what is selected. Each one is saved when the author leaves it. */
-export function Panel({ session, state, diagram, part, wanted, onOpen, onBack }: Props) {
+export function Panel({ session, state, diagram, part, isOpen, onClose, wanted, onOpen, onBack }: Props) {
   const panel = useRef<HTMLElement>(null);
-  const { target, title, type, system } = part;
+  const { target, title, type, name, system } = part;
   const key = keyOf(target);
-  useEffect(() => session.closeFields, [session, key]);
+  useEffect(() => (isOpen ? session.closeFields : undefined), [session, key, isOpen]);
   useEffect(() => {
-    if (wanted) controlAt(panel.current!, wanted.path)?.focus();
+    if (wanted && panel.current) controlAt(panel.current, wanted.path)?.focus();
   }, [wanted]);
   useEffect(() => {
     const onKey = (event: globalThis.KeyboardEvent) => {
       if (event.key !== "F4" || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
       if (document.querySelector("dialog[open]")) return;
       event.preventDefault();
-      if (panel.current!.contains(document.activeElement)) onBack();
-      else controlAt(panel.current!)?.focus();
+      if (!panel.current) onOpen({ target });
+      else if (panel.current.contains(document.activeElement)) onBack();
+      else controlAt(panel.current)?.focus();
     };
     addEventListener("keydown", onKey);
     return () => removeEventListener("keydown", onKey);
-  }, [onBack]);
-  const elsewhere = state.fields.filter((draft) => !draft.isSaved && keyOf(draft.target) !== key);
+  }, [onBack, onOpen, key]);
+  const elsewhere = state.fields.filter((draft) => !draft.isSaved && (!isOpen || keyOf(draft.target) !== key));
+  const typedElsewhere = elsewhere.length > 0 && (
+    <div className="elsewhere" role="group" aria-label="Typed and not saved">
+      <p>Typed and not saved:</p>
+      {elsewhere.map((draft) => (
+        <button key={`${keyOf(draft.target)} ${draft.field}`} type="button" onClick={() => onOpen(draft)}>
+          {wordsOf(draft.field)} of {draft.title}
+        </button>
+      ))}
+    </div>
+  );
+  if (!isOpen) return typedElsewhere && <div className="closed-panel card">{typedElsewhere}</div>;
+  const isDiagram = type === "diagram";
   return (
-    <aside ref={panel} className="panel" aria-label={`Fields of ${title}`}>
-      <h2>
-        {type === "diagram" ? "Diagram" : title}
-        {system && <span className="of-system"> of {system.name}</span>}
+    <aside ref={panel} className="panel card" aria-label={`Fields of ${title}`}>
+      <header>
+        <h2>{isDiagram ? "Diagram" : name}</h2>
         <kbd title="F4 goes to these fields and back">F4</kbd>
-      </h2>
-      {elsewhere.length > 0 && (
-        <div className="elsewhere" role="group" aria-label="Typed and not saved">
-          <p>Typed and not saved:</p>
-          {elsewhere.map((draft) => (
-            <button key={`${keyOf(draft.target)} ${draft.field}`} type="button" onClick={() => onOpen(draft)}>
-              {wordsOf(draft.field)} of {draft.title}
-            </button>
-          ))}
-        </div>
+        <IconButton icon="close" label="Close fields" tip="left" onClick={onClose} />
+        <p className="what">
+          {isDiagram ? "Nothing selected" : type}
+          {system && ` of ${system.name}`}
+        </p>
+      </header>
+      {isDiagram && (
+        <p className="hint">
+          Select a box or a relation to change it. Drag a system or shared resource to move it, or the dot on any box to
+          link it.
+        </p>
       )}
+      {typedElsewhere}
       {fieldsOf(diagram, part).map((spec) => {
         const draft = state.fields.find((other) => isDraftOf(other, target, spec.field));
         return (

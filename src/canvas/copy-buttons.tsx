@@ -1,7 +1,8 @@
 import { useMemo, useState } from "react";
 import { exportDiagram, SYSTEMS_FOLDER, type Diagram, type ExportFile } from "../core/index.js";
+import { Icon } from "./icon-button.js";
 
-/** One button for each file of the export. */
+/** A list with one button for each file of the export. It stays open, because the author often needs several. */
 export function CopyButtons({ diagram }: { diagram: Diagram }) {
   const files = useMemo(() => exportDiagram(diagram), [diagram]);
   const [copied, setCopied] = useState<ExportFile>();
@@ -25,16 +26,29 @@ export function CopyButtons({ diagram }: { diagram: Diagram }) {
   ].filter((group) => group.files.length > 0);
   return (
     <div className="copy">
-      <p role="status">{copied && `Copied ${nameOf(copied)}.`}</p>
-      {groups.map((group) => (
-        <div key={group.label} role="group" aria-label={group.label} className="copy-group">
-          {group.files.map((file) => (
-            <button key={file.path} type="button" title={file.path} onClick={() => copy(file)}>
-              Copy {nameOf(file)}
-            </button>
-          ))}
-        </div>
-      ))}
+      <button type="button" className="primary" popoverTarget="copy-texts">
+        <Icon name="copy" />
+        Copy
+        <Icon name="arrow" />
+      </button>
+      <div
+        id="copy-texts"
+        popover="auto"
+        className="copy-texts card"
+        onToggle={(event) => event.newState === "open" && setCopied(undefined)}
+      >
+        {groups.map((group) => (
+          <div key={group.label} role="group" aria-label={group.label} className="copy-group">
+            <p aria-hidden="true">{group.label}</p>
+            {group.files.map((file) => (
+              <button key={file.path} type="button" title={file.path} onClick={() => copy(file)}>
+                Copy {nameOf(file)}
+              </button>
+            ))}
+          </div>
+        ))}
+        <p role="status">{copied && `Copied ${nameOf(copied)}.`}</p>
+      </div>
       {refused && <ManualCopy name={nameOf(refused)} text={refused.content} onClose={() => setRefused(undefined)} />}
     </div>
   );
