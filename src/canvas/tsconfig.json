@@ -1,0 +1,15 @@
+{
+  // The canvas runs in the browser: DOM and JSX, without Node.
+  "extends": "../../tsconfig.json",
+  "compilerOptions": {
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "jsx": "react-jsx",
+    "types": ["vite/client"],
+    "noEmit": true,
+    "rootDir": ".."
+  },
+  "include": ["."],
+  "exclude": []
+}

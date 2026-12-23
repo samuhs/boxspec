@@ -1,0 +1,174 @@
+import {
+  elementStatus,
+  isContract,
+  isSystem,
+  itemStatus,
+  type Diagram,
+  type Item,
+  type ResolvedRelation,
+  type SharedResource,
+  type System,
+} from "../core/index.js";
+
+export interface Box {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+/** Sizes in pixels. They come from the content and not from the screen, so a diagram always opens the same way. */
+const HEADER_HEIGHT = 64;
+const ITEM_HEIGHT = 48;
+const ITEM_GAP = 8;
+const PADDING = 14;
+const RESOURCE_HEIGHT = 88;
+const MIN_WIDTH = 250;
+const MAX_WIDTH = 460;
+/** Between two neighbours: room for the arrows and what is written on them. */
+const COLUMN_GAP = 190;
+const ROW_GAP = 56;
+/** Past this height, a column goes on beside itself. */
+const MAX_COLUMN_HEIGHT = 1100;
+/** From a box to the first arrow that turns back beside it, and from that one to the next. */
+const FIRST_LANE = 14;
+const LANE = 9;
+
+/** The arrows between items of one system run beside them, each in a lane where it touches no other. */
+export function lanesIn(system: System, relations: ResolvedRelation[]): Map<string, number> {
+  const rowOf = (item: Item | undefined) => (item ? system.items!.indexOf(item) : -1);
+  const spans = relations
+    .filter((relation) => !isContract(relation) && relation.from.element === system)
+    .map(({ details, from, to }) => {
+      const rows = [rowOf(from.item), rowOf(to.item)];
+      return { id: details.id, start: Math.min(...rows), end: Math.max(...rows) };
+    })
+    .sort((a, b) => a.end - a.start - (b.end - b.start));
+  const lanes: (typeof spans)[] = [];
+  const found = new Map<string, number>();
+  for (const span of spans) {
+    let lane = lanes.findIndex((others) => others.every(({ start, end }) => span.end <= start || end <= span.start));
+    if (lane < 0) lane = lanes.push([]) - 1;
+    lanes[lane]!.push(span);
+    found.set(span.id, lane);
+  }
+  return found;
+}
+
+export function laneOffset(lane: number): number {
+  return FIRST_LANE + lane * LANE;
+}
+
+export function itemBox(index: number, width: number): Box {
+  return {
+    x: PADDING,
+    y: HEADER_HEIGHT + index * (ITEM_HEIGHT + ITEM_GAP),
+    width,
+    height: ITEM_HEIGHT,
+  };
+}
+
+export interface ElementSize {
+  width: number;
+  height: number;
+  /** Of the items inside it. The rest of the width is for the arrows between them. */
+  itemWidth: number;
+}
+
+export function elementSize(element: System | SharedResource, relations: ResolvedRelation[]): ElementSize {
+  // About the width of a letter in the font of the names, plus the status beside it.
+  const nameWidth = (name: string, letter: number, status: string) => name.length * letter + status.length * 8 + 60;
+  const header = nameWidth(element.name, 9.4, elementStatus(element));
+  if (!isSystem(element)) {
+    return { width: clamp(header, MIN_WIDTH, MAX_WIDTH), height: RESOURCE_HEIGHT, itemWidth: 0 };
+  }
+  const items = element.items ?? [];
+  const lanes = new Set(lanesIn(element, relations).values()).size;
+  const gutter = lanes ? laneOffset(lanes - 1) : 0;
+  const widest = Math.max(
+    header - 2 * PADDING - gutter,
+    ...items.map((item) => nameWidth(item.name, 7.9, item.status ? itemStatus(item, element) : "")),
+  );
+  const itemWidth = clamp(widest, MIN_WIDTH - 2 * PADDING, MAX_WIDTH - 2 * PADDING);
+  return {
+    width: itemWidth + 2 * PADDING + gutter,
+    height: HEADER_HEIGHT + (items.length ? items.length * (ITEM_HEIGHT + ITEM_GAP) - ITEM_GAP + PADDING : 0),
+    itemWidth,
+  };
+}
+
+/**
+ * Where each system and shared resource is. The positions of the author come from "layout".
+ * The others go in columns, below those, so that every arrow that can goes from left to right.
+ */
+export function placeElements(diagram: Diagram, relations: ResolvedRelation[]): Map<string, Box> {
+  const boxes = new Map<string, Box>();
+  for (const element of diagram.elements) {
+    const position = savedPosition(diagram.layout?.[element.id]);
+    if (position) boxes.set(element.id, { ...position, ...elementSize(element, relations) });
+  }
+
+  const placed = [...boxes.values()];
+  const top = placed.length ? Math.max(...placed.map(({ y, height }) => y + height)) + ROW_GAP : 0;
+  let x = placed.length ? Math.min(...placed.map((box) => box.x)) : 0;
+  for (const column of columnsOf(diagram, relations)) {
+    let y = top;
+    let width = 0;
+    for (const element of column) {
+      if (boxes.has(element.id)) continue;
+      const size = elementSize(element, relations);
+      if (y > top && y + size.height > top + MAX_COLUMN_HEIGHT) {
+        x += width + COLUMN_GAP;
+        y = top;
+        width = 0;
+      }
+      boxes.set(element.id, { x, y, ...size });
+      y += size.height + ROW_GAP;
+      width = Math.max(width, size.width);
+    }
+    if (width) x += width + COLUMN_GAP;
+  }
+  return boxes;
+}
+
+/** `layout` accepts anything, so what is not a position counts as none. */
+function savedPosition(value: unknown): { x: number; y: number } | undefined {
+  if (typeof value !== "object" || value === null || !("x" in value) || !("y" in value)) return undefined;
+  const { x, y } = value;
+  const isUsable = (number: unknown): number is number => typeof number === "number" && Math.abs(number) < 1e6;
+  return isUsable(x) && isUsable(y) ? { x, y } : undefined;
+}
+
+/** Whoever starts a relation comes before whoever it reaches, except where the relations go round in a circle. */
+function columnsOf(diagram: Diagram, relations: ResolvedRelation[]): (System | SharedResource)[][] {
+  type Element = System | SharedResource;
+  const next = new Map<Element, Set<Element>>(diagram.elements.map((element) => [element, new Set()]));
+  for (const { from, to } of relations.filter(isContract)) next.get(from.element)!.add(to.element);
+
+  // Depth first: an element is finished after all that it reaches, and an arrow back to an open one is a circle.
+  const state = new Map<Element, "open" | "finished">();
+  const finished: Element[] = [];
+  const forward = new Map<Element, Element[]>();
+  const visit = (element: Element) => {
+    state.set(element, "open");
+    forward.set(element, [...next.get(element)!].filter((target) => state.get(target) !== "open"));
+    for (const target of forward.get(element)!) if (!state.has(target)) visit(target);
+    state.set(element, "finished");
+    finished.push(element);
+  };
+  for (const element of diagram.elements) if (!state.has(element)) visit(element);
+
+  const column = new Map<Element, number>();
+  for (const element of finished.toReversed()) {
+    const own = column.get(element) ?? 0;
+    column.set(element, own);
+    for (const target of forward.get(element)!) column.set(target, Math.max(column.get(target) ?? 0, own + 1));
+  }
+  const columns: Element[][] = [];
+  for (const element of diagram.elements) (columns[column.get(element)!] ??= []).push(element);
+  return columns;
+}
+
+function clamp(value: number, min: number, max: number): number {
+  return Math.round(Math.min(Math.max(value, min), max));
+}

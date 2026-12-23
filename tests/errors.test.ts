@@ -166,13 +166,13 @@ test("an export that cannot be written is explained without a stack trace", () =
   expect(result.stderr).toMatch(/^Cannot write export\/systems\/orders-api\.md: [^\n]+\n$/);
 });
 
-test.each([[[]], [["publish", "a.json"]], [["validate"]], [["export", "a.json", "b.json"]]])(
+test.each([[[]], [["publish", "a.json"]], [["validate"]], [["open"]], [["export", "a.json", "b.json"]]])(
   "wrong usage %j shows how to use the command",
   (args) => {
     expect(boxspec(tempFolder(), ...args)).toEqual({
       status: 1,
       stdout: "",
-      stderr: "Usage:\n  boxspec validate <diagram>\n  boxspec export <diagram>\n",
+      stderr: "Usage:\n  boxspec validate <diagram>\n  boxspec export <diagram>\n  boxspec open <diagram>\n",
     });
   },
 );

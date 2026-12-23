@@ -1,0 +1,77 @@
+import { spawn, type ChildProcess } from "node:child_process";
+import { afterAll, onTestFinished, vi } from "vitest";
+import { chromium, type Browser, type BrowserContextOptions, type Page } from "playwright";
+import { main } from "../cli.js";
+
+// Longer than the time limit of the page, whose error says what was missing.
+vi.setConfig({ testTimeout: 30_000, hookTimeout: 30_000 });
+
+/** One browser for all the tests of a file. It starts with the first test that needs it. */
+let browser: Promise<Browser> | undefined;
+afterAll(async () => (await browser?.catch(() => undefined))?.close());
+
+function launch(): Promise<Browser> {
+  return chromium.launch().catch((error: Error) => {
+    if (!error.message.includes("Executable doesn't exist")) throw error;
+    throw new Error("The canvas tests need Chromium. Install it with: npx playwright install chromium");
+  });
+}
+
+/** Runs `boxspec open` until its address is in the terminal. The process ends with the test, even if it fails. */
+export async function serveCanvas(folder: string, file = "orders.boxspec.json", env: NodeJS.ProcessEnv = {}) {
+  const child = spawn(process.execPath, [main, "open", file], {
+    cwd: folder,
+    env: { ...process.env, BROWSER: "none", ...env },
+    stdio: ["ignore", "pipe", "pipe"],
+  });
+  const kill = () => child.kill("SIGKILL");
+  process.once("exit", kill);
+  const closed = new Promise<number | null>((resolve) => child.once("close", (code) => resolve(code)));
+  onTestFinished(async () => {
+    kill();
+    await closed;
+    process.off("exit", kill);
+  });
+
+  const output = { stdout: "", stderr: "" };
+  const url = await addressIn(child, output);
+  /** What `Ctrl+C` does. Gives the exit code. */
+  const stop = () => {
+    child.kill("SIGINT");
+    return closed;
+  };
+  return { url, stop, output };
+}
+
+function addressIn(child: ChildProcess, output: { stdout: string; stderr: string }): Promise<string> {
+  return new Promise((resolve, reject) => {
+    child.stdout!.setEncoding("utf8").on("data", (text: string) => {
+      output.stdout += text;
+      const url = /http:\S+(?=\n)/.exec(output.stdout)?.[0];
+      if (url) resolve(url);
+    });
+    child.stderr!.setEncoding("utf8").on("data", (text: string) => (output.stderr += text));
+    child.once("error", reject);
+    child.once("close", (code) => reject(new Error(`boxspec open ended with code ${code}: ${output.stderr}`)));
+  });
+}
+
+/** A page of its own, closed with the test. */
+export async function newPage(options?: BrowserContextOptions): Promise<Page> {
+  const context = await (await (browser ??= launch())).newContext(options);
+  onTestFinished(() => context.close());
+  context.setDefaultTimeout(5_000);
+  return context.newPage();
+}
+
+/** Opens a diagram of `folder` in the browser, through the real command. */
+export async function openCanvas(
+  folder: string,
+  file?: string,
+): Promise<{ page: Page; url: string; stop(): Promise<number | null> }> {
+  const { url, stop } = await serveCanvas(folder, file);
+  const page = await newPage();
+  await page.goto(url);
+  await page.getByRole("main").waitFor();
+  return { page, url, stop };
+}
