@@ -1,4 +1,5 @@
 import { spawn, type ChildProcess } from "node:child_process";
+import { request } from "node:http";
 import { afterAll, onTestFinished, vi } from "vitest";
 import { chromium, type Browser, type BrowserContextOptions, type Page } from "playwright";
 import { main } from "../cli.js";
@@ -75,3 +76,28 @@ export async function openCanvas(
   await page.getByRole("main").waitFor();
   return { page, url, stop };
 }
+
+export interface Call {
+  path?: string;
+  method?: string;
+  headers?: Record<string, string>;
+  body?: string;
+  /** Where to connect to, whatever the "Host" header says. */
+  address?: string;
+}
+
+/** Without a browser, because it does not let a page choose "Host" or "Origin". */
+export function call(url: string, { path = "/api/diagram", method = "GET", headers = {}, body, address = "127.0.0.1" }: Call) {
+  return new Promise<{ status: number; body: string; headers: NodeJS.Dict<string | string[]> }>((resolve, reject) => {
+    const { port } = new URL(url);
+    request({ host: address, port, path, method, headers, agent: false }, (response) => {
+      let received = "";
+      response.setEncoding("utf8").on("data", (text: string) => (received += text));
+      response.on("end", () => resolve({ status: response.statusCode!, body: received, headers: response.headers }));
+    })
+      .on("error", reject)
+      .end(body);
+  });
+}
+
+export const tokenOf = (url: string) => new URL(url).hash.slice(1);

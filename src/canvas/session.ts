@@ -65,6 +65,8 @@ export class Session {
       const snapshot = await loadDiagram();
       if (this.#isSending) return; // The answer to that change is newer than this.
       const { pending, draft, unsaved } = this.#state;
+      // An undo that did not happen has nothing to copy.
+      const left = pending.filter(({ request }) => request.call === "operations");
       const typed = draft && isChanged(draft) ? [{ summary: describeDraft(draft), messages: draft.messages }] : [];
       this.#set({
         snapshot,
@@ -73,7 +75,7 @@ export class Session {
         trouble: undefined,
         done: undefined,
         draft: undefined,
-        unsaved: [...unsaved, ...pending.map(({ summary }) => ({ summary, messages: [] })), ...typed],
+        unsaved: [...unsaved, ...left.map(({ summary }) => ({ summary, messages: [] })), ...typed],
       });
     } catch (error) {
       const { message } = error as Error;

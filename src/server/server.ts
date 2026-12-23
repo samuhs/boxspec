@@ -119,9 +119,21 @@ function sendDiagram(response: ServerResponse, path: string): void {
   sendJson(response, 200, snapshot);
 }
 
+const TOO_BIG = Symbol("too big");
+
+/** Far more than the longest field that someone would type. */
+const MAX_BODY = 1024 * 1024;
+
+/** Undefined if it is not JSON. Of one that is too big, nothing is kept. */
 async function readBody(request: IncomingMessage): Promise<unknown> {
   const chunks: Buffer[] = [];
-  for await (const chunk of request) chunks.push(chunk);
+  let size = 0;
+  for await (const chunk of request) {
+    size += chunk.length;
+    // It is read to the end, because a browser only looks at the answer after it sends everything.
+    if (size <= MAX_BODY) chunks.push(chunk);
+  }
+  if (size > MAX_BODY) return TOO_BIG;
   try {
     return JSON.parse(Buffer.concat(chunks).toString());
   } catch {
@@ -130,6 +142,9 @@ async function readBody(request: IncomingMessage): Promise<unknown> {
 }
 
 function saveChange(response: ServerResponse, diagram: DiagramFile, path: string, call: string, body: unknown): void {
+  if (body === TOO_BIG) {
+    return sendJson(response, 413, { message: "This change is too big for the canvas. Make it in the file." });
+  }
   const change = readChange(diagram, call, body);
   if (!change) return sendJson(response, 400, { message: "This is not a change that boxspec knows." });
   let result: SaveResult;

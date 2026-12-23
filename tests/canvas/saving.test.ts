@@ -341,3 +341,72 @@ test("boxes can be selected, renamed, collapsed and removed with the keyboard on
   await press("ControlOrMeta+z", "ControlOrMeta+z", "ControlOrMeta+z");
   await expect.poll(() => ordersIn(folder)).toBe(ordersText);
 });
+
+test("moving one box keeps the others where they were", async () => {
+  const folder = ordersFolder();
+  const { layout, ...diagram } = JSON.parse(ordersText);
+  diagram.elements.push({ id: "events", type: "queue", name: "events" });
+  writeDiagram(folder, diagram, "orders.boxspec.json");
+  const { page } = await openCanvas(folder);
+  const queue = "Shared queue events, build";
+  const places = async () => [await box(page, ORDERS).boundingBox(), await box(page, queue).boundingBox()];
+  const before = await places();
+  await drag(page, STOCK, 40, 120);
+  await status(page, /^Moved system stock-api/);
+  expect(await places()).toEqual(before);
+  expect(Object.keys(JSON.parse(ordersIn(folder)).layout).sort()).toEqual(["events", "orders-api", "stock-api"]);
+  // Only its heading moves a system, and a click moves nothing.
+  const saved = ordersIn(folder);
+  await box(page, ORDERS).click({ position: { x: 20, y: 12 } });
+  await page.getByRole("button", { name: "Rename" }).waitFor();
+  expect(ordersIn(folder)).toBe(saved);
+});
+
+test("changes made while another one is being saved are saved after it", async () => {
+  const folder = ordersFolder();
+  const { page } = await openCanvas(folder);
+  let release = () => {};
+  const held = new Promise<void>((resolve) => (release = resolve));
+  await page.route("**/api/operations", async (route) => {
+    await held;
+    await route.continue();
+  });
+  await rename(page, STOCK, "inventory-api");
+  await rename(page, "System inventory-api, change", "warehouse-api");
+  await rename(page, ORDERS, "sales-api");
+  await status(page, "Saving…");
+  await box(page, "System warehouse-api, change").waitFor();
+  expect(ordersIn(folder)).toBe(ordersText);
+  release();
+  await status(page, "Renamed system orders-api to sales-api.");
+  const saved = ordersText
+    .replace('"name": "stock-api"', '"name": "warehouse-api"')
+    .replace('"name": "orders-api"', '"name": "sales-api"');
+  expect(ordersIn(folder)).toBe(saved);
+});
+
+test("a name being typed is not lost when the file changes outside", async () => {
+  const folder = ordersFolder();
+  const { page } = await openCanvas(folder);
+  await rename(page, STOCK, "Orders API"); // Refused, so it is still being typed.
+  await page.getByRole("alert").getByText("Rename one of them.").waitFor();
+  const { layout, ...outside } = JSON.parse(ordersText);
+  writeDiagram(folder, { ...outside, elements: [], relations: [] }, "orders.boxspec.json");
+  await page.evaluate("dispatchEvent(new Event('focus'))");
+  await page.getByRole("button", { name: "Reload" }).click();
+  await page.getByText("This diagram is empty.").waitFor();
+  const unsaved = page.getByRole("alert", { name: "This change is not in the file." });
+  await unsaved.getByText("Renamed system stock-api to Orders API.").waitFor();
+});
+
+test("a file that became invalid shows its errors and what was not saved", async () => {
+  const folder = ordersFolder();
+  const { page } = await openCanvas(folder);
+  await box(page, STOCK).waitFor();
+  writeFileSync(join(folder, "orders.boxspec.json"), "{");
+  await rename(page, STOCK, "inventory-api");
+  await page.getByRole("button", { name: "Reload" }).click();
+  await page.getByRole("heading", { name: "orders.boxspec.json has 1 error" }).waitFor();
+  await page.getByRole("alert").getByText("Renamed system stock-api to inventory-api.").waitFor();
+  expect(ordersIn(folder)).toBe("{");
+});
