@@ -1,6 +1,6 @@
 # Entrega 2: canvas e texto de integração
 
-Status: aguardando aprovação do autor
+Status: aprovado em 2026-12-23
 
 Complementa `2026-12-23-boxspec-design.md`. Termos em `GLOSSARY.md`; formato em `docs/guia-do-formato.md`. Itens marcados com **(proposta)** foram decididos por quem escreveu este documento e podem ser corrigidos.
 
