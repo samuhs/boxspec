@@ -1,16 +1,11 @@
 import { isSameFile } from "./file-name.js";
-import { formatPath, valueAt, type Path } from "./path.js";
-
-interface Found {
-  path: Path;
-  message: string;
-}
+import { formatPath, valueAt, type Finding, type Path } from "./path.js";
 
 /**
  * The rules that compare one part of the diagram with another. They read the
  * raw value, so their problems are reported together with the format ones.
  */
-export function checkReferences(root: unknown): Found[] {
+export function checkConsistency(root: unknown): Finding[] {
   const elements = pathsIn(root, ["elements"]).flatMap((path) => [path, ...pathsIn(root, [...path, "items"])]);
   const relations = pathsIn(root, ["relations"]);
   return [
@@ -20,7 +15,7 @@ export function checkReferences(root: unknown): Found[] {
   ];
 }
 
-function checkFileNames(root: unknown): Found[] {
+function checkFileNames(root: unknown): Finding[] {
   const names = pathsIn(root, ["elements"])
     .filter((path) => valueAt(root, [...path, "type"]) === "system")
     .map((path) => ({ path: [...path, "name"], name: valueAt(root, [...path, "name"]) }));
@@ -32,7 +27,7 @@ function checkFileNames(root: unknown): Found[] {
   });
 }
 
-function checkIds(root: unknown, owners: Path[]): Found[] {
+function checkIds(root: unknown, owners: Path[]): Finding[] {
   const first = new Map<string, Path>();
   return owners.flatMap((owner) => {
     const path = [...owner, "id"];
@@ -48,7 +43,7 @@ function checkIds(root: unknown, owners: Path[]): Found[] {
   });
 }
 
-function checkRelationEnds(root: unknown, elements: Path[], relations: Path[]): Found[] {
+function checkRelationEnds(root: unknown, elements: Path[], relations: Path[]): Finding[] {
   const ids = new Set(elements.map((path) => valueAt(root, [...path, "id"])));
   return relations
     .flatMap((path) => [[...path, "from"], [...path, "to"]])

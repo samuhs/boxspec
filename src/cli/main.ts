@@ -1,7 +1,14 @@
 #!/usr/bin/env node
 import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { exportDiagram, parseDiagram, type Diagram, type Problem } from "../core/index.js";
+import {
+  exportDiagram,
+  OVERVIEW_FILE,
+  parseDiagram,
+  SYSTEMS_FOLDER,
+  type Diagram,
+  type Problem,
+} from "../core/index.js";
 
 const USAGE = "Usage:\n  boxspec validate <diagram>\n  boxspec export <diagram>";
 
@@ -52,10 +59,10 @@ function writeExport(diagram: Diagram, folder: string): void {
 
 /** Markdown files of an earlier export that this one did not write. */
 function leftovers(folder: string, written: string[]): string[] {
-  const systems = join(folder, "systems");
+  const systems = join(folder, SYSTEMS_FOLDER);
   try {
     const candidates = [
-      join(folder, "overview.md"),
+      join(folder, OVERVIEW_FILE),
       ...(existsSync(systems) ? readdirSync(systems) : [])
         .filter((name) => name.endsWith(".md"))
         .sort()

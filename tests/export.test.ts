@@ -1,7 +1,7 @@
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test } from "vitest";
-import { boxspec, filesIn, ordersFixture, ordersFolder, tempFolder, writeDiagram } from "./cli.js";
+import { boxspec, exportedFiles, filesIn, header, ordersFixture, ordersFolder, tempFolder, writeDiagram } from "./cli.js";
 
 test("export writes the expected files for two systems and the overview", () => {
   const folder = ordersFolder();
@@ -14,14 +14,13 @@ test("export writes the expected files for two systems and the overview", () => 
   expect(filesIn(join(folder, "export"))).toEqual(filesIn(join(ordersFixture, "expected")));
 });
 
-const header = '> Everything below is decided. Ask only about "Open decisions".';
-
 function exportSystem(system: object): Record<string, string> {
-  const folder = tempFolder();
-  writeDiagram(folder, { formatVersion: 1, name: "Test", elements: [{ id: "s", type: "system", ...system }] });
-  const result = boxspec(folder, "export", "test.boxspec.json");
-  expect(result).toMatchObject({ status: 0, stderr: "" });
-  return filesIn(join(folder, "export", "systems"));
+  const files = exportedFiles({ elements: [{ id: "s", type: "system", ...system }] });
+  return Object.fromEntries(
+    Object.entries(files)
+      .filter(([path]) => path.startsWith("systems/"))
+      .map(([path, content]) => [path.slice("systems/".length), content]),
+  );
 }
 
 test("elements need only id, type and name", () => {

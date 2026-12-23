@@ -1,18 +1,8 @@
-import { join } from "node:path";
 import { expect, test } from "vitest";
-import { boxspec, filesIn, tempFolder, writeDiagram } from "./cli.js";
-
-const header = '> Everything below is decided. Ask only about "Open decisions".';
-
-function exportDiagram(diagram: object): Record<string, string> {
-  const folder = tempFolder();
-  writeDiagram(folder, { formatVersion: 1, name: "Shop", ...diagram });
-  expect(boxspec(folder, "export", "test.boxspec.json")).toMatchObject({ status: 0, stderr: "" });
-  return filesIn(join(folder, "export"));
-}
+import { exportedFiles, header } from "./cli.js";
 
 test("the overview has the objective, the general business notes and the systems", () => {
-  const files = exportDiagram({
+  const files = exportedFiles({
     objective: "vender sem *furar* estoque",
     notes: ["só Brasil", "frete:\n## grátis"],
     elements: [
@@ -22,7 +12,7 @@ test("the overview has the objective, the general business notes and the systems
   });
   expect(files["overview.md"]).toBe(
     [
-      "# Shop",
+      "# Test",
       header,
       "",
       "- Objective: vender sem *furar* estoque",
@@ -51,7 +41,7 @@ function block(content: string | undefined, heading: string): string | undefined
 }
 
 test("a relation between whole systems shows its details in both systems and in the overview", () => {
-  const files = exportDiagram({
+  const files = exportedFiles({
     elements: [
       { id: "a", type: "system", name: "Orders" },
       { id: "b", type: "system", name: "Stock" },
@@ -85,7 +75,7 @@ test("a relation between whole systems shows its details in both systems and in 
     "systems/stock.md": `# Stock\n${header}\n\nStatus: build\n\n- Relations: Mail\n\n## Contracts\n${ordersToStock}\n\n### Stock -> Mail\n- Mode: async\n`,
     "systems/mail.md": `# Mail\n${header}\n\nStatus: build\n\n- Relations: Orders\n\n## Contracts\n### Stock -> Mail\n- Mode: async\n\n### Mail -> Orders\n`,
     "overview.md": [
-      `# Shop\n${header}\n\n## Systems`,
+      `# Test\n${header}\n\n## Systems`,
       "### Orders\nStatus: build\n\n### Stock\nStatus: build\n\n### Mail\nStatus: build\n",
       "## Relations\n- Orders -> Stock\n- Stock -> Mail\n- Mail -> Orders\n",
       `## Contracts\n${ordersToStock}\n\n### Stock -> Mail\n- Mode: async\n\n### Mail -> Orders\n`,
@@ -94,7 +84,7 @@ test("a relation between whole systems shows its details in both systems and in 
 });
 
 test("a relation between items carries the whole contract of the endpoint, equal everywhere", () => {
-  const files = exportDiagram({
+  const files = exportedFiles({
     elements: [
       {
         id: "a",
@@ -165,7 +155,7 @@ test("a relation between items carries the whole contract of the endpoint, equal
 });
 
 test("a relation inside one system shows its details there, and is not a contract", () => {
-  const files = exportDiagram({
+  const files = exportedFiles({
     elements: [
       {
         id: "a",
@@ -210,11 +200,11 @@ test("a relation inside one system shows its details there, and is not a contrac
       "",
     ].join("\n"),
   );
-  expect(files["overview.md"]).toBe(`# Shop\n${header}\n\n## Systems\n### Orders\nStatus: build\n`);
+  expect(files["overview.md"]).toBe(`# Test\n${header}\n\n## Systems\n### Orders\nStatus: build\n`);
 });
 
 test("two systems in the same repository, one of them called overview, get separate files", () => {
-  const files = exportDiagram({
+  const files = exportedFiles({
     elements: [
       { id: "a", type: "system", name: "Overview", repository: "shop" },
       { id: "b", type: "system", name: "Orders", repository: "shop" },
@@ -223,6 +213,6 @@ test("two systems in the same repository, one of them called overview, get separ
   expect(files).toEqual({
     "systems/overview.md": `# Overview\n${header}\n\nStatus: build | Repo: shop\n`,
     "systems/orders.md": `# Orders\n${header}\n\nStatus: build | Repo: shop\n`,
-    "overview.md": `# Shop\n${header}\n\n## Systems\n### Overview\nStatus: build | Repo: shop\n\n### Orders\nStatus: build | Repo: shop\n`,
+    "overview.md": `# Test\n${header}\n\n## Systems\n### Overview\nStatus: build | Repo: shop\n\n### Orders\nStatus: build | Repo: shop\n`,
   });
 });
