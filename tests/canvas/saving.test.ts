@@ -186,6 +186,32 @@ test("focusing the page notices a change made outside", async () => {
   expect(await page.getByRole("alert").count()).toBe(0);
 });
 
+test("a change made outside while another one is being saved is noticed", async () => {
+  const folder = ordersFolder();
+  const { page } = await openCanvas(folder);
+  // The file is written, and the page has not heard of it yet.
+  let answer = () => {};
+  const isHeld = new Promise<void>((resolve) => (answer = resolve));
+  let written = () => {};
+  const isWritten = new Promise<void>((resolve) => (written = resolve));
+  await page.route("**/api/operations", async (route) => {
+    const response = await route.fetch();
+    written();
+    await isHeld;
+    await route.fulfill({ response });
+  });
+  await rename(page, STOCK, "inventory-api");
+  await isWritten;
+  const outside = ordersIn(folder).replace('"stack": "Go"', '"stack": "Rust"');
+  writeFileSync(join(folder, "orders.boxspec.json"), outside);
+  await page.evaluate("dispatchEvent(new Event('focus'))");
+  answer();
+  await page.getByRole("alert", { name: "The file was changed outside this page." }).waitFor();
+  await page.getByRole("button", { name: "Reload" }).click();
+  await box(page, "System inventory-api, change").getByText("Rust").waitFor();
+  expect(ordersIn(folder)).toBe(outside);
+});
+
 test("a second tab gets the conflict instead of overwriting", async () => {
   const folder = ordersFolder();
   const { page, url } = await openCanvas(folder);

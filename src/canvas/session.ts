@@ -85,6 +85,8 @@ export class Session {
   #state: SessionState = { source: "", pending: [], unsaved: [], fields: [], line: EMPTY_LINE };
   readonly #listeners = new Set<() => void>();
   #isSending = false;
+  /** Whether to look for changes made outside when nothing is on its way any more. */
+  #mustCheck = false;
 
   readonly getState = () => this.#state;
 
@@ -132,19 +134,26 @@ export class Session {
     else await this.check();
   };
 
-  /** Finds out if the file changed outside. Saving checks it too, so there is no hurry while something is on its way. */
-  readonly check = async () => {
-    const { snapshot } = this.#state;
-    const isBusy = () => this.#state.pending.length > 0 || this.#state.trouble || this.#state.snapshot !== snapshot;
-    if (!snapshot || isBusy()) return;
-    let trouble: SessionState["trouble"];
+  /** Finds out if the file changed outside. While a change is on its way, it waits for the answer. */
+  readonly check = async (): Promise<void> => {
+    const { snapshot, trouble } = this.#state;
+    // After a trouble, the author reads the file again or repeats the change.
+    if (!snapshot || trouble) return;
+    if (this.#isSending) {
+      this.#mustCheck = true;
+      return;
+    }
+    let found: SessionState["trouble"];
     try {
       const { revision } = await loadDiagram();
-      if (revision !== snapshot.revision) trouble = { kind: "conflict" };
+      if (revision !== snapshot.revision) found = { kind: "conflict" };
     } catch (error) {
-      trouble = { kind: "failed", message: (error as Error).message };
+      found = { kind: "failed", message: (error as Error).message };
     }
-    if (trouble && !isBusy()) this.#set({ trouble });
+    if (!found || this.#state.trouble) return;
+    // Something was saved or read in the meantime, so this was about an older file.
+    if (this.#isSending || this.#state.snapshot !== snapshot) return this.check();
+    this.#set({ trouble: found });
   };
 
   /** Whether closing the page would lose something that the author did. */
@@ -304,6 +313,9 @@ export class Session {
       }
     }
     this.#isSending = false;
+    if (!this.#mustCheck || this.#state.trouble) return;
+    this.#mustCheck = false;
+    await this.check();
   }
 
   /** The first change is over. The others are shown over what the file has now. */
