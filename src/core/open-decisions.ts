@@ -77,6 +77,11 @@ export function belongsInOverview({ involved }: OpenDecision): boolean {
   return !first || others.length > 0 || !isSystem(first) || elementStatus(first) === "existing";
 }
 
+/** Whether it goes to the integration text: only a relation between systems or shared resources involves several. */
+export function belongsInIntegration({ involved }: OpenDecision): boolean {
+  return involved.size > 1;
+}
+
 /** The fields that matter for the export, by the name it gives them. */
 type Fields = Record<string, unknown>;
 

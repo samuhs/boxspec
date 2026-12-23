@@ -81,9 +81,7 @@ function renderOverview(diagram: Diagram, relations: ResolvedRelation[], decisio
   const systems = diagram.elements.filter(isSystem);
   const resources = diagram.elements.filter((element) => !isSystem(element));
   const systemEntries = systems.map((system) =>
-    elementStatus(system) === "existing"
-      ? renderExistingSystem(system, relations)
-      : `### ${system.name}\n${systemFacts(system)}`,
+    elementStatus(system) === "existing" ? renderExistingSystem(system, relations) : systemSummary(system),
   );
   return joinBlocks([
     `# ${diagram.name}\n${HEADER}`,
@@ -109,13 +107,13 @@ function renderExistingSystem(system: System, relations: ResolvedRelation[]): st
 }
 
 /**
- * The same text wherever the contract appears, with any `extra` lines after it.
+ * The same text wherever the contract appears, with any `linesAfter` below it.
  * The protocol of the relation prevails over the endpoint's.
  */
 export function renderContract(
   relation: ResolvedRelation,
   relations: ResolvedRelation[],
-  extra: string[] = [],
+  linesAfter: string[] = [],
 ): string {
   const { protocol, endpoint, sync, timeout, onFailure } = relation.details;
   const source = partAt(relation.from);
@@ -137,7 +135,7 @@ export function renderContract(
     ...(target ? itemFacts(target) : []),
     ...renderRequirements(requirementsFor(relation.to)).map((line) => `- ${line}`),
     ...(target ? renderAnnotations(target) : []),
-    ...extra,
+    ...linesAfter,
   ]);
 }
 
