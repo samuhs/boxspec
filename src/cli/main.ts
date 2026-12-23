@@ -12,18 +12,19 @@ import {
   type Diagram,
   type Problem,
 } from "../core/index.js";
+import { describeFileError, errorCode } from "../file-error.js";
+import { CliError } from "./cli-error.js";
+import { open } from "./open.js";
 
-const USAGE = "Usage:\n  boxspec validate <diagram>\n  boxspec export <diagram>";
+const USAGE = "Usage:\n  boxspec validate <diagram>\n  boxspec export <diagram>\n  boxspec open <diagram>";
 
 /** In the export folder, says which diagram the export came from. */
 const SOURCE_FILE = "boxspec-source.json";
 
-/** A failure explained to the user, without a stack trace. */
-class CliError extends Error {}
-
-function run(args: string[]): void {
+async function run(args: string[]): Promise<void> {
   const [command, path] = args;
-  if (args.length !== 2 || !path || (command !== "validate" && command !== "export")) throw new CliError(USAGE);
+  if (args.length !== 2 || !path || !["validate", "export", "open"].includes(command!)) throw new CliError(USAGE);
+  if (command === "open") return open(path);
 
   const result = parseDiagram(read(path));
   if (!result.ok) {
@@ -191,19 +192,8 @@ function describeProblems(path: string, problems: Problem[]): string {
   return `${lines.join("\n")}\n\n${count} found.`;
 }
 
-function describeFileError(error: unknown): string {
-  const code = errorCode(error);
-  if (code === "ENOENT") return "the file does not exist. Check the path.";
-  if (code === "EISDIR") return "it is a folder. Pass the path of a file.";
-  return error instanceof Error ? error.message : String(error);
-}
-
-function errorCode(error: unknown): unknown {
-  return error instanceof Error && "code" in error ? error.code : undefined;
-}
-
 try {
-  run(process.argv.slice(2));
+  await run(process.argv.slice(2));
 } catch (error) {
   if (!(error instanceof CliError)) throw error;
   console.error(error.message);

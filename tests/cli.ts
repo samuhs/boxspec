@@ -9,7 +9,7 @@ import { expect, onTestFinished } from "vitest";
 export const inRepo = (path: string) => fileURLToPath(new URL(`../${path}`, import.meta.url));
 export const readInRepo = (path: string) => readFileSync(inRepo(path), "utf8");
 
-const main = inRepo("dist/cli/main.js");
+export const main = inRepo("dist/cli/main.js");
 /** The published example. Its `export/` has the expected files. */
 export const ordersExample = inRepo("examples/orders");
 

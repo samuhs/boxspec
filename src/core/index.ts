@@ -1,6 +1,16 @@
-export type { Diagram } from "./diagram.js";
+export { valueOf, type Diagram, type SharedResource, type Status, type System } from "./diagram.js";
 export { exportDiagram, OVERVIEW_FILE, SYSTEMS_FOLDER, type ExportFile } from "./export.js";
 export { INTEGRATION_FILE } from "./integration.js";
 export { diagramJsonSchema } from "./json-schema.js";
 export { listOpenDecisions, renderOpenDecisions } from "./open-decisions.js";
 export { parseDiagram, type ParseResult, type Problem } from "./parse.js";
+export {
+  elementStatus,
+  endName,
+  isContract,
+  isSystem,
+  itemStatus,
+  resolveRelations,
+  type Item,
+  type ResolvedRelation,
+} from "./resolved-diagram.js";

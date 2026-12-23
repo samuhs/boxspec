@@ -10,5 +10,7 @@
     "rootDir": "src",
     "outDir": "dist"
   },
-  "include": ["src"]
+  // The canvas runs in the browser and has a configuration of its own.
+  "include": ["src"],
+  "exclude": ["src/canvas"]
 }
