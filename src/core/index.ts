@@ -5,6 +5,7 @@ export { INTEGRATION_FILE } from "./integration.js";
 export { diagramJsonSchema } from "./json-schema.js";
 export { listOpenDecisions, renderOpenDecisions, type OpenDecision } from "./open-decisions.js";
 export { parseDiagram, type ParseResult, type Problem } from "./parse.js";
+export { interpretQuickText, type QuickText } from "./quick-text.js";
 export {
   elementStatus,
   endName,
