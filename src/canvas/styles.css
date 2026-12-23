@@ -334,6 +334,12 @@ main {
   line-height: 22px;
 }
 
+.hidden-items {
+  flex: none;
+  color: var(--ink-soft);
+  font-size: 12px;
+}
+
 .status {
   flex: none;
   padding: 0 6px;

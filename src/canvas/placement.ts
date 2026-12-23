@@ -3,6 +3,7 @@ import {
   isContract,
   isSystem,
   itemStatus,
+  resolveRelations,
   type Diagram,
   type End,
   type ResolvedRelation,
@@ -72,6 +73,44 @@ export function itemBox(index: number, width: number): Box {
 /** Positions to save, by element id. */
 export type Places = Record<string, { x: number; y: number; collapsed?: boolean }>;
 
+/** Only its heading is shown, as the author chose. */
+export function isCollapsed(diagram: Diagram, element: System | SharedResource): boolean {
+  const saved: unknown = diagram.layout?.[element.id];
+  const isChosen = typeof saved === "object" && saved !== null && "collapsed" in saved && saved.collapsed === true;
+  return isChosen && isSystem(element) && Boolean(element.items?.length);
+}
+
+/**
+ * What to save when the author moves or collapses a box. The boxes without a position go along,
+ * as they are now: otherwise they would all jump, because their places depend on those that have one.
+ */
+export function placesWith(
+  diagram: Diagram,
+  id: string,
+  change: { position?: { x: number; y: number }; collapsed?: boolean },
+): Places {
+  const boxes = placeElements(diagram, shownRelations(diagram));
+  const rounded = ({ x, y }: { x: number; y: number }) => ({ x: Math.round(x), y: Math.round(y) });
+  const { position = boxes.get(id)!, collapsed } = change;
+  const own = { ...rounded(position), ...(collapsed !== undefined && { collapsed }) };
+  const others = [...boxes]
+    .filter(([other]) => other !== id && !savedPosition(diagram.layout?.[other]))
+    .map(([other, box]) => [other, rounded(box)] as const);
+  return Object.fromEntries([[id, own], ...others]);
+}
+
+/** The relations as the drawing shows them: those with an item of a collapsed system end at the system. */
+export function shownRelations(diagram: Diagram): ResolvedRelation[] {
+  const atBox = (end: End): End => (isCollapsed(diagram, end.element) ? { element: end.element } : end);
+  return resolveRelations(diagram)
+    .filter((relation) => {
+      const { from, to } = relation;
+      const hasItem = from.item !== undefined || to.item !== undefined;
+      return isContract(relation) || !hasItem || !isCollapsed(diagram, from.element);
+    })
+    .map((relation) => ({ ...relation, from: atBox(relation.from), to: atBox(relation.to) }));
+}
+
 /** Of a system or shared resource. */
 export interface ElementBox extends Box {
   /** Of the items inside it. The rest of the width is for the arrows between them. */
@@ -80,14 +119,15 @@ export interface ElementBox extends Box {
 
 type Size = Omit<ElementBox, "x" | "y">;
 
-function sizeOf(element: System | SharedResource, relations: ResolvedRelation[]): Size {
+function sizeOf(diagram: Diagram, element: System | SharedResource, relations: ResolvedRelation[]): Size {
   // About the width of a letter in the font of the names, plus the status beside it.
   const nameWidth = (name: string, letter: number, status: string) => name.length * letter + status.length * 8 + 60;
-  const header = nameWidth(element.name, 9.4, elementStatus(element));
+  const isClosed = isCollapsed(diagram, element);
+  const header = nameWidth(element.name, 9.4, elementStatus(element)) + (isClosed ? 70 : 0); // The number of items.
   if (!isSystem(element)) {
     return { width: clamp(header, MIN_WIDTH, MAX_WIDTH), height: RESOURCE_HEIGHT, itemWidth: 0 };
   }
-  const items = element.items ?? [];
+  const items = isClosed ? [] : (element.items ?? []);
   const lanes = new Set(lanesIn(element, relations).values()).size;
   const gutter = lanes ? laneOffset(lanes - 1) : 0;
   const widest = Math.max(
@@ -110,7 +150,7 @@ export function placeElements(diagram: Diagram, relations: ResolvedRelation[]): 
   const boxes = new Map<string, ElementBox>();
   for (const element of diagram.elements) {
     const position = savedPosition(diagram.layout?.[element.id]);
-    if (position) boxes.set(element.id, { ...position, ...sizeOf(element, relations) });
+    if (position) boxes.set(element.id, { ...position, ...sizeOf(diagram, element, relations) });
   }
 
   const placed = [...boxes.values()];
@@ -121,7 +161,7 @@ export function placeElements(diagram: Diagram, relations: ResolvedRelation[]): 
     let width = 0;
     for (const element of column) {
       if (boxes.has(element.id)) continue;
-      const size = sizeOf(element, relations);
+      const size = sizeOf(diagram, element, relations);
       if (y > top && y + size.height > top + MAX_COLUMN_HEIGHT) {
         x += width + COLUMN_GAP;
         y = top;
@@ -134,10 +174,6 @@ export function placeElements(diagram: Diagram, relations: ResolvedRelation[]): 
     if (width) x += width + COLUMN_GAP;
   }
   return boxes;
-}
-
-export function hasSavedPosition(diagram: Diagram, id: string): boolean {
-  return savedPosition(diagram.layout?.[id]) !== undefined;
 }
 
 /** `layout` accepts anything, so what is not a position counts as none. */

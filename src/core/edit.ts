@@ -139,19 +139,23 @@ function count(amount: number, name: string): string[] {
 
 type Places = Extract<Operation, { op: "place" }>["layout"];
 
-/** The first one is what the author moved. The others are where the canvas already showed them. */
+/**
+ * The first one is what the author moved or collapsed. The others are where the canvas already
+ * showed them. Without "collapsed", a system stays as it is.
+ */
 function place(diagram: Diagram, places: Places): { summary: string } {
-  const elements = Object.keys(places).map((id) => findElement(diagram, id));
   const saved = new Map(Object.entries(diagram.layout ?? {}));
-  for (const [id, { x, y }] of Object.entries(places)) {
-    const old = saved.get(id);
-    saved.set(id, { ...(isRecord(old) ? old : {}), x, y });
-  }
+  const summaries = Object.entries(places).map(([id, { x, y, collapsed }]) => {
+    const name = label(findElement(diagram, id));
+    const entry = saved.get(id);
+    const { collapsed: old, ...others } = isRecord(entry) ? entry : {};
+    const isCollapsed = collapsed ?? old === true;
+    saved.set(id, { ...others, x, y, ...(isCollapsed && { collapsed: true }) });
+    if (isCollapsed !== (old === true)) return `${isCollapsed ? "Collapsed" : "Expanded"} ${name}.`;
+    return `Moved ${name} to ${x}, ${y}.`;
+  });
   diagram.layout = Object.fromEntries(saved);
-
-  const [first] = Object.values(places);
-  if (!first) return { summary: "Moved nothing." };
-  return { summary: `Moved ${label(elements[0]!)} to ${first.x}, ${first.y}.` };
+  return { summary: summaries[0] ?? "Moved nothing." };
 }
 
 type Element = Diagram["elements"][number] | Item;
