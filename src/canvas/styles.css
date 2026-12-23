@@ -151,7 +151,7 @@ body {
   border-bottom: 1px solid var(--line);
 }
 
-.selected {
+.selected-box {
   max-width: 40%;
   margin-right: 8px;
   overflow: hidden;
@@ -160,7 +160,7 @@ body {
   white-space: nowrap;
 }
 
-.selected .kind {
+.selected-box .kind {
   color: var(--ink-soft);
   font: 13px/20px var(--prose);
 }

@@ -30,7 +30,7 @@ node dist/cli/main.js export examples/orders/orders.boxspec.json
 
 O export tem uma visão geral (`overview.md`), um arquivo por system a construir ou alterar (`systems/`) e, se houver uma relation entre systems ou com um shared resource, o texto para testar a integração (`integration.md`). Só este último mostra os `scenarios`.
 
-## Ver e copiar no navegador
+## Ver, copiar e editar no navegador
 
 ```sh
 node dist/cli/main.js open examples/orders/orders.boxspec.json
@@ -38,9 +38,22 @@ node dist/cli/main.js open examples/orders/orders.boxspec.json
 
 O comando abre o diagram no navegador e mostra o endereço no terminal. `Ctrl+C` encerra. A tela mostra os systems, os itens, as relations, o status e as open decisions, e tem um botão de copiar para cada texto do export, sem gravar nada em `export/`.
 
+Por enquanto, a tela move, recolhe, renomeia e apaga caixas. O resto se edita no arquivo. Para mover um system ou shared resource, arraste-o pelo título. Os outros comandos ficam na barra do alto e no teclado:
+
+| Tecla | O que faz |
+|---|---|
+| `Tab` | Vai para a próxima caixa e a seleciona |
+| `F2` | Renomeia: `Enter` confirma e `Esc` desiste. O `id` não muda |
+| `Espaço` | Recolhe ou expande um system |
+| `Delete` ou `Backspace` | Apaga a caixa, seus itens e as relations ligadas a eles, e limpa o `owner` que apontava para ela |
+| `Ctrl+Z` e `Ctrl+Shift+Z` (`Cmd` no Mac) | Desfaz e refaz, enquanto o comando roda |
+
+- **Cada alteração é gravada na hora**, sem botão, e muda só o seu trecho do arquivo. O que deixaria o diagram inválido é recusado com o motivo.
+- **Se o arquivo mudar por fora ou em outra aba**, nada é sobrescrito: a tela avisa ao voltar para ela ou na próxima alteração. Use `Reload` para ver o arquivo atual. O que não entrou continua na tela, com um botão para copiar, até você descartar. O histórico de desfazer recomeça.
+- **Se não der para gravar**, por falta de permissão ou porque o comando foi encerrado, a tela mostra o motivo e guarda a alteração. `Try again` tenta de novo.
+
 - **Arquivo que não existe:** é criado vazio, com o nome tirado do nome do arquivo. A pasta precisa existir.
 - **Arquivo com erros:** a tela mostra a linha e a correção de cada um. Corrija o arquivo e use `Check again`.
-- **A tela ainda não edita.** Depois de alterar o arquivo, recarregue a página antes de copiar.
 - **Cópia negada pelo navegador:** o texto aparece selecionado, para copiar com o teclado.
 - **O endereço é uma chave de acesso** enquanto o comando roda, e só funciona neste computador. Não o compartilhe.
 - **Sem abrir o navegador:** defina `BROWSER=none` e use o endereço do terminal.
@@ -49,7 +62,7 @@ Quem desenvolve o boxspec precisa do Chromium dos testes, instalado uma vez com 
 
 ## Estrutura
 
-O diagram tem `formatVersion` (sempre `1`), `name`, `objective`, `elements` e `relations`. Em `layout` ficam as posições visuais, que não entram no export: não mexa nelas.
+O diagram tem `formatVersion` (sempre `1`), `name`, `objective`, `elements` e `relations`. Em `layout` ficam as posições visuais e os systems recolhidos, que não entram no export: não mexa neles.
 
 Todo elemento tem `id`, `type` e `name`. O resto é opcional, então um desenho incompleto é válido.
 
