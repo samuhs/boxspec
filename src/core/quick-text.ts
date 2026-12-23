@@ -2,7 +2,7 @@ import { isNotApplicable, type Diagram, type Field, type NotApplicable, type Req
 import { applyOperations, type Operation, type Target } from "./edit.js";
 import { parseDiagram } from "./parse.js";
 import { isSameRequirement } from "./requirement-name.js";
-import { isSystem, type Item } from "./resolved-diagram.js";
+import { endName, endsIn, isContract, isSystem, relationTitle, resolveRelations, type End, type Item } from "./resolved-diagram.js";
 
 export type QuickText =
   /** `summary` says what the line will do. `suggestions` are whole lines, or the start of one. */
@@ -23,6 +23,7 @@ const KINDS = {
   queue: "a queue",
   "shared database": "a shared database",
   "shared queue": "a shared queue",
+  relation: "a relation",
 };
 type Kind = keyof typeof KINDS;
 
@@ -45,8 +46,12 @@ interface Change {
 interface Word {
   /** Whether a name comes after it, as in "db rates: PostgreSQL". */
   takesName?: true;
-  /** Where it can be used. Nowhere, if it is about a relation. */
+  /** Whether it says everything by itself, as "async" does. */
+  standsAlone?: true;
+  /** Where it can be used. */
   on: Kind[];
+  /** Why it cannot be used in this one, even so. */
+  refusal?: (subject: Subject) => string | undefined;
   acceptsNotApplicable?: true;
   /** What can come after the ":", when that is known. */
   options?: (subject: Subject) => string[];
@@ -55,8 +60,6 @@ interface Word {
 
 /** What comes after the ":", if anything does. */
 type Value = string | NotApplicable | undefined;
-
-const relationWord: Word = { on: [], read: () => refuseRelation() };
 
 const WORDS: Record<string, Word> = {
   endpoint: adding("endpoint", "protocol", ["system"]),
@@ -80,19 +83,23 @@ const WORDS: Record<string, Word> = {
   req: { takesName: true, on: ["system", "endpoint"], read: readRequirement },
   status: {
     ...replacing("status", (value) => value.toLowerCase()),
-    on: (Object.keys(KINDS) as Kind[]).filter((kind) => kind !== "drawing"),
+    on: (Object.keys(KINDS) as Kind[]).filter((kind) => kind !== "drawing" && kind !== "relation"),
     options: () => ["build", "change", "existing"],
+  },
+  protocol: { ...replacing("protocol", textIn), acceptsNotApplicable: true, on: ["relation"] },
+  sync: { standsAlone: true, on: ["relation"], read: (subject) => set(subject, "sync", true) },
+  async: { standsAlone: true, on: ["relation"], read: (subject) => set(subject, "sync", false) },
+  timeout: { ...replacing("timeout", textIn), on: ["relation"] },
+  fail: { ...replacing("onFailure", textIn), acceptsNotApplicable: true, on: ["relation"] },
+  case: {
+    on: ["relation"],
+    refusal: refuseCase,
+    read: (subject, value) => append(subject, "scenarios", shown(value), `Add case to ${subject.name}`),
   },
   note: {
     on: Object.keys(KINDS) as Kind[],
     read: (subject, value) => append(subject, "notes", shown(value), `Add note to ${subject.name}`),
   },
-  protocol: relationWord,
-  sync: relationWord,
-  async: relationWord,
-  timeout: relationWord,
-  fail: relationWord,
-  case: relationWord,
 };
 
 /** What a line typed by the author does to `target`. The rules are fixed: nothing in it is guessed. */
@@ -115,7 +122,11 @@ function findSubject(source: string, target: Target): Subject {
   const parsed = parseDiagram(source);
   if (!parsed.ok) throw new Refusal("The diagram has errors. Correct them in the file first.");
   const { diagram } = parsed;
-  if (target.kind === "relation") return refuseRelation();
+  if (target.kind === "relation") {
+    const relation = resolveRelations(diagram).find(({ details }) => details.id === target.id);
+    if (!relation) throw new Refusal(GONE);
+    return { target, kind: "relation", name: relationTitle(relation), fields: relation.details, diagram };
+  }
   if (target.kind === "diagram") {
     return { target, kind: "drawing", name: "the diagram", fields: diagram, diagram };
   }
@@ -127,12 +138,14 @@ function findSubject(source: string, target: Target): Subject {
     const item: Item | undefined = isSystem(element) ? element.items?.find(({ id }) => id === target.id) : undefined;
     if (item) return { target, kind: item.type, name: item.name, fields: item, diagram };
   }
-  throw new Refusal("What this line is about is no longer in the diagram.");
+  throw new Refusal(GONE);
 }
+
+const GONE = "What this line is about is no longer in the diagram.";
 
 function read(subject: Subject, line: string): Change {
   if (line === "") throw new Refusal(`Type what to do to ${subject.name}.`);
-  if (line.startsWith("->")) return refuseRelation();
+  if (line.startsWith(ARROW)) return link(subject, line.slice(ARROW.length).trim());
   if (line.startsWith("?")) {
     const question = line.slice(1).trim();
     if (!question) throw new Refusal('Write the question after "?".');
@@ -143,10 +156,12 @@ function read(subject: Subject, line: string): Change {
   // "note" is reserved, but not "note taker", because no name comes after it.
   const known = findWord(word);
   if (known && (known.takesName || rest === "")) {
-    if (known === relationWord) return refuseRelation();
     if (!known.on.includes(subject.kind)) throw misplaced(word, known, subject);
+    const refusal = known.refusal?.(subject);
+    if (refusal) throw new Refusal(refusal);
+    if (known.standsAlone && line !== word) throw new Refusal(`Write only "${word}".`);
     if (known.takesName && !rest) throw new Refusal(`Write a name after "${word}", such as "${word} name: value".`);
-    if (!known.takesName && !value) throw new Refusal(`Write a value after "${word}:".`);
+    if (!known.takesName && !known.standsAlone && !value) throw new Refusal(`Write a value after "${word}:".`);
     const isNotApplicable = value.toLowerCase() === "n/a" && word !== "note";
     if (isNotApplicable && !known.acceptsNotApplicable) {
       throw new Refusal(`"${word}" cannot be "n/a". Write its value, or leave it out.`);
@@ -154,8 +169,9 @@ function read(subject: Subject, line: string): Change {
     return known.read(subject, isNotApplicable ? { notApplicable: true } : value || undefined, rest);
   }
   if (subject.kind !== "drawing" && subject.kind !== "system") {
-    const words = wordsOn(subject.kind).map((start) => start.trim());
-    throw new Refusal(`${capitalize(KINDS[subject.kind])} takes only lines that start with ${words.join(", ")} or ?.`);
+    const words = startsIn(subject).map((start) => start.trim());
+    const last = words.pop()!;
+    throw new Refusal(`${capitalize(KINDS[subject.kind])} takes only lines that start with ${words.join(", ")} or ${last}.`);
   }
   return readName(subject, line);
 }
@@ -194,6 +210,13 @@ function readName(subject: Subject, line: string): Change {
   return add(subject, "component", head, "responsibility", value);
 }
 
+/** Only the integration text shows it, and that leaves out what happens inside one system. */
+function refuseCase({ target, diagram }: Subject): string | undefined {
+  const relation = resolveRelations(diagram).find(({ details }) => target.kind === "relation" && details.id === target.id);
+  if (!relation || isContract(relation)) return undefined;
+  return "A case is for a relation between systems or with a shared resource, and this one stays inside one system.";
+}
+
 function findWord(word: string): Word | undefined {
   return Object.hasOwn(WORDS, word) ? WORDS[word] : undefined;
 }
@@ -206,8 +229,87 @@ function split(line: string): { head: string; word: string; rest: string; value:
   return { head, word, rest: head.slice(word.length).trim(), value: line.slice(colon + 1).trim() };
 }
 
-function refuseRelation(): never {
-  throw new Refusal("Relations cannot be typed here yet. Create them in the file, and change them in the panel.");
+// Relations
+
+const ARROW = "->";
+
+/** The other end of a relation, as the author can write it. */
+interface Destination {
+  id: string;
+  name: string;
+  /** Its name and, if another box has the same one, its id. */
+  label: string;
+}
+
+/** Everything in the diagram. What starts the relation is there too, because it can have the name of another box. */
+function destinationsIn(diagram: Diagram): Destination[] {
+  const boxes = endsIn(diagram).map((end) => ({ id: (end.item ?? end.element).id, name: tidyName(endName(end)) }));
+  return boxes.map(({ id, name }) => {
+    const hasTwin = boxes.some((other) => other.id !== id && other.name === name);
+    return { id, name, label: hasTwin ? `${name} (id ${id})` : name };
+  });
+}
+
+function link({ target, kind, name, diagram }: Subject, wanted: string): Change {
+  if (target.kind !== "element") {
+    const actual = kind === "drawing" ? "this line is about the drawing" : `${name} is a relation`;
+    throw new Refusal(`"${ARROW}" is for a box, and ${actual}. Select where the relation starts first.`);
+  }
+  const all = destinationsIn(diagram);
+  const origin = all.find(({ id }) => id === target.id)!;
+  const others = all.filter((other) => other !== origin);
+  if (others.length === 0) throw new Refusal("There is no other box to link to yet. Create it first.");
+  if (!wanted) throw new Refusal(`Write where the relation goes after "${ARROW}", such as "${ARROW} ${others[0]!.label}".`);
+  const destination = findDestination(others, origin, tidyName(wanted));
+  const isRepeated = diagram.relations?.some(({ from, to }) => from === origin.id && to === destination.id);
+  return {
+    operations: [{ op: "connect", from: origin.id, to: destination.id }],
+    summary: `Add ${isRepeated ? "another " : ""}relation ${origin.label} -> ${destination.label}`,
+  };
+}
+
+/** The only one with the name. Between two of them, only the author can choose. */
+function findDestination(others: Destination[], origin: Destination, wanted: string): Destination {
+  const isNamed = ({ name, label }: Destination) => name === wanted || label === wanted;
+  const isAlike = ({ name, label }: Destination) => [name, label].some((text) => isSameText(text, wanted));
+  const exact = others.filter(isNamed);
+  const found = exact.length > 0 ? exact : others.filter(isAlike);
+  if (found.length === 1) return found[0]!;
+  if (found.length > 1) {
+    throw new Refusal(`${found.length} boxes are named ${wanted}. Choose one: ${listLabels(found)}.`);
+  }
+  if (isAlike(origin)) {
+    throw new Refusal(`A relation links two boxes, and this one would go from ${origin.label} to itself.`);
+  }
+  throw new Refusal(`No box is named ${wanted}. There is: ${listLabels(likely(others, wanted))}.`);
+}
+
+/** Those with `text` in their names, starting with those that start like it, or all of them if there is none. */
+function likely(destinations: Destination[], text: string): Destination[] {
+  const wanted = text.toLowerCase();
+  const placeOf = ({ label }: Destination) => label.toLowerCase().indexOf(wanted);
+  const starting = destinations.filter((destination) => placeOf(destination) === 0);
+  const containing = destinations.filter((destination) => placeOf(destination) > 0);
+  const found = [...starting, ...containing];
+  return found.length > 0 ? found : destinations;
+}
+
+/** The most that a sentence can have. The suggestions show the others. */
+const MAX_LABELS = 6;
+
+function listLabels(destinations: Destination[]): string {
+  const labels = destinations.slice(0, MAX_LABELS).map(({ label }) => label);
+  const left = destinations.length - labels.length;
+  return `${labels.join(", ")}${left > 0 ? ` and ${left} more` : ""}`;
+}
+
+/** As it can be typed: the same letter can be stored in two ways, and the page shows only one of several spaces. */
+function tidyName(name: string): string {
+  return name.normalize("NFC").trim().replace(/\s+/g, " ");
+}
+
+function isSameText(one: string, other: string): boolean {
+  return one.toLowerCase() === other.toLowerCase();
 }
 
 // What each word does
@@ -233,8 +335,11 @@ function replacing(field: string, valueIn: (text: string, subject: Subject) => s
   };
 }
 
+/** The fields whose names in the file would not say what they are. */
+const IN_WORDS: Record<string, string> = { sync: "mode", onFailure: "failure behavior" };
+
 /** Shows what was there, because it goes away. */
-function set(subject: Subject, field: string, value: string | string[] | Field[] | NotApplicable): Change {
+function set(subject: Subject, field: string, value: string | boolean | string[] | Field[] | NotApplicable): Change {
   const { name, fields, target, diagram } = subject;
   const old = fields[field];
   const inWords = (content: unknown) => {
@@ -243,12 +348,13 @@ function set(subject: Subject, field: string, value: string | string[] | Field[]
     const hasTwin = diagram.elements.some((other) => isSystem(other) && other !== owner && other.name === owner.name);
     return hasTwin ? `${owner.name} (id ${owner.id})` : owner.name;
   };
+  const what = IN_WORDS[field] ?? field;
   const hasOld = old !== undefined && !(Array.isArray(old) && old.length === 0);
   return {
     operations: [{ op: "set", target, field, value }],
     summary: hasOld
-      ? `Change ${field} of ${name} from ${inWords(old)} to ${inWords(value)}`
-      : `Set ${field} of ${name} to ${inWords(value)}`,
+      ? `Change ${what} of ${name} from ${inWords(old)} to ${inWords(value)}`
+      : `Set ${what} of ${name} to ${inWords(value)}`,
   };
 }
 
@@ -347,6 +453,7 @@ function splitList(value: string): string[] {
 /** A value in a sentence. */
 function shown(value: unknown): string {
   if (isNotApplicable(value)) return "not applicable";
+  if (typeof value === "boolean") return value ? "sync" : "async"; // The only field that is one.
   if (!Array.isArray(value)) return typeof value === "string" ? value : "";
   return value.map((entry: string | Field) => (typeof entry === "string" ? entry : describeField(entry))).join(", ");
 }
@@ -359,16 +466,18 @@ function describeField({ name, type, required, note }: Field): string {
 // Suggestions
 
 /** How each line that fits there starts. */
-function wordsOn(kind: Kind): string[] {
-  return Object.entries(WORDS)
-    .filter(([, { on }]) => on.includes(kind))
-    .map(([word, { takesName }]) => (takesName ? `${word} ` : `${word}: `));
+function startsIn(subject: Subject): string[] {
+  const words = Object.entries(WORDS)
+    .filter(([, { on, refusal }]) => on.includes(subject.kind) && !refusal?.(subject))
+    .map(([word, { takesName, standsAlone }]) => (standsAlone ? word : takesName ? `${word} ` : `${word}: `));
+  return [...words, ...(subject.target.kind === "element" ? [`${ARROW} `] : []), "? "];
 }
 
 function suggest(subject: Subject, typed: string): string[] {
+  if (typed.startsWith(ARROW)) return suggestDestinations(subject, typed);
   const { word, rest } = split(typed);
   const known = findWord(word);
-  let lines = [...wordsOn(subject.kind), "? "];
+  let lines = startsIn(subject);
   if (subject.kind === "system" && typed) lines.push(...METHODS.map((method) => `${method} /`));
   if (known && typed.includes(":") && rest === "" && known.on.includes(subject.kind)) {
     const options = [...(known.options?.(subject) ?? []), ...(known.acceptsNotApplicable ? ["n/a"] : [])];
@@ -376,6 +485,19 @@ function suggest(subject: Subject, typed: string): string[] {
   }
   const start = typed.toLowerCase();
   return lines.filter((line) => line.toLowerCase().startsWith(start) && line.length > typed.length);
+}
+
+/** Whole lines. The one that is already typed is left out. */
+function suggestDestinations({ target, diagram }: Subject, typed: string): string[] {
+  if (target.kind !== "element") return [];
+  const wanted = tidyName(typed.slice(ARROW.length));
+  const all = destinationsIn(diagram);
+  const origin = all.find(({ id }) => id === target.id)!;
+  if (isSameText(origin.label, wanted)) return [];
+  const others = all.filter((other) => other !== origin);
+  return likely(others, wanted)
+    .filter(({ label }) => label !== wanted)
+    .map(({ label }) => `${ARROW} ${label}`);
 }
 
 function capitalize(text: string): string {

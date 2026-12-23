@@ -22,8 +22,8 @@ interface Props {
   /** Whether the box that was selected is no longer in the drawing. */
   isGone: boolean;
   onSelect: (id: string | undefined) => void;
-  /** A new box, inside the selected one if there is one. It is selected, and may be out of sight. */
-  onCreate: (id: string) => void;
+  /** A new box, with the system that it is in, or a new relation. It is selected, and may be out of sight. */
+  onCreate: (id: string, systemId: string | undefined) => void;
 }
 
 /** Where the author creates and describes boxes by typing. */
@@ -37,9 +37,9 @@ export function QuickLine({ session, state, diagram, selected, isGone, onSelect,
     () => (text.includes("\n") ? [] : interpretQuickText(source, target, text).suggestions),
     [source, target, text],
   );
-  /** Without it, what has the selected box is the drawing. */
-  const parent = selected?.system;
-  const about = selected ? `${selected.title}${parent ? ` of ${parent.name}` : ""}` : "the drawing";
+  /** What Escape goes to: the system of an item, or where a relation starts, to type another one. */
+  const parent = selected?.system ?? selected?.origin;
+  const about = selected ? `${selected.title}${selected.system ? ` of ${selected.system.name}` : ""}` : "the drawing";
   // What was typed for one box must not go to another place without the author saying so.
   const isLost = isGone && text.trim() !== "";
   const cannot = trouble ? STOPPED : isLost ? LOST : plan.problem;
@@ -78,7 +78,7 @@ export function QuickLine({ session, state, diagram, selected, isGone, onSelect,
 
   const apply = () => {
     if (!text.trim()) return;
-    const isAdding = plan.operations.some(({ op }) => op === "add");
+    const isAdding = plan.operations.some(({ op }) => op === "add" || op === "connect");
     // What is new must be seen.
     const system = diagram.elements.filter(isSystem).find((element) => element === selected?.values);
     const isHidden = isAdding && system !== undefined && isCollapsed(diagram, system);
@@ -86,7 +86,9 @@ export function QuickLine({ session, state, diagram, selected, isGone, onSelect,
     const isDone =
       !trouble && !isLost && plan.operations.length > 0 && session.edit([...opening, ...plan.operations]).length === 0;
     session.typeLine({ text: isDone ? plan.rest : text, about: isLost ? state.line.about : about, isRefused: cannot !== undefined });
-    if (isDone && isAdding && plan.created) onCreate(plan.created);
+    const { created } = plan;
+    if (!isDone || !isAdding || !created) return;
+    onCreate(created.id, created.kind === "element" && target.kind === "element" ? target.id : undefined);
   };
 
   const onKeyDown = (event: ReactKeyboardEvent<HTMLTextAreaElement>) => {
@@ -159,10 +161,11 @@ const PLACEHOLDERS: Record<string, string> = {
   drawing: "orders-api: Python, FastAPI",
   system: "POST /orders",
   endpoint: "in: sku string*, coupon string?",
-  component: "note: only on weekdays",
+  component: "-> stock-api GET /stock/{sku}",
   tool: "in: sku string*, coupon string?",
   database: "entities: orders, coupons",
   queue: "topic order.created: order_id string*",
+  relation: "timeout: 1 s",
 };
 
 interface Plan {
@@ -173,7 +176,7 @@ interface Plan {
   /** The line with the problem and those after it. */
   rest: string;
   /** What to go on with. After several lines, the author goes on where they were. */
-  created?: string;
+  created?: Exclude<Target, { kind: "diagram" }>;
 }
 
 /** Each line is about the same target, and is read over what the ones before it did. */
@@ -191,7 +194,7 @@ function planLines(source: string, target: Target, text: string): Plan {
     plan.operations.push(...result.operations);
     plan.summaries.push(result.summary);
     const { selected } = applied;
-    plan.created = plan.summaries.length === 1 && selected?.kind === "element" ? selected.id : undefined;
+    plan.created = plan.summaries.length === 1 && selected?.kind !== "diagram" ? selected : undefined;
   }
   return plan;
 }

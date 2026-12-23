@@ -38,13 +38,13 @@ node dist/cli/main.js open examples/orders/orders.boxspec.json
 
 O comando abre o diagram no navegador e mostra o endereço no terminal. `Ctrl+C` encerra. A tela mostra os systems, os itens, as relations, o status e as open decisions, e tem um botão de copiar para cada texto do export, sem gravar nada em `export/`.
 
-A tela cria e descreve systems, shared resources e itens por [texto rápido](#texto-rápido) e altera tudo o que já está no diagram. Por enquanto, só as relations novas se criam no arquivo. Para mover um system ou shared resource, arraste-o pelo título. Os outros comandos ficam no alto e no teclado, e `Shortcuts` mostra a lista:
+A tela cria e descreve systems, shared resources, itens e relations por [texto rápido](#texto-rápido) e altera tudo o que já está no diagram. Para mover um system ou shared resource, arraste-o pelo título. Para ligar duas caixas com o mouse, passe sobre a primeira e arraste o ponto da borda direita até a segunda. Soltar fora de uma caixa não cria nada. Os outros comandos ficam no alto e no teclado, e `Shortcuts` mostra a lista:
 
 | Tecla | O que faz |
 |---|---|
 | `Enter` | No desenho ou em uma caixa, vai para a linha de texto rápido. Na linha, aplica o que foi digitado |
 | `Shift+Enter` | Na linha, começa outra. Todas são aplicadas juntas |
-| `Esc` | Na linha, sobe de um item para o seu system, e dele para o desenho. O texto continua lá |
+| `Esc` | Na linha, volta de uma relation para a caixa onde ela começa, sobe de um item para o seu system, e dele para o desenho. O texto continua lá |
 | `Tab` | Vai para a próxima caixa ou relation e a seleciona. Na linha, vai para as sugestões |
 | `F4` | Vai para os campos do que está selecionado e, de lá, para a caixa |
 | `F2` | Renomeia: `Enter` confirma e `Esc` desiste. O `id` não muda |
@@ -74,7 +74,7 @@ Em toda a tela:
 
 ### Texto rápido
 
-A linha acima do desenho cria e descreve caixas. Ela diz de que caixa trata, a selecionada, ou se é do desenho. Antes de `Enter`, mostra o que vai acontecer. O que acaba de ser criado fica selecionado, pronto para receber os dados.
+A linha acima do desenho cria e descreve caixas e relations. Ela diz de que trata: do que está selecionado ou do desenho. Antes de `Enter`, mostra o que vai acontecer. O que acaba de ser criado fica selecionado, pronto para receber os dados.
 
 | Onde | Digitar | Resultado |
 |---|---|---|
@@ -94,11 +94,18 @@ A linha acima do desenho cria e descreve caixas. Ela diz de que caixa trata, a s
 | Fila | `topic order.created: order_id string*` | Acrescenta um tópico ou troca o de mesmo nome |
 | Shared resource | `owner: orders-api` | Owner, pelo nome |
 | System ou endpoint | `req p95: 300 ms` | Acrescenta um requisito ou troca o de mesmo nome |
-| Qualquer caixa | `status: change`, `note: …`, `? …` | Status, business note, dúvida do autor |
+| Qualquer caixa | `-> stock-api GET /stock/{sku}` | Relation para outra caixa, pelo nome |
+| Relation | `protocol: gRPC`, `sync`, `async`, `timeout: 1 s`, `fail: recusa com 503` | Dados da relation |
+| Relation entre systems | `case: sku sem estoque: pedido recusado` | Acrescenta um caso a verificar, com o resultado |
+| Qualquer caixa | `status: change` | Status |
+| Qualquer lugar | `note: …`, `? …` | Business note, dúvida do autor |
 | Campo que aceita | `auth: n/a` | "Não se aplica" |
 
-- **Substituir ou acrescentar:** `err`, `note` e `?` acrescentam. Os outros campos são substituídos, e `in`, `out` e `entities` trocam a lista inteira.
-- **Palavras reservadas:** em qualquer caixa e no desenho, as da tabela, em minúsculas, e as das relations (`protocol`, `sync`, `async`, `timeout`, `fail` e `case`) não servem de nome. Para usar uma delas como nome, crie a caixa com outro e renomeie com `F2`.
+- **Destino de uma relation:** o system (`stock-api`), o item com o seu system na frente (`stock-api GET /stock/{sku}`) ou o shared resource (`events`). As sugestões aparecem ao digitar qualquer parte do nome: `Tab` vai até elas e `Enter` aceita. Se duas caixas têm o mesmo nome, a tela não escolhe: mostra as duas com o `id`, como `-> stock-api StockCounter (id counter-2)`.
+- **Depois de criar uma relation**, a linha passa a tratar dela. `Esc` volta para a caixa onde ela começa, para digitar outra.
+- **`case`** só vale entre systems ou com um shared resource.
+- **Substituir ou acrescentar:** `err`, `case`, `note` e `?` acrescentam. Os outros campos são substituídos, e `in`, `out` e `entities` trocam a lista inteira.
+- **Palavras reservadas:** em qualquer caixa e no desenho, as da tabela, em minúsculas, não servem de nome. Para usar uma delas como nome, crie a caixa com outro e renomeie com `F2`.
 - **Várias linhas**, coladas ou digitadas com `Shift+Enter`, tratam todas da mesma caixa. Elas são aplicadas em ordem, até a primeira com problema. Essa e as seguintes continuam na linha. Desfazer desfaz todas as que entraram juntas.
 - **Uma linha que não pode ser aplicada** continua lá, com o motivo, e não altera o arquivo.
 - **`note` e `?` no desenho** valem para o diagram inteiro.
