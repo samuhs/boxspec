@@ -21,11 +21,14 @@ export interface Box {
 }
 
 /** Sizes in pixels. They come from the content and not from the screen, so a diagram always opens the same way. */
-const HEADER_HEIGHT = 64;
+const HEADER_HEIGHT = 66;
 const ITEM_HEIGHT = 48;
 const ITEM_GAP = 8;
 const PADDING = 14;
-const RESOURCE_HEIGHT = 88;
+const RESOURCE_HEIGHT = 96;
+/** What the drawing before a name takes. */
+const HEADING_ICON = 36;
+const ITEM_ICON = 26;
 const MIN_WIDTH = 250;
 const MAX_WIDTH = 460;
 /** Between two neighbours: room for the arrows and what is written on them. */
@@ -103,20 +106,30 @@ export function placing(
   change: { position?: Point; collapsed?: boolean },
 ): Operation[] {
   const boxes = placeElements(diagram, shownRelations(diagram));
-  const rounded = ({ x, y }: Point) => ({ x: Math.round(x), y: Math.round(y) });
   // A position that the author wrote stays as it is until the box moves.
   const kept = change.position ? undefined : savedPosition(diagram.layout?.[id]);
   const position = kept ?? rounded(change.position ?? boxes.get(id)!);
   const { collapsed } = change;
   const own = { ...position, ...(collapsed !== undefined && { collapsed }) };
+  return [{ op: "place", layout: Object.fromEntries([[id, own]]) }, ...keepingOthers(diagram, boxes, id, position)];
+}
+
+/** What to do when the author drops a new box in the drawing, which does not have it yet. */
+export function placingNew(diagram: Diagram, id: string, point: Point): Operation[] {
+  const position = rounded(point);
+  const boxes = placeElements(diagram, shownRelations(diagram));
+  return [{ op: "place", layout: Object.fromEntries([[id, position]]) }, ...keepingOthers(diagram, boxes, id, position)];
+}
+
+function keepingOthers(diagram: Diagram, boxes: Map<string, ElementBox>, id: string, position: Point): Operation[] {
   const others = [...boxes]
     .filter(([other]) => other !== id && !savedPosition(diagram.layout?.[other]))
     .map(([other, box]) => [other, rounded(box)] as const);
-  const operations: Operation[] = [{ op: "place", layout: Object.fromEntries([[id, own]]) }];
-  if (others.length > 0) {
-    operations.push({ op: "place", layout: Object.fromEntries([[id, position], ...others]) });
-  }
-  return operations;
+  return others.length > 0 ? [{ op: "place", layout: Object.fromEntries([[id, position], ...others]) }] : [];
+}
+
+function rounded({ x, y }: Point): Point {
+  return { x: Math.round(x), y: Math.round(y) };
 }
 
 /** The relations as the drawing shows them: those with an item of a collapsed system end at the system. */
@@ -143,7 +156,7 @@ function sizeOf(diagram: Diagram, element: System | SharedResource, relations: R
   // About the width of a letter in the font of the names, plus the status beside it.
   const nameWidth = (name: string, letter: number, status: string) => name.length * letter + status.length * 8 + 60;
   const isClosed = isCollapsed(diagram, element);
-  const header = nameWidth(element.name, 9.4, elementStatus(element)) + (isClosed ? 70 : 0); // The number of items.
+  const header = HEADING_ICON + nameWidth(element.name, 9.4, elementStatus(element)) + (isClosed ? 70 : 0); // The number of items.
   if (!isSystem(element)) {
     return { width: clamp(header, MIN_WIDTH, MAX_WIDTH), height: RESOURCE_HEIGHT, itemWidth: 0 };
   }
@@ -152,7 +165,7 @@ function sizeOf(diagram: Diagram, element: System | SharedResource, relations: R
   const gutter = lanes ? laneOffset(lanes - 1) : 0;
   const widest = Math.max(
     header - 2 * PADDING - gutter,
-    ...items.map((item) => nameWidth(item.name, 7.9, item.status ? itemStatus(item, element) : "")),
+    ...items.map((item) => ITEM_ICON + nameWidth(item.name, 7.9, item.status ? itemStatus(item, element) : "")),
   );
   const itemWidth = clamp(widest, MIN_WIDTH - 2 * PADDING, MAX_WIDTH - 2 * PADDING);
   return {
@@ -160,6 +173,11 @@ function sizeOf(diagram: Diagram, element: System | SharedResource, relations: R
     height: HEADER_HEIGHT + (items.length ? items.length * (ITEM_HEIGHT + ITEM_GAP) - ITEM_GAP + PADDING : 0),
     itemWidth,
   };
+}
+
+/** Of a system without items, or of a shared resource, that is not in the diagram yet. */
+export function newBoxSize(diagram: Diagram, { type, name }: { type: string; name: string }): Size {
+  return sizeOf(diagram, { id: "", type, name } as System | SharedResource, []);
 }
 
 /**
