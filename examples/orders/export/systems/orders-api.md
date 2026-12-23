@@ -1,7 +1,7 @@
 # orders-api
 > Everything below is decided. Ask only about "Open decisions".
 
-Status: build | Stack: FastAPI | Repo: orders-api
+Status: build | Kind: api | Stack: FastAPI | Repo: orders-api
 Requirements: p95 300 ms; disponibilidade 99,9%
 
 - Business note: atende só o canal web nesta fase
@@ -37,6 +37,7 @@ Requirements: p95 300 ms; disponibilidade 99,9%
 - Not applicable: input; error responses; authentication
 
 ### OrderService
+- Kind: domain service
 - Responsibility: valida estoque, calcula total e grava o pedido
 - Relations: orders-db (SQL); stock-api GET /stock/{sku}
 

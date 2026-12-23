@@ -169,6 +169,10 @@
           "type": "string",
           "const": "system"
         },
+        "kind": {
+          "description": "What it is, such as api, worker, dag, frontend, agent, or any other word of the author.",
+          "$ref": "#/$defs/line"
+        },
         "stack": {
           "anyOf": [
             {
@@ -442,6 +446,10 @@
         "type": {
           "type": "string",
           "const": "component"
+        },
+        "kind": {
+          "description": "What it is, such as api, worker, dag, frontend, agent, or any other word of the author.",
+          "$ref": "#/$defs/line"
         },
         "responsibility": {
           "$ref": "#/$defs/text"

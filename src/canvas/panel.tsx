@@ -224,6 +224,7 @@ interface ValueProps {
 /** The control of a field, or of a field inside an entry of a list. */
 function Value(props: ValueProps) {
   const { spec, label, path, shown, isStopped, hasFocus, onType, onFinish, problems, problemId } = props;
+  const suggestionsId = useId();
   const isWrong = problems.has(path);
   const common = {
     "aria-label": label,
@@ -235,14 +236,24 @@ function Value(props: ValueProps) {
   switch (spec.kind) {
     case "line":
       return (
-        <input
-          {...common}
-          value={(shown as string | undefined) ?? ""}
-          placeholder={spec.hint}
-          readOnly={isStopped}
-          onChange={(event) => onType(event.target.value)}
-          onKeyDown={(event) => isEnter(event) && onFinish()}
-        />
+        <>
+          <input
+            {...common}
+            list={spec.suggestions && suggestionsId}
+            value={(shown as string | undefined) ?? ""}
+            placeholder={spec.hint}
+            readOnly={isStopped}
+            onChange={(event) => onType(event.target.value)}
+            onKeyDown={(event) => isEnter(event) && onFinish()}
+          />
+          {spec.suggestions && (
+            <datalist id={suggestionsId}>
+              {spec.suggestions.map((suggestion) => (
+                <option key={suggestion} value={suggestion} />
+              ))}
+            </datalist>
+          )}
+        </>
       );
     case "text":
     case "lines":

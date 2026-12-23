@@ -105,9 +105,18 @@ const endpoint = object({
   requirements: z.array(requirement).optional().describe("Each one prevails over the same requirement of the system."),
 }).meta({ id: "endpoint" });
 
+/** The kinds that boxspec knows by name. An author can write any other. */
+export const BOX_KINDS = ["api", "worker", "dag", "frontend", "agent"] as const;
+
+/** Never an open decision: most boxes are clear without it. */
+const boxKind = {
+  kind: line.optional().describe(`What it is, such as ${BOX_KINDS.join(", ")}, or any other word of the author.`),
+};
+
 const component = object({
   ...elementBase,
   type: z.literal("component"),
+  ...boxKind,
   responsibility: text.optional(),
 }).meta({ id: "component", description: "A part of a system's logic, at a high level." });
 
@@ -139,6 +148,7 @@ const system = object({
   name: line.refine((name) => fileName(name) !== "", {
     error: "The export file is named after this. Use at least one letter or digit.",
   }).describe("The export file is named after this, so it needs a letter or digit."),
+  ...boxKind,
   stack: orNotApplicable(line),
   repository: line.optional(),
   requirements: z.array(requirement).optional(),

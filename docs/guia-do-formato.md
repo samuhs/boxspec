@@ -120,9 +120,9 @@ Todo elemento tem `id`, `type` e `name`. O resto é opcional, então um desenho 
 
 | `type` | O que é | Onde fica | Campos próprios |
 |---|---|---|---|
-| `system` | O que roda sozinho: API, worker, front ou serviço de terceiros | `elements` | `stack`, `repository`, `requirements`, `items` |
+| `system` | O que roda sozinho: API, worker, front ou serviço de terceiros | `elements` | `kind`, `stack`, `repository`, `requirements`, `items` |
 | `endpoint` | Uma operação que o system oferece, como `POST /orders` | `items` de um system | `protocol` (`HTTP`, se omitido), `input`, `output`, `errors`, `authentication`, `requirements` |
-| `component` | Uma parte da lógica do system | `items` de um system | `responsibility` |
+| `component` | Uma parte da lógica do system | `items` de um system | `kind`, `responsibility` |
 | `tool` | Uma função que um agente de IA pode chamar | `items` de um system | `description`, `input`, `output` |
 | `database` | Um banco | `items` de um system ou, se for um shared resource, `elements` | `technology`, `entities`; `owner` em `elements` |
 | `queue` | Uma fila | Igual a `database` | `technology`, `topics`, cada um com `name` e `fields`; `owner` em `elements` |
@@ -130,6 +130,7 @@ Todo elemento tem `id`, `type` e `name`. O resto é opcional, então um desenho 
 - **Listas de campos** (`input`, `output` e `fields`): cada campo tem `name`, `type`, `required` e `note`. Não há objetos aninhados; explique-os em uma nota.
 - **Listas de textos** (`errors` e `entities`): um texto por erro, como `404: sku desconhecido`, ou por entidade.
 - **Requisitos** (`requirements`): pares de `name` e `value`, como `p95` e `300 ms`. O do endpoint prevalece sobre o do system.
+- **`kind`**: o que um system ou componente é, em uma linha. Use `api`, `worker`, `dag`, `frontend` ou `agent`, se um deles servir, ou outro texto, como `cron`. Nos outros elementos é erro. A falta dele não gera uma open decision, e ele não aceita "não se aplica".
 - **`owner`**: o `id` do system que cria e altera o shared resource.
 
 O diagram, os elementos e as relations também aceitam:

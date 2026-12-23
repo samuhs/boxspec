@@ -8,6 +8,7 @@
       "id": "orders-api",
       "type": "system",
       "name": "orders-api",
+      "kind": "api",
       "stack": "FastAPI",
       "repository": "orders-api",
       "requirements": [
@@ -52,6 +53,7 @@
           "id": "order-service",
           "type": "component",
           "name": "OrderService",
+          "kind": "domain service",
           "responsibility": "valida estoque, calcula total e grava o pedido"
         },
         {
@@ -68,6 +70,7 @@
       "type": "system",
       "name": "stock-api",
       "status": "change",
+      "kind": "api",
       "stack": "Go",
       "repository": "stock-api",
       "items": [

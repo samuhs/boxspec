@@ -14,6 +14,10 @@ _Avoid_: Canvas (é a tela de edição), board
 Uma unidade que roda sozinha, como uma API, um worker ou um front. Dois systems podem viver no mesmo repositório, e um serviço de terceiros também é um system.
 _Avoid_: Repositório, projeto, serviço, externo
 
+**Kind**:
+O que um system ou componente é, nas palavras do autor, como api, worker ou dag. Não é o tipo do elemento, que diz se ele é um system, um endpoint, um componente ou outra parte do desenho.
+_Avoid_: Tipo, type, categoria
+
 **Tool**:
 Uma função que um system oferece para um agente de IA chamar.
 _Avoid_: Ferramenta, plugin
