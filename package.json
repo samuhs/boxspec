@@ -12,7 +12,8 @@
     "boxspec": "dist/cli/main.js"
   },
   "scripts": {
-    "build": "tsc -p tsconfig.json",
+    "build": "tsc -p tsconfig.json && node dist/build/json-schema.js dist/boxspec.schema.json",
+    "schema": "npm run build && node dist/build/json-schema.js schema/boxspec.schema.json",
     "typecheck": "tsc -p src/core/tsconfig.json && tsc -p tsconfig.json --noEmit && tsc -p tests/tsconfig.json",
     "test": "npm run build && vitest run"
   },
@@ -22,6 +23,7 @@
   },
   "devDependencies": {
     "@types/node": "^22.20.8",
+    "ajv": "^8.20.0",
     "typescript": "^7.1.2",
     "vitest": "^5.1.2"
   }

@@ -2,6 +2,7 @@
 > Everything below is decided. Ask only about "Open decisions".
 
 Status: build | Stack: FastAPI | Repo: orders-api
+Requirements: p95 300 ms; disponibilidade 99,9%
 
 - Business note: atende só o canal web nesta fase
 
@@ -16,16 +17,34 @@ Status: build | Stack: FastAPI | Repo: orders-api
 - Errors:
   - 409: sem estoque
   - 422: quantidade inválida
+  - 503: estoque fora do ar
 - Authentication: Bearer JWT
+- Requirements: p95 1,5 s
 - Relations: OrderService
 - Business note: rejeita pedido sem estoque
 
-### WatchOrder
-- Protocol: gRPC
+### GET /orders/{order_id}
+- Protocol: HTTP
+- Input: order_id (string, required)
+- Output:
+  - status (string, required): recebido, pago ou cancelado
+- Authentication: Bearer JWT
+- Relations: orders-db (SQL)
+
+### GET /health
+- Protocol: HTTP
+- Output: status (string, required)
+- Not applicable: input; error responses; authentication
 
 ### OrderService
-- Responsibility: valida estoque e calcula total
-- Relations: stock-api GET /stock/{sku}
+- Responsibility: valida estoque, calcula total e grava o pedido
+- Relations: orders-db (SQL); stock-api GET /stock/{sku}
+
+### orders-db
+- Type: database
+- Technology: PostgreSQL
+- Entities: orders; coupons
+- Used by: OrderService; GET /orders/{order_id}
 
 ## Contracts
 ### orders-api OrderService -> stock-api GET /stock/{sku}
@@ -41,16 +60,17 @@ Status: build | Stack: FastAPI | Repo: orders-api
 - Errors:
   - 404: sku desconhecido
 - Authentication: API key
+- Requirements: p95 100 ms
+- Custom field "Cache": nenhum, porque o saldo muda a cada venda
 
 ### stock-api -> orders-api
 - Protocol: webhook
 - Mode: async
 - Business note: avisa quando um produto volta ao estoque
+- Requirements: p95 300 ms; disponibilidade 99,9%
 
 ## Open decisions
-- orders-api WatchOrder: input not defined
-- orders-api WatchOrder: output not defined
-- orders-api WatchOrder: error responses not defined
-- orders-api WatchOrder: authentication not defined
+- orders-api GET /orders/{order_id}: error responses not defined
 - stock-api -> orders-api: destination endpoint not defined
 - stock-api -> orders-api: failure behavior not defined
+- Author's question about stock-api -> orders-api: avisa também quando a volta vem de um pedido cancelado?

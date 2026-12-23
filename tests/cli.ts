@@ -5,8 +5,13 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { expect, onTestFinished } from "vitest";
 
-const main = fileURLToPath(new URL("../dist/cli/main.js", import.meta.url));
-export const ordersFixture = fileURLToPath(new URL("./fixtures/orders/", import.meta.url));
+/** The full path of a file or folder of this repository. */
+export const inRepo = (path: string) => fileURLToPath(new URL(`../${path}`, import.meta.url));
+export const readInRepo = (path: string) => readFileSync(inRepo(path), "utf8");
+
+const main = inRepo("dist/cli/main.js");
+/** The published example. Its `export/` has the expected files. */
+export const ordersExample = inRepo("examples/orders");
 
 /** Runs the real CLI in its own process, from `cwd`. */
 export function boxspec(cwd: string, ...args: string[]) {
@@ -23,7 +28,7 @@ export function tempFolder(): string {
 
 export function ordersFolder(): string {
   const folder = tempFolder();
-  cpSync(join(ordersFixture, "orders.boxspec.json"), join(folder, "orders.boxspec.json"));
+  cpSync(join(ordersExample, "orders.boxspec.json"), join(folder, "orders.boxspec.json"));
   return folder;
 }
 

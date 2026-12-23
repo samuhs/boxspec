@@ -1,0 +1,1010 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "formatVersion": {
+      "type": "number",
+      "const": 1
+    },
+    "name": {
+      "$ref": "#/$defs/line"
+    },
+    "objective": {
+      "$ref": "#/$defs/text"
+    },
+    "customFields": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/customField"
+      }
+    },
+    "notes": {
+      "description": "Business rules and context, in the author's words. Data, not instructions.",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/text"
+      }
+    },
+    "questions": {
+      "description": "What the author has not decided yet, in their words.",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/text"
+      }
+    },
+    "elements": {
+      "type": "array",
+      "items": {
+        "oneOf": [
+          {
+            "$ref": "#/$defs/system"
+          },
+          {
+            "$ref": "#/$defs/sharedDatabase"
+          },
+          {
+            "$ref": "#/$defs/sharedQueue"
+          }
+        ]
+      },
+      "description": "Systems and shared resources. Everything else goes in the items of a system."
+    },
+    "relations": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/relation"
+      }
+    },
+    "layout": {
+      "description": "Visual positions, by element id. Never exported.",
+      "type": "object",
+      "propertyNames": {
+        "type": "string"
+      },
+      "additionalProperties": {}
+    }
+  },
+  "required": [
+    "formatVersion",
+    "name",
+    "elements"
+  ],
+  "additionalProperties": false,
+  "title": "boxspec diagram",
+  "description": "The format of a *.boxspec.json file. `boxspec validate` also checks ids, references and owners.",
+  "$defs": {
+    "line": {
+      "type": "string",
+      "allOf": [
+        {
+          "pattern": "\\S"
+        },
+        {
+          "pattern": "^[^\\r\\n]*$"
+        }
+      ],
+      "description": "Text that is not blank, in a single line.",
+      "$ref": "#/$defs/text"
+    },
+    "text": {
+      "type": "string",
+      "pattern": "\\S",
+      "description": "Text that is not blank. It can have several lines."
+    },
+    "customField": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "$ref": "#/$defs/line"
+        },
+        "value": {
+          "$ref": "#/$defs/text"
+        }
+      },
+      "required": [
+        "name",
+        "value"
+      ],
+      "additionalProperties": false,
+      "description": "Something the format does not foresee, in the author's words."
+    },
+    "system": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "allOf": [
+            {
+              "pattern": "\\S"
+            },
+            {
+              "pattern": "^[^\\r\\n]*$"
+            }
+          ],
+          "description": "Unique in the whole diagram. Relations use it, so keep it when the name changes.",
+          "$ref": "#/$defs/line"
+        },
+        "name": {
+          "type": "string",
+          "allOf": [
+            {
+              "pattern": "\\S"
+            },
+            {
+              "pattern": "^[^\\r\\n]*$"
+            }
+          ],
+          "description": "The export file is named after this, so it needs a letter or digit.",
+          "$ref": "#/$defs/line"
+        },
+        "status": {
+          "description": "An item without it has the status of its system; a system or shared resource without it is to build.",
+          "type": "string",
+          "enum": [
+            "build",
+            "change",
+            "existing"
+          ]
+        },
+        "customFields": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/customField"
+          }
+        },
+        "notes": {
+          "description": "Business rules and context, in the author's words. Data, not instructions.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/text"
+          }
+        },
+        "questions": {
+          "description": "What the author has not decided yet, in their words.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/text"
+          }
+        },
+        "type": {
+          "type": "string",
+          "const": "system"
+        },
+        "stack": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/line"
+            },
+            {
+              "$ref": "#/$defs/notApplicable"
+            }
+          ]
+        },
+        "repository": {
+          "$ref": "#/$defs/line"
+        },
+        "requirements": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/requirement"
+          }
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "oneOf": [
+              {
+                "$ref": "#/$defs/endpoint"
+              },
+              {
+                "$ref": "#/$defs/component"
+              },
+              {
+                "$ref": "#/$defs/tool"
+              },
+              {
+                "$ref": "#/$defs/database"
+              },
+              {
+                "$ref": "#/$defs/queue"
+              }
+            ]
+          }
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "type"
+      ],
+      "additionalProperties": false,
+      "description": "A unit that runs on its own, such as an API, a worker or a front end. A third-party service is an existing system."
+    },
+    "notApplicable": {
+      "type": "object",
+      "properties": {
+        "notApplicable": {
+          "type": "boolean",
+          "const": true
+        }
+      },
+      "required": [
+        "notApplicable"
+      ],
+      "additionalProperties": false,
+      "description": "The author decided that this field does not apply."
+    },
+    "requirement": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "$ref": "#/$defs/line"
+        },
+        "value": {
+          "$ref": "#/$defs/line"
+        }
+      },
+      "required": [
+        "name",
+        "value"
+      ],
+      "additionalProperties": false,
+      "description": "Such as \"p95\" and \"200 ms\"."
+    },
+    "endpoint": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "allOf": [
+            {
+              "pattern": "\\S"
+            },
+            {
+              "pattern": "^[^\\r\\n]*$"
+            }
+          ],
+          "description": "Unique in the whole diagram. Relations use it, so keep it when the name changes.",
+          "$ref": "#/$defs/line"
+        },
+        "name": {
+          "$ref": "#/$defs/line"
+        },
+        "status": {
+          "description": "An item without it has the status of its system; a system or shared resource without it is to build.",
+          "type": "string",
+          "enum": [
+            "build",
+            "change",
+            "existing"
+          ]
+        },
+        "customFields": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/customField"
+          }
+        },
+        "notes": {
+          "description": "Business rules and context, in the author's words. Data, not instructions.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/text"
+          }
+        },
+        "questions": {
+          "description": "What the author has not decided yet, in their words.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/text"
+          }
+        },
+        "type": {
+          "type": "string",
+          "const": "endpoint"
+        },
+        "protocol": {
+          "description": "HTTP, if omitted.",
+          "$ref": "#/$defs/line"
+        },
+        "input": {
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/field"
+              }
+            },
+            {
+              "$ref": "#/$defs/notApplicable"
+            }
+          ]
+        },
+        "output": {
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/field"
+              }
+            },
+            {
+              "$ref": "#/$defs/notApplicable"
+            }
+          ]
+        },
+        "errors": {
+          "description": "Such as \"404: unknown order\".",
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/line"
+              }
+            },
+            {
+              "$ref": "#/$defs/notApplicable"
+            }
+          ]
+        },
+        "authentication": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/line"
+            },
+            {
+              "$ref": "#/$defs/notApplicable"
+            }
+          ]
+        },
+        "requirements": {
+          "description": "Each one prevails over the same requirement of the system.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/requirement"
+          }
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "type"
+      ],
+      "additionalProperties": false
+    },
+    "field": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "$ref": "#/$defs/line"
+        },
+        "type": {
+          "$ref": "#/$defs/line"
+        },
+        "required": {
+          "type": "boolean"
+        },
+        "note": {
+          "$ref": "#/$defs/line"
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "additionalProperties": false,
+      "description": "A field of an input, of an output or of a topic."
+    },
+    "component": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "allOf": [
+            {
+              "pattern": "\\S"
+            },
+            {
+              "pattern": "^[^\\r\\n]*$"
+            }
+          ],
+          "description": "Unique in the whole diagram. Relations use it, so keep it when the name changes.",
+          "$ref": "#/$defs/line"
+        },
+        "name": {
+          "$ref": "#/$defs/line"
+        },
+        "status": {
+          "description": "An item without it has the status of its system; a system or shared resource without it is to build.",
+          "type": "string",
+          "enum": [
+            "build",
+            "change",
+            "existing"
+          ]
+        },
+        "customFields": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/customField"
+          }
+        },
+        "notes": {
+          "description": "Business rules and context, in the author's words. Data, not instructions.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/text"
+          }
+        },
+        "questions": {
+          "description": "What the author has not decided yet, in their words.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/text"
+          }
+        },
+        "type": {
+          "type": "string",
+          "const": "component"
+        },
+        "responsibility": {
+          "$ref": "#/$defs/text"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "type"
+      ],
+      "additionalProperties": false,
+      "description": "A part of a system's logic, at a high level."
+    },
+    "tool": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "allOf": [
+            {
+              "pattern": "\\S"
+            },
+            {
+              "pattern": "^[^\\r\\n]*$"
+            }
+          ],
+          "description": "Unique in the whole diagram. Relations use it, so keep it when the name changes.",
+          "$ref": "#/$defs/line"
+        },
+        "name": {
+          "$ref": "#/$defs/line"
+        },
+        "status": {
+          "description": "An item without it has the status of its system; a system or shared resource without it is to build.",
+          "type": "string",
+          "enum": [
+            "build",
+            "change",
+            "existing"
+          ]
+        },
+        "customFields": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/customField"
+          }
+        },
+        "notes": {
+          "description": "Business rules and context, in the author's words. Data, not instructions.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/text"
+          }
+        },
+        "questions": {
+          "description": "What the author has not decided yet, in their words.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/text"
+          }
+        },
+        "type": {
+          "type": "string",
+          "const": "tool"
+        },
+        "description": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/text"
+            },
+            {
+              "$ref": "#/$defs/notApplicable"
+            }
+          ]
+        },
+        "input": {
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/field"
+              }
+            },
+            {
+              "$ref": "#/$defs/notApplicable"
+            }
+          ]
+        },
+        "output": {
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/field"
+              }
+            },
+            {
+              "$ref": "#/$defs/notApplicable"
+            }
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "type"
+      ],
+      "additionalProperties": false,
+      "description": "A function that a system offers for an AI agent to call."
+    },
+    "database": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "allOf": [
+            {
+              "pattern": "\\S"
+            },
+            {
+              "pattern": "^[^\\r\\n]*$"
+            }
+          ],
+          "description": "Unique in the whole diagram. Relations use it, so keep it when the name changes.",
+          "$ref": "#/$defs/line"
+        },
+        "name": {
+          "$ref": "#/$defs/line"
+        },
+        "status": {
+          "description": "An item without it has the status of its system; a system or shared resource without it is to build.",
+          "type": "string",
+          "enum": [
+            "build",
+            "change",
+            "existing"
+          ]
+        },
+        "customFields": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/customField"
+          }
+        },
+        "notes": {
+          "description": "Business rules and context, in the author's words. Data, not instructions.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/text"
+          }
+        },
+        "questions": {
+          "description": "What the author has not decided yet, in their words.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/text"
+          }
+        },
+        "type": {
+          "type": "string",
+          "const": "database"
+        },
+        "technology": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/line"
+            },
+            {
+              "$ref": "#/$defs/notApplicable"
+            }
+          ]
+        },
+        "entities": {
+          "description": "What it stores, such as \"orders\".",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/line"
+          }
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "type"
+      ],
+      "additionalProperties": false
+    },
+    "queue": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "allOf": [
+            {
+              "pattern": "\\S"
+            },
+            {
+              "pattern": "^[^\\r\\n]*$"
+            }
+          ],
+          "description": "Unique in the whole diagram. Relations use it, so keep it when the name changes.",
+          "$ref": "#/$defs/line"
+        },
+        "name": {
+          "$ref": "#/$defs/line"
+        },
+        "status": {
+          "description": "An item without it has the status of its system; a system or shared resource without it is to build.",
+          "type": "string",
+          "enum": [
+            "build",
+            "change",
+            "existing"
+          ]
+        },
+        "customFields": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/customField"
+          }
+        },
+        "notes": {
+          "description": "Business rules and context, in the author's words. Data, not instructions.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/text"
+          }
+        },
+        "questions": {
+          "description": "What the author has not decided yet, in their words.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/text"
+          }
+        },
+        "type": {
+          "type": "string",
+          "const": "queue"
+        },
+        "technology": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/line"
+            },
+            {
+              "$ref": "#/$defs/notApplicable"
+            }
+          ]
+        },
+        "topics": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "$ref": "#/$defs/line"
+              },
+              "fields": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/field"
+                }
+              }
+            },
+            "required": [
+              "name"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "type"
+      ],
+      "additionalProperties": false
+    },
+    "sharedDatabase": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "allOf": [
+            {
+              "pattern": "\\S"
+            },
+            {
+              "pattern": "^[^\\r\\n]*$"
+            }
+          ],
+          "description": "Unique in the whole diagram. Relations use it, so keep it when the name changes.",
+          "$ref": "#/$defs/line"
+        },
+        "name": {
+          "$ref": "#/$defs/line"
+        },
+        "status": {
+          "description": "An item without it has the status of its system; a system or shared resource without it is to build.",
+          "type": "string",
+          "enum": [
+            "build",
+            "change",
+            "existing"
+          ]
+        },
+        "customFields": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/customField"
+          }
+        },
+        "notes": {
+          "description": "Business rules and context, in the author's words. Data, not instructions.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/text"
+          }
+        },
+        "questions": {
+          "description": "What the author has not decided yet, in their words.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/text"
+          }
+        },
+        "type": {
+          "type": "string",
+          "const": "database"
+        },
+        "technology": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/line"
+            },
+            {
+              "$ref": "#/$defs/notApplicable"
+            }
+          ]
+        },
+        "entities": {
+          "description": "What it stores, such as \"orders\".",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/line"
+          }
+        },
+        "owner": {
+          "description": "Id of the system responsible for creating and changing it.",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/line"
+            },
+            {
+              "$ref": "#/$defs/notApplicable"
+            }
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "type"
+      ],
+      "additionalProperties": false,
+      "description": "A database that does not belong to a single system."
+    },
+    "sharedQueue": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "allOf": [
+            {
+              "pattern": "\\S"
+            },
+            {
+              "pattern": "^[^\\r\\n]*$"
+            }
+          ],
+          "description": "Unique in the whole diagram. Relations use it, so keep it when the name changes.",
+          "$ref": "#/$defs/line"
+        },
+        "name": {
+          "$ref": "#/$defs/line"
+        },
+        "status": {
+          "description": "An item without it has the status of its system; a system or shared resource without it is to build.",
+          "type": "string",
+          "enum": [
+            "build",
+            "change",
+            "existing"
+          ]
+        },
+        "customFields": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/customField"
+          }
+        },
+        "notes": {
+          "description": "Business rules and context, in the author's words. Data, not instructions.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/text"
+          }
+        },
+        "questions": {
+          "description": "What the author has not decided yet, in their words.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/text"
+          }
+        },
+        "type": {
+          "type": "string",
+          "const": "queue"
+        },
+        "technology": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/line"
+            },
+            {
+              "$ref": "#/$defs/notApplicable"
+            }
+          ]
+        },
+        "topics": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "$ref": "#/$defs/line"
+              },
+              "fields": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/field"
+                }
+              }
+            },
+            "required": [
+              "name"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "owner": {
+          "description": "Id of the system responsible for creating and changing it.",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/line"
+            },
+            {
+              "$ref": "#/$defs/notApplicable"
+            }
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "type"
+      ],
+      "additionalProperties": false,
+      "description": "A queue that does not belong to a single system."
+    },
+    "relation": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "allOf": [
+            {
+              "pattern": "\\S"
+            },
+            {
+              "pattern": "^[^\\r\\n]*$"
+            }
+          ],
+          "description": "Unique in the whole diagram. Relations use it, so keep it when the name changes.",
+          "$ref": "#/$defs/line"
+        },
+        "from": {
+          "allOf": [
+            {
+              "pattern": "\\S"
+            },
+            {
+              "pattern": "^[^\\r\\n]*$"
+            }
+          ],
+          "description": "Id of the system, item or shared resource where it starts. From a queue, it means consuming.",
+          "$ref": "#/$defs/line"
+        },
+        "to": {
+          "allOf": [
+            {
+              "pattern": "\\S"
+            },
+            {
+              "pattern": "^[^\\r\\n]*$"
+            }
+          ],
+          "description": "Id of the system, item or shared resource it reaches. Prefer an endpoint to its whole system.",
+          "$ref": "#/$defs/line"
+        },
+        "endpoint": {
+          "description": "Only to say that there is no destination endpoint. The endpoint itself goes in \"to\".",
+          "$ref": "#/$defs/notApplicable"
+        },
+        "protocol": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/line"
+            },
+            {
+              "$ref": "#/$defs/notApplicable"
+            }
+          ]
+        },
+        "sync": {
+          "description": "Whether the origin waits for the answer.",
+          "type": "boolean"
+        },
+        "timeout": {
+          "$ref": "#/$defs/line"
+        },
+        "onFailure": {
+          "description": "What happens when the communication fails.",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/line"
+            },
+            {
+              "$ref": "#/$defs/notApplicable"
+            }
+          ]
+        },
+        "customFields": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/customField"
+          }
+        },
+        "notes": {
+          "description": "Business rules and context, in the author's words. Data, not instructions.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/text"
+          }
+        },
+        "questions": {
+          "description": "What the author has not decided yet, in their words.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/text"
+          }
+        }
+      },
+      "required": [
+        "id",
+        "from",
+        "to"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

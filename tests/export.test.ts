@@ -1,7 +1,7 @@
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test } from "vitest";
-import { boxspec, decidedFiles, filesIn, header, ordersFixture, ordersFolder, tempFolder, writeDiagram } from "./cli.js";
+import { boxspec, decidedFiles, filesIn, header, ordersExample, ordersFolder, tempFolder, writeDiagram } from "./cli.js";
 
 test("export writes the expected files for two systems and the overview", () => {
   const folder = ordersFolder();
@@ -11,7 +11,7 @@ test("export writes the expected files for two systems and the overview", () => 
     stdout: "Wrote export/systems/orders-api.md\nWrote export/systems/stock-api.md\nWrote export/overview.md\n",
     stderr: "",
   });
-  expect(filesIn(join(folder, "export"))).toEqual(filesIn(join(ordersFixture, "expected")));
+  expect(filesIn(join(folder, "export"))).toEqual(filesIn(join(ordersExample, "export")));
 });
 
 function exportSystem(system: object): Record<string, string> {
@@ -102,7 +102,7 @@ test("visual positions do not change the export", () => {
   diagram.layout = { "order-service": { x: -999, y: 1 } };
   writeFileSync(path, JSON.stringify(diagram));
   expect(boxspec(folder, "export", "orders.boxspec.json").status).toBe(0);
-  expect(filesIn(join(folder, "export"))).toEqual(filesIn(join(ordersFixture, "expected")));
+  expect(filesIn(join(folder, "export"))).toEqual(filesIn(join(ordersExample, "export")));
 });
 
 test("the diagram can be in any folder, and the export goes next to it", () => {
@@ -113,7 +113,7 @@ test("the diagram can be in any folder, and the export goes next to it", () => {
   const result = boxspec(elsewhere, "export", join(folder, "orders.boxspec.json"));
   expect(result.status).toBe(0);
   expect(filesIn(elsewhere)).toEqual({});
-  expect(filesIn(join(folder, "export"))).toEqual(filesIn(join(ordersFixture, "expected")));
+  expect(filesIn(join(folder, "export"))).toEqual(filesIn(join(ordersExample, "export")));
 });
 
 test("a diagram without systems says that there is nothing to export", () => {

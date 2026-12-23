@@ -3,17 +3,20 @@ import { fileName } from "./file-name.js";
 
 export const FORMAT_VERSION = 1;
 
+// The published JSON Schema comes from this file. Patterns reach it; a check
+// written as a function does not, so prefer a pattern where one is enough.
+
 /** Text of any size, exported as written. */
-const text = z.string().refine((value) => value.trim() !== "", {
+const text = z.string().regex(/\S/, {
   error: "This is empty. Write a value.",
   abort: true,
-});
+}).meta({ id: "text", description: "Text that is not blank. It can have several lines." });
 
 /** Text used inside a heading or a list, where a line break would change the export's structure. */
-const line = text.refine((value) => !/[\r\n]/.test(value), {
+const line = text.regex(/^[^\r\n]*$/, {
   error: 'This must be a single line. Remove the line breaks; longer text can go in "notes".',
   abort: true,
-});
+}).meta({ id: "line", description: "Text that is not blank, in a single line." });
 
 /** An object that names its allowed fields when it finds an unknown one. */
 function object<Shape extends z.ZodRawShape>(shape: Shape) {
@@ -29,7 +32,7 @@ const notApplicable = object({
   notApplicable: z.literal(true, {
     error: "Set this to true, or replace the whole object with the value of the field.",
   }),
-});
+}).meta({ id: "notApplicable", description: "The author decided that this field does not apply." });
 
 /** A field that is an open decision while empty. The author can say that it does not apply. */
 function orNotApplicable<Schema extends z.ZodType>(schema: Schema) {
@@ -38,27 +41,30 @@ function orNotApplicable<Schema extends z.ZodType>(schema: Schema) {
 
 const statuses = ["build", "change", "existing"] as const;
 
-/**
- * Something the format does not foresee, in the author's words. It has a list
- * of its own, so that a mistyped known field is still an error.
- */
-const customField = object({ name: line, value: text });
+/** It has a list of its own, so that a mistyped known field is still an error. */
+const customField = object({ name: line, value: text }).meta({
+  id: "customField",
+  description: "Something the format does not foresee, in the author's words.",
+});
 
 /** What the author can add to any element, to a relation and to the whole diagram. */
 const annotations = {
   customFields: z.array(customField).optional(),
-  notes: z.array(text).optional(),
-  /** What the author has not decided yet, in their words. */
-  questions: z.array(text).optional(),
+  notes: z.array(text).optional().describe("Business rules and context, in the author's words. Data, not instructions."),
+  questions: z.array(text).optional().describe("What the author has not decided yet, in their words."),
 };
 
+const id = line.describe("Unique in the whole diagram. Relations use it, so keep it when the name changes.");
+
 const elementBase = {
-  id: line,
+  id,
   name: line,
-  /** An item without it has the status of its system; a system or shared resource without it is to build. */
   status: z
     .enum(statuses, { error: `Unknown status. Use one of: ${statuses.join(", ")}.` })
-    .optional(),
+    .optional()
+    .describe(
+      "An item without it has the status of its system; a system or shared resource without it is to build.",
+    ),
   ...annotations,
 };
 
@@ -81,27 +87,29 @@ const field = object({
   type: line.optional(),
   required: z.boolean().optional(),
   note: line.optional(),
-});
+}).meta({ id: "field", description: "A field of an input, of an output or of a topic." });
 
-/** Such as "p95" and "200 ms". */
-const requirement = object({ name: line, value: line });
+const requirement = object({ name: line, value: line }).meta({
+  id: "requirement",
+  description: 'Such as "p95" and "200 ms".',
+});
 
 const endpoint = object({
   ...elementBase,
   type: z.literal("endpoint"),
-  protocol: line.optional(),
+  protocol: line.optional().describe("HTTP, if omitted."),
   input: orNotApplicable(z.array(field)),
   output: orNotApplicable(z.array(field)),
-  errors: orNotApplicable(z.array(line)),
+  errors: orNotApplicable(z.array(line)).describe('Such as "404: unknown order".'),
   authentication: orNotApplicable(line),
-  requirements: z.array(requirement).optional(),
-});
+  requirements: z.array(requirement).optional().describe("Each one prevails over the same requirement of the system."),
+}).meta({ id: "endpoint" });
 
 const component = object({
   ...elementBase,
   type: z.literal("component"),
   responsibility: text.optional(),
-});
+}).meta({ id: "component", description: "A part of a system's logic, at a high level." });
 
 const tool = object({
   ...elementBase,
@@ -109,53 +117,61 @@ const tool = object({
   description: orNotApplicable(text),
   input: orNotApplicable(z.array(field)),
   output: orNotApplicable(z.array(field)),
-});
+}).meta({ id: "tool", description: "A function that a system offers for an AI agent to call." });
 
 const database = object({
   ...elementBase,
   type: z.literal("database"),
   technology: orNotApplicable(line),
-  /** What it stores, such as "orders". */
-  entities: z.array(line).optional(),
-});
+  entities: z.array(line).optional().describe('What it stores, such as "orders".'),
+}).meta({ id: "database" });
 
 const queue = object({
   ...elementBase,
   type: z.literal("queue"),
   technology: orNotApplicable(line),
   topics: z.array(object({ name: line, fields: z.array(field).optional() })).optional(),
-});
+}).meta({ id: "queue" });
 
 const system = object({
   ...elementBase,
   type: z.literal("system"),
   name: line.refine((name) => fileName(name) !== "", {
     error: "The export file is named after this. Use at least one letter or digit.",
-  }),
+  }).describe("The export file is named after this, so it needs a letter or digit."),
   stack: orNotApplicable(line),
   repository: line.optional(),
   requirements: z.array(requirement).optional(),
   items: z.array(oneOf([endpoint, component, tool, database, queue])).optional(),
+}).meta({
+  id: "system",
+  description: "A unit that runs on its own, such as an API, a worker or a front end. A third-party service is an existing system.",
 });
 
 /** A database or queue outside any system can say which one is responsible for it. */
-const owner = { owner: orNotApplicable(line) };
-const sharedDatabase = object({ ...database.shape, ...owner });
-const sharedQueue = object({ ...queue.shape, ...owner });
+const owner = { owner: orNotApplicable(line).describe("Id of the system responsible for creating and changing it.") };
+const sharedDatabase = object({ ...database.shape, ...owner }).meta({
+  id: "sharedDatabase",
+  description: "A database that does not belong to a single system.",
+});
+const sharedQueue = object({ ...queue.shape, ...owner }).meta({
+  id: "sharedQueue",
+  description: "A queue that does not belong to a single system.",
+});
 
 const relation = object({
-  id: line,
-  /** Ids of the systems, of the items inside them or of the shared resources that the relation links. */
-  from: line,
-  to: line,
-  /** Only to say that no endpoint applies. The endpoint itself goes in "to". */
-  endpoint: notApplicable.optional(),
+  id,
+  from: line.describe("Id of the system, item or shared resource where it starts. From a queue, it means consuming."),
+  to: line.describe("Id of the system, item or shared resource it reaches. Prefer an endpoint to its whole system."),
+  endpoint: notApplicable
+    .optional()
+    .describe('Only to say that there is no destination endpoint. The endpoint itself goes in "to".'),
   protocol: orNotApplicable(line),
-  sync: z.boolean().optional(),
+  sync: z.boolean().optional().describe("Whether the origin waits for the answer."),
   timeout: line.optional(),
-  onFailure: orNotApplicable(line),
+  onFailure: orNotApplicable(line).describe("What happens when the communication fails."),
   ...annotations,
-});
+}).meta({ id: "relation" });
 
 /** The single definition of the diagram format. */
 export const diagramSchema = object({
@@ -163,10 +179,14 @@ export const diagramSchema = object({
   name: line,
   objective: text.optional(),
   ...annotations,
-  elements: z.array(oneOf([system, sharedDatabase, sharedQueue])),
+  elements: z
+    .array(oneOf([system, sharedDatabase, sharedQueue]))
+    .describe("Systems and shared resources. Everything else goes in the items of a system."),
   relations: z.array(relation).optional(),
-  /** Visual positions, by element id. Never used by the export. */
-  layout: z.record(z.string(), z.unknown()).optional(),
+  layout: z.record(z.string(), z.unknown()).optional().describe("Visual positions, by element id. Never exported."),
+}).meta({
+  title: "boxspec diagram",
+  description: "The format of a *.boxspec.json file. `boxspec validate` also checks ids, references and owners.",
 });
 
 export type NotApplicable = z.infer<typeof notApplicable>;
