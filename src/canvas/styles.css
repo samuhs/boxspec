@@ -55,7 +55,7 @@ body {
 .sheet {
   grid-row: 2;
   display: grid;
-  grid-template-rows: auto auto minmax(0, 1fr) auto auto;
+  grid-template-rows: auto auto auto minmax(0, 1fr) auto auto;
   grid-template-columns: minmax(0, 1fr);
   min-height: 0;
 }
@@ -210,6 +210,129 @@ kbd {
   color: var(--ink-soft);
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/* Quick text */
+
+.quick-line {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px 12px;
+  padding: 7px 20px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
+}
+
+.quick-line label {
+  max-width: 34vw;
+  overflow: hidden;
+  color: var(--ink-soft);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.quick-line b {
+  color: var(--ink);
+  font: 600 13px/20px var(--names);
+}
+
+.quick-line textarea {
+  height: auto;
+  margin: 0;
+  padding: 5px 8px;
+  border-color: var(--ink);
+  border-radius: 0;
+  font: 13px/20px var(--names);
+  resize: none;
+}
+
+/* After the suggestions for the keyboard, and in the first row for the eyes. */
+.quick-line > button {
+  grid-area: 1 / 3;
+}
+
+.quick-help {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: baseline;
+  min-height: 24px;
+}
+
+#quick-text-preview {
+  max-height: 24dvh;
+  overflow-y: auto;
+  overflow-wrap: anywhere;
+}
+
+#quick-text-preview:not(:empty) {
+  margin-right: 16px;
+}
+
+#quick-text-preview .unfinished {
+  color: var(--ink-soft);
+}
+
+.suggestions {
+  display: flex;
+  flex: 1 0 auto;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.quick-help .hint {
+  flex: none;
+  margin-left: 16px;
+  font-size: 12px;
+}
+
+.suggestions button {
+  padding: 1px 7px;
+  font: 12px/18px var(--names);
+}
+
+.shortcuts {
+  width: min(980px, calc(100vw - 48px));
+}
+
+.shortcuts > button {
+  position: absolute;
+  top: 16px;
+  right: 20px;
+}
+
+.shortcuts table {
+  width: 100%;
+  margin: 12px 0;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.shortcuts caption {
+  padding: 4px 0;
+  font-weight: 650;
+  text-align: left;
+}
+
+.shortcuts :is(td, th) {
+  padding: 4px 16px 4px 0;
+  border-top: 1px solid var(--line);
+  vertical-align: top;
+}
+
+.shortcuts thead th {
+  color: var(--ink-soft);
+  font-weight: 400;
+}
+
+.shortcuts kbd {
+  margin: 0 10px 0 0;
+  color: var(--ink);
+  font-size: 12.5px;
+}
+
+.shortcuts code {
+  display: block;
 }
 
 /* Drawing */

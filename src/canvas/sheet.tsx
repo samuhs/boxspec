@@ -14,6 +14,7 @@ import { findPart, partOf, THE_DIAGRAM, type Part } from "./fields.js";
 import { Notice } from "./notice.js";
 import { isCollapsed, placing } from "./placement.js";
 import { Panel, type Wanted } from "./panel.js";
+import { QuickLine } from "./quick-line.js";
 import type { Session } from "./session.js";
 import { Toolbar, type BoxActions } from "./toolbar.js";
 
@@ -21,12 +22,19 @@ import { Toolbar, type BoxActions } from "./toolbar.js";
 export function Sheet({ diagram, file, session }: { diagram: Diagram; file: string; session: Session }) {
   const state = useSyncExternalStore(session.subscribe, session.getState);
   const decisions = useMemo(() => listOpenDecisions(diagram), [diagram]);
-  const [selectedId, setSelectedId] = useState<string>();
-  const selected = useMemo(() => findPart(diagram, selectedId), [diagram, selectedId]);
+  // With its system, because a file changed outside can give the same id to an item of another one.
+  const [selection, setSelection] = useState<{ id: string; systemId: string | undefined }>();
+  const [created, setCreated] = useState<{ id: string }>();
+  const selected = useMemo(() => {
+    const found = findPart(diagram, selection?.id);
+    return found?.system?.id === selection?.systemId ? found : undefined;
+  }, [diagram, selection]);
+  const setSelectedId = (id: string | undefined, systemId = findPart(diagram, id)?.system?.id) =>
+    setSelection(id === undefined ? undefined : { id, systemId });
   const part = selected ?? partOf(diagram, THE_DIAGRAM)!;
   // The box of an item is not in the drawing while its system is collapsed.
   const isHidden = selected?.system !== undefined && isCollapsed(diagram, selected.system);
-  const shownId = isHidden ? selected.system!.id : selected && selectedId;
+  const shownId = isHidden ? selected.system!.id : selected && selection!.id;
   const [wanted, setWanted] = useState<Wanted>();
   const open = (target: Target, path: string | undefined) => {
     setSelectedId(target.kind === "diagram" ? undefined : target.id);
@@ -69,6 +77,19 @@ export function Sheet({ diagram, file, session }: { diagram: Diagram; file: stri
 
       <Toolbar session={session} state={state} selected={selected} actions={actions} onFocusBox={focusBox} />
 
+      <QuickLine
+        session={session}
+        state={state}
+        diagram={diagram}
+        selected={selected}
+        isGone={selection !== undefined && !selected}
+        onSelect={setSelectedId}
+        onCreate={(id) => {
+          setSelectedId(id, selected && selection!.id);
+          setCreated({ id });
+        }}
+      />
+
       <main
         aria-label="Diagram"
         ref={drawing}
@@ -94,6 +115,7 @@ export function Sheet({ diagram, file, session }: { diagram: Diagram; file: stri
           <Drawing
             diagram={diagram}
             selected={shownId}
+            created={created}
             canMove={!state.trouble}
             onSelect={setSelectedId}
             onMove={(id, position) => session.edit(placing(diagram, id, { position }))}
@@ -101,7 +123,7 @@ export function Sheet({ diagram, file, session }: { diagram: Diagram; file: stri
         ) : (
           <Notice title="This diagram is empty.">
             <p>
-              Add systems to <code>{file}</code> and reload this page.
+              Type a system and its stack above, such as <code>orders-api: Python, FastAPI</code>, and press Enter.
             </p>
           </Notice>
         )}

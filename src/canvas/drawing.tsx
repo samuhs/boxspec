@@ -5,6 +5,8 @@ import {
   Handle,
   Position,
   ReactFlow,
+  useInternalNode,
+  useReactFlow,
   type Edge,
   type EdgeTypes,
   type FitViewOptions,
@@ -12,7 +14,7 @@ import {
   type NodeProps,
   type NodeTypes,
 } from "@xyflow/react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   elementStatus,
   endName,
@@ -65,12 +67,14 @@ interface Props {
   diagram: Diagram;
   /** The id of a box or an arrow. */
   selected: string | undefined;
+  /** The last box that the author typed. It is brought into view if it is outside. */
+  created: { id: string } | undefined;
   canMove: boolean;
   onSelect: (id: string | undefined) => void;
   onMove: (id: string, position: Point) => void;
 }
 
-export function Drawing({ diagram, selected, canMove, onSelect, onMove }: Props) {
+export function Drawing({ diagram, selected, created, canMove, onSelect, onMove }: Props) {
   const [moved, setMoved] = useState<Moved>();
   const { nodes, edges } = useMemo(() => draw(diagram, moved), [diagram, moved]);
   const shown = useMemo(() => nodes.map((node) => ({ ...node, selected: node.id === selected })), [nodes, selected]);
@@ -110,9 +114,40 @@ export function Drawing({ diagram, selected, canMove, onSelect, onMove }: Props)
       }}
     >
       <Background variant={BackgroundVariant.Lines} gap={24} />
+      <KeepInView created={created} />
       <Controls showInteractive={false} position="top-left" fitViewOptions={FIT} />
     </ReactFlow>
   );
+}
+
+/** Room for the line around a selected box. */
+const EDGE = 8;
+
+/** Shows the whole drawing when a new box is not all in the part that the author sees. */
+function KeepInView({ created }: Pick<Props, "created">) {
+  const { fitView } = useReactFlow();
+  const isDrawn = useInternalNode(created?.id ?? "") !== undefined;
+  const last = useRef<Props["created"]>(undefined);
+  useEffect(() => {
+    // Once for each box: after that, the author decides what to see.
+    if (!created || !isDrawn || last.current === created) return;
+    const show = () => {
+      last.current = created;
+      const area = document.querySelector(".react-flow")?.getBoundingClientRect();
+      const box = document.querySelector(`.react-flow__node[data-id="${CSS.escape(created.id)}"]`)?.getBoundingClientRect();
+      if (!area || !box) return;
+      const isInside =
+        box.left >= area.left + EDGE &&
+        box.right <= area.right - EDGE &&
+        box.top >= area.top + EDGE &&
+        box.bottom <= area.bottom - EDGE;
+      if (!isInside) void fitView(FIT);
+    };
+    // The open decisions of the new box take room from the drawing, which only knows it after the next frame.
+    let frame = requestAnimationFrame(() => (frame = requestAnimationFrame(show)));
+    return () => cancelAnimationFrame(frame);
+  }, [created, isDrawn, fitView]);
+  return null;
 }
 
 function draw(diagram: Diagram, moved: Moved | undefined): { nodes: Node[]; edges: Edge<Arrow>[] } {

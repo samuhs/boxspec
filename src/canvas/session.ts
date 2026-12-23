@@ -1,4 +1,4 @@
-import { applyOperations, type Diagram, type Operation, type Target } from "../core/index.js";
+import { applyOperations, parseDiagram, type Diagram, type Operation, type Target } from "../core/index.js";
 import { isSameTarget, partOf } from "./fields.js";
 import type { Snapshot } from "../server/diagram-file.js";
 import { loadDiagram, save, type Request } from "./api.js";
@@ -41,6 +41,15 @@ export interface FieldDraft {
   isSaved?: boolean;
 }
 
+/** A line of quick text being typed, or several of them. It is kept here for the same reason. */
+export interface TypedLine {
+  text: string;
+  /** The box that it is for, or the drawing. */
+  about: string;
+  /** Whether the author tried to apply it and it could not be done. */
+  isRefused: boolean;
+}
+
 /** A change that will not reach the file by itself. The author can copy it and do it again. */
 export interface Unsaved {
   summary: string;
@@ -66,11 +75,14 @@ export interface SessionState {
   draft?: Draft;
   /** At most one for each field. */
   fields: FieldDraft[];
+  line: TypedLine;
 }
+
+const EMPTY_LINE: TypedLine = { text: "", about: "", isRefused: false };
 
 /** The diagram open in this page, and the changes on their way to its file, one at a time. */
 export class Session {
-  #state: SessionState = { source: "", pending: [], unsaved: [], fields: [] };
+  #state: SessionState = { source: "", pending: [], unsaved: [], fields: [], line: EMPTY_LINE };
   readonly #listeners = new Set<() => void>();
   #isSending = false;
 
@@ -87,13 +99,17 @@ export class Session {
     try {
       const snapshot = await loadDiagram();
       if (this.#isSending) return; // The answer to that change is newer than this.
-      const { pending, draft, unsaved } = this.#state;
+      const { pending, draft, unsaved, line } = this.#state;
       // An undo that did not happen has nothing to copy.
       const left = pending.filter(({ request }) => request.call === "operations");
       const typed = draft && isChanged(draft) ? [{ summary: describeDraft(draft), messages: draft.messages }] : [];
       const inFields = this.#state.fields.filter((field) => isTyped(field, this.#state.source)).map(leftField);
+      // Without a drawing there is no place for the line, so it goes where it can be copied.
+      const isHidden = line.text.trim() !== "" && !parseDiagram(snapshot.source).ok;
+      if (isHidden) typed.push({ summary: `Typed for ${line.about}: ${line.text.trim()}`, messages: [] });
       this.#set({
         snapshot,
+        line: isHidden ? EMPTY_LINE : line,
         source: snapshot.source,
         pending: [],
         trouble: undefined,
@@ -133,9 +149,9 @@ export class Session {
 
   /** Whether closing the page would lose something that the author did. */
   hasUnsaved(): boolean {
-    const { pending, unsaved, draft, fields, source } = this.#state;
+    const { pending, unsaved, draft, fields, line, source } = this.#state;
     if (pending.length > 0 || unsaved.length > 0 || (draft !== undefined && isChanged(draft))) return true;
-    return fields.some((field) => isTyped(field, source));
+    return line.text.trim() !== "" || fields.some((field) => isTyped(field, source));
   }
 
   readonly discardUnsaved = () => this.#set({ unsaved: [] });
@@ -157,6 +173,10 @@ export class Session {
   #add(change: Change) {
     this.#set({ pending: [...this.#state.pending, change] });
     void this.#send();
+  }
+
+  typeLine(line: TypedLine) {
+    this.#set({ line });
   }
 
   startRename(id: string, type: string, name: string) {
