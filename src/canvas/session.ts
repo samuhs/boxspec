@@ -1,5 +1,5 @@
 import { applyOperations, type Diagram, type Operation, type Target } from "../core/index.js";
-import { partOf } from "./fields.js";
+import { isSameTarget, partOf } from "./fields.js";
 import type { Snapshot } from "../server/diagram-file.js";
 import { loadDiagram, save, type Request } from "./api.js";
 
@@ -220,7 +220,10 @@ export class Session {
 
   /** The author went on to something else, which can happen without leaving the field first. */
   readonly closeFields = () => {
-    for (const { target, field, isSaved } of this.#state.fields) if (!isSaved) this.finishField(target, field);
+    // One that was refused waits for the author, even if another change made it acceptable.
+    for (const { target, field, messages } of this.#state.fields) {
+      if (messages.length === 0) this.finishField(target, field);
+    }
     this.#set({ fields: this.#state.fields.filter(({ isSaved }) => !isSaved) });
   };
 
@@ -300,7 +303,7 @@ export class Session {
 }
 
 export function isDraftOf(draft: FieldDraft, target: Target, field: string): boolean {
-  return draft.field === field && JSON.stringify(draft.target) === JSON.stringify(target);
+  return draft.field === field && isSameTarget(draft.target, target);
 }
 
 /** The value of a field as JSON, or nothing if it is not there. */

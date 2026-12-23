@@ -550,3 +550,70 @@ test("a field that changed while it was being typed is not replaced without aski
   await renamed.getByRole("button", { name: "Replace Name" }).click();
   await status(page, "Renamed system sales-api to shop-api.");
 });
+
+test("a refused value is only saved when the author goes back to it", async () => {
+  const folder = tempFolder();
+  const system = (id: string) => ({ id, type: "system", name: id });
+  writeDiagram(folder, { formatVersion: 1, name: "Test", elements: ["a", "b", "c"].map(system) });
+  const { page } = await openCanvas(folder, "test.boxspec.json");
+  const names = () =>
+    JSON.parse(readFileSync(join(folder, "test.boxspec.json"), "utf8")).elements.map(({ name }: { name: string }) => name);
+  await select(page, "System b, build");
+  await panel(page, "system b").getByLabel("Name", { exact: true }).fill("a");
+  await select(page, "System a, build");
+  await panel(page, "system a").getByLabel("Name", { exact: true }).fill("z");
+  // Now the diagram would accept it, but nobody asked for it again.
+  await select(page, "System c, build");
+  await expect.poll(names).toEqual(["z", "b", "c"]);
+  await select(page, "System z, build");
+  await panel(page, "system z").getByLabel("Stack", { exact: true }).fill("Go");
+  await page.keyboard.press("Enter");
+  await status(page, "Set stack of system z to Go.");
+  expect(names()).toEqual(["z", "b", "c"]);
+  await panel(page, "system z").getByRole("button", { name: "name of system b" }).click();
+  await panel(page, "system b").getByLabel("Name", { exact: true }).press("Enter");
+  await status(page, "Renamed system b to a.");
+});
+
+test("a list does not grow while nothing can be saved", async () => {
+  const folder = ordersFolder();
+  const { page } = await openCanvas(folder);
+  await select(page, ORDERS);
+  writeFileSync(join(folder, "orders.boxspec.json"), ordersText.replace('"stack": "Go"', '"stack": "Rust"'));
+  await page.evaluate("dispatchEvent(new Event('focus'))");
+  await page.getByRole("alert", { name: "The file was changed outside this page." }).waitFor();
+  const fields = panel(page, "system orders-api");
+  await fields.getByLabel("Requirements 1 name", { exact: true }).press("Enter");
+  expect(await fields.getByLabel("Requirements 3 name", { exact: true }).count()).toBe(0);
+  expect(await fields.getByRole("button", { name: "Add to Requirements" }).isDisabled()).toBe(true);
+});
+
+test("what the author did not touch in a field stays as it was in the file", async () => {
+  const folder = tempFolder();
+  const topics = [{ name: "one", fields: [] }, { name: "two" }];
+  const queue = { id: "q", type: "queue", name: "events", topics, notes: ["a\r\nb\nc"] };
+  writeDiagram(folder, { formatVersion: 1, name: "Test", elements: [queue] });
+  const { page } = await openCanvas(folder, "test.boxspec.json");
+  await select(page, "Shared queue events, build");
+  const fields = panel(page, "queue events");
+  await fields.getByLabel("Topics 2 name", { exact: true }).fill("three");
+  const note = fields.getByLabel("Notes 1", { exact: true });
+  await note.fill("a\nbb\nc");
+  await fields.getByLabel("Name", { exact: true }).focus();
+  await expect
+    .poll(() => JSON.parse(readFileSync(join(folder, "test.boxspec.json"), "utf8")).elements[0])
+    .toEqual({ ...queue, topics: [topics[0], { name: "three" }], notes: ["a\r\nbb\nc"] });
+});
+
+test("going back to a list lands on its first entry, not on what deletes it", async () => {
+  const folder = ordersFolder();
+  const { page } = await openCanvas(folder);
+  await select(page, ORDERS);
+  const fields = panel(page, "system orders-api");
+  await fields.getByLabel("Requirements 1 value", { exact: true }).fill("");
+  await select(page, STOCK);
+  await panel(page, "system stock-api").getByRole("button", { name: "requirements of system orders-api" }).click();
+  await expect
+    .poll(() => page.evaluate("document.activeElement.getAttribute('aria-label')"))
+    .toBe("Requirements 1 name");
+});

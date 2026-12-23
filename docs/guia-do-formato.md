@@ -42,14 +42,14 @@ Por enquanto, a tela altera o que já está no diagram; systems, itens e relatio
 
 | Tecla | O que faz |
 |---|---|
-| `Tab` | Vai para a próxima caixa ou seta e a seleciona |
+| `Tab` | Vai para a próxima caixa ou relation e a seleciona |
 | `F4` | Vai para os campos do que está selecionado e volta |
 | `F2` | Renomeia: `Enter` confirma e `Esc` desiste. O `id` não muda |
 | `Espaço` | Recolhe ou expande um system |
 | `Delete` ou `Backspace` | Apaga a relation ou a caixa, com seus itens e as relations ligadas a eles, e limpa o `owner` que apontava para ela |
 | `Ctrl+Z` e `Ctrl+Shift+Z` (`Cmd` no Mac) | Desfaz e refaz, enquanto o comando roda |
 
-O painel à direita tem **todos os campos** do que está selecionado: um system, um item, um shared resource ou uma relation, com a seta. Sem seleção, mostra os do próprio diagram.
+O painel à direita tem **todos os campos** do que está selecionado: um system, um item, um shared resource ou uma relation. Sem seleção, mostra os do próprio diagram.
 
 - **Um campo é gravado quando você sai dele**, e cada saída é um passo para desfazer. `Enter` grava sem sair de um campo de uma linha, e `Esc` desiste do que foi digitado nele. Listas de opções e "não se aplica" são gravados ao escolher; em uma lista, também ao apagar uma entrada.
 - **Em `errors`, `entities` e `scenarios`**, escreva um por linha. Em `input`, `requirements` e outras listas com campos, `Enter` abre a próxima entrada, e as vazias são ignoradas.

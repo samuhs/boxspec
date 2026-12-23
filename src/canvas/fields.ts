@@ -16,7 +16,9 @@ import {
 export interface Part {
   target: Target;
   type: string;
-  /** Such as "system orders-api", with both ends for a relation. */
+  /** With both ends, for a relation. */
+  name: string;
+  /** Such as "system orders-api". */
   title: string;
   /** Its fields, as they are in the diagram. */
   values: Record<string, unknown>;
@@ -36,18 +38,18 @@ export function findPart(diagram: Diagram, id: string | undefined): Part | undef
   }
   const relation = resolveRelations(diagram).find(({ details }) => details.id === id);
   if (!relation) return undefined;
-  const title = `relation ${relationTitle(relation)}`;
-  return { target: { kind: "relation", id }, type: "relation", title, values: relation.details };
+  const name = relationTitle(relation);
+  return { target: { kind: "relation", id }, type: "relation", name, title: `relation ${name}`, values: relation.details };
 }
 
 function elementPart(element: System | SharedResource | Item): Part {
   const { id, type, name } = element;
-  return { target: { kind: "element", id }, type, title: `${type} ${name}`, values: element };
+  return { target: { kind: "element", id }, type, name, title: `${type} ${name}`, values: element };
 }
 
 export function partOf(diagram: Diagram, target: Target): Part | undefined {
   if (target.kind !== "diagram") return findPart(diagram, target.id);
-  return { target, type: "diagram", title: "the diagram", values: diagram };
+  return { target, type: "diagram", name: diagram.name, title: "the diagram", values: diagram };
 }
 
 export interface Option {
@@ -246,8 +248,11 @@ function tidy(spec: FieldSpec, shown: unknown, known: Set<string>, isEmptyList =
     case "rows":
       return listOrNothing(
         ((shown ?? []) as Row[]).flatMap((row) => {
-          const cells = spec.columns.map((column) => [column.field, tidy(column, row[column.field], known)] as const);
-          if (cells.every(([, value]) => value === undefined || value === "")) return [];
+          const cells = spec.columns.map((column) => {
+            const cell = row[column.field];
+            return [column.field, tidy(column, cell, known, Array.isArray(cell) && cell.length === 0)] as const;
+          });
+          if (cells.every(([, value]) => isNothing(value))) return [];
           const tidied: Row = { ...row };
           for (const [field, value] of cells) {
             if (value === undefined) delete tidied[field];
@@ -263,6 +268,10 @@ function tidy(spec: FieldSpec, shown: unknown, known: Set<string>, isEmptyList =
 
 /** An entry of a list, with whatever else the file has in it. */
 export type Row = Record<string, unknown>;
+
+function isNothing(value: unknown): boolean {
+  return value === undefined || value === "" || (Array.isArray(value) && value.length === 0);
+}
 
 function isBlank(value: unknown): boolean {
   return value === undefined || (value as string).trim() === "";
@@ -299,6 +308,14 @@ function pathsOf(spec: FieldSpec, path: string, shown: unknown): string[] {
   return ((shown ?? []) as Row[]).flatMap((row, index) =>
     spec.columns.flatMap((column) => pathsOf(column, `${path}[${index}].${column.field}`, row[column.field])),
   );
+}
+
+export function isSameTarget(one: Target, other: Target): boolean {
+  return keyOf(one) === keyOf(other);
+}
+
+export function keyOf(target: Target): string {
+  return target.kind === "diagram" ? target.kind : `${target.kind} ${target.id}`;
 }
 
 /** The operation that gives a value to a field, or that leaves it not defined. */

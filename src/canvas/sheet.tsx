@@ -7,34 +7,26 @@ import {
   type KeyboardEvent as ReactKeyboardEvent,
   type SyntheticEvent,
 } from "react";
-import {
-  isSystem,
-  listOpenDecisions,
-  relationTitle,
-  resolveRelations,
-  type Diagram,
-  type OpenDecision,
-  type Target,
-} from "../core/index.js";
+import { isSystem, listOpenDecisions, type Diagram, type OpenDecision, type Target } from "../core/index.js";
 import { CopyButtons } from "./copy-buttons.js";
 import { Drawing } from "./drawing.js";
-import { findPart, partOf, THE_DIAGRAM } from "./fields.js";
+import { findPart, partOf, THE_DIAGRAM, type Part } from "./fields.js";
 import { Notice } from "./notice.js";
 import { isCollapsed, placing } from "./placement.js";
 import { Panel, type Wanted } from "./panel.js";
 import type { Session } from "./session.js";
-import { Toolbar, type Box, type BoxActions } from "./toolbar.js";
+import { Toolbar, type BoxActions } from "./toolbar.js";
 
 /** The whole screen of a valid diagram: the drawing, what is still open and what can be taken from it. */
 export function Sheet({ diagram, file, session }: { diagram: Diagram; file: string; session: Session }) {
   const state = useSyncExternalStore(session.subscribe, session.getState);
   const decisions = useMemo(() => listOpenDecisions(diagram), [diagram]);
   const [selectedId, setSelectedId] = useState<string>();
-  const selected = useMemo(() => findBox(diagram, selectedId), [diagram, selectedId]);
-  const part = findPart(diagram, selectedId) ?? partOf(diagram, THE_DIAGRAM)!;
+  const selected = useMemo(() => findPart(diagram, selectedId), [diagram, selectedId]);
+  const part = selected ?? partOf(diagram, THE_DIAGRAM)!;
   // The box of an item is not in the drawing while its system is collapsed.
-  const isHidden = part.system !== undefined && isCollapsed(diagram, part.system);
-  const shownId = isHidden ? part.system!.id : selected?.id;
+  const isHidden = selected?.system !== undefined && isCollapsed(diagram, selected.system);
+  const shownId = isHidden ? selected.system!.id : selected && selectedId;
   const [wanted, setWanted] = useState<Wanted>();
   const open = (target: Target, path: string | undefined) => {
     setSelectedId(target.kind === "diagram" ? undefined : target.id);
@@ -162,18 +154,21 @@ const KEYS: Record<string, "rename" | "toggle" | "remove"> = {
   Backspace: "remove",
 };
 
-function actionsOn(box: Box, diagram: Diagram, session: Session): BoxActions {
-  const { id, type, name } = box;
-  const isClosed = box.type === "system" && isCollapsed(diagram, box);
+function actionsOn({ target, type, name, values }: Part, diagram: Diagram, session: Session): BoxActions {
+  const remove = () => {
+    session.edit([{ op: "remove", target }]);
+  };
+  if (target.kind !== "element") return { remove }; // A relation has no name.
+  const { id } = target;
+  const system = diagram.elements.filter(isSystem).find((element) => element === values);
+  const isClosed = system !== undefined && isCollapsed(diagram, system);
   const toggle = () => {
     session.edit(placing(diagram, id, { collapsed: !isClosed }));
   };
   return {
-    ...(type !== "relation" && { rename: () => session.startRename(id, type, name) }),
-    remove: () => {
-      session.edit([{ op: "remove", target: { kind: type === "relation" ? type : "element", id } }]);
-    },
-    ...(box.type === "system" && box.items?.length && { toggle, isClosed }),
+    rename: () => session.startRename(id, type, name),
+    remove,
+    ...(system?.items?.length && { toggle, isClosed }),
   };
 }
 
@@ -187,17 +182,6 @@ function boxAt({ target }: SyntheticEvent): string | undefined {
 
 function hasModifier({ ctrlKey, metaKey, altKey }: KeyboardEvent | ReactKeyboardEvent): boolean {
   return ctrlKey || metaKey || altKey;
-}
-
-/** What has the id. */
-function findBox(diagram: Diagram, id: string | undefined): Box | undefined {
-  const boxes = diagram.elements.flatMap((element): Box[] => {
-    return [element, ...(isSystem(element) ? (element.items ?? []) : [])];
-  });
-  const relations = resolveRelations(diagram).map((relation): Box => {
-    return { type: "relation", id: relation.details.id, name: relationTitle(relation) };
-  });
-  return [...boxes, ...relations].find((box) => box.id === id);
 }
 
 /** Its field or, for a question of the author, the entry that has it. */

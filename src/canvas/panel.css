@@ -173,8 +173,8 @@
   font-size: 12.5px;
 }
 
-.panel [aria-invalid="true"] {
-  border-color: var(--red-pencil) !important;
+.panel .field :is(input, textarea, select)[aria-invalid="true"] {
+  border-color: var(--red-pencil);
 }
 
 .panel .refusal {
