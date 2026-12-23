@@ -1,8 +1,8 @@
 import { expect, test } from "vitest";
-import { block, boxspec, exportedFiles, header, tempFolder, writeDiagram } from "./cli.js";
+import { block, boxspec, decidedFiles, exportedFiles, header, tempFolder, writeDiagram } from "./cli.js";
 
 test("systems and endpoints show their requirements as the author wrote them", () => {
-  const files = exportedFiles({
+  const files = decidedFiles({
     elements: [
       {
         id: "a",

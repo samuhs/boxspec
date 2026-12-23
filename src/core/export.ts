@@ -1,20 +1,39 @@
-import type {
-  Annotations,
-  Component,
-  Database,
-  Diagram,
-  Endpoint,
-  Field,
-  Queue,
-  Relation,
-  Requirement,
-  SharedResource,
-  Status,
-  System,
-  Tool,
+import {
+  isNotApplicable,
+  valueOf,
+  type Annotations,
+  type Component,
+  type Database,
+  type Diagram,
+  type Endpoint,
+  type Field,
+  type Queue,
+  type Requirement,
+  type SharedResource,
+  type Status,
+  type System,
+  type Tool,
 } from "./diagram.js";
 import { fileName } from "./file-name.js";
+import { involves, isShared, listOpenDecisions, renderOpenDecisions, type OpenDecision } from "./open-decisions.js";
+import { DEFAULT_PROTOCOL, hasDifferentProtocols } from "./protocol.js";
 import { isSameRequirement } from "./requirement-name.js";
+import {
+  elementStatus,
+  endName,
+  isContract,
+  isDatabaseOrQueue,
+  isResponsible,
+  isSystem,
+  itemStatus,
+  partAt,
+  relationTitle,
+  resolveRelations,
+  type End,
+  type Item,
+  type ResolvedRelation,
+} from "./resolved-diagram.js";
+import { joinLines, renderText } from "./text.js";
 
 export interface ExportFile {
   /** Relative to the export folder, with "/" as separator. */
@@ -28,22 +47,26 @@ export const SYSTEMS_FOLDER = "systems";
 
 const HEADER = '> Everything below is decided. Ask only about "Open decisions".';
 
+/** Shown instead of a value that the diagram contradicts. */
+const UNDECIDED = 'see "Open decisions"';
+
 /** One file per system to build or change, and the overview; nothing when the diagram is empty. */
 export function exportDiagram(diagram: Diagram): ExportFile[] {
   if (diagram.elements.length === 0) return [];
   const systems = diagram.elements.filter(isSystem);
   const relations = resolveRelations(diagram);
+  const decisions = listOpenDecisions(diagram);
   const exported = systems.filter((system) => elementStatus(system) !== "existing");
   return [
     ...exported.map((system) => ({
       path: `${SYSTEMS_FOLDER}/${fileName(system.name)}.md`,
-      content: renderSystem(system, diagram.elements, relations),
+      content: renderSystem(system, diagram.elements, relations, decisions),
     })),
-    { path: OVERVIEW_FILE, content: renderOverview(diagram, relations) },
+    { path: OVERVIEW_FILE, content: renderOverview(diagram, relations, decisions) },
   ];
 }
 
-function renderOverview(diagram: Diagram, relations: ResolvedRelation[]): string {
+function renderOverview(diagram: Diagram, relations: ResolvedRelation[], decisions: OpenDecision[]): string {
   const contracts = relations.filter(isContract);
   const facts = [
     ...(diagram.objective ? [renderText("Objective", diagram.objective)] : []),
@@ -63,6 +86,7 @@ function renderOverview(diagram: Diagram, relations: ResolvedRelation[]): string
     renderSection("Shared resources", resources.map((resource) => renderSharedResource(resource, diagram.elements, relations))),
     joinLines(contracts.length ? ["## Relations", ...contracts.map((relation) => `- ${relationTitle(relation)}`)] : []),
     renderSection("Contracts", contracts.map(renderContract)),
+    renderDecisions(decisions.filter(isShared)),
   ]);
 }
 
@@ -78,65 +102,20 @@ function renderExistingSystem(system: System, relations: ResolvedRelation[]): st
   return [summary, ...(system.items ?? []).map((item) => `#${renderItem(item, relations)}`)].join("\n\n");
 }
 
-type Item = Endpoint | Component | Tool | Database | Queue;
-
-/** One end of a relation: a whole system, an item inside it, or a shared resource. */
-interface End {
-  element: System | SharedResource;
-  item?: Item;
-}
-
-function isSystem(element: System | SharedResource): element is System {
-  return element.type === "system";
-}
-
-/** What an end is, unless it is a whole system. */
-function partAt({ element, item }: End): Item | undefined {
-  return isSystem(element) ? item : element;
-}
-
-/** A relation with its two ends, instead of their ids. */
-interface ResolvedRelation {
-  details: Relation;
-  from: End;
-  to: End;
-}
-
-function resolveRelations(diagram: Diagram): ResolvedRelation[] {
-  const ends = new Map<string, End>();
-  for (const element of diagram.elements) {
-    ends.set(element.id, { element });
-    if (!isSystem(element)) continue;
-    for (const item of element.items ?? []) ends.set(item.id, { element, item });
-  }
-  // The validation has already rejected ids that do not exist.
-  return (diagram.relations ?? []).map((relation) => ({
-    details: relation,
-    from: ends.get(relation.from)!,
-    to: ends.get(relation.to)!,
-  }));
-}
-
-function endName({ element, item }: End): string {
-  return item ? `${element.name} ${item.name}` : element.name;
-}
-
-function relationTitle({ from, to }: ResolvedRelation): string {
-  return `${endName(from)} -> ${endName(to)}`;
-}
-
 /** The same text wherever the contract appears. The protocol of the relation prevails over the endpoint's. */
 function renderContract(relation: ResolvedRelation): string {
-  const { protocol, sync, timeout, onFailure } = relation.details;
+  const { protocol, endpoint, sync, timeout, onFailure } = relation.details;
   const source = partAt(relation.from);
   const target = partAt(relation.to);
-  const usedProtocol = protocol ?? (target?.type === "endpoint" ? endpointProtocol(target) : undefined);
+  const ownProtocol = target?.type === "endpoint" ? (target.protocol ?? DEFAULT_PROTOCOL) : undefined;
+  const usedProtocol = hasDifferentProtocols(relation) ? UNDECIDED : valueOf(protocol ?? ownProtocol);
   return joinLines([
     `### ${relationTitle(relation)}`,
     ...(usedProtocol ? [`- Protocol: ${usedProtocol}`] : []),
     ...(sync === undefined ? [] : [`- Mode: ${syncMode(sync)}`]),
     ...(timeout ? [`- Timeout: ${timeout}`] : []),
-    ...(onFailure ? [`- On failure: ${onFailure}`] : []),
+    ...(valueOf(onFailure) ? [`- On failure: ${valueOf(onFailure)}`] : []),
+    ...renderNotApplicable({ protocol, "destination endpoint": endpoint, "failure behavior": onFailure }),
     ...renderAnnotations(relation.details),
     // Who consumes from a queue needs its topics as much as who publishes to it.
     ...(source && isDatabaseOrQueue(source) ? [...itemFacts(source), ...renderAnnotations(source)] : []),
@@ -147,15 +126,11 @@ function renderContract(relation: ResolvedRelation): string {
   ]);
 }
 
-function isContract({ from, to }: ResolvedRelation): boolean {
-  return from.element !== to.element;
-}
-
 /** The relations that start at one element. Details of a contract are left to it. */
 function renderRelations(relations: ResolvedRelation[]): string[] {
   if (relations.length === 0) return [];
   const targets = relations.map((relation) => {
-    const facts = isContract(relation) ? [] : relationDetails(relation.details);
+    const facts = isContract(relation) ? [] : relationDetails(relation);
     return facts.length ? `${targetName(relation)} (${facts.join(", ")})` : targetName(relation);
   });
   const internal = relations.filter((relation) => !isContract(relation));
@@ -193,16 +168,19 @@ function usersOf(item: Item, relations: ResolvedRelation[]): string[] {
   });
 }
 
-function isDatabaseOrQueue(item: Item): item is Database | Queue {
-  return item.type === "database" || item.type === "queue";
-}
-
-function relationDetails({ protocol, sync, timeout, onFailure }: Relation): string[] {
+function relationDetails(relation: ResolvedRelation): string[] {
+  const { protocol: declared, endpoint, sync, timeout, onFailure: failure } = relation.details;
+  const protocol = valueOf(declared);
+  const onFailure = valueOf(failure);
   return [
-    ...(protocol ? [protocol] : []),
+    ...(protocol ? [hasDifferentProtocols(relation) ? `protocol: ${UNDECIDED}` : protocol] : []),
     ...(sync === undefined ? [] : [syncMode(sync)]),
     ...(timeout ? [`timeout ${timeout}`] : []),
     ...(onFailure ? [`on failure: ${onFailure}`] : []),
+    ...notApplicableFields(
+      { protocol: declared, "destination endpoint": endpoint, "failure behavior": failure },
+      "not applicable",
+    ),
   ];
 }
 
@@ -210,7 +188,12 @@ function syncMode(sync: boolean): string {
   return sync ? "sync" : "async";
 }
 
-function renderSystem(system: System, elements: Diagram["elements"], relations: ResolvedRelation[]): string {
+function renderSystem(
+  system: System,
+  elements: Diagram["elements"],
+  relations: ResolvedRelation[],
+  decisions: OpenDecision[],
+): string {
   const contracts = relations
     .filter(isContract)
     .filter(({ from, to }) => isResponsible(system, from.element) || isResponsible(system, to.element));
@@ -237,6 +220,7 @@ function renderSystem(system: System, elements: Diagram["elements"], relations: 
       ...renderCounterparts(system, elements, contracts),
     ]),
     renderSection("Contracts", contracts.map(renderContract)),
+    renderDecisions(decisions.filter((decision) => involves(decision, system))),
   ]);
 }
 
@@ -260,24 +244,16 @@ function renderCounterparts(system: System, elements: Diagram["elements"], contr
     });
 }
 
-/** For itself and for the shared resources it owns. */
-function isResponsible(system: System, element: System | SharedResource): boolean {
-  return isSystem(element) ? element === system : element.owner === system.id;
-}
-
-function elementStatus(element: System | SharedResource): Status {
-  return element.status ?? "build";
-}
-
-function itemStatus(item: Item, system: System): Status {
-  return item.status ?? elementStatus(system);
-}
-
 function systemFacts(system: System): string {
   const facts = [`Status: ${elementStatus(system)}`];
-  if (system.stack) facts.push(`Stack: ${system.stack}`);
+  const stack = valueOf(system.stack);
+  if (stack) facts.push(`Stack: ${stack}`);
   if (system.repository) facts.push(`Repo: ${system.repository}`);
-  return joinLines([facts.join(" | "), ...renderRequirements(system.requirements)]);
+  return joinLines([
+    facts.join(" | "),
+    ...notApplicableFields({ stack: system.stack }),
+    ...renderRequirements(system.requirements),
+  ]);
 }
 
 /** Everything that applies to one end: its own requirements prevail over the system's. */
@@ -298,6 +274,10 @@ function renderRequirements(requirements: Requirement[] = []): string[] {
 /** Empty when it has no entries. */
 function renderSection(title: string, entries: string[]): string {
   return entries.length ? `## ${title}\n${entries.join("\n\n")}` : "";
+}
+
+function renderDecisions(decisions: OpenDecision[]): string {
+  return renderSection("Open decisions", decisions.length ? [renderOpenDecisions(decisions)] : []);
 }
 
 /** A whole file. Empty blocks are left out. */
@@ -321,22 +301,25 @@ function renderSharedResource(
 function sharedResourceSummary(resource: SharedResource, elements: Diagram["elements"]): string {
   const owner = elements.find(({ id }) => id === resource.owner);
   const facts = [`Status: ${elementStatus(resource)}`, ...(owner ? [`Owner: ${owner.name}`] : [])];
-  return `### ${resource.name}\n${facts.join(" | ")}`;
+  return joinLines([
+    `### ${resource.name}`,
+    facts.join(" | "),
+    ...notApplicableFields({ owner: resource.owner }),
+  ]);
 }
 
 function itemDetails(item: Item, relations: ResolvedRelation[]): string[] {
+  const isUndecided = relations.some((relation) => relation.to.item === item && hasDifferentProtocols(relation));
   return [
-    ...(item.type === "endpoint" ? [`- Protocol: ${endpointProtocol(item)}`] : []),
+    ...(item.type === "endpoint"
+      ? [`- Protocol: ${isUndecided ? UNDECIDED : (item.protocol ?? DEFAULT_PROTOCOL)}`]
+      : []),
     ...itemFacts(item),
     ...(item.type === "endpoint" ? renderRequirements(item.requirements).map((line) => `- ${line}`) : []),
     ...renderRelations(relations.filter(({ from }) => partAt(from) === item)),
     ...renderUsers(usersOf(item, relations)),
     ...renderAnnotations(item),
   ];
-}
-
-function endpointProtocol(endpoint: Endpoint): string {
-  return endpoint.protocol ?? "HTTP";
 }
 
 /** Everything but what depends on where it is shown: the protocol and the requirements. */
@@ -355,12 +338,14 @@ function itemFacts(item: Item): string[] {
   }
 }
 
-function endpointFacts(endpoint: Endpoint): string[] {
+function endpointFacts({ input, output, errors, authentication }: Endpoint): string[] {
+  const codes = valueOf(errors) ?? [];
   return [
-    ...renderFields("Input", endpoint.input),
-    ...renderFields("Output", endpoint.output),
-    ...(endpoint.errors?.length ? ["- Errors:", ...endpoint.errors.map((error) => `  - ${error}`)] : []),
-    ...(endpoint.authentication ? [`- Authentication: ${endpoint.authentication}`] : []),
+    ...renderFields("Input", valueOf(input)),
+    ...renderFields("Output", valueOf(output)),
+    ...(codes.length ? ["- Errors:", ...codes.map((error) => `  - ${error}`)] : []),
+    ...(valueOf(authentication) ? [`- Authentication: ${valueOf(authentication)}`] : []),
+    ...renderNotApplicable({ input, output, "error responses": errors, authentication }),
   ];
 }
 
@@ -368,32 +353,46 @@ function componentFacts(component: Component): string[] {
   return component.responsibility ? [renderText("Responsibility", component.responsibility)] : [];
 }
 
-function toolFacts(tool: Tool): string[] {
+function toolFacts({ description, input, output }: Tool): string[] {
+  const text = valueOf(description);
   return [
     "- Type: tool",
-    ...(tool.description ? [renderText("Description", tool.description)] : []),
-    ...renderFields("Input", tool.input),
-    ...renderFields("Output", tool.output),
+    ...(text ? [renderText("Description", text)] : []),
+    ...renderFields("Input", valueOf(input)),
+    ...renderFields("Output", valueOf(output)),
+    ...renderNotApplicable({ description, input, output }),
   ];
 }
 
 function databaseFacts({ technology, entities }: Database): string[] {
   return [
     "- Type: database",
-    ...(technology ? [`- Technology: ${technology}`] : []),
+    ...(valueOf(technology) ? [`- Technology: ${valueOf(technology)}`] : []),
     ...(entities?.length ? [`- Entities: ${entities.join("; ")}`] : []),
+    ...renderNotApplicable({ technology }),
   ];
 }
 
 function queueFacts({ technology, topics = [] }: Queue): string[] {
   return [
     "- Type: queue",
-    ...(technology ? [`- Technology: ${technology}`] : []),
+    ...(valueOf(technology) ? [`- Technology: ${valueOf(technology)}`] : []),
     ...topics.flatMap(({ name, fields }) => {
       const label = `Topic "${name}"`;
       return fields?.length ? renderFields(label, fields) : [`- ${label}`];
     }),
+    ...renderNotApplicable({ technology }),
   ];
+}
+
+/** The names of the fields that do not apply, in a text of their own so that they cannot pass for a value. */
+function notApplicableFields(fields: Record<string, unknown>, label = "Not applicable"): string[] {
+  const names = Object.keys(fields).filter((name) => isNotApplicable(fields[name]));
+  return names.length ? [`${label}: ${names.join("; ")}`] : [];
+}
+
+function renderNotApplicable(fields: Record<string, unknown>): string[] {
+  return notApplicableFields(fields, "- Not applicable");
 }
 
 /** One line when no field has a note, one line per field otherwise. */
@@ -421,20 +420,4 @@ function renderAnnotations(element: Annotations, suffix = ""): string[] {
     ...(element.customFields ?? []).map(({ name, value }) => renderText(`Custom field "${name}"${suffix}`, value)),
     ...(element.notes ?? []).map((note) => renderText(`Business note${suffix}`, note)),
   ];
-}
-
-/** Drops the blank line a code fence leaves at the end of a block. */
-function joinLines(lines: string[]): string {
-  return lines.join("\n").replace(/\n$/, "");
-}
-
-/**
- * The author's text, unchanged. Several lines go in a code fence: without it,
- * a line such as "## Build" would become part of the export's structure.
- */
-function renderText(label: string, text: string): string {
-  if (!/[\r\n]/.test(text)) return `- ${label}: ${text}`;
-  const longestRun = Math.max(0, ...(text.match(/`+/g) ?? []).map((run) => run.length));
-  const fence = "`".repeat(Math.max(3, longestRun + 1));
-  return `- ${label}:\n\n${fence}text\n${text}\n${fence}\n`;
 }

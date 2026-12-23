@@ -53,3 +53,11 @@ Status: existing
 - Mode: sync
 - Output: status (string, required)
 - Business note: usado pelo app publicado
+
+## Open decisions
+- orders-api GET /orders/{id}: input not defined
+- mailer POST /receipts: output not defined
+- mailer POST /receipts: error responses not defined
+- mailer POST /receipts: authentication not defined
+- orders-api OrderService -> mailer POST /receipts: failure behavior not defined
+- mailer -> orders-api GET /orders/{id}: failure behavior not defined

@@ -1,0 +1,89 @@
+{
+  "formatVersion": 1,
+  "name": "Checkout",
+  "objective": "calcular o frete antes de fechar a compra",
+  "questions": ["começa só pelo Sudeste?"],
+  "elements": [
+    {
+      "id": "checkout",
+      "type": "system",
+      "name": "checkout",
+      "repository": "shop",
+      "questions": ["reaproveita o carrinho atual?\nse sim, quem migra os dados?"],
+      "items": [
+        {
+          "id": "close-order",
+          "type": "endpoint",
+          "name": "POST /checkout",
+          "input": [{ "name": "cart_id", "type": "string", "required": true }],
+          "output": [{ "name": "order_id", "type": "string", "required": true }],
+          "errors": ["409: carrinho vazio"]
+        },
+        {
+          "id": "health",
+          "type": "endpoint",
+          "name": "GET /health",
+          "input": { "notApplicable": true },
+          "output": [{ "name": "status", "type": "string", "required": true }],
+          "errors": { "notApplicable": true },
+          "authentication": { "notApplicable": true }
+        }
+      ]
+    },
+    {
+      "id": "shipping",
+      "type": "system",
+      "name": "shipping",
+      "status": "change",
+      "stack": "Go",
+      "items": [
+        {
+          "id": "quote",
+          "type": "endpoint",
+          "name": "Quote",
+          "input": [{ "name": "zip_code", "type": "string", "required": true }],
+          "output": [{ "name": "price", "type": "integer", "required": true, "note": "em centavos" }],
+          "errors": ["CEP não atendido"],
+          "authentication": "mTLS",
+          "questions": ["o preço vale por quanto tempo?"]
+        }
+      ]
+    },
+    {
+      "id": "carrier",
+      "type": "system",
+      "name": "carrier",
+      "status": "existing",
+      "notes": ["transportadora terceirizada"],
+      "questions": ["o contrato atual cobre o Norte?"]
+    },
+    { "id": "rates-db", "type": "database", "name": "rates-db", "technology": "PostgreSQL", "entities": ["rates"] }
+  ],
+  "relations": [
+    {
+      "id": "checkout-quotes",
+      "from": "checkout",
+      "to": "quote",
+      "protocol": "gRPC",
+      "sync": true,
+      "timeout": "2 s"
+    },
+    {
+      "id": "shipping-books",
+      "from": "shipping",
+      "to": "carrier",
+      "protocol": "SFTP",
+      "sync": false,
+      "onFailure": "envia de novo no dia seguinte"
+    },
+    {
+      "id": "carrier-tracks",
+      "from": "carrier",
+      "to": "shipping",
+      "protocol": "e-mail",
+      "endpoint": { "notApplicable": true },
+      "onFailure": { "notApplicable": true }
+    },
+    { "id": "shipping-reads", "from": "shipping", "to": "rates-db", "protocol": "SQL", "onFailure": "usa a última tabela lida" }
+  ]
+}

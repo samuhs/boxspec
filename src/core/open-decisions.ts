@@ -1,0 +1,164 @@
+import { valueOf, type Annotations, type Diagram, type SharedResource, type System } from "./diagram.js";
+import { DEFAULT_PROTOCOL, hasDifferentProtocols } from "./protocol.js";
+import {
+  elementStatus,
+  endName,
+  endStatus,
+  isContract,
+  isDatabaseOrQueue,
+  isResponsible,
+  isSystem,
+  itemStatus,
+  partAt,
+  relationTitle,
+  resolveRelations,
+  type Item,
+  type ResolvedRelation,
+} from "./resolved-diagram.js";
+import { joinLines, renderText } from "./text.js";
+
+/** Something the diagram does not define yet. It never blocks the validation or the export. */
+export interface OpenDecision {
+  /** As Markdown, the same wherever it appears. */
+  text: string;
+  /** What it is about and, when a contract shows that, both sides of the contract. */
+  involved: Set<System | SharedResource>;
+}
+
+/** All of them, in the order of the diagram. */
+export function listOpenDecisions(diagram: Diagram): OpenDecision[] {
+  const relations = resolveRelations(diagram);
+  const contracts = relations.filter(isContract);
+  const inElements = diagram.elements.flatMap((element) => {
+    if (!isSystem(element)) {
+      const involved = new Set([element, ...sidesOf(contractsOf(element, contracts))]);
+      return [
+        ...undefinedFields(element.name, sharedResourceFields(element), involved),
+        ...authorQuestions(element, involved, element.name),
+      ];
+    }
+    const isExisting = elementStatus(element) === "existing";
+    // Who uses an existing system sees its data, because that has no file of its own.
+    const users = isExisting ? contracts.filter(({ from, to }) => [from.element, to.element].includes(element)) : [];
+    const involved = new Set([element, ...sidesOf(users)]);
+    return [
+      ...undefinedFields(element.name, isExisting ? {} : { stack: element.stack }, involved),
+      ...authorQuestions(element, involved, element.name),
+      ...(element.items ?? []).flatMap((item) => {
+        const involved = new Set([element, ...sidesOf(contractsOf(item, contracts))]);
+        const fields = itemFields(item, itemStatus(item, element) === "existing");
+        const name = endName({ element, item });
+        return [...undefinedFields(name, fields, involved), ...authorQuestions(item, involved, name)];
+      }),
+    ];
+  });
+  const inRelations = relations.flatMap((relation) => {
+    const involved = new Set(sidesOf([relation]));
+    return [
+      ...undefinedFields(relationTitle(relation), relationFields(relation), involved),
+      ...differentProtocols(relation, involved),
+      ...authorQuestions(relation.details, involved, relationTitle(relation)),
+    ];
+  });
+  return [...authorQuestions(diagram, new Set()), ...inElements, ...inRelations];
+}
+
+export function renderOpenDecisions(decisions: OpenDecision[]): string {
+  return joinLines(decisions.map(({ text }) => text));
+}
+
+export function involves(decision: OpenDecision, system: System): boolean {
+  return [...decision.involved].some((element) => isResponsible(system, element));
+}
+
+/** Whether it goes to the overview: all but those that a single system's file is enough for. */
+export function isShared({ involved }: OpenDecision): boolean {
+  const [first, ...others] = involved;
+  return !first || others.length > 0 || !isSystem(first) || elementStatus(first) === "existing";
+}
+
+/** The fields that matter for the export, by the name it gives them. */
+type Fields = Record<string, unknown>;
+
+function undefinedFields(subject: string, fields: Fields, involved: OpenDecision["involved"]): OpenDecision[] {
+  return Object.entries(fields)
+    .filter(([, value]) => value === undefined || (Array.isArray(value) && value.length === 0))
+    .map(([name]) => ({ text: `- ${subject}: ${name} not defined`, involved }));
+}
+
+/** Without a subject, they are about the whole diagram. */
+function authorQuestions(
+  { questions = [] }: Annotations,
+  involved: OpenDecision["involved"],
+  subject?: string,
+): OpenDecision[] {
+  const label = `Author's question${subject ? ` about ${subject}` : ""}`;
+  return questions.map((question) => ({ text: renderText(label, question), involved }));
+}
+
+function differentProtocols(relation: ResolvedRelation, involved: OpenDecision["involved"]): OpenDecision[] {
+  const target = relation.to.item;
+  if (target?.type !== "endpoint" || !hasDifferentProtocols(relation)) return [];
+  const own = target.protocol ? `"${target.protocol}"` : `"${DEFAULT_PROTOCOL}", the default,`;
+  const text = `- ${relationTitle(relation)}: protocol differs, "${valueOf(relation.details.protocol)}" in the relation and ${own} in the endpoint`;
+  return [{ text, involved }];
+}
+
+/** What already exists needs only what affects who uses it. */
+function itemFields(item: Item, isExisting: boolean): Fields {
+  switch (item.type) {
+    case "endpoint": {
+      const { input, output, errors, authentication } = item;
+      return isExisting ? { input, output } : { input, output, "error responses": errors, authentication };
+    }
+    case "tool": {
+      const { description, input, output } = item;
+      return isExisting ? { input, output } : { description, input, output };
+    }
+    case "database":
+    case "queue":
+      return isExisting ? {} : { technology: item.technology };
+    case "component":
+      return {};
+  }
+}
+
+function sharedResourceFields(resource: SharedResource): Fields {
+  const isExisting = elementStatus(resource) === "existing";
+  return { ...itemFields(resource, isExisting), ...(isExisting ? {} : { owner: resource.owner }) };
+}
+
+/** Only a relation between systems needs them. */
+function relationFields(relation: ResolvedRelation): Fields {
+  if (!isContract(relation)) return {};
+  const { protocol, onFailure } = relation.details;
+  const target = partAt(relation.to);
+  return {
+    // An endpoint has a protocol of its own.
+    ...(target?.type === "endpoint" ? {} : { protocol }),
+    ...(needsEndpoint(relation) ? { "destination endpoint": relation.details.endpoint } : {}),
+    "failure behavior": onFailure,
+  };
+}
+
+/**
+ * Whether it should point to an endpoint and does not. A tool, a database or a
+ * queue is used directly, and whoever consumes from one is not called at all.
+ */
+function needsEndpoint({ from, to }: ResolvedRelation): boolean {
+  const source = partAt(from);
+  const target = partAt(to);
+  if (source && isDatabaseOrQueue(source)) return false;
+  return (!target || target.type === "component") && endStatus(to) !== "existing";
+}
+
+/** The contracts that show the data of an item or shared resource. */
+function contractsOf(part: Item, contracts: ResolvedRelation[]): ResolvedRelation[] {
+  return contracts.filter(
+    ({ from, to }) => partAt(to) === part || (isDatabaseOrQueue(part) && partAt(from) === part),
+  );
+}
+
+function sidesOf(contracts: ResolvedRelation[]): (System | SharedResource)[] {
+  return contracts.flatMap(({ from, to }) => [from.element, to.element]);
+}

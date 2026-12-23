@@ -56,3 +56,10 @@ agente: find_orders(email)
 - Protocol: HTTP
 - Authentication: API key
 - Requirements: p95 300 ms; availability 99.9%
+
+## Open decisions
+- orders-api GET /orders: input not defined
+- orders-api GET /orders: output not defined
+- orders-api GET /orders: error responses not defined
+- support-agent Planner -> orders-api GET /orders/{id}: failure behavior not defined
+- support-agent -> orders-api GET /orders: failure behavior not defined

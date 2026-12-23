@@ -1,3 +1,4 @@
+import { isNotApplicable } from "./diagram.js";
 import { isSameFile } from "./file-name.js";
 import { formatPath, valueAt, type Finding, type Path } from "./path.js";
 import { isSameRequirement } from "./requirement-name.js";
@@ -17,6 +18,7 @@ export function checkConsistency(root: unknown): Finding[] {
     ...checkExistingOwners(root),
     ...checkRequirements(root, elements),
     ...checkRelationEnds(root, elements, relations),
+    ...checkRelationEndpoints(root, elements, relations),
   ];
 }
 
@@ -125,6 +127,18 @@ function checkRelationEnds(root: unknown, elements: Path[], relations: Path[]): 
       const message = `No element has the id ${JSON.stringify(id)}. Correct the id, or add the element.`;
       return [{ path, message }];
     });
+}
+
+/** Without this, the export would say that no endpoint applies next to the data of one. */
+function checkRelationEndpoints(root: unknown, elements: Path[], relations: Path[]): Finding[] {
+  const endpoints = elements.filter((path) => valueAt(root, [...path, "type"]) === "endpoint");
+  const ids = new Set(endpoints.map((path) => valueAt(root, [...path, "id"])));
+  return relations
+    .filter((path) => isNotApplicable(valueAt(root, [...path, "endpoint"])) && ids.has(valueAt(root, [...path, "to"])))
+    .map((path) => ({
+      path: [...path, "endpoint"],
+      message: 'The relation points to an endpoint, so this contradicts it. Remove this, or change "to".',
+    }));
 }
 
 /** The path of each entry of a list; none when the value is not a list. */

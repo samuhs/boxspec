@@ -3,8 +3,10 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSy
 import { dirname, join } from "node:path";
 import {
   exportDiagram,
+  listOpenDecisions,
   OVERVIEW_FILE,
   parseDiagram,
+  renderOpenDecisions,
   SYSTEMS_FOLDER,
   type Diagram,
   type Problem,
@@ -25,7 +27,7 @@ function run(args: string[]): void {
     throw new CliError(`${describeProblems(path, result.problems)}${outcome}`);
   }
 
-  if (command === "validate") console.log(`${path} is valid.`);
+  if (command === "validate") console.log(describeValid(path, result.diagram));
   else writeExport(result.diagram, join(dirname(path), "export"));
 }
 
@@ -79,6 +81,14 @@ function leftovers(folder: string, written: string[]): string[] {
 function fileIdentity(path: string): string {
   const { dev, ino } = statSync(path, { bigint: true });
   return `${dev}:${ino}`;
+}
+
+function describeValid(path: string, diagram: Diagram): string {
+  const decisions = listOpenDecisions(diagram);
+  const valid = `${path} is valid.`;
+  if (decisions.length === 0) return valid;
+  const count = decisions.length === 1 ? "1 open decision" : `${decisions.length} open decisions`;
+  return `${valid}\n\n${count}:\n${renderOpenDecisions(decisions)}`;
 }
 
 function describeProblems(path: string, problems: Problem[]): string {

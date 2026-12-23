@@ -1,7 +1,7 @@
 import { findNodeAtLocation, ParseErrorCode, parseTree, type Node, type ParseError } from "jsonc-parser";
 import type { z } from "zod";
 import { checkConsistency } from "./consistency.js";
-import { diagramSchema, elementBaseSchema, FORMAT_VERSION, type Diagram } from "./diagram.js";
+import { diagramSchema, elementBaseSchema, FORMAT_VERSION, isNotApplicable, type Diagram } from "./diagram.js";
 import { formatPath, valueAt, type Finding, type Path } from "./path.js";
 
 export interface Problem {
@@ -56,6 +56,12 @@ function explain(issue: Issue, root: unknown): Finding[] {
 
   if (issue.code === "unrecognized_keys") {
     return issue.keys.map((key) => ({ path: [...path, key], message: issue.message }));
+  }
+  if (issue.code === "invalid_union" && issue.errors.length > 0) {
+    // A field that accepts "not applicable". Explain only what the author tried to write.
+    const [asValue = [], asNotApplicable = []] = issue.errors;
+    const tried = isNotApplicable(value) ? asNotApplicable : asValue;
+    return tried.flatMap((found) => explain({ ...found, path: [...path, ...found.path] }, root));
   }
   if (issue.code === "invalid_union") {
     // Without a known type the other rules do not run, so check here what every element needs.

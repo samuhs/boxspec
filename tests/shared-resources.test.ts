@@ -2,15 +2,15 @@ import { cpSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { expect, test } from "vitest";
-import { block, boxspec, errorLines, exportedFiles, filesIn, header, tempFolder, writeDiagram } from "./cli.js";
+import { block, boxspec, decidedFiles, errorLines, exportedFiles, filesIn, header, tempFolder, writeDiagram } from "./cli.js";
 
 test("the overview shows a shared resource with its owner and who uses it, even in a diagram without systems", () => {
   const db = { id: "d", type: "database", name: "orders-db", technology: "PostgreSQL", entities: ["orders"] };
-  expect(exportedFiles({ elements: [db] })).toEqual({
+  expect(decidedFiles({ elements: [db] })).toEqual({
     "overview.md": `# Test\n${header}\n\n## Shared resources\n### orders-db\nStatus: build\n- Type: database\n- Technology: PostgreSQL\n- Entities: orders\n`,
   });
 
-  const files = exportedFiles({
+  const files = decidedFiles({
     elements: [
       { ...db, status: "change", owner: "a", notes: ["guarda 5 anos"] },
       { id: "a", type: "system", name: "Orders" },
@@ -72,7 +72,7 @@ const topics = [
 const topicLines = ['- Topic "order.created":', "  - order_id (string, required): UUID", '- Topic "order.lost"'];
 
 test("the owner has the shared resource as its work, by status, and the systems that use it must not modify it", () => {
-  const files = exportedFiles({
+  const files = decidedFiles({
     elements: [
       { id: "q", type: "queue", name: "events", owner: "a", technology: "Kafka", topics, notes: ["guarda 7 dias"] },
       { id: "d", type: "database", name: "sales-db", owner: "a", status: "change" },
@@ -251,7 +251,7 @@ test("a database inside a system takes no owner, and ids and relations consider 
     { id: "d", type: "queue", name: "events" },
   ];
   expect(errorsOf({ elements, relations: [{ id: "r", from: "d", to: "x" }] })).toEqual([
-    "elements[0].items[0].owner: Unknown field. Remove it or use one of: id, name, status, customFields, notes, type, technology, entities.",
+    "elements[0].items[0].owner: Unknown field. Remove it or use one of: id, name, status, customFields, notes, questions, type, technology, entities.",
     'elements[1].id: The id "d" is already used by elements[0].items[0]. Change it to a unique id.',
     'relations[0].to: No element has the id "x". Correct the id, or add the element.',
   ]);

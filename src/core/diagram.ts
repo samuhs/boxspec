@@ -25,6 +25,17 @@ function object<Shape extends z.ZodRawShape>(shape: Shape) {
   });
 }
 
+const notApplicable = object({
+  notApplicable: z.literal(true, {
+    error: "Set this to true, or replace the whole object with the value of the field.",
+  }),
+});
+
+/** A field that is an open decision while empty. The author can say that it does not apply. */
+function orNotApplicable<Schema extends z.ZodType>(schema: Schema) {
+  return z.union([schema, notApplicable]).optional();
+}
+
 const statuses = ["build", "change", "existing"] as const;
 
 /**
@@ -37,6 +48,8 @@ const customField = object({ name: line, value: text });
 const annotations = {
   customFields: z.array(customField).optional(),
   notes: z.array(text).optional(),
+  /** What the author has not decided yet, in their words. */
+  questions: z.array(text).optional(),
 };
 
 const elementBase = {
@@ -77,10 +90,10 @@ const endpoint = object({
   ...elementBase,
   type: z.literal("endpoint"),
   protocol: line.optional(),
-  input: z.array(field).optional(),
-  output: z.array(field).optional(),
-  errors: z.array(line).optional(),
-  authentication: line.optional(),
+  input: orNotApplicable(z.array(field)),
+  output: orNotApplicable(z.array(field)),
+  errors: orNotApplicable(z.array(line)),
+  authentication: orNotApplicable(line),
   requirements: z.array(requirement).optional(),
 });
 
@@ -93,15 +106,15 @@ const component = object({
 const tool = object({
   ...elementBase,
   type: z.literal("tool"),
-  description: text.optional(),
-  input: z.array(field).optional(),
-  output: z.array(field).optional(),
+  description: orNotApplicable(text),
+  input: orNotApplicable(z.array(field)),
+  output: orNotApplicable(z.array(field)),
 });
 
 const database = object({
   ...elementBase,
   type: z.literal("database"),
-  technology: line.optional(),
+  technology: orNotApplicable(line),
   /** What it stores, such as "orders". */
   entities: z.array(line).optional(),
 });
@@ -109,7 +122,7 @@ const database = object({
 const queue = object({
   ...elementBase,
   type: z.literal("queue"),
-  technology: line.optional(),
+  technology: orNotApplicable(line),
   topics: z.array(object({ name: line, fields: z.array(field).optional() })).optional(),
 });
 
@@ -119,14 +132,14 @@ const system = object({
   name: line.refine((name) => fileName(name) !== "", {
     error: "The export file is named after this. Use at least one letter or digit.",
   }),
-  stack: line.optional(),
+  stack: orNotApplicable(line),
   repository: line.optional(),
   requirements: z.array(requirement).optional(),
   items: z.array(oneOf([endpoint, component, tool, database, queue])).optional(),
 });
 
 /** A database or queue outside any system can say which one is responsible for it. */
-const owner = { owner: line.optional() };
+const owner = { owner: orNotApplicable(line) };
 const sharedDatabase = object({ ...database.shape, ...owner });
 const sharedQueue = object({ ...queue.shape, ...owner });
 
@@ -135,10 +148,12 @@ const relation = object({
   /** Ids of the systems, of the items inside them or of the shared resources that the relation links. */
   from: line,
   to: line,
-  protocol: line.optional(),
+  /** Only to say that no endpoint applies. The endpoint itself goes in "to". */
+  endpoint: notApplicable.optional(),
+  protocol: orNotApplicable(line),
   sync: z.boolean().optional(),
   timeout: line.optional(),
-  onFailure: line.optional(),
+  onFailure: orNotApplicable(line),
   ...annotations,
 });
 
@@ -153,6 +168,17 @@ export const diagramSchema = object({
   /** Visual positions, by element id. Never used by the export. */
   layout: z.record(z.string(), z.unknown()).optional(),
 });
+
+export type NotApplicable = z.infer<typeof notApplicable>;
+
+export function isNotApplicable(value: unknown): value is NotApplicable {
+  return typeof value === "object" && value !== null && "notApplicable" in value;
+}
+
+/** The value of a field, if it has one. */
+export function valueOf<Value>(field: Value | NotApplicable | undefined): Value | undefined {
+  return isNotApplicable(field) ? undefined : field;
+}
 
 export type Diagram = z.infer<typeof diagramSchema>;
 export type Status = (typeof statuses)[number];

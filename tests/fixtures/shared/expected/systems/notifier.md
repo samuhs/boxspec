@@ -42,3 +42,6 @@ Status: existing
 - Type: database
 - Technology: PostgreSQL
 - Entities: customers
+
+## Open decisions
+- notifier Sender -> customers-db: failure behavior not defined

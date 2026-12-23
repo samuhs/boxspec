@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { block, exportedFiles, header } from "./cli.js";
+import { block, decidedFiles, exportedFiles, header } from "./cli.js";
 
 test("the overview has the objective, the general business notes and the systems", () => {
   const files = exportedFiles({
@@ -36,7 +36,7 @@ test("the overview has the objective, the general business notes and the systems
 });
 
 test("a relation between whole systems shows its details in both systems and in the overview", () => {
-  const files = exportedFiles({
+  const files = decidedFiles({
     elements: [
       { id: "a", type: "system", name: "Orders" },
       { id: "b", type: "system", name: "Stock" },
@@ -150,7 +150,7 @@ test("a relation between items carries the whole contract of the endpoint, equal
 });
 
 test("a relation inside one system shows its details there, and is not a contract", () => {
-  const files = exportedFiles({
+  const files = decidedFiles({
     elements: [
       {
         id: "a",
@@ -199,7 +199,7 @@ test("a relation inside one system shows its details there, and is not a contrac
 });
 
 test("two systems in the same repository, one of them called overview, get separate files", () => {
-  const files = exportedFiles({
+  const files = decidedFiles({
     elements: [
       { id: "a", type: "system", name: "Overview", repository: "shop" },
       { id: "b", type: "system", name: "Orders", repository: "shop" },
