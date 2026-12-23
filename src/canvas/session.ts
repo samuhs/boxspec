@@ -1,10 +1,10 @@
 import { applyOperations, type Operation } from "../core/index.js";
 import type { Snapshot } from "../server/diagram-file.js";
-import { loadDiagram, saveOperations } from "./api.js";
+import { loadDiagram, save, type Request } from "./api.js";
 
 /** A change that the author made and that is not in the file yet. */
 interface Change {
-  operations: Operation[];
+  request: Request;
   /** What it does, with its values, so that it can be copied and done again. */
   summary: string;
 }
@@ -32,7 +32,7 @@ export interface SessionState {
   /** Why saving stopped. Until it is solved, the author cannot change anything else. */
   trouble?: { kind: "conflict" } | { kind: "failed"; message: string };
   /** What the last saved change did. */
-  done?: string;
+  done?: { summary: string; isRemoval: boolean };
   draft?: Draft;
 }
 
@@ -64,10 +64,18 @@ export class Session {
     const result = applyOperations(this.#state.source, operations);
     if (!result.ok) return result.messages;
     if (result.source === this.#state.source) return [];
-    const { source, summary } = result;
-    this.#set({ source, pending: [...this.#state.pending, { operations, summary }] });
-    void this.#send();
+    this.#set({ source: result.source });
+    this.#add({ request: { call: "operations", operations }, summary: result.summary });
     return [];
+  }
+
+  // Only the server knows what the file had, so the page waits for it.
+  readonly undo = () => this.#add({ request: { call: "undo" }, summary: "Undid the last change." });
+  readonly redo = () => this.#add({ request: { call: "redo" }, summary: "Redid the last undone change." });
+
+  #add(change: Change) {
+    this.#set({ pending: [...this.#state.pending, change] });
+    void this.#send();
   }
 
   startRename(id: string, type: string, name: string) {
@@ -94,12 +102,12 @@ export class Session {
     this.#isSending = true;
     while (this.#state.pending[0] && !this.#state.trouble) {
       const change = this.#state.pending[0];
-      const answer = await saveOperations(this.#state.snapshot!.revision, change.operations);
+      const answer = await save(this.#state.snapshot!.revision, change.request);
       const rest = this.#state.pending.slice(1);
       if (answer.outcome === "saved") {
         const { snapshot } = answer;
         const source = rest.length > 0 ? this.#state.source : snapshot.source;
-        this.#set({ snapshot, source, pending: rest, done: change.summary });
+        this.#set({ snapshot, source, pending: rest, done: { summary: change.summary, isRemoval: isRemoval(change) } });
       } else if (answer.outcome === "conflict") this.#set({ trouble: { kind: "conflict" } });
       else {
         const message = answer.outcome === "failed" ? answer.message : answer.messages.join(" ");
@@ -113,6 +121,10 @@ export class Session {
     this.#state = { ...this.#state, ...changes };
     for (const listener of this.#listeners) listener();
   }
+}
+
+function isRemoval({ request }: Change): boolean {
+  return request.call === "operations" && request.operations.some(({ op }) => op === "remove");
 }
 
 function isChanged({ name, oldName }: Draft): boolean {

@@ -12,8 +12,15 @@ interface Props {
 
 /** What can be done to the diagram, and what happened to the last change. */
 export function Toolbar({ session, state, selected, onFocusBox }: Props) {
+  const undo = useRef<HTMLButtonElement>(null);
   return (
     <div className="toolbar" role="group" aria-label="Edit">
+      <button ref={undo} type="button" onClick={session.undo}>
+        Undo
+      </button>
+      <button type="button" onClick={session.redo}>
+        Redo
+      </button>
       {state.draft ? (
         <RenameForm session={session} draft={state.draft} onFocusBox={onFocusBox} />
       ) : selected ? (
@@ -25,12 +32,37 @@ export function Toolbar({ session, state, selected, onFocusBox }: Props) {
           <button type="button" onClick={() => session.startRename(selected.id, selected.type, selected.name)}>
             Rename <kbd aria-hidden="true">F2</kbd>
           </button>
+          <button
+            type="button"
+            onClick={() => session.edit([{ op: "remove", target: { kind: "element", id: selected.id } }])}
+          >
+            Remove <kbd aria-hidden="true">Del</kbd>
+          </button>
         </>
       ) : (
         <p className="hint">Select a box to change it. Drag a system or shared resource to move it.</p>
       )}
-      <p role="status">{state.pending.length > 0 ? "Saving…" : state.done}</p>
+      <p role="status">{state.pending.length > 0 ? "Saving…" : state.done?.summary}</p>
+      {state.pending.length === 0 && state.done?.isRemoval && (
+        <UndoRemoval
+          onUndo={() => {
+            session.undo();
+            undo.current?.focus(); // This button leaves, and the keyboard needs a place to go on from.
+          }}
+        />
+      )}
     </div>
+  );
+}
+
+/** The box that had the keyboard is gone, so this takes it. */
+function UndoRemoval({ onUndo }: { onUndo: () => void }) {
+  const button = useRef<HTMLButtonElement>(null);
+  useEffect(() => button.current?.focus(), []);
+  return (
+    <button ref={button} type="button" onClick={onUndo}>
+      Undo removal
+    </button>
   );
 }
 

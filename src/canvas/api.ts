@@ -19,9 +19,12 @@ export type Answer =
   /** The change may be fine, but it could not be written. */
   | { outcome: "failed"; message: string };
 
-export async function saveOperations(revision: string, operations: Operation[]): Promise<Answer> {
+export type Request = { call: "operations"; operations: Operation[] } | { call: "undo" | "redo" };
+
+/** Asks for a change to the file, if it is still at `revision`. */
+export async function save(revision: string, { call: name, ...content }: Request): Promise<Answer> {
   try {
-    const { status, body } = await call("/api/operations", { revision, operations });
+    const { status, body } = await call(`/api/${name}`, { revision, ...content });
     if (status === 200) {
       return { outcome: "saved", snapshot: { name: body.name, source: body.source, revision: body.revision } };
     }

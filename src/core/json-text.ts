@@ -34,8 +34,10 @@ function objectEdits(text: Text, node: Node, value: Record<string, unknown>): Ed
   const properties = node.children!;
   const keyOf = (property: Node): string => property.children![0]!.value;
   const added = Object.keys(value).filter((key) => !properties.some((property) => keyOf(property) === key));
-  if (added.length > 0 && properties.length === 0) return undefined;
+  const removed = properties.filter((property) => !Object.hasOwn(value, keyOf(property)));
+  if (removed.length === properties.length || (removed.length > 0 && added.length > 0)) return undefined;
   return [
+    ...removals(node, removed),
     ...Object.entries(value).flatMap(([key, wanted]) => {
       // With a repeated key, the last one is the one that counts.
       const property = properties.findLast((other) => keyOf(other) === key);
@@ -48,10 +50,46 @@ function objectEdits(text: Text, node: Node, value: Record<string, unknown>): Ed
 /** Undefined when it is simpler to write the whole list again. */
 function listEdits(text: Text, node: Node, value: unknown[]): Edit[] | undefined {
   const entries = node.children!;
-  if (entries.length === 0) return undefined;
-  if (value.length < entries.length) return undefined;
-  const kept = entries.flatMap((entry, index) => editsAt(text, entry, value[index]));
-  return [...kept, ...insertions(text, node, value.slice(entries.length).map((entry) => ({ value: entry })))];
+  if (entries.length === 0 || value.length === 0) return undefined;
+  if (value.length >= entries.length) {
+    const kept = entries.flatMap((entry, index) => editsAt(text, entry, value[index]));
+    return [...kept, ...insertions(text, node, value.slice(entries.length).map((entry) => ({ value: entry })))];
+  }
+  let next = 0;
+  const removed = entries.filter((entry) => {
+    const isKept = next < value.length && isSameEntry(JSON.parse(textOf(text, entry)), value[next]);
+    if (isKept) next++;
+    return !isKept;
+  });
+  if (next < value.length) return undefined;
+  const kept = entries.filter((entry) => !removed.includes(entry));
+  return [...removals(node, removed), ...kept.flatMap((entry, index) => editsAt(text, entry, value[index]))];
+}
+
+/** What has an id is the same entry even with other values. */
+function isSameEntry(a: unknown, b: unknown): boolean {
+  if (isObject(a) && isObject(b) && a.id !== undefined) return a.id === b.id;
+  return JSON.stringify(a) === JSON.stringify(b);
+}
+
+/** Takes entries out with their commas. At least one entry stays. */
+function removals(node: Node, removed: Node[]): Edit[] {
+  const entries = node.children!;
+  const lastKept = entries.findLastIndex((entry) => !removed.includes(entry));
+  const edits = removed
+    .map((entry) => entries.indexOf(entry))
+    .filter((index) => index < lastKept)
+    .map((index) => cut(entries[index]!.offset, entries[index + 1]!.offset));
+  if (lastKept < entries.length - 1) edits.push(cut(endOf(entries[lastKept]!), endOf(entries.at(-1)!)));
+  return edits;
+}
+
+function cut(start: number, end: number): Edit {
+  return { offset: start, length: end - start, content: "" };
+}
+
+function endOf({ offset, length }: Node): number {
+  return offset + length;
 }
 
 /** Puts entries after the last one, laid out as that one is. */
@@ -68,7 +106,7 @@ function insertions({ source, style }: Text, node: Node, added: { key?: string; 
       return `,${before}${name}${render(value, inside, indentationIn(space))}`;
     })
     .join("");
-  return [{ offset: last.offset + last.length, length: 0, content }];
+  return [{ offset: endOf(last), length: 0, content }];
 }
 
 function replace(node: Node, content: string): Edit {

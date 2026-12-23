@@ -17,6 +17,7 @@ const operation = z.discriminatedUnion("op", [
     field: z.string(),
     value: z.unknown().refine((value) => value !== undefined),
   }),
+  z.strictObject({ op: z.literal("remove"), target }),
   z.strictObject({
     op: z.literal("place"),
     layout: z.record(z.string(), z.strictObject({ x: z.number(), y: z.number(), collapsed: z.boolean().optional() })),
@@ -74,6 +75,8 @@ function apply(diagram: Diagram, operation: Operation): { selected?: Target; sum
   switch (operation.op) {
     case "set":
       return set(diagram, operation.target, operation.field, operation.value);
+    case "remove":
+      return remove(diagram, operation.target);
     case "place":
       return place(diagram, operation.layout);
   }
@@ -90,6 +93,47 @@ function set(diagram: Diagram, target: Target, field: string, value: unknown): {
   const shown = typeof value === "string" ? value : JSON.stringify(value);
   const summary = field === "name" ? `Renamed ${name} to ${shown}.` : `Set ${field} of ${name} to ${shown}.`;
   return { selected: target, summary };
+}
+
+/** An element goes with all that would point to nothing without it. */
+function remove(diagram: Diagram, target: Target): { summary: string } {
+  if (target.kind === "diagram") throw new Refusal("The diagram itself cannot be removed.");
+  const name = labelOf(diagram, target);
+  if (target.kind === "relation") {
+    findRelation(diagram, target.id);
+    diagram.relations = diagram.relations!.filter(({ id }) => id !== target.id);
+    return { summary: `Removed ${name}.` };
+  }
+
+  const element = findElement(diagram, target.id);
+  const items = "items" in element ? (element.items ?? []) : [];
+  const gone = new Set([element, ...items].map(({ id }) => id));
+  diagram.elements = diagram.elements.filter((other) => other !== element);
+  const unowned: string[] = [];
+  for (const other of diagram.elements) {
+    if (isSystem(other)) {
+      if (other.items) other.items = other.items.filter((item) => item !== element);
+    } else if (other.owner === element.id) {
+      delete other.owner;
+      unowned.push(other.name);
+    }
+  }
+
+  const relations = diagram.relations?.filter(({ from, to }) => !gone.has(from) && !gone.has(to));
+  const relationCount = (diagram.relations?.length ?? 0) - (relations?.length ?? 0);
+  if (relations) diagram.relations = relations;
+  const { layout } = diagram;
+  if (layout) diagram.layout = Object.fromEntries(Object.entries(layout).filter(([id]) => !gone.has(id)));
+
+  const parts = [name, ...count(items.length, "item"), ...count(relationCount, "relation")];
+  const removed = parts.length > 1 ? `${parts.slice(0, -1).join(", ")} and ${parts.at(-1)}` : name;
+  const cleared = unowned.length > 0 ? ` Cleared the owner of ${unowned.join(", ")}.` : "";
+  return { summary: `Removed ${removed}.${cleared}` };
+}
+
+/** Nothing for zero. */
+function count(amount: number, name: string): string[] {
+  return amount === 0 ? [] : [`${amount} ${name}${amount === 1 ? "" : "s"}`];
 }
 
 type Places = Extract<Operation, { op: "place" }>["layout"];
