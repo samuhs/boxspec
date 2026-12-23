@@ -280,7 +280,10 @@ kbd {
   flex: 1 1 auto;
   flex-wrap: wrap;
   gap: 4px;
-  max-height: 84px;
+  max-height: 88px;
+  /* Room for the line around the one with the keyboard, which scrolling would cut. */
+  margin: -4px;
+  padding: 4px;
   overflow-y: auto;
 }
 
@@ -510,6 +513,30 @@ main {
   min-height: 0;
   border: 0;
   opacity: 0;
+}
+
+/* Where a new relation is dragged from. Half of it is outside the box. */
+.react-flow__handle.link-dot {
+  width: 16px;
+  height: 16px;
+  background: var(--focus);
+  border: 3px solid var(--surface);
+  border-radius: 50%;
+}
+
+.react-flow__node:is(:hover, .selected, :focus-visible) > * > .link-dot.connectable {
+  opacity: 1;
+}
+
+.react-flow__node.can-drop:hover {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.react-flow__connection-path {
+  stroke: var(--focus);
+  stroke-width: 2.5;
+  stroke-dasharray: 6 4;
 }
 
 .arrow {

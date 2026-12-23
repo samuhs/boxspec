@@ -179,7 +179,8 @@ function read(subject: Subject, line: string): Change {
 function misplaced(word: string, { on }: Word, { kind, name }: Subject): Refusal {
   // "a database" says enough for a shared one too.
   const places = on.filter((place) => !on.some((other) => place === `shared ${other}`));
-  const allowed = places.map((place) => KINDS[place]).join(" or ");
+  // Only "status" is for every kind of box.
+  const allowed = places.length > 3 ? "a box" : places.map((place) => KINDS[place]).join(" or ");
   const actual = kind === "drawing" ? "this line is about the drawing" : `${name} is ${KINDS[kind]}`;
   return new Refusal(`"${word}" is for ${allowed}, and ${actual}.`);
 }

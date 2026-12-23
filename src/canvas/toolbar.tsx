@@ -56,7 +56,7 @@ export function Toolbar({ session, state, selected, actions, onFocusBox }: Props
           </button>
         </>
       ) : (
-        <p className="hint">Select a box or a relation to change it. Drag a system or shared resource to move it.</p>
+        <p className="hint">Select a box or a relation to change it. Drag a system or shared resource to move it, or the dot on any box to link it.</p>
       )}
       <p role="status">{isStopped ? "" : state.pending.length > 0 ? "Saving…" : state.done?.summary}</p>
       {state.pending.length === 0 && state.done?.isRemoval && !isStopped && (

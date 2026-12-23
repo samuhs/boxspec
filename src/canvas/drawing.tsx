@@ -64,21 +64,39 @@ interface Moved extends Point {
   id: string;
 }
 
+export interface Created {
+  id: string;
+  /** Whether the keyboard goes to it. */
+  takesFocus?: boolean;
+}
+
 interface Props {
   diagram: Diagram;
   /** The id of a box or an arrow. */
   selected: string | undefined;
   /** The last box or arrow that the author created. It is brought into view if it is outside. */
-  created: { id: string } | undefined;
-  canMove: boolean;
+  created: Created | undefined;
+  canChange: boolean;
   onSelect: (id: string | undefined) => void;
   onMove: (id: string, position: Point) => void;
+  /** A line was dragged from one box to another. */
+  onLink: (from: string, to: string) => void;
 }
 
-export function Drawing({ diagram, selected, created, canMove, onSelect, onMove }: Props) {
+export function Drawing({ diagram, selected, created, canChange, onSelect, onMove, onLink }: Props) {
   const [moved, setMoved] = useState<Moved>();
   const { nodes, edges } = useMemo(() => draw(diagram, moved), [diagram, moved]);
-  const shown = useMemo(() => nodes.map((node) => ({ ...node, selected: node.id === selected })), [nodes, selected]);
+  /** The box where the line that is being dragged starts. */
+  const [origin, setOrigin] = useState<string>();
+  const shown = useMemo(
+    () =>
+      nodes.map((node) => ({
+        ...node,
+        selected: node.id === selected,
+        ...(origin && canDrop(diagram, origin, node.id) && { className: "can-drop" }),
+      })),
+    [diagram, nodes, selected, origin],
+  );
   const shownEdges = useMemo(() => edges.map((edge) => ({ ...edge, selected: edge.id === selected })), [edges, selected]);
 
   const drop = ({ id, position }: Node) => {
@@ -91,10 +109,18 @@ export function Drawing({ diagram, selected, created, canMove, onSelect, onMove 
       edges={shownEdges}
       nodeTypes={nodeTypes}
       edgeTypes={edgeTypes}
-      nodesDraggable={canMove}
+      nodesDraggable={canChange}
       onNodeDrag={(_, { id, position }) => setMoved({ id, ...position })}
       onNodeDragStop={(_, node) => drop(node)}
-      nodesConnectable={false}
+      nodesConnectable={canChange}
+      connectOnClick={false}
+      connectionRadius={0} // The line can be dropped anywhere in a box, and not only near its border.
+      onConnectStart={(_, { nodeId }) => setOrigin(nodeId ?? undefined)}
+      onConnectEnd={(event, { fromNode }) => {
+        setOrigin(undefined);
+        const target = boxUnder(event);
+        if (fromNode && target && canDrop(diagram, fromNode.id, target)) onLink(fromNode.id, target);
+      }}
       onNodeClick={(_, { id }) => onSelect(id)}
       onEdgeClick={(_, { id }) => onSelect(id)}
       onPaneClick={() => onSelect(undefined)}
@@ -110,7 +136,7 @@ export function Drawing({ diagram, selected, created, canMove, onSelect, onMove 
       fitViewOptions={FIT}
       attributionPosition="top-right"
       ariaLabelConfig={{
-        "node.a11yDescription.default": "F4 goes to the fields, F2 renames, Delete removes, and Space collapses or expands a system.",
+        "node.a11yDescription.default": "Enter goes to the quick text, where -> links it to another box, F4 goes to the fields, F2 renames, Delete removes, and Space collapses or expands a system.",
         "edge.a11yDescription.default": "F4 goes to the fields, and Delete removes the relation.",
       }}
     >
@@ -119,6 +145,22 @@ export function Drawing({ diagram, selected, created, canMove, onSelect, onMove 
       <Controls showInteractive={false} position="top-left" fitViewOptions={FIT} />
     </ReactFlow>
   );
+}
+
+/**
+ * An item is not linked to its own system this way, because that is where the line passes on its way out.
+ * The quick text can do it.
+ */
+function canDrop(diagram: Diagram, from: string, to: string): boolean {
+  const system = diagram.elements.filter(isSystem).find(({ items }) => items?.some(({ id }) => id === from));
+  return to !== from && to !== system?.id;
+}
+
+/** The box on top where the mouse, or a finger, was released. */
+function boxUnder(event: MouseEvent | TouchEvent): string | undefined {
+  const { clientX, clientY } = "changedTouches" in event ? event.changedTouches[0]! : event;
+  const boxes = document.elementsFromPoint(clientX, clientY).map((place) => place.closest<HTMLElement>(".react-flow__node"));
+  return boxes.find((box) => box !== null)?.dataset.id;
 }
 
 /** Room for the line around a selected box. */
@@ -137,10 +179,12 @@ function KeepInView({ created }: Pick<Props, "created">) {
     const show = () => {
       last.current = created;
       const area = document.querySelector(".react-flow")?.getBoundingClientRect();
-      const box = document
-        .querySelector(`:is(.react-flow__node, .react-flow__edge)[data-id="${CSS.escape(created.id)}"]`)
-        ?.getBoundingClientRect();
-      if (!area || !box) return;
+      const drawn = document.querySelector<HTMLElement | SVGElement>(
+        `:is(.react-flow__node, .react-flow__edge)[data-id="${CSS.escape(created.id)}"]`,
+      );
+      if (!area || !drawn) return;
+      if (created.takesFocus) drawn.focus();
+      const box = drawn.getBoundingClientRect();
       const isInside =
         box.left >= area.left + EDGE &&
         box.right <= area.right - EDGE &&
@@ -338,16 +382,24 @@ function itemSummary(item: Item): string | undefined {
   }
 }
 
-/** Where arrows leave and arrive, on both sides. */
+/** Where arrows leave and arrive, on both sides, and where the author drags a new one from. */
 function Ends({ middle = "50%" }: { middle?: string }) {
   const arrive = { top: `calc(${middle} + ${ENDS.arrive}px)` };
   const leave = { top: `calc(${middle} + ${ENDS.leave}px)` };
   return (
     <>
-      <Handle id="in-left" type="target" position={Position.Left} style={arrive} />
-      <Handle id="out-left" type="source" position={Position.Left} style={leave} />
-      <Handle id="in-right" type="target" position={Position.Right} style={arrive} />
-      <Handle id="out-right" type="source" position={Position.Right} style={leave} />
+      <Handle id="in-left" type="target" isConnectable={false} position={Position.Left} style={arrive} />
+      <Handle id="out-left" type="source" isConnectable={false} position={Position.Left} style={leave} />
+      <Handle id="in-right" type="target" isConnectable={false} position={Position.Right} style={arrive} />
+      <Handle id="out-right" type="source" isConnectable={false} position={Position.Right} style={leave} />
+      <Handle
+        id="link"
+        className="link-dot"
+        type="source"
+        title="Drag to another box to link them"
+        position={Position.Right}
+        style={{ top: middle }}
+      />
     </>
   );
 }

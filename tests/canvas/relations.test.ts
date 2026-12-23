@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Page } from "playwright";
 import { expect, test } from "vitest";
-import { tempFolder, writeDiagram } from "../cli.js";
+import { boxspec, filesIn, tempFolder, writeDiagram } from "../cli.js";
 import { openCanvas } from "./canvas.js";
 
 const box = (page: Page, name: string) => page.getByRole("group", { name, exact: true });
@@ -303,7 +303,7 @@ test.each<[about: Id | keyof typeof ARROWS | undefined, text: string, reason: st
   ["asks", "case: n/a", '"case" cannot be "n/a". Write its value, or leave it out.'],
   ["asks", "async: sim", 'Write only "async".'],
   ["asks", "protocol:", 'Write a value after "protocol:".'],
-  ["asks", "status: change", `and ${ABOUT_ASKS}`],
+  ["asks", "status: change", `"status" is for a box, and ${ABOUT_ASKS}`],
   ["asks", "stack: Go", `"stack" is for a system, and ${ABOUT_ASKS}`],
   ["asks", "retry twice", "A relation takes only lines that start with protocol:, sync, async, timeout:, fail:, case:, note: or ?."],
   ["service", "timeout: 1 s", '"timeout" is for a relation, and OrderService is a component.'],
@@ -319,4 +319,279 @@ test.each<[about: Id | keyof typeof ARROWS | undefined, text: string, reason: st
   await page.getByRole("alert").getByText(reason).waitFor();
   expect(await typed(page)).toBe(text);
   expect(textIn(folder)).toBe(before);
+});
+
+test("a relation with an item of a collapsed system is shown, and one that stays inside opens it", async () => {
+  const layout = { orders: { x: 0, y: 0, collapsed: true }, stock: { x: 600, y: 0, collapsed: true }, events: { x: 600, y: 300 } };
+  const { folder, page } = await openProject({ ...project, layout });
+  const collapsed = "System orders-api, build, collapsed";
+  await box(page, collapsed).focus();
+  await page.keyboard.press("Enter");
+  // The other system stays closed, because its arrow can be seen from outside.
+  await enter(page, "-> stock-api GET /stock/{sku}");
+  await box(page, "Relation from orders-api to stock-api GET /stock/{sku}").waitFor();
+  await expect.poll(() => relationsIn(folder)).toHaveLength(1);
+  expect(JSON.parse(textIn(folder)).layout).toEqual(layout);
+
+  await page.keyboard.press("Escape");
+  await enter(page, "-> orders-api OrderService");
+  await box(page, BOXES.service).waitFor();
+  await box(page, "Relation from orders-api to orders-api OrderService").waitFor();
+  await line(page, "Quick text for relation orders-api -> orders-api OrderService").waitFor();
+  await expect.poll(() => JSON.parse(textIn(folder)).layout.orders).toEqual({ x: 0, y: 0 });
+});
+
+test("a new relation is brought into view", async () => {
+  const layout = { orders: { x: 0, y: 0 }, stock: { x: 4000, y: 3000 }, events: { x: 0, y: 400 } };
+  const { page } = await openProject({ ...project, layout });
+  await box(page, BOXES.orders).focus();
+  for (let count = 0; count < 12; count++) await page.getByRole("button", { name: "Zoom In" }).click();
+  await startLine(page, "service");
+  await enter(page, "-> stock-api GET /stock/{sku}");
+  await expect
+    .poll(async () => {
+      const area = (await page.getByRole("main").boundingBox())!;
+      const arrow = (await box(page, ARROWS.asks).boundingBox())!;
+      return arrow.x >= area.x && arrow.x + arrow.width <= area.x + area.width && arrow.y + arrow.height <= area.y + area.height;
+    })
+    .toBe(true);
+});
+
+/** From the dot at the border of a box to another place, with the mouse still down. */
+async function dragFrom(page: Page, name: string, to: { x: number; y: number }) {
+  await box(page, name).hover({ position: { x: 20, y: 12 } });
+  const { x, y, width, height } = (await box(page, name).getByTitle("Drag to another box to link them").boundingBox())!;
+  await page.mouse.move(x + width / 2, y + height / 2);
+  await page.mouse.down();
+  await page.mouse.move(to.x, to.y, { steps: 5 });
+}
+
+/** A place in a box where there is no item. */
+async function placeIn(page: Page, name: string) {
+  const { x, y } = (await box(page, name).boundingBox())!;
+  return { x: x + 30, y: y + 12 };
+}
+
+const spread = { orders: { x: 0, y: 0 }, stock: { x: 500, y: 0 }, events: { x: 500, y: 320 } };
+
+test.each<[from: Id, to: Id, about: string]>([
+  ["service", "get-stock", "orders-api OrderService -> stock-api GET /stock/{sku}"],
+  ["orders", "stock", "orders-api -> stock-api"],
+  ["events", "counter", "events -> stock-api StockCounter"],
+  ["create", "service", "orders-api POST /orders -> orders-api OrderService"],
+  ["orders", "service", "orders-api -> orders-api OrderService"],
+])("dragging from one box to another creates the relation: %s to %s", async (from, to, about) => {
+  const { folder, page } = await openProject({ ...project, layout: spread });
+  await dragFrom(page, BOXES[from], await placeIn(page, BOXES[to]));
+  expect(relationsIn(folder)).toBeUndefined();
+  await page.mouse.up();
+  await expect.poll(() => relationsIn(folder)).toMatchObject([{ from, to }]);
+  // No box has moved.
+  expect(JSON.parse(textIn(folder)).layout).toEqual(spread);
+  // Selected, and ready for its data.
+  await page.getByRole("complementary", { name: `Fields of relation ${about}` }).waitFor();
+  await expect.poll(() => page.evaluate("document.activeElement.getAttribute('aria-label')")).toMatch(/^Relation from /);
+  await page.keyboard.press("Enter");
+  await enter(page, "timeout: 1 s");
+  await expect.poll(() => relationsIn(folder)).toMatchObject([{ from, to, timeout: "1 s" }]);
+});
+
+test("a line dropped on nothing, or back where it comes from, creates nothing", async () => {
+  const { folder, page } = await openProject({ ...project, layout: spread });
+  const before = textIn(folder);
+  const area = (await page.getByRole("main").boundingBox())!;
+  const empty = { x: area.x + area.width / 2, y: area.y + area.height - 10 };
+  const panel = { x: area.x + area.width + 60, y: area.y + 100 };
+  // The system around an item is what the mouse passes over on the way out.
+  for (const place of [empty, panel, await placeIn(page, BOXES.service), await placeIn(page, BOXES.orders)]) {
+    await dragFrom(page, BOXES.service, place);
+    await page.mouse.up();
+  }
+  // A click on the dot is not a drag.
+  await box(page, BOXES.service).getByTitle("Drag to another box to link them").click();
+  await box(page, BOXES.stock).getByTitle("Drag to another box to link them").click({ force: true });
+  await page.waitForLoadState("networkidle");
+  expect(textIn(folder)).toBe(before);
+  // Dragging by the title still moves the box.
+  const { x, y } = await placeIn(page, BOXES.stock);
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x + 60, y + 40, { steps: 4 });
+  await page.mouse.up();
+  await expect.poll(() => JSON.parse(textIn(folder)).layout.stock.x).toBeGreaterThan(500);
+  expect(relationsIn(folder)).toBeUndefined();
+});
+
+test("a line typed for a relation survives a refused save, a conflict and a stopped server", async () => {
+  const { folder, page, stop } = await openProject(linked);
+  await box(page, ARROWS.asks).focus();
+  await page.keyboard.press("Enter");
+  await page.keyboard.type("timeout: 1 s");
+  const outside = { ...linked, objective: "Vender" };
+  writeDiagram(folder, outside);
+  await page.keyboard.press("Enter");
+  const conflict = page.getByRole("alert", { name: "The file was changed outside this page." });
+  await conflict.getByText("Set timeout of relation OrderService -> GET /stock/{sku} to 1 s.").waitFor();
+  await page.keyboard.type("case: sku sem estoque: pedido recusado");
+  await page.keyboard.press("Enter");
+  expect(await typed(page)).toBe("case: sku sem estoque: pedido recusado");
+  await conflict.getByRole("button", { name: "Reload" }).click();
+  await page.getByRole("banner").getByText("Vender").waitFor();
+  await line(page, /^Quick text for relation orders-api OrderService/).focus();
+  await page.keyboard.press("Enter");
+  await expect.poll(() => relationsIn(folder)[0].scenarios).toHaveLength(2);
+
+  await stop();
+  await enter(page, "async");
+  await page.getByRole("alert", { name: "This change is not saved." }).getByText("Set sync of relation OrderService -> GET /stock/{sku} to false.").waitFor();
+  await enter(page, "note: um");
+  expect(await typed(page)).toBe("note: um");
+});
+
+test("a line typed for a relation that did not reach the file is not applied to anything else", async () => {
+  const { folder, page } = await openProject();
+  await startLine(page, "service");
+  await page.keyboard.type("-> events");
+  const outside = { ...project, objective: "Vender" };
+  writeDiagram(folder, outside);
+  await page.keyboard.press("Enter");
+  const conflict = page.getByRole("alert", { name: "The file was changed outside this page." });
+  await conflict.getByText("Added relation OrderService -> events.").waitFor();
+  await page.keyboard.type("note: um");
+  await conflict.getByRole("button", { name: "Reload" }).click();
+  await page.getByRole("banner").getByText("Vender").waitFor();
+  await line(page).focus();
+  await page.keyboard.press("Enter");
+  await page.getByRole("alert").getByText("What this line was about is not in the drawing now.").waitFor();
+  expect(await typed(page)).toBe("note: um");
+  expect(textIn(folder)).toBe(JSON.stringify(outside, null, 2));
+});
+
+test("a line dragged after the server stopped creates nothing more", async () => {
+  const { folder, page, stop } = await openProject({ ...project, layout: spread });
+  const before = textIn(folder);
+  await stop();
+  await startLine(page, "service");
+  await enter(page, "note: um");
+  await page.getByRole("alert", { name: "This change is not saved." }).waitFor();
+  await dragFrom(page, BOXES.service, await placeIn(page, BOXES.stock));
+  await page.mouse.up();
+  expect(await page.getByRole("group", { name: /^Relation from / }).count()).toBe(0);
+  expect(textIn(folder)).toBe(before);
+});
+
+/** Goes on with Tab until the keyboard is at the box or button. */
+async function tabTo(page: Page, name: string) {
+  for (let count = 0; count < 80; count++) {
+    const label = "(document.activeElement.getAttribute('aria-label') ?? document.activeElement.textContent)";
+    if ((await page.evaluate(label)) === name) return;
+    await page.keyboard.press("Tab");
+  }
+  throw new Error(`Tab does not reach ${name}`);
+}
+
+test("two systems and their integration can be described with the keyboard only", async () => {
+  const folder = tempFolder();
+  const { page } = await openCanvas(folder, "test.boxspec.json");
+  const up = () => page.keyboard.press("Escape");
+  // The line has the keyboard from the start, and nothing else is needed.
+  await enter(page, "stock-api: Go", "repo: stock-api", "status: change");
+  await enter(page, "GET /stock/{sku}", "in: sku string*", "out: available integer*", "err: 404: sku desconhecido", "auth: API key");
+  await up();
+  await up();
+  await enter(page, "queue events: RabbitMQ", "topic order.created: order_id string*");
+  await up();
+  await enter(page, "orders-api: Python, FastAPI", "repo: orders-api");
+  await enter(page, "POST /orders", "in: sku string*, coupon string?", "out: order_id string*", "err: 409: sem estoque", "auth: Bearer JWT");
+  await up();
+  await enter(page, "OrderService: valida estoque");
+  // One relation after the other, from the same box.
+  await page.keyboard.type("-> get");
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("Enter");
+  await enter(page, "", "protocol: HTTP/JSON", "sync", "timeout: 1 s", "fail: recusa com 503");
+  await enter(page, "case: sku com estoque: pedido criado", "case: stock-api fora do ar: pedido recusado", "note: um sku por vez");
+  await up();
+  await enter(page, "-> events", "protocol: AMQP", "async", "fail: tenta de novo", "? guarda por quanto tempo?");
+  await tabTo(page, BOXES.events);
+  await page.keyboard.press("Enter");
+  await enter(page, "owner: orders-api");
+  await expect.poll(() => textIn(folder)).toContain('"owner": "orders-api"');
+
+  const orderId = { name: "order_id", type: "string", required: true };
+  const equivalent = tempFolder();
+  writeDiagram(equivalent, {
+    formatVersion: 1,
+    name: "test",
+    elements: [
+      {
+        id: "a",
+        type: "system",
+        name: "stock-api",
+        status: "change",
+        stack: "Go",
+        repository: "stock-api",
+        items: [
+          {
+            id: "b",
+            type: "endpoint",
+            name: "GET /stock/{sku}",
+            input: [{ name: "sku", type: "string", required: true }],
+            output: [{ name: "available", type: "integer", required: true }],
+            errors: ["404: sku desconhecido"],
+            authentication: "API key",
+          },
+        ],
+      },
+      { id: "c", type: "queue", name: "events", technology: "RabbitMQ", owner: "d", topics: [{ name: "order.created", fields: [orderId] }] },
+      {
+        id: "d",
+        type: "system",
+        name: "orders-api",
+        stack: "Python, FastAPI",
+        repository: "orders-api",
+        items: [
+          {
+            id: "e",
+            type: "endpoint",
+            name: "POST /orders",
+            input: [{ name: "sku", type: "string", required: true }, { name: "coupon", type: "string", required: false }],
+            output: [orderId],
+            errors: ["409: sem estoque"],
+            authentication: "Bearer JWT",
+          },
+          { id: "f", type: "component", name: "OrderService", responsibility: "valida estoque" },
+        ],
+      },
+    ],
+    relations: [
+      {
+        id: "g",
+        from: "f",
+        to: "b",
+        protocol: "HTTP/JSON",
+        sync: true,
+        timeout: "1 s",
+        onFailure: "recusa com 503",
+        scenarios: ["sku com estoque: pedido criado", "stock-api fora do ar: pedido recusado"],
+        notes: ["um sku por vez"],
+      },
+      { id: "h", from: "f", to: "c", protocol: "AMQP", sync: false, onFailure: "tenta de novo", questions: ["guarda por quanto tempo?"] },
+    ],
+  });
+  expect(boxspec(equivalent, "export", "test.boxspec.json")).toMatchObject({ status: 0, stderr: "" });
+  const files = filesIn(join(equivalent, "export"));
+  await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+  for (const [button, file] of [
+    ["Copy stock-api", "systems/stock-api.md"],
+    ["Copy orders-api", "systems/orders-api.md"],
+    ["Copy overview", "overview.md"],
+    ["Copy integration", "integration.md"],
+  ] as const) {
+    await page.evaluate("navigator.clipboard.writeText('')");
+    await tabTo(page, button);
+    await page.keyboard.press("Enter");
+    await expect.poll(() => page.evaluate("navigator.clipboard.readText()"), { message: file }).toBe(files[file]);
+  }
+  expect(files["integration.md"]).toContain("  - stock-api fora do ar: pedido recusado\n");
 });
