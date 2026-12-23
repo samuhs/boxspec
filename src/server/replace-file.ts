@@ -1,6 +1,23 @@
 import { randomBytes } from "node:crypto";
-import { closeSync, fchmodSync, fsyncSync, openSync, readFileSync, realpathSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
+import {
+  accessSync,
+  closeSync,
+  constants,
+  fchmodSync,
+  fchownSync,
+  fstatSync,
+  fsyncSync,
+  openSync,
+  readFileSync,
+  realpathSync,
+  renameSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+  type Stats,
+} from "node:fs";
 import { basename, dirname, join } from "node:path";
+import { errorCode } from "../file-error.js";
 
 /**
  * Puts `after` in the place of `before`, whole or not at all. Gives false, and changes nothing,
@@ -8,22 +25,52 @@ import { basename, dirname, join } from "node:path";
  */
 export function replaceFile(path: string, before: Buffer, after: Buffer): boolean {
   const target = realpathSync(path);
-  const { mode } = statSync(target);
+  // Taking the place of a file only asks for permission on its folder, so this looks at the file itself.
+  explain(() => accessSync(target, constants.W_OK), "the file is read-only. Check its permissions.");
   const temporary = join(dirname(target), `.${basename(target)}.${randomBytes(6).toString("hex")}.tmp`);
-  const file = openSync(temporary, "wx", 0o600);
+  const file = explain(
+    () => openSync(temporary, "wx", 0o600),
+    "its folder does not allow changes. Check its permissions.",
+  );
   try {
     try {
-      writeFileSync(file, after);
-      fchmodSync(file, mode);
-      fsyncSync(file);
+      explain(() => writeFileSync(file, after));
+      copyAccess(statSync(target), file);
+      explain(() => fsyncSync(file)); // Otherwise a power cut could leave the new name with nothing in it.
     } finally {
       closeSync(file);
     }
     // As late as possible: whoever else writes here does not wait for us.
     if (!readFileSync(target).equals(before)) return false;
-    renameSync(temporary, target);
+    explain(() => renameSync(temporary, target), "its folder does not allow changes. Check its permissions.");
     return true;
   } finally {
     rmSync(temporary, { force: true }); // Only still there if it did not take the place of the file.
+  }
+}
+
+/** Whoever could read or change the file still can. */
+function copyAccess({ uid, gid, mode }: Stats, file: number): void {
+  const own = fstatSync(file);
+  if (own.uid !== uid || own.gid !== gid) {
+    try {
+      fchownSync(file, uid, gid);
+    } catch {
+      // Only some users can give a file away. The permissions below are still the same.
+    }
+  }
+  fchmodSync(file, mode);
+}
+
+/** Says what the author can do about an error of the disk. */
+function explain<Result>(action: () => Result, notAllowed = "the disk does not allow changes to it."): Result {
+  try {
+    return action();
+  } catch (error) {
+    const code = errorCode(error);
+    if (code === "EACCES" || code === "EPERM") throw new Error(notAllowed);
+    if (code === "EROFS") throw new Error("the disk is read-only.");
+    if (code === "ENOSPC" || code === "EDQUOT") throw new Error("the disk is full. Free some space.");
+    throw error;
   }
 }
