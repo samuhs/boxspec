@@ -36,9 +36,29 @@ O export tem uma visão geral (`overview.md`), um arquivo por system a construir
 node dist/cli/main.js open examples/orders/orders.boxspec.json
 ```
 
-O comando abre o diagram no navegador e mostra o endereço no terminal. `Ctrl+C` encerra. A tela mostra os systems, os itens, as relations, o status e as open decisions, e tem um botão de copiar para cada texto do export, sem gravar nada em `export/`.
+O comando abre o diagram no navegador e mostra o endereço no terminal. `Ctrl+C` encerra. A tela mostra os systems, os itens, as relations, o status e quantas open decisions há. `Copy`, no alto, abre a lista com um botão para cada texto do export e copia sem gravar nada em `export/`.
 
-A tela cria e descreve systems, shared resources, itens e relations por [texto rápido](#texto-rápido) e altera tudo o que já está no diagram. Para mover um system ou shared resource, arraste-o pelo título. Para ligar duas caixas com o mouse, passe sobre a primeira e arraste o ponto da borda direita até a segunda. Soltar fora de uma caixa não cria nada, nem soltar um item no fundo do seu próprio system: para isso, use o texto rápido. Os outros comandos ficam no alto e no teclado, e `Shortcuts` mostra a lista:
+### Desenhar
+
+Arraste uma forma da paleta `Shapes`, à esquerda, para o desenho. Onde ela é solta define o que é criado:
+
+| Forma | No fundo do desenho | Dentro de um system |
+|---|---|---|
+| API, Worker, DAG, Frontend, Agent | System com esse `kind` | Componente com esse `kind` |
+| Database, Queue | Shared resource | Banco ou fila do system |
+| Endpoint, Tool, Component | Recusado, com o motivo | Item do system |
+
+- **Enquanto você arrasta**, a tela mostra o que será criado, ou por que não pode ser. `Esc` desiste.
+- **Um clique na forma**, ou `Enter` nela, cria a caixa no system selecionado, ou no system do item selecionado. Sem nenhum dos dois, cria no desenho.
+- **A caixa nasce com um nome provisório**, como `api` ou `GET /path`, já selecionado: digite o nome e use `Enter`. `Esc` mantém o provisório. Para desistir da caixa, use `Undo`.
+- **O `id` vem do nome provisório** e não muda depois.
+- **Cada tipo de caixa tem um desenho próprio.** Um `kind` que não é um dos cinco conhecidos usa o desenho comum, com o texto do `kind` na caixa.
+
+Para mover um system ou shared resource, arraste-o pelo título. Para ligar duas caixas com o mouse, passe sobre a primeira e arraste o ponto da borda direita até a segunda, ou use `Link two boxes`, no alto, e clique nas duas. Soltar a linha fora de uma caixa não cria nada, nem soltar um item no fundo do seu próprio system: para isso, use `Link two boxes` ou o texto rápido. `Move the view` faz o mouse mover só a vista.
+
+A paleta e o painel de campos podem ser fechados e abertos pelos botões do alto. A escolha vale ao recarregar a página, mas não quando o comando é iniciado de novo, porque o endereço muda.
+
+A tela também cria e descreve tudo por [texto rápido](#texto-rápido), na linha abaixo do desenho. `Shortcuts`, ao lado dela, mostra a lista de teclas:
 
 | Tecla | O que faz |
 |---|---|
@@ -48,6 +68,7 @@ A tela cria e descreve systems, shared resources, itens e relations por [texto r
 | `Tab` | Vai para a próxima caixa ou relation e a seleciona. Na linha, vai para as sugestões |
 | `F4` | Vai para os campos do que está selecionado e, de lá, para a caixa |
 | `F2` | Renomeia: `Enter` confirma e `Esc` desiste. O `id` não muda |
+| Setas | Na paleta, vão de uma forma a outra. `Enter` cria a caixa |
 | `Espaço` | Recolhe ou expande um system |
 | `Delete` ou `Backspace` | Apaga a relation ou a caixa, com seus itens e as relations ligadas a eles, e limpa o `owner` que apontava para ela |
 | `Ctrl+Z` e `Ctrl+Shift+Z` (`Cmd` no Mac) | Desfaz e refaz, enquanto o comando roda |
@@ -59,7 +80,7 @@ O painel à direita tem **todos os campos** do que está selecionado: um system,
 - **Campo vazio** é o mesmo que não definido. `n/a` marca "não se aplica", onde o formato aceita.
 - **`kind`** sugere os valores conhecidos e aceita qualquer outro texto.
 - **Um valor recusado** fica no campo, com o motivo ao lado, até você corrigir ou usar `Discard`. Se você selecionar outra coisa, o painel mostra um link para voltar a ele.
-- **Clicar em uma open decision** abre o campo dela.
+- **Clicar em uma open decision**, na lista que abre abaixo do desenho, abre o campo dela, mesmo com o painel fechado.
 
 Em toda a tela:
 
@@ -75,7 +96,7 @@ Em toda a tela:
 
 ### Texto rápido
 
-A linha acima do desenho cria e descreve caixas e relations. Ela diz de que trata: do que está selecionado ou do desenho. Antes de `Enter`, mostra o que vai acontecer. O que acaba de ser criado fica selecionado, pronto para receber os dados.
+A linha abaixo do desenho cria e descreve caixas e relations. Ela diz de que trata: do que está selecionado ou do desenho. Antes de `Enter`, mostra o que vai acontecer. O que acaba de ser criado fica selecionado, pronto para receber os dados.
 
 | Onde | Digitar | Resultado |
 |---|---|---|
