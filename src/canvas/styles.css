@@ -407,6 +407,7 @@ main {
 }
 
 .react-flow__edge:hover .arrow,
+.react-flow__edge.selected .arrow,
 .react-flow__edge:focus-visible .arrow {
   color: var(--focus);
 }
@@ -414,6 +415,11 @@ main {
 /* Its own line shows the focus better than a box around it, which the items would cover. */
 .react-flow__edge:focus-visible {
   outline: none;
+}
+
+.react-flow__edge.selected .react-flow__edge-path {
+  stroke: currentColor;
+  stroke-width: 3;
 }
 
 .react-flow__edge:focus-visible .react-flow__edge-path {

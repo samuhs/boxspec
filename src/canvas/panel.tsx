@@ -116,25 +116,27 @@ function Field({ spec, part, draft, session, isStopped }: FieldProps) {
   const isNotApplicable = typeof saved === "object" && saved !== null && "notApplicable" in saved;
   const label = labelOf(field);
 
+  const shown = draft ? draft.shown : shownValue(spec, saved);
+  const isEmptyList = Array.isArray(shown) && shown.length === 0 && !isNotApplicable;
   const problems = problemsAt(part, spec, draft?.shown, draft?.messages ?? []);
   const id = useId();
 
-  const type = (shown: unknown, value = typedValue(spec, shown, saved)) =>
-    session.typeField({ target, title, field, shown, operation: saving(target, field, value) });
+  const type = (typed: unknown, value = typedValue(spec, typed, saved)) =>
+    session.typeField({ target, title, field, shown: typed, operation: saving(target, field, value) });
   const finish = () => session.finishField(target, field);
   const leave = (event: FocusEvent) => {
     if (!event.currentTarget.contains(event.relatedTarget)) finish();
   };
 
   return (
-    <div className={`field ${spec.kind}`} data-field={field}>
+    <div className={`field ${isEmptyList ? "empty" : ""} ${field === "customFields" ? "custom-fields" : ""}`} data-field={field}>
       <span className="field-name" aria-hidden="true">
         {label}
       </span>
-      {spec.kind === "closed" && <p className="reason">{spec.reason}</p>}
+      {(spec.kind === "closed" || spec.kind === "mark") && <p className="reason">{spec.reason}</p>}
       {!isNotApplicable && spec.kind !== "closed" && spec.kind !== "mark" && (
         <div
-          className="value"
+          className="field-value"
           onBlur={leave}
           onKeyDown={(event) => {
             // Only one line. More than that would be too much to lose with a key.
@@ -146,7 +148,7 @@ function Field({ spec, part, draft, session, isStopped }: FieldProps) {
             spec={spec}
             label={label}
             path={field}
-            shown={draft ? draft.shown : shownValue(spec, saved)}
+            shown={shown}
             isStopped={isStopped}
             onType={type}
             onFinish={finish}
@@ -174,7 +176,8 @@ function Field({ spec, part, draft, session, isStopped }: FieldProps) {
             type="checkbox"
             aria-label={`${label} n/a`}
             checked={isNotApplicable}
-            disabled={isStopped}
+            // It would take the place of a text that is only here.
+            disabled={isStopped || problems.size > 0}
             onChange={() => {
               type(shownValue(spec, undefined), isNotApplicable ? undefined : { notApplicable: true });
               finish();
@@ -244,7 +247,7 @@ function Value(props: ValueProps) {
         <LongText
           {...common}
           text={(shown as string | undefined) ?? ""}
-          placeholder={spec.kind === "lines" ? `${spec.hint ?? ""} (one per line)` : undefined}
+          placeholder={spec.kind === "lines" ? `${spec.hint}, one per line` : undefined}
           readOnly={isStopped}
           onType={onType}
         />
