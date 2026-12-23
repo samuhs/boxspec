@@ -42,7 +42,7 @@ const annotations = {
 const elementBase = {
   id: line,
   name: line,
-  /** An item without it has the status of its system; a system without it is to build. */
+  /** An item without it has the status of its system; a system or shared resource without it is to build. */
   status: z
     .enum(statuses, { error: `Unknown status. Use one of: ${statuses.join(", ")}.` })
     .optional(),
@@ -98,6 +98,21 @@ const tool = object({
   output: z.array(field).optional(),
 });
 
+const database = object({
+  ...elementBase,
+  type: z.literal("database"),
+  technology: line.optional(),
+  /** What it stores, such as "orders". */
+  entities: z.array(line).optional(),
+});
+
+const queue = object({
+  ...elementBase,
+  type: z.literal("queue"),
+  technology: line.optional(),
+  topics: z.array(object({ name: line, fields: z.array(field).optional() })).optional(),
+});
+
 const system = object({
   ...elementBase,
   type: z.literal("system"),
@@ -107,12 +122,17 @@ const system = object({
   stack: line.optional(),
   repository: line.optional(),
   requirements: z.array(requirement).optional(),
-  items: z.array(oneOf([endpoint, component, tool])).optional(),
+  items: z.array(oneOf([endpoint, component, tool, database, queue])).optional(),
 });
+
+/** A database or queue outside any system can say which one is responsible for it. */
+const owner = { owner: line.optional() };
+const sharedDatabase = object({ ...database.shape, ...owner });
+const sharedQueue = object({ ...queue.shape, ...owner });
 
 const relation = object({
   id: line,
-  /** Ids of the systems, or of the items inside them, that the relation links. */
+  /** Ids of the systems, of the items inside them or of the shared resources that the relation links. */
   from: line,
   to: line,
   protocol: line.optional(),
@@ -128,7 +148,7 @@ export const diagramSchema = object({
   name: line,
   objective: text.optional(),
   ...annotations,
-  elements: z.array(oneOf([system])),
+  elements: z.array(oneOf([system, sharedDatabase, sharedQueue])),
   relations: z.array(relation).optional(),
   /** Visual positions, by element id. Never used by the export. */
   layout: z.record(z.string(), z.unknown()).optional(),
@@ -140,6 +160,9 @@ export type System = z.infer<typeof system>;
 export type Endpoint = z.infer<typeof endpoint>;
 export type Component = z.infer<typeof component>;
 export type Tool = z.infer<typeof tool>;
+export type Database = z.infer<typeof database>;
+export type Queue = z.infer<typeof queue>;
+export type SharedResource = z.infer<typeof sharedDatabase> | z.infer<typeof sharedQueue>;
 export type Relation = z.infer<typeof relation>;
 export type Annotations = Pick<Diagram, keyof typeof annotations>;
 export type Requirement = z.infer<typeof requirement>;

@@ -1,11 +1,14 @@
 import type {
   Annotations,
   Component,
+  Database,
   Diagram,
   Endpoint,
   Field,
+  Queue,
   Relation,
   Requirement,
+  SharedResource,
   Status,
   System,
   Tool,
@@ -25,16 +28,16 @@ export const SYSTEMS_FOLDER = "systems";
 
 const HEADER = '> Everything below is decided. Ask only about "Open decisions".';
 
-/** One file per system to build or change, and the overview; nothing when there are no systems. */
+/** One file per system to build or change, and the overview; nothing when the diagram is empty. */
 export function exportDiagram(diagram: Diagram): ExportFile[] {
-  const systems = diagram.elements;
+  if (diagram.elements.length === 0) return [];
+  const systems = diagram.elements.filter(isSystem);
   const relations = resolveRelations(diagram);
-  if (systems.length === 0) return [];
-  const exported = systems.filter((system) => systemStatus(system) !== "existing");
+  const exported = systems.filter((system) => elementStatus(system) !== "existing");
   return [
     ...exported.map((system) => ({
       path: `${SYSTEMS_FOLDER}/${fileName(system.name)}.md`,
-      content: renderSystem(system, systems, relations),
+      content: renderSystem(system, diagram.elements, relations),
     })),
     { path: OVERVIEW_FILE, content: renderOverview(diagram, relations) },
   ];
@@ -46,15 +49,18 @@ function renderOverview(diagram: Diagram, relations: ResolvedRelation[]): string
     ...(diagram.objective ? [renderText("Objective", diagram.objective)] : []),
     ...renderAnnotations(diagram),
   ];
-  const systems = diagram.elements.map((system) =>
-    systemStatus(system) === "existing"
+  const systems = diagram.elements.filter(isSystem);
+  const resources = diagram.elements.filter((element) => !isSystem(element));
+  const systemEntries = systems.map((system) =>
+    elementStatus(system) === "existing"
       ? renderExistingSystem(system, relations)
       : `### ${system.name}\n${systemFacts(system)}`,
   );
   return joinBlocks([
     `# ${diagram.name}\n${HEADER}`,
     joinLines(facts),
-    renderSection("Systems", systems),
+    renderSection("Systems", systemEntries),
+    renderSection("Shared resources", resources.map((resource) => renderSharedResource(resource, systems, relations))),
     joinLines(contracts.length ? ["## Relations", ...contracts.map((relation) => `- ${relationTitle(relation)}`)] : []),
     renderSection("Contracts", contracts.map(renderContract)),
   ]);
@@ -65,19 +71,28 @@ function renderExistingSystem(system: System, relations: ResolvedRelation[]): st
   const summary = joinLines([
     `### ${system.name}`,
     systemFacts(system),
-    ...renderRelations(relations.filter(({ from }) => from.system === system && !from.item)),
+    ...renderRelations(relations.filter(({ from }) => from.element === system && !from.item)),
     ...renderAnnotations(system),
   ]);
   // One heading level below the system.
   return [summary, ...(system.items ?? []).map((item) => `#${renderItem(item, relations)}`)].join("\n\n");
 }
 
-type Item = Endpoint | Component | Tool;
+type Item = Endpoint | Component | Tool | Database | Queue;
 
-/** One end of a relation: a whole system, or an item inside it. */
+/** One end of a relation: a whole system, an item inside it, or a shared resource. */
 interface End {
-  system: System;
+  element: System | SharedResource;
   item?: Item;
+}
+
+function isSystem(element: System | SharedResource): element is System {
+  return element.type === "system";
+}
+
+/** What an end is, unless it is a whole system. */
+function partAt({ element, item }: End): Item | undefined {
+  return isSystem(element) ? item : element;
 }
 
 /** A relation with its two ends, instead of their ids. */
@@ -89,9 +104,10 @@ interface ResolvedRelation {
 
 function resolveRelations(diagram: Diagram): ResolvedRelation[] {
   const ends = new Map<string, End>();
-  for (const system of diagram.elements) {
-    ends.set(system.id, { system });
-    for (const item of system.items ?? []) ends.set(item.id, { system, item });
+  for (const element of diagram.elements) {
+    ends.set(element.id, { element });
+    if (!isSystem(element)) continue;
+    for (const item of element.items ?? []) ends.set(item.id, { element, item });
   }
   // The validation has already rejected ids that do not exist.
   return (diagram.relations ?? []).map((relation) => ({
@@ -101,8 +117,8 @@ function resolveRelations(diagram: Diagram): ResolvedRelation[] {
   }));
 }
 
-function endName({ system, item }: End): string {
-  return item ? `${system.name} ${item.name}` : system.name;
+function endName({ element, item }: End): string {
+  return item ? `${element.name} ${item.name}` : element.name;
 }
 
 function relationTitle({ from, to }: ResolvedRelation): string {
@@ -112,7 +128,8 @@ function relationTitle({ from, to }: ResolvedRelation): string {
 /** The same text wherever the contract appears. The protocol of the relation prevails over the endpoint's. */
 function renderContract(relation: ResolvedRelation): string {
   const { protocol, sync, timeout, onFailure } = relation.details;
-  const target = relation.to.item;
+  const source = partAt(relation.from);
+  const target = partAt(relation.to);
   const usedProtocol = protocol ?? (target?.type === "endpoint" ? endpointProtocol(target) : undefined);
   return joinLines([
     `### ${relationTitle(relation)}`,
@@ -121,7 +138,9 @@ function renderContract(relation: ResolvedRelation): string {
     ...(timeout ? [`- Timeout: ${timeout}`] : []),
     ...(onFailure ? [`- On failure: ${onFailure}`] : []),
     ...renderAnnotations(relation.details),
-    ...(target?.type === "tool" ? renderUsers([relation]) : []),
+    // Who consumes from a queue needs its topics as much as who publishes to it.
+    ...(source && isResource(source) ? [...itemFacts(source), ...renderAnnotations(source)] : []),
+    ...(target?.type === "tool" ? renderUsers([sourceName(relation)]) : []),
     ...(target ? itemFacts(target) : []),
     ...renderRequirements(requirementsFor(relation.to)).map((line) => `- ${line}`),
     ...(target ? renderAnnotations(target) : []),
@@ -129,7 +148,7 @@ function renderContract(relation: ResolvedRelation): string {
 }
 
 function isContract({ from, to }: ResolvedRelation): boolean {
-  return from.system !== to.system;
+  return from.element !== to.element;
 }
 
 /** The relations that start at one element. Details between systems are left to the contract. */
@@ -157,14 +176,25 @@ function sourceName(relation: ResolvedRelation): string {
   return isContract(relation) ? endName(relation.from) : localName(relation.from);
 }
 
-function localName({ system, item }: End): string {
-  return (item ?? system).name;
+function localName({ element, item }: End): string {
+  return (item ?? element).name;
 }
 
-/** Who uses a tool, given the relations that arrive at it. */
-function renderUsers(relations: ResolvedRelation[]): string[] {
-  const users = new Set(relations.map(sourceName));
-  return users.size ? [`- Used by: ${[...users].join("; ")}`] : [];
+function renderUsers(names: string[]): string[] {
+  return names.length ? [`- Used by: ${[...new Set(names)].join("; ")}`] : [];
+}
+
+/** Who uses a tool, a database or a queue. Whoever consumes from a queue is where a relation from it arrives. */
+function usersOf(item: Item, relations: ResolvedRelation[]): string[] {
+  if (item.type !== "tool" && !isResource(item)) return [];
+  return relations.flatMap((relation) => {
+    if (partAt(relation.to) === item) return [sourceName(relation)];
+    return isResource(item) && partAt(relation.from) === item ? [targetName(relation)] : [];
+  });
+}
+
+function isResource(item: Item): item is Database | Queue {
+  return item.type === "database" || item.type === "queue";
 }
 
 function relationDetails({ protocol, sync, timeout, onFailure }: Relation): string[] {
@@ -180,68 +210,83 @@ function syncMode(sync: boolean): string {
   return sync ? "sync" : "async";
 }
 
-function renderSystem(system: System, systems: System[], relations: ResolvedRelation[]): string {
+function renderSystem(system: System, elements: Diagram["elements"], relations: ResolvedRelation[]): string {
   const contracts = relations.filter(
-    (relation) => isContract(relation) && (relation.from.system === system || relation.to.system === system),
+    (relation) => isContract(relation) && [relation.from, relation.to].some((end) => isResponsible(system, end.element)),
   );
-  const itemsWith = (status: Status) =>
-    (system.items ?? [])
+  const systems = elements.filter(isSystem);
+  const owned = elements.filter((element) => !isSystem(element)).filter((resource) => isResponsible(system, resource));
+  const workWith = (status: Status) => [
+    ...(system.items ?? [])
       .filter((item) => itemStatus(item, system) === status)
-      .map((item) => renderItem(item, relations));
+      .map((item) => renderItem(item, relations)),
+    ...owned
+      .filter((resource) => elementStatus(resource) === status)
+      .map((resource) => renderSharedResource(resource, systems, relations)),
+  ];
   return joinBlocks([
     `# ${system.name}\n${HEADER}`,
     systemFacts(system),
     joinLines([
-      ...renderRelations(relations.filter(({ from }) => from.system === system && !from.item)),
+      ...renderRelations(relations.filter(({ from }) => from.element === system && !from.item)),
       ...renderAnnotations(system),
     ]),
-    renderSection("Build", itemsWith("build")),
-    renderSection("Change", itemsWith("change")),
+    renderSection("Build", workWith("build")),
+    renderSection("Change", workWith("change")),
     renderSection("Already exists, do not modify", [
-      ...itemsWith("existing"),
-      ...renderExistingCounterparts(system, systems, contracts),
+      ...workWith("existing"),
+      ...renderCounterparts(system, elements, contracts),
     ]),
     renderSection("Contracts", contracts.map(renderContract)),
   ]);
 }
 
 /**
- * What already exists on the other side of the contracts of a system, in the
- * order of the diagram. How to use it is left to the contract.
+ * What the system must not modify on the other side of its contracts, in the
+ * order of the diagram: what already exists, and the shared resources of
+ * others, whatever their status. How to use it is left to the contract.
  */
-function renderExistingCounterparts(system: System, systems: System[], contracts: ResolvedRelation[]): string[] {
+function renderCounterparts(system: System, elements: Diagram["elements"], contracts: ResolvedRelation[]): string[] {
   const ends = contracts.flatMap(({ from, to }) => [from, to]);
-  return systems
-    .filter((other) => other !== system && ends.some((end) => end.system === other))
+  const systems = elements.filter(isSystem);
+  return elements
+    .filter((other) => !isResponsible(system, other) && ends.some((end) => end.element === other))
     .flatMap((other) => {
-      if (systemStatus(other) === "existing") {
+      if (!isSystem(other)) return [sharedResourceSummary(other, systems)];
+      if (elementStatus(other) === "existing") {
         return [joinLines([`### ${other.name}`, systemFacts(other), ...renderAnnotations(other)])];
       }
       return (other.items ?? [])
         .filter((item) => itemStatus(item, other) === "existing" && ends.some((end) => end.item === item))
-        .map((item) => `### ${endName({ system: other, item })}`);
+        .map((item) => `### ${endName({ element: other, item })}`);
     });
 }
 
-function systemStatus(system: System): Status {
-  return system.status ?? "build";
+/** For itself and for the shared resources it owns. */
+function isResponsible(system: System, element: System | SharedResource): boolean {
+  return isSystem(element) ? element === system : element.owner === system.id;
+}
+
+function elementStatus(element: System | SharedResource): Status {
+  return element.status ?? "build";
 }
 
 function itemStatus(item: Item, system: System): Status {
-  return item.status ?? systemStatus(system);
+  return item.status ?? elementStatus(system);
 }
 
 function systemFacts(system: System): string {
-  const facts = [`Status: ${systemStatus(system)}`];
+  const facts = [`Status: ${elementStatus(system)}`];
   if (system.stack) facts.push(`Stack: ${system.stack}`);
   if (system.repository) facts.push(`Repo: ${system.repository}`);
   return joinLines([facts.join(" | "), ...renderRequirements(system.requirements)]);
 }
 
 /** Everything that applies to one end: its own requirements prevail over the system's. */
-function requirementsFor({ system, item }: End): Requirement[] {
+function requirementsFor({ element, item }: End): Requirement[] {
+  if (!isSystem(element)) return [];
   const own = item?.type === "endpoint" ? (item.requirements ?? []) : [];
-  const inherited = (system.requirements ?? []).filter(
+  const inherited = (element.requirements ?? []).filter(
     ({ name }) => !own.some((requirement) => isSameRequirement(requirement.name, name)),
   );
   return [...own, ...inherited];
@@ -263,15 +308,29 @@ function joinBlocks(blocks: string[]): string {
 }
 
 function renderItem(item: Item, relations: ResolvedRelation[]): string {
-  return joinLines([
-    `### ${item.name}`,
+  return joinLines([`### ${item.name}`, ...itemDetails(item, relations)]);
+}
+
+/** The same text wherever the shared resource is described in full. */
+function renderSharedResource(resource: SharedResource, systems: System[], relations: ResolvedRelation[]): string {
+  return joinLines([sharedResourceSummary(resource, systems), ...itemDetails(resource, relations)]);
+}
+
+function sharedResourceSummary(resource: SharedResource, systems: System[]): string {
+  const owner = systems.find(({ id }) => id === resource.owner);
+  const facts = [`Status: ${elementStatus(resource)}`, ...(owner ? [`Owner: ${owner.name}`] : [])];
+  return `### ${resource.name}\n${facts.join(" | ")}`;
+}
+
+function itemDetails(item: Item, relations: ResolvedRelation[]): string[] {
+  return [
     ...(item.type === "endpoint" ? [`- Protocol: ${endpointProtocol(item)}`] : []),
     ...itemFacts(item),
     ...(item.type === "endpoint" ? renderRequirements(item.requirements).map((line) => `- ${line}`) : []),
-    ...renderRelations(relations.filter(({ from }) => from.item === item)),
-    ...(item.type === "tool" ? renderUsers(relations.filter(({ to }) => to.item === item)) : []),
+    ...renderRelations(relations.filter(({ from }) => partAt(from) === item)),
+    ...renderUsers(usersOf(item, relations)),
     ...renderAnnotations(item),
-  ]);
+  ];
 }
 
 function endpointProtocol(endpoint: Endpoint): string {
@@ -287,6 +346,10 @@ function itemFacts(item: Item): string[] {
       return componentFacts(item);
     case "tool":
       return toolFacts(item);
+    case "database":
+      return databaseFacts(item);
+    case "queue":
+      return queueFacts(item);
   }
 }
 
@@ -309,6 +372,25 @@ function toolFacts(tool: Tool): string[] {
     ...(tool.description ? [renderText("Description", tool.description)] : []),
     ...renderFields("Input", tool.input),
     ...renderFields("Output", tool.output),
+  ];
+}
+
+function databaseFacts({ technology, entities }: Database): string[] {
+  return [
+    "- Type: database",
+    ...(technology ? [`- Technology: ${technology}`] : []),
+    ...(entities?.length ? [`- Entities: ${entities.join("; ")}`] : []),
+  ];
+}
+
+function queueFacts({ technology, topics = [] }: Queue): string[] {
+  return [
+    "- Type: queue",
+    ...(technology ? [`- Technology: ${technology}`] : []),
+    ...topics.flatMap(({ name, fields }) => {
+      const label = `Topic "${name}"`;
+      return fields?.length ? renderFields(label, fields) : [`- ${label}`];
+    }),
   ];
 }
 

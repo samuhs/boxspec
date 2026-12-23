@@ -13,6 +13,7 @@ export function checkConsistency(root: unknown): Finding[] {
     ...checkIds(root, [...elements, ...relations]),
     ...checkFileNames(root),
     ...checkExistingSystems(root),
+    ...checkOwners(root),
     ...checkRequirements(root, elements),
     ...checkRelationEnds(root, elements, relations),
   ];
@@ -41,6 +42,31 @@ function checkExistingSystems(root: unknown): Finding[] {
         .map((item) => [...item, "status"])
         .filter((path) => ["build", "change"].includes(valueAt(root, path) as string))
         .map((path) => ({ path, message }));
+    });
+}
+
+/** An existing owner gets no file, so work on its shared resources would be left out as well. */
+function checkOwners(root: unknown): Finding[] {
+  const elements = pathsIn(root, ["elements"]);
+  const typeOf = (path: Path) => valueAt(root, [...path, "type"]);
+  const systems = elements.filter((path) => typeOf(path) === "system");
+  return elements
+    .filter((path) => ["database", "queue"].includes(typeOf(path) as string))
+    .flatMap((resource) => {
+      const path = [...resource, "owner"];
+      const id = valueAt(root, path);
+      if (typeof id !== "string" || id.trim() === "") return [];
+      const owner = systems.find((system) => valueAt(root, [...system, "id"]) === id);
+      if (!owner) {
+        const message = `No system has the id ${JSON.stringify(id)}. Correct the id, or add the system.`;
+        return [{ path, message }];
+      }
+      const status = [...resource, "status"];
+      // Without a status, a shared resource is to build.
+      if (!isExisting(root, owner) || !["build", "change", undefined].includes(valueAt(root, status) as string)) return [];
+      const fix = `Set ${formatPath([...owner, "status"])} to change, or this one to existing.`;
+      const message = `The owner is an existing system, which gets no file, so nobody would see this work. ${fix}`;
+      return [{ path: status, message }];
     });
 }
 
@@ -85,7 +111,7 @@ function checkRelationEnds(root: unknown, elements: Path[], relations: Path[]): 
     .flatMap((path) => {
       const id = valueAt(root, path);
       if (typeof id !== "string" || id.trim() === "" || ids.has(id)) return [];
-      const message = `No system or item has the id ${JSON.stringify(id)}. Correct the id, or add the element.`;
+      const message = `No element has the id ${JSON.stringify(id)}. Correct the id, or add the element.`;
       return [{ path, message }];
     });
 }

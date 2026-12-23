@@ -48,8 +48,8 @@ const cases: { name: string; diagram: unknown; errors: string[] }[] = [
       ],
     },
     errors: [
-      '22:13 relations[0].to: No system or item has the id "stok". Correct the id, or add the element.',
-      '26:15 relations[1].from: No system or item has the id "r1". Correct the id, or add the element.',
+      '22:13 relations[0].to: No element has the id "stok". Correct the id, or add the element.',
+      '26:15 relations[1].from: No element has the id "r1". Correct the id, or add the element.',
     ],
   },
   {
@@ -118,9 +118,9 @@ const cases: { name: string; diagram: unknown; errors: string[] }[] = [
       '15:13 elements[0].items[0].input[0].name: Required field is missing. Add "name" as text.',
       "16:27 elements[0].items[0].input[0].required: This must be true or false, but it is text. Change it to true or false.",
       '20:9 elements[0].items[1].name: Required field is missing. Add "name" as text.',
-      "22:19 elements[0].items[1].type: Unknown or missing type. Use one of: endpoint, component, tool.",
+      "22:19 elements[0].items[1].type: Unknown or missing type. Use one of: endpoint, component, tool, database, queue.",
       '29:13 relations[0].id: The id "s" is already used by elements[0]. Change it to a unique id.',
-      '31:13 relations[0].to: No system or item has the id "y". Correct the id, or add the element.',
+      '31:13 relations[0].to: No element has the id "y". Correct the id, or add the element.',
       "32:15 relations[0].sync: This must be true or false, but it is text. Change it to true or false.",
     ],
   },
