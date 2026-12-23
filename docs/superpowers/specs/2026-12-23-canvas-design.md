@@ -1,0 +1,180 @@
+# Entrega 2: canvas e texto de integração
+
+Status: aguardando aprovação do autor
+
+Complementa `2026-12-23-boxspec-design.md`. Termos em `GLOSSARY.md`; formato em `docs/guia-do-formato.md`. Itens marcados com **(proposta)** foram decididos por quem escreveu este documento e podem ser corrigidos.
+
+## Intenção
+O autor é arquiteto de IA. Ele decide linguagem, framework e conexões, desenha o sistema e perde mais tempo **descrevendo o desenho para o agente** do que desenhando. Quando um projeto vira dois, escreve o mesmo conteúdo duas vezes e uma terceira para testar a integração.
+
+Cada decisão deve ser registrada uma única vez, na hora do desenho, e virar os três textos.
+
+## Objetivos
+- Criar e editar um diagram no navegador, sem abrir o JSON.
+- Registrar uma decisão digitando uma linha, sem passar por formulário.
+- Copiar o texto pronto de cada system, da visão geral e da integração.
+- Ver as open decisions enquanto desenha.
+- Nunca perder nem sobrescrever trabalho, do autor ou de um agente.
+
+## Não objetivos
+- MCP e atualização ao vivo quando um agente edita (entrega 3).
+- Interpretar texto livre com LLM. O texto rápido tem regras fixas.
+- Contas, nuvem, edição em equipe, celular, exportar imagem, importar draw.io.
+- Gerar ou executar os testes de integração. O export só descreve o que verificar.
+
+## Seria um fracasso se
+- Desenhar um projeto real levasse mais tempo que hoje (draw.io mais descrição).
+- O autor ainda precisasse completar o texto à mão antes de colar.
+- Uma gravação da tela apagasse uma edição feita por fora.
+
+## Abordagens
+| Opção | Prós | Contras |
+|---|---|---|
+| 1. Painel de formulário | Simples; mostra todos os campos | Muitos cliques |
+| **2. Texto rápido na caixa, com painel de apoio (escolhida)** | Rápido para quem já decidiu | Mais trabalho; atalhos a aprender |
+| 3. Agente preenche, autor revisa | Menos digitação | Gasta tokens; pode errar uma decisão |
+
+A 3 continua possível: usa o mesmo arquivo.
+
+Para o texto de integração, o autor escolheu gerar um arquivo próprio em vez de reaproveitar o `overview.md`, que não diz o que verificar.
+
+## Parte 1: `integration.md`
+Funciona pelo terminal, sem depender da tela.
+
+- Uma relation aceita `scenarios`: lista de textos de uma linha, cada um com um caso e o resultado esperado.
+- `export` gera `export/integration.md` quando há ao menos uma relation entre systems ou com um shared resource. Sem nenhuma, o arquivo não é gerado.
+- Ele se basta: traz nome e objetivo do projeto, os dados dos systems e shared resources ligados por essas relations e, para cada uma, o contract seguido dos cenários.
+- O contract é o mesmo texto dos outros arquivos. Os cenários aparecem só aqui **(proposta)**, para não alongar os arquivos de quem constrói.
+- Relation sem cenários aparece só com o contract e não gera open decision **(proposta)**, para não criar avisos em todo diagram atual.
+- `scenarios` em uma relation dentro de um único system é erro **(proposta)**, porque nenhum arquivo o mostraria.
+- As open decisions das relations mostradas aparecem no fim.
+- `overview.md` e `systems/*.md` não mudam. Schema e guia passam a incluir o campo.
+
+```
+# Orders and stock: integration
+> Everything below is decided. Ask only about "Open decisions".
+
+## Systems
+### orders-api
+Status: build | Stack: FastAPI | Repo: orders-api
+### stock-api
+Status: change | Stack: Go | Repo: stock-api
+
+## Integrations
+### orders-api OrderService -> stock-api GET /stock/{sku}
+- Protocol: HTTP/JSON
+- (restante do contract)
+- Scenarios:
+  - sku com estoque: pedido criado
+  - stock-api fora do ar: pedido recusado com 503
+```
+
+## Parte 2: abrir o canvas
+`boxspec open <diagram>` inicia o servidor local, abre o navegador e mostra o endereço no terminal. `Ctrl+C` encerra.
+
+- Se o arquivo não existe, é criado um diagram vazio, com o nome tirado do nome do arquivo **(proposta)**. Se a pasta não existe, é erro.
+- Se o arquivo tem erros de validação, a tela os lista com linha e correção, sem permitir edição, até que o arquivo seja corrigido por fora **(proposta)**.
+- Um servidor abre um diagram.
+
+## Parte 3: a tela
+```
+┌ orders-api ─────────────── build ┐     ┌ stock-api ── change ┐
+│ Python, FastAPI                  │     │ Go                  │
+│ ▸ POST /orders                   │     │ ▸ GET /stock/{sku}  │
+│ ▸ OrderService ──────────────────┼────▶│                     │
+│ + GET /orders/{id}_              │     └─────────────────────┘
+└──────────────────────────────────┘
+  ⚠ 3 open decisions       [Copy orders-api] [Copy integration] [Export]
+```
+- Systems são molduras recolhíveis, com seus itens dentro. Shared resources ficam fora das molduras.
+- Status visível em cada system e nos itens que o trocam, com texto além da cor.
+- Clicar em algo abre o painel lateral com **todos** os campos, inclusive "não se aplica", dúvidas, notas e campos livres.
+- Relations são criadas arrastando de uma caixa a outra ou por texto rápido.
+- Clicar em uma open decision seleciona a caixa ou seta e abre o campo.
+- Mover caixas altera só `layout`. Um elemento sem posição recebe uma automática, gravada apenas quando o autor move algo **(proposta)**.
+- Tudo o que se faz com o mouse, menos mover caixas, também se faz pelo teclado.
+- Interface em inglês, como o export. O texto do autor fica como foi escrito.
+
+### Texto rápido
+No fundo do desenho, `Enter` abre uma linha que cria systems e shared resources. Em uma moldura, a linha cria itens ou altera o system. Em um item, shared resource ou relation, altera o selecionado. A tela mostra o que vai acontecer antes de `Enter`.
+
+| Onde | Digitar | Resultado |
+|---|---|---|
+| Desenho | `orders-api: Python, FastAPI` | System com stack |
+| Desenho | `db rates: PostgreSQL`, `queue events: RabbitMQ` | Shared resource com tecnologia |
+| System | `POST /orders` | Endpoint (método HTTP conhecido e rota) |
+| System | `endpoint Quote: gRPC` | Endpoint com protocolo |
+| System | `OrderService: valida estoque` | Componente com responsabilidade |
+| System | `tool find_orders: busca pedidos` | Tool com descrição |
+| System | `db orders-db: PostgreSQL`, `queue jobs: Redis` | Banco ou fila do system |
+| System | `stack: Python, FastAPI`, `repo: orders` | Campo do system |
+| Endpoint ou tool | `in: sku string*, coupon string?` | Entrada; `*` obrigatório, `?` opcional, sem marca fica indefinido |
+| Endpoint ou tool | `out: order_id string*` | Saída |
+| Endpoint | `err: 409: sem estoque` | Acrescenta um erro |
+| Endpoint | `auth: Bearer JWT` | Autenticação |
+| Banco | `entities: orders, coupons` | Entidades |
+| Fila | `topic order.created: order_id string*` | Acrescenta um tópico |
+| Shared resource | `owner: orders-api` | Owner, pelo nome |
+| System ou endpoint | `req p95: 300 ms` | Requisito |
+| Item | `-> stock-api GET /stock/{sku}` | Relation; sugere os destinos enquanto digita |
+| Relation | `protocol: gRPC`, `sync`, `async`, `timeout: 1 s`, `fail: recusa com 503` | Dados da relation |
+| Relation | `case: sku sem estoque: pedido recusado` | Acrescenta um cenário |
+| Qualquer um | `status: change`, `note: …`, `? …` | Status, business note, dúvida do autor |
+| Campo que aceita | `auth: n/a` | "Não se aplica" |
+
+- `-> destino` também vale em systems e shared resources. Ao criar uma relation, ela fica selecionada, pronta para receber os dados.
+- Os prefixos da tabela são reservados e só valem onde aparecem. Fora deles, o texto antes do primeiro `:` é o nome. Um nome igual a um prefixo é preenchido pelo painel.
+- Campos de valor único são substituídos; `in`, `out` e `entities` substituem a lista inteira; `err`, `topic`, `case`, `note`, `?` e `req` acrescentam. `req` com nome repetido e `topic` com nome repetido substituem o existente.
+- Texto que não pode ser entendido ou deixaria o diagram inválido não altera nada: a linha continua lá, com o motivo.
+- Uma lista de atalhos fica a um clique.
+
+### Copiar e exportar
+- Há um botão de copiar para cada system que gera arquivo, para a visão geral e para a integração. O texto é idêntico ao do `export`.
+- `Export` grava os arquivos com as mesmas regras do comando, inclusive a recusa quando a pasta é de outro diagram e o aviso de arquivos que sobraram.
+
+## Salvar sem perder trabalho
+- Cada alteração é uma operação do core: recebe o conteúdo atual do arquivo e devolve o novo ou os problemas. A tela nunca monta JSON por conta própria. O MCP usará as mesmas operações.
+- Uma operação nunca grava um diagram inválido. Campos vazios são permitidos e viram open decisions.
+- Só o trecho alterado muda no arquivo, para manter a formatação e diffs pequenos.
+- Ids são criados a partir do nome, ficam únicos e não mudam quando o nome muda.
+- A tela salva a cada operação concluída, sem botão. A gravação é atômica.
+- Cada gravação informa a revisão lida, calculada do conteúdo do arquivo. Se ele mudou por fora, a gravação é recusada. A tela mostra a alteração que não entrou, com um botão para copiá-la, e oferece recarregar. Ela também confere a revisão ao voltar ao foco.
+- Desfazer e refazer valem para a sessão. Se o arquivo mudou por fora, o histórico recomeça.
+- Apagar um system apaga seus itens e as relations ligadas a eles, e limpa o `owner` que apontava para ele. A tela diz quantos elementos saíram e oferece desfazer.
+- Se o servidor cair, a tela avisa, para de aceitar edições e mantém visível o que não foi salvo.
+
+## Segurança
+- O servidor escuta só em `127.0.0.1`, em uma porta livre, e confere `Host` e `Origin`.
+- O endereço leva um token da sessão, exigido em todas as chamadas que leem ou alteram o diagram.
+- A tela só lê e grava o diagram aberto e o export dele. Nenhum caminho vem do navegador.
+- Textos do diagram são mostrados como texto, nunca como HTML. Nada é buscado na internet.
+
+## Arquitetura
+```
+navegador (React, React Flow) --HTTP--> servidor local (node:http) --> core --> .boxspec.json
+```
+- Tudo no mesmo pacote. O core continua sem disco, rede ou interface, e passa a ter as operações e o texto rápido.
+- O servidor lê, compara a revisão e grava. A escrita do export é a mesma da CLI.
+- React, React Flow e a ferramenta de build são dependências de desenvolvimento: a tela é entregue já montada. **(proposta)**
+
+## Testes
+- `integration.md`: pela CLI, como na entrega 1.
+- Tela: em um navegador real, sobre `boxspec open` com uma pasta temporária, conferindo o que aparece, o que é copiado e o arquivo gravado. Exige Playwright como dependência de desenvolvimento **(proposta)**.
+- Casos mínimos: criar dois systems e uma integração só pelo teclado e obter o mesmo export que a CLI; cada linha da tabela de texto rápido; arquivo alterado por fora; desfazer uma exclusão; arquivo com erros; chamada sem token ou de outra origem recusada.
+
+## Ordem sugerida
+1. `integration.md` e `scenarios`.
+2. `boxspec open` mostrando o diagram, com open decisions e botões de copiar.
+3. Operações do core, gravação com revisão, desfazer e mover caixas.
+4. Texto rápido para systems, shared resources e itens.
+5. Relations por texto e por arraste, com cenários.
+6. Painel lateral com todos os campos.
+7. Export pela tela e projeto real.
+
+Cada passo é útil sozinho. O autor já pode copiar os textos pelo navegador no 2 e desenhar no 5.
+
+## Pronto quando
+O autor desenha um projeto real com dois systems em no máximo o tempo do processo atual, cola os três textos sem completar nada à mão, e o grilling não pergunta o que já está no desenho. Isso inclui o teste do export que o design original previa antes do canvas e que o autor preferiu fazer aqui.
+
+## Fica com quem constrói
+Visual, cores, atalhos de teclado além dos citados, posição automática das caixas e organização interna dos arquivos.
