@@ -86,7 +86,29 @@ export class Session {
   readonly retry = async () => {
     this.#set({ trouble: undefined });
     if (this.#state.pending.length > 0) await this.#send();
+    else await this.check();
   };
+
+  /** Finds out if the file changed outside. Saving checks it too, so there is no hurry while something is on its way. */
+  readonly check = async () => {
+    const { snapshot } = this.#state;
+    const isBusy = () => this.#state.pending.length > 0 || this.#state.trouble || this.#state.snapshot !== snapshot;
+    if (!snapshot || isBusy()) return;
+    let trouble: SessionState["trouble"];
+    try {
+      const { revision } = await loadDiagram();
+      if (revision !== snapshot.revision) trouble = { kind: "conflict" };
+    } catch (error) {
+      trouble = { kind: "failed", message: (error as Error).message };
+    }
+    if (trouble && !isBusy()) this.#set({ trouble });
+  };
+
+  /** Whether closing the page would lose something that the author did. */
+  hasUnsaved(): boolean {
+    const { pending, unsaved, draft } = this.#state;
+    return pending.length > 0 || unsaved.length > 0 || (draft !== undefined && isChanged(draft));
+  }
 
   readonly discardUnsaved = () => this.#set({ unsaved: [] });
 

@@ -13,8 +13,14 @@ export function App() {
   useEffect(() => {
     void session.load();
     // The author may paste the right address in this same tab, which does not load the page again.
-    addEventListener("hashchange", session.load);
-    return () => removeEventListener("hashchange", session.load);
+    const listening = new AbortController();
+    const { signal } = listening;
+    addEventListener("hashchange", session.load, { signal });
+    addEventListener("focus", session.check, { signal });
+    document.addEventListener("visibilitychange", () => document.hidden || void session.check(), { signal });
+    // The browser asks before it closes the page.
+    addEventListener("beforeunload", (event) => session.hasUnsaved() && event.preventDefault(), { signal });
+    return () => listening.abort();
   }, [session]);
 
   if (failure) {

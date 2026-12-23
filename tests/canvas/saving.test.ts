@@ -1,9 +1,9 @@
-import { readFileSync, writeFileSync } from "node:fs";
+import { chmodSync, lstatSync, mkdirSync, readdirSync, readFileSync, statSync, symlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Page } from "playwright";
 import { expect, test } from "vitest";
 import { boxspec, filesIn, ordersExample, ordersFolder, tempFolder, writeDiagram } from "../cli.js";
-import { openCanvas } from "./canvas.js";
+import { newPage, openCanvas } from "./canvas.js";
 
 const box = (page: Page, name: string) => page.getByRole("group", { name, exact: true });
 /** What the page says about the last change. */
@@ -167,4 +167,120 @@ test("a file changed outside is never overwritten", async () => {
   await page.getByRole("button", { name: "Undo" }).click();
   await status(page, "There is nothing to undo.");
   expect(readFileSync(path, "utf8")).toBe(outside);
+});
+
+test("focusing the page notices a change made outside", async () => {
+  const folder = ordersFolder();
+  const { page } = await openCanvas(folder);
+  const focus = () => page.evaluate("dispatchEvent(new Event('focus'))");
+  await box(page, STOCK).waitFor();
+  await focus();
+  await page.waitForLoadState("networkidle");
+  expect(await page.getByRole("alert").count()).toBe(0);
+
+  writeFileSync(join(folder, "orders.boxspec.json"), ordersText.replace('"stack": "Go"', '"stack": "Rust"'));
+  await focus();
+  await page.getByRole("alert", { name: "The file was changed outside this page." }).waitFor();
+  await page.getByRole("button", { name: "Reload" }).click();
+  await box(page, STOCK).getByText("Rust").waitFor();
+  expect(await page.getByRole("alert").count()).toBe(0);
+});
+
+test("a second tab gets the conflict instead of overwriting", async () => {
+  const folder = ordersFolder();
+  const { page, url } = await openCanvas(folder);
+  const other = await newPage();
+  await other.goto(url);
+  await box(other, STOCK).waitFor();
+
+  await rename(page, STOCK, "inventory-api");
+  await status(page, /^Renamed/);
+  const saved = ordersIn(folder);
+  await rename(other, STOCK, "warehouse-api");
+  const alert = other.getByRole("alert", { name: "The file was changed outside this page." });
+  await alert.getByText("Renamed system stock-api to warehouse-api.").waitFor();
+  expect(ordersIn(folder)).toBe(saved);
+
+  // Undoing in this tab does not take back what the other one did either.
+  await alert.getByRole("button", { name: "Reload" }).click();
+  await box(other, "System inventory-api, change").waitFor();
+  await rename(other, ORDERS, "sales-api");
+  await status(other, /^Renamed/);
+  const newer = ordersIn(folder);
+  await page.getByRole("button", { name: "Undo" }).click();
+  await page.getByRole("alert", { name: "The file was changed outside this page." }).waitFor();
+  expect(ordersIn(folder)).toBe(newer);
+});
+
+// Whoever runs as root can write everywhere.
+const hasPermissions = process.platform !== "win32" && process.getuid?.() !== 0;
+
+test.skipIf(!hasPermissions)("a symbolic link stays a link, and a read-only folder shows why it was not saved", async () => {
+  const folder = tempFolder();
+  const shared = join(folder, "shared");
+  mkdirSync(shared);
+  const real = join(shared, "real.json");
+  writeFileSync(real, ordersText);
+  chmodSync(real, 0o664);
+  symlinkSync(join("shared", "real.json"), join(folder, "orders.boxspec.json"));
+
+  const { page } = await openCanvas(folder);
+  await rename(page, STOCK, "inventory-api");
+  await status(page, /^Renamed/);
+  const saved = ordersText.replace('"name": "stock-api"', '"name": "inventory-api"');
+  expect(lstatSync(join(folder, "orders.boxspec.json")).isSymbolicLink()).toBe(true);
+  expect(readFileSync(real, "utf8")).toBe(saved);
+  expect((statSync(real).mode & 0o777).toString(8)).toBe("664");
+  expect(readdirSync(shared)).toEqual(["real.json"]);
+
+  chmodSync(shared, 0o555);
+  try {
+    await rename(page, ORDERS, "sales-api");
+    const alert = page.getByRole("alert", { name: "This change is not saved." });
+    await alert.getByText("Renamed system orders-api to sales-api.").waitFor();
+    await alert.getByText("Cannot save orders.boxspec.json: its folder does not allow changes. Check its permissions.").waitFor();
+    expect(readFileSync(real, "utf8")).toBe(saved);
+
+    // A read-only file, in a folder that would allow to replace it.
+    chmodSync(shared, 0o755);
+    chmodSync(real, 0o444);
+    await alert.getByRole("button", { name: "Try again" }).click();
+    await alert.getByText("Cannot save orders.boxspec.json: the file is read-only. Check its permissions.").waitFor();
+    expect(readFileSync(real, "utf8")).toBe(saved);
+
+    chmodSync(real, 0o644);
+    await alert.getByRole("button", { name: "Try again" }).click();
+    await status(page, "Renamed system orders-api to sales-api.");
+    expect(readFileSync(real, "utf8")).toContain('"name": "sales-api"');
+  } finally {
+    chmodSync(shared, 0o755);
+  }
+});
+
+test("when the server stops, the page says so and keeps the unsaved change", async () => {
+  const folder = ordersFolder();
+  const { page, stop } = await openCanvas(folder);
+  await box(page, STOCK).waitFor();
+  await stop();
+  await rename(page, STOCK, "inventory-api");
+  const alert = page.getByRole("alert", { name: "This change is not saved." });
+  await alert.getByText("boxspec is not running. Start it again in the terminal and open its new address.").waitFor();
+  await alert.getByText("Renamed system stock-api to inventory-api.").waitFor();
+  await box(page, "System inventory-api, change").waitFor();
+  expect(await page.getByRole("button", { name: "Undo" }).isDisabled()).toBe(true);
+
+  // A reload that fails does not take the change away.
+  await alert.getByRole("button", { name: "Reload" }).click();
+  await alert.getByText("Renamed system stock-api to inventory-api.").waitFor();
+  await box(page, "System inventory-api, change").waitFor();
+  expect(ordersIn(folder)).toBe(ordersText);
+
+  // Neither does closing the page by mistake.
+  const question = page.waitForEvent("dialog");
+  const leaving = page.reload().catch(() => undefined);
+  const dialog = await question;
+  expect(dialog.type()).toBe("beforeunload");
+  await dialog.dismiss();
+  await leaving;
+  await alert.waitFor();
 });

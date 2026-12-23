@@ -51,12 +51,13 @@ interface ChangesProps {
 
 function Changes({ title, changes, children }: ChangesProps) {
   const id = useId();
-  const [copied, setCopied] = useState("");
   const text = changes.map(({ summary }) => summary).join("\n");
+  // With the text it is about, because another change may come after it.
+  const [copied, setCopied] = useState({ text: "", result: "" });
   const copy = () =>
     navigator.clipboard.writeText(text).then(
-      () => setCopied("Copied."),
-      () => setCopied("The browser did not allow the copy. Select the text and copy it with the keyboard."),
+      () => setCopied({ text, result: "Copied." }),
+      () => setCopied({ text, result: "The browser did not allow the copy. Select the text and copy it by hand." }),
     );
   return (
     <section className="unsaved" role="alert" aria-labelledby={id}>
@@ -78,7 +79,7 @@ function Changes({ title, changes, children }: ChangesProps) {
           </button>
         )}
         {children}
-        <p>{copied}</p>
+        {copied.text === text && <p>{copied.result}</p>}
       </div>
     </section>
   );
