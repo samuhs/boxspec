@@ -1,5 +1,6 @@
 import { isSameFile } from "./file-name.js";
 import { formatPath, valueAt, type Finding, type Path } from "./path.js";
+import { isSameRequirement } from "./requirement-name.js";
 
 /**
  * The rules that compare one part of the diagram with another. They read the
@@ -12,6 +13,7 @@ export function checkConsistency(root: unknown): Finding[] {
     ...checkIds(root, [...elements, ...relations]),
     ...checkFileNames(root),
     ...checkExistingSystems(root),
+    ...checkRequirements(root, elements),
     ...checkRelationEnds(root, elements, relations),
   ];
 }
@@ -59,6 +61,20 @@ function checkIds(root: unknown, owners: Path[]): Finding[] {
     }
     const message = `The id ${JSON.stringify(id)} is already used by ${formatPath(used)}. Change it to a unique id.`;
     return [{ path, message }];
+  });
+}
+
+/** Two values for the same requirement would contradict each other in the export. */
+function checkRequirements(root: unknown, owners: Path[]): Finding[] {
+  return owners.flatMap((owner) => {
+    const requirements = pathsIn(root, [...owner, "requirements"]);
+    const nameOf = (path: Path) => valueAt(root, [...path, "name"]);
+    return requirements.flatMap((path, index) => {
+      const same = requirements.slice(0, index).find((other) => isSameRequirement(nameOf(other), nameOf(path)));
+      if (!same) return [];
+      const message = `This is the same requirement as ${formatPath(same)}. Keep only one of them.`;
+      return [{ path: [...path, "name"], message }];
+    });
   });
 }
 

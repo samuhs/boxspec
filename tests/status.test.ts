@@ -2,7 +2,7 @@ import { cpSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { expect, test } from "vitest";
-import { boxspec, exportedFiles, filesIn, header, tempFolder, writeDiagram } from "./cli.js";
+import { block, boxspec, exportedFiles, filesIn, header, tempFolder, writeDiagram } from "./cli.js";
 
 test("the status of a system is shown in its file and in the overview, and is build when omitted", () => {
   const files = exportedFiles({
@@ -219,6 +219,50 @@ test("what a system uses and already exists is listed as not to be modified, and
   expect(files["overview.md"]?.split("\n## Contracts\n")[1]).toBe(contracts);
   expect(Object.keys(files)).toEqual(["overview.md", "systems/orders.md", "systems/stock.md"]);
   expect(files["systems/stock.md"]).toContain("\n### Orders -> Stock GET /stock\n- Protocol: HTTP\n");
+});
+
+test("an existing system shows its requirements, custom fields and tools where it is a dependency and in the overview", () => {
+  const files = exportedFiles({
+    elements: [
+      { id: "a", type: "system", name: "Support" },
+      {
+        id: "c",
+        type: "system",
+        name: "Crm",
+        status: "existing",
+        requirements: [{ name: "p95", value: "1 s" }],
+        customFields: [{ name: "Plano", value: "gratuito" }],
+        notes: ["serviço de terceiros"],
+        items: [{ id: "t", type: "tool", name: "find_client", description: "busca cliente" }],
+      },
+    ],
+    relations: [{ id: "r", from: "a", to: "t" }],
+  });
+  const crm = [
+    "### Crm",
+    "Status: existing",
+    "Requirements: p95 1 s",
+    '- Custom field "Plano": gratuito',
+    "- Business note: serviço de terceiros",
+  ].join("\n");
+  expect(Object.keys(files)).toEqual(["overview.md", "systems/support.md"]);
+  expect(files["systems/support.md"]).toContain(`\n## Already exists, do not modify\n${crm}\n\n## Contracts\n`);
+  expect(block(files["overview.md"], "### Crm")).toBe(crm);
+  expect(block(files["overview.md"], "#### find_client")).toBe(
+    "#### find_client\n- Type: tool\n- Description: busca cliente\n- Used by: Support",
+  );
+  const contract =
+    "### Support -> Crm find_client\n- Used by: Support\n- Type: tool\n- Description: busca cliente\n- Requirements: p95 1 s";
+  for (const content of Object.values(files)) expect(block(content, "### Support -> Crm find_client")).toBe(contract);
+});
+
+test("a tool goes to the section of its status", () => {
+  const items = [
+    { id: "t1", type: "tool", name: "find" },
+    { id: "t2", type: "tool", name: "cancel", status: "build" },
+  ];
+  const files = exportedFiles({ elements: [{ id: "a", type: "system", name: "Orders", status: "change", items }] });
+  expect(files["systems/orders.md"]).toContain("\n## Build\n### cancel\n- Type: tool\n\n## Change\n### find\n- Type: tool\n");
 });
 
 test("an existing system can have the same name as another one, because it has no file to collide", () => {
