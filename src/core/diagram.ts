@@ -187,7 +187,7 @@ export const diagramSchema = object({
     .array(oneOf([system, sharedDatabase, sharedQueue]))
     .describe("Systems and shared resources. Everything else goes in the items of a system."),
   relations: z.array(relation).optional(),
-  layout: z.record(z.string(), z.unknown()).optional().describe("Visual positions, by element id. Never exported."),
+  layout: z.record(z.string(), z.unknown()).optional().describe("Visual positions and collapsed systems, by element id. Never exported."),
 }).meta({
   title: "boxspec diagram",
   description: "The format of a *.boxspec.json file. `boxspec validate` also checks ids, references and owners.",

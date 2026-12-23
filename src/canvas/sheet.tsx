@@ -11,7 +11,7 @@ import { isSystem, listOpenDecisions, type Diagram } from "../core/index.js";
 import { CopyButtons } from "./copy-buttons.js";
 import { Drawing } from "./drawing.js";
 import { Notice } from "./notice.js";
-import { isCollapsed, placesWith } from "./placement.js";
+import { isCollapsed, placing } from "./placement.js";
 import { readDecision } from "./decision-text.js";
 import type { Session } from "./session.js";
 import { Toolbar, type Box, type BoxActions } from "./toolbar.js";
@@ -86,7 +86,7 @@ export function Sheet({ diagram, file, session }: { diagram: Diagram; file: stri
             selected={selected?.id}
             canMove={!state.trouble}
             onSelect={setSelectedId}
-            onMove={(id, position) => session.edit([{ op: "place", layout: placesWith(diagram, id, { position }) }])}
+            onMove={(id, position) => session.edit(placing(diagram, id, { position }))}
           />
         ) : (
           <Notice title="This diagram is empty.">
@@ -138,7 +138,7 @@ function actionsOn(box: Box, diagram: Diagram, session: Session): BoxActions {
   const { id, type, name } = box;
   const isClosed = box.type === "system" && isCollapsed(diagram, box);
   const toggle = () => {
-    session.edit([{ op: "place", layout: placesWith(diagram, id, { collapsed: !isClosed }) }]);
+    session.edit(placing(diagram, id, { collapsed: !isClosed }));
   };
   return {
     rename: () => session.startRename(id, type, name),

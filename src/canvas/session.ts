@@ -157,7 +157,12 @@ export class Session {
     this.#isSending = true;
     while (this.#state.pending[0] && !this.#state.trouble) {
       const change = this.#state.pending[0];
-      const answer = await save(this.#state.snapshot!.revision, change.request);
+      const before = this.#state.snapshot!;
+      let answer = await save(before.revision, change.request);
+      // It was written, but the page did not hear of it, and asked again.
+      if (answer.outcome === "conflict" && isDoneIn(answer.current, before, change)) {
+        answer = { outcome: "saved", snapshot: answer.current };
+      }
       switch (answer.outcome) {
         case "saved":
           this.#settle(answer.snapshot);
@@ -193,6 +198,12 @@ export class Session {
     this.#state = { ...this.#state, ...changes };
     for (const listener of this.#listeners) listener();
   }
+}
+
+function isDoneIn({ source }: Snapshot, before: Snapshot, { request }: Change): boolean {
+  if (request.call !== "operations") return false;
+  const result = applyOperations(before.source, request.operations);
+  return result.ok && result.source === source;
 }
 
 function isRemoval({ request }: Change): boolean {

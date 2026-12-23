@@ -6,10 +6,12 @@ import {
   resolveRelations,
   type Diagram,
   type End,
+  type Operation,
   type ResolvedRelation,
   type SharedResource,
   type System,
 } from "../core/index.js";
+import type { Point } from "./arrow-path.js";
 
 export interface Box {
   x: number;
@@ -70,9 +72,6 @@ export function itemBox(index: number, width: number): Box {
   };
 }
 
-/** Positions to save, by element id. */
-export type Places = Record<string, { x: number; y: number; collapsed?: boolean }>;
-
 /** Only its heading is shown, as the author chose. */
 export function isCollapsed(diagram: Diagram, element: System | SharedResource): boolean {
   const saved: unknown = diagram.layout?.[element.id];
@@ -81,22 +80,29 @@ export function isCollapsed(diagram: Diagram, element: System | SharedResource):
 }
 
 /**
- * What to save when the author moves or collapses a box. The boxes without a position go along,
+ * What to do when the author moves or collapses a box. The boxes without a position go along,
  * as they are now: otherwise they would all jump, because their places depend on those that have one.
  */
-export function placesWith(
+export function placing(
   diagram: Diagram,
   id: string,
-  change: { position?: { x: number; y: number }; collapsed?: boolean },
-): Places {
+  change: { position?: Point; collapsed?: boolean },
+): Operation[] {
   const boxes = placeElements(diagram, shownRelations(diagram));
-  const rounded = ({ x, y }: { x: number; y: number }) => ({ x: Math.round(x), y: Math.round(y) });
-  const { position = boxes.get(id)!, collapsed } = change;
-  const own = { ...rounded(position), ...(collapsed !== undefined && { collapsed }) };
+  const rounded = ({ x, y }: Point) => ({ x: Math.round(x), y: Math.round(y) });
+  // A position that the author wrote stays as it is until the box moves.
+  const kept = change.position ? undefined : savedPosition(diagram.layout?.[id]);
+  const position = kept ?? rounded(change.position ?? boxes.get(id)!);
+  const { collapsed } = change;
+  const own = { ...position, ...(collapsed !== undefined && { collapsed }) };
   const others = [...boxes]
     .filter(([other]) => other !== id && !savedPosition(diagram.layout?.[other]))
     .map(([other, box]) => [other, rounded(box)] as const);
-  return Object.fromEntries([[id, own], ...others]);
+  const operations: Operation[] = [{ op: "place", layout: Object.fromEntries([[id, own]]) }];
+  if (others.length > 0) {
+    operations.push({ op: "place", layout: Object.fromEntries([[id, position], ...others]) });
+  }
+  return operations;
 }
 
 /** The relations as the drawing shows them: those with an item of a collapsed system end at the system. */

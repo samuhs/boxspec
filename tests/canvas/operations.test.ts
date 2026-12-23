@@ -43,7 +43,7 @@ test("new boxes and relations get an id from their name, and it is unique", asyn
   expect(await add({ parent: "pedidos-ola", element: { type: "component", name: "Pedidos olá" } })).toBe("pedidos-ola-3");
   expect(await apply({ op: "connect", from: "pedidos-ola-3", to: "database" })).toMatchObject({
     selected: { kind: "relation", id: "pedidos-ola-3-database" },
-    summary: "Linked Pedidos olá to !!.",
+    summary: "Added relation Pedidos olá -> !!.",
   });
   await apply({ op: "connect", from: "pedidos-ola-3", to: "database" });
 
@@ -141,6 +141,7 @@ test("operations are done all together or not at all", async () => {
     [set("status", "existing"), "status of GET /stock/{sku}: An existing system gets no file, so nobody would see this work. Set status of stock-api to change, or this one to existing."],
     [set("colour", "red"), "colour of stock-api: Unknown field."],
     [set("id", "other"), '"id" cannot be changed here.'],
+    [set("__proto__", {}), '"__proto__" cannot be changed here.'],
     [{ op: "clear", target: element("stock-api"), field: "items" }, '"items" cannot be changed here.'],
     [{ op: "clear", target: element("stock-api"), field: "name" }, "name of this system: Required field is missing."],
     [{ op: "remove", target: element("nobody") }, 'No element has the id "nobody".'],

@@ -13,7 +13,7 @@ export async function loadDiagram(): Promise<Snapshot> {
 export type Answer =
   | { outcome: "saved"; snapshot: Snapshot }
   /** The file changed outside this page, and nothing was written. */
-  | { outcome: "conflict" }
+  | { outcome: "conflict"; current: Snapshot }
   /** The diagram does not accept the change. */
   | { outcome: "refused"; messages: string[] }
   /** The change may be fine, but it could not be written. */
@@ -28,7 +28,7 @@ export async function save(revision: string, { call: name, ...content }: Request
     if (status === 200) {
       return { outcome: "saved", snapshot: { name: body.name, source: body.source, revision: body.revision } };
     }
-    if (status === 409) return { outcome: "conflict" };
+    if (status === 409) return { outcome: "conflict", current: body.current };
     if (status === 422) return { outcome: "refused", messages: body.messages };
     return { outcome: "failed", message: body.message };
   } catch (error) {

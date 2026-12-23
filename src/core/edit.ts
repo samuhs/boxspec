@@ -1,7 +1,7 @@
 import { z } from "zod";
 import type { Diagram, Relation } from "./diagram.js";
 import { fileName } from "./file-name.js";
-import { rewriteJson } from "./json-text.js";
+import { isObject, rewriteJson } from "./json-text.js";
 import { parseDiagram, type Problem } from "./parse.js";
 import { valueAt, type Path } from "./path.js";
 import { isSystem, type Item } from "./resolved-diagram.js";
@@ -17,8 +17,13 @@ const operation = z.discriminatedUnion("op", [
     op: z.literal("add"),
     /** The id of a system. Without it, the new element is a system or a shared resource. */
     parent: z.string().optional(),
-    // The id is not for the author to choose: it comes from the name.
-    element: z.looseObject({ type: z.string(), name: z.string(), id: z.never().optional() }),
+    // The id comes from the name, and each item is an operation of its own, so that it gets one too.
+    element: z.looseObject({
+      type: z.string(),
+      name: z.string(),
+      id: z.never().optional(),
+      items: z.never().optional(),
+    }),
   }),
   z.strictObject({ op: z.literal("connect"), from: z.string(), to: z.string() }),
   z.strictObject({
@@ -118,10 +123,11 @@ function add(diagram: Diagram, { type, name, ...fields }: NewElement, parent: st
 }
 
 function connect(diagram: Diagram, from: string, to: string): Done {
-  const [start, end] = [findElement(diagram, from), findElement(diagram, to)];
+  for (const id of [from, to]) findElement(diagram, id);
   const id = newId(diagram, `${from}-${to}`, "relation");
   (diagram.relations ??= []).push({ id, from, to });
-  return { selected: { kind: "relation", id }, summary: `Linked ${start.name} to ${end.name}.` };
+  const selected: Target = { kind: "relation", id };
+  return { selected, summary: `Added ${labelOf(diagram, selected)}.` };
 }
 
 /** It comes from the name, and stays the same when the name changes. */
@@ -134,7 +140,7 @@ function newId(diagram: Diagram, name: string, type: string): string {
 }
 
 /** They hold the diagram together, so they only change through an operation of their own, or never. */
-const STRUCTURE = ["formatVersion", "id", "type", "elements", "items", "relations", "layout"];
+const STRUCTURE = ["formatVersion", "id", "type", "elements", "items", "relations", "layout", "__proto__"];
 
 function set(diagram: Diagram, target: Target, field: string, value: unknown): Done {
   const found = findToChange(diagram, target, field);
@@ -193,25 +199,25 @@ function count(amount: number, name: string): string[] {
   return amount === 0 ? [] : [`${amount} ${name}${amount === 1 ? "" : "s"}`];
 }
 
-type Places = Extract<Operation, { op: "place" }>["layout"];
+/** Positions to save, by element id. */
+export type Places = Extract<Operation, { op: "place" }>["layout"];
 
-/**
- * The first one is what the author moved or collapsed. The others are where the canvas already
- * showed them. Without "collapsed", a system stays as it is.
- */
+/** Without "collapsed", a system stays as it is. */
 function place(diagram: Diagram, places: Places): Done {
   const saved = new Map(Object.entries(diagram.layout ?? {}));
   const summaries = Object.entries(places).map(([id, { x, y, collapsed }]) => {
     const name = label(findElement(diagram, id));
     const entry = saved.get(id);
-    const { collapsed: old, ...others } = isRecord(entry) ? entry : {};
-    const isCollapsed = collapsed ?? old === true;
-    saved.set(id, { ...others, x, y, ...(isCollapsed && { collapsed: true }) });
-    if (isCollapsed !== (old === true)) return `${isCollapsed ? "Collapsed" : "Expanded"} ${name}.`;
-    return `Moved ${name} to ${x}, ${y}.`;
+    const placed: Record<string, unknown> = { ...(isObject(entry) ? entry : {}), x, y };
+    const wasCollapsed = placed.collapsed === true;
+    if (collapsed) placed.collapsed = true;
+    if (collapsed === false) delete placed.collapsed;
+    saved.set(id, placed);
+    if (collapsed === undefined || collapsed === wasCollapsed) return `Moved ${name} to ${x}, ${y}.`;
+    return `${collapsed ? "Collapsed" : "Expanded"} ${name}.`;
   });
   diagram.layout = Object.fromEntries(saved);
-  return { summary: summaries[0] ?? "Moved nothing." };
+  return { summary: summaries.length === 1 ? summaries[0]! : `Saved the place of ${summaries.length} boxes.` };
 }
 
 type Element = Diagram["elements"][number] | Item;
@@ -271,8 +277,4 @@ function describe(source: string, problems: Problem[]): string[] {
       return field ? `${field} of ${name}` : name;
     });
   return problems.map(({ path, message }) => inWords(path ? `${path}: ${message}` : message));
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
 }

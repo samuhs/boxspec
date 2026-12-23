@@ -56,7 +56,7 @@
       }
     },
     "layout": {
-      "description": "Visual positions, by element id. Never exported.",
+      "description": "Visual positions and collapsed systems, by element id. Never exported.",
       "type": "object",
       "propertyNames": {
         "type": "string"
