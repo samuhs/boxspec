@@ -2,7 +2,7 @@ import { cpSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { expect, test } from "vitest";
-import { block, boxspec, exportedFiles, filesIn, header, tempFolder, writeDiagram } from "./cli.js";
+import { block, boxspec, errorLines, exportedFiles, filesIn, header, tempFolder, writeDiagram } from "./cli.js";
 
 test("the overview shows a shared resource with its owner and who uses it, even in a diagram without systems", () => {
   const db = { id: "d", type: "database", name: "orders-db", technology: "PostgreSQL", entities: ["orders"] };
@@ -200,7 +200,7 @@ test("a shared resource that feeds another one is a contract for the owners of b
   expect(files["systems/reports.md"]).toContain("do not modify\n### orders-db\nStatus: build | Owner: Orders\n\n");
 });
 
-/** The errors of a diagram that must be invalid, without the position. The earlier export must stay as it was. */
+/** The errors of a diagram that must be invalid, without the position. Nothing may be exported. */
 function errorsOf(diagram: object): string[] {
   const folder = tempFolder();
   writeDiagram(folder, { formatVersion: 1, name: "Test", ...diagram });
@@ -210,10 +210,7 @@ function errorsOf(diagram: object): string[] {
     stdout: "",
     files: ["test.boxspec.json"],
   });
-  return stderr
-    .split("\n\n")[0]!
-    .split("\n")
-    .map((error) => error.replace(/^\S+ /, ""));
+  return errorLines(stderr);
 }
 
 test("an owner that is not a system of the diagram is an error", () => {

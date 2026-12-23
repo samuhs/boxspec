@@ -14,6 +14,7 @@ export function checkConsistency(root: unknown): Finding[] {
     ...checkFileNames(root),
     ...checkExistingSystems(root),
     ...checkOwners(root),
+    ...checkExistingOwners(root),
     ...checkRequirements(root, elements),
     ...checkRelationEnds(root, elements, relations),
   ];
@@ -45,28 +46,38 @@ function checkExistingSystems(root: unknown): Finding[] {
     });
 }
 
-/** An existing owner gets no file, so work on its shared resources would be left out as well. */
 function checkOwners(root: unknown): Finding[] {
+  return ownedResources(root).flatMap(({ resource, id, owner }) => {
+    if (owner) return [];
+    const message = `No system has the id ${JSON.stringify(id)}. Correct the id, or add the system.`;
+    return [{ path: [...resource, "owner"], message }];
+  });
+}
+
+/** An existing owner gets no file, so work on its shared resources would be left out as well. */
+function checkExistingOwners(root: unknown): Finding[] {
+  return ownedResources(root).flatMap(({ resource, owner }) => {
+    const path = [...resource, "status"];
+    // Without a status, a shared resource is to build.
+    const isWork = [undefined, "build", "change"].some((status) => status === valueAt(root, path));
+    if (!owner || !isExisting(root, owner) || !isWork) return [];
+    const fix = `Set ${formatPath([...owner, "status"])} to change, or this one to existing.`;
+    const message = `The owner is an existing system, which gets no file, so nobody would see this work. ${fix}`;
+    return [{ path, message }];
+  });
+}
+
+/** The shared resources that name an owner, with the system it is, if there is one. */
+function ownedResources(root: unknown): { resource: Path; id: string; owner: Path | undefined }[] {
   const elements = pathsIn(root, ["elements"]);
   const typeOf = (path: Path) => valueAt(root, [...path, "type"]);
   const systems = elements.filter((path) => typeOf(path) === "system");
   return elements
-    .filter((path) => ["database", "queue"].includes(typeOf(path) as string))
+    .filter((path) => typeOf(path) === "database" || typeOf(path) === "queue")
     .flatMap((resource) => {
-      const path = [...resource, "owner"];
-      const id = valueAt(root, path);
+      const id = valueAt(root, [...resource, "owner"]);
       if (typeof id !== "string" || id.trim() === "") return [];
-      const owner = systems.find((system) => valueAt(root, [...system, "id"]) === id);
-      if (!owner) {
-        const message = `No system has the id ${JSON.stringify(id)}. Correct the id, or add the system.`;
-        return [{ path, message }];
-      }
-      const status = [...resource, "status"];
-      // Without a status, a shared resource is to build.
-      if (!isExisting(root, owner) || !["build", "change", undefined].includes(valueAt(root, status) as string)) return [];
-      const fix = `Set ${formatPath([...owner, "status"])} to change, or this one to existing.`;
-      const message = `The owner is an existing system, which gets no file, so nobody would see this work. ${fix}`;
-      return [{ path: status, message }];
+      return [{ resource, id, owner: systems.find((system) => valueAt(root, [...system, "id"]) === id) }];
     });
 }
 

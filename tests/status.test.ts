@@ -2,7 +2,7 @@ import { cpSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { expect, test } from "vitest";
-import { block, boxspec, exportedFiles, filesIn, header, tempFolder, writeDiagram } from "./cli.js";
+import { block, boxspec, errorLines, exportedFiles, filesIn, header, tempFolder, writeDiagram } from "./cli.js";
 
 test("the status of a system is shown in its file and in the overview, and is build when omitted", () => {
   const files = exportedFiles({
@@ -26,10 +26,7 @@ function errorsOf(elements: object[]): string[] {
   writeDiagram(folder, { formatVersion: 1, name: "Test", elements });
   const { status, stderr } = boxspec(folder, "validate", "test.boxspec.json");
   expect(status).toBe(1);
-  return stderr
-    .split("\n\n")[0]!
-    .split("\n")
-    .map((error) => error.replace(/^\S+ /, ""));
+  return errorLines(stderr);
 }
 
 test("an unknown status is an error, in a system or in an item", () => {
