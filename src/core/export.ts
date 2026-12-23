@@ -60,7 +60,7 @@ function renderOverview(diagram: Diagram, relations: ResolvedRelation[]): string
     `# ${diagram.name}\n${HEADER}`,
     joinLines(facts),
     renderSection("Systems", systemEntries),
-    renderSection("Shared resources", resources.map((resource) => renderSharedResource(resource, systems, relations))),
+    renderSection("Shared resources", resources.map((resource) => renderSharedResource(resource, diagram.elements, relations))),
     joinLines(contracts.length ? ["## Relations", ...contracts.map((relation) => `- ${relationTitle(relation)}`)] : []),
     renderSection("Contracts", contracts.map(renderContract)),
   ]);
@@ -139,7 +139,7 @@ function renderContract(relation: ResolvedRelation): string {
     ...(onFailure ? [`- On failure: ${onFailure}`] : []),
     ...renderAnnotations(relation.details),
     // Who consumes from a queue needs its topics as much as who publishes to it.
-    ...(source && isResource(source) ? [...itemFacts(source), ...renderAnnotations(source)] : []),
+    ...(source && isDatabaseOrQueue(source) ? [...itemFacts(source), ...renderAnnotations(source)] : []),
     ...(target?.type === "tool" ? renderUsers([sourceName(relation)]) : []),
     ...(target ? itemFacts(target) : []),
     ...renderRequirements(requirementsFor(relation.to)).map((line) => `- ${line}`),
@@ -151,7 +151,7 @@ function isContract({ from, to }: ResolvedRelation): boolean {
   return from.element !== to.element;
 }
 
-/** The relations that start at one element. Details between systems are left to the contract. */
+/** The relations that start at one element. Details of a contract are left to it. */
 function renderRelations(relations: ResolvedRelation[]): string[] {
   if (relations.length === 0) return [];
   const targets = relations.map((relation) => {
@@ -186,14 +186,14 @@ function renderUsers(names: string[]): string[] {
 
 /** Who uses a tool, a database or a queue. Whoever consumes from a queue is where a relation from it arrives. */
 function usersOf(item: Item, relations: ResolvedRelation[]): string[] {
-  if (item.type !== "tool" && !isResource(item)) return [];
+  if (item.type !== "tool" && !isDatabaseOrQueue(item)) return [];
   return relations.flatMap((relation) => {
     if (partAt(relation.to) === item) return [sourceName(relation)];
-    return isResource(item) && partAt(relation.from) === item ? [targetName(relation)] : [];
+    return isDatabaseOrQueue(item) && partAt(relation.from) === item ? [targetName(relation)] : [];
   });
 }
 
-function isResource(item: Item): item is Database | Queue {
+function isDatabaseOrQueue(item: Item): item is Database | Queue {
   return item.type === "database" || item.type === "queue";
 }
 
@@ -211,10 +211,9 @@ function syncMode(sync: boolean): string {
 }
 
 function renderSystem(system: System, elements: Diagram["elements"], relations: ResolvedRelation[]): string {
-  const contracts = relations.filter(
-    (relation) => isContract(relation) && [relation.from, relation.to].some((end) => isResponsible(system, end.element)),
-  );
-  const systems = elements.filter(isSystem);
+  const contracts = relations
+    .filter(isContract)
+    .filter(({ from, to }) => isResponsible(system, from.element) || isResponsible(system, to.element));
   const owned = elements.filter((element) => !isSystem(element)).filter((resource) => isResponsible(system, resource));
   const workWith = (status: Status) => [
     ...(system.items ?? [])
@@ -222,7 +221,7 @@ function renderSystem(system: System, elements: Diagram["elements"], relations: 
       .map((item) => renderItem(item, relations)),
     ...owned
       .filter((resource) => elementStatus(resource) === status)
-      .map((resource) => renderSharedResource(resource, systems, relations)),
+      .map((resource) => renderSharedResource(resource, elements, relations)),
   ];
   return joinBlocks([
     `# ${system.name}\n${HEADER}`,
@@ -248,11 +247,10 @@ function renderSystem(system: System, elements: Diagram["elements"], relations: 
  */
 function renderCounterparts(system: System, elements: Diagram["elements"], contracts: ResolvedRelation[]): string[] {
   const ends = contracts.flatMap(({ from, to }) => [from, to]);
-  const systems = elements.filter(isSystem);
   return elements
     .filter((other) => !isResponsible(system, other) && ends.some((end) => end.element === other))
     .flatMap((other) => {
-      if (!isSystem(other)) return [sharedResourceSummary(other, systems)];
+      if (!isSystem(other)) return [sharedResourceSummary(other, elements)];
       if (elementStatus(other) === "existing") {
         return [joinLines([`### ${other.name}`, systemFacts(other), ...renderAnnotations(other)])];
       }
@@ -312,12 +310,16 @@ function renderItem(item: Item, relations: ResolvedRelation[]): string {
 }
 
 /** The same text wherever the shared resource is described in full. */
-function renderSharedResource(resource: SharedResource, systems: System[], relations: ResolvedRelation[]): string {
-  return joinLines([sharedResourceSummary(resource, systems), ...itemDetails(resource, relations)]);
+function renderSharedResource(
+  resource: SharedResource,
+  elements: Diagram["elements"],
+  relations: ResolvedRelation[],
+): string {
+  return joinLines([sharedResourceSummary(resource, elements), ...itemDetails(resource, relations)]);
 }
 
-function sharedResourceSummary(resource: SharedResource, systems: System[]): string {
-  const owner = systems.find(({ id }) => id === resource.owner);
+function sharedResourceSummary(resource: SharedResource, elements: Diagram["elements"]): string {
+  const owner = elements.find(({ id }) => id === resource.owner);
   const facts = [`Status: ${elementStatus(resource)}`, ...(owner ? [`Owner: ${owner.name}`] : [])];
   return `### ${resource.name}\n${facts.join(" | ")}`;
 }

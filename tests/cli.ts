@@ -52,6 +52,14 @@ export function filesIn(folder: string): Record<string, string> {
   );
 }
 
+/** The errors shown by the CLI, one per line, without the position. */
+export function errorLines(stderr: string): string[] {
+  return stderr
+    .split("\n\n")[0]!
+    .split("\n")
+    .map((error) => error.replace(/^\S+ /, ""));
+}
+
 /** The block that starts with `heading`, up to the next heading. */
 export function block(content: string | undefined, heading: string): string | undefined {
   return content?.split(/\n+(?=##+ )/).find((part) => part.split("\n")[0] === heading)?.trimEnd();
