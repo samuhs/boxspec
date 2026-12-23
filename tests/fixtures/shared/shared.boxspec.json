@@ -1,0 +1,108 @@
+{
+  "formatVersion": 1,
+  "name": "Order events",
+  "objective": "avisar o cliente a cada mudança do pedido",
+  "elements": [
+    {
+      "id": "orders-api",
+      "type": "system",
+      "name": "orders-api",
+      "status": "change",
+      "stack": "FastAPI",
+      "repository": "orders-api",
+      "items": [
+        {
+          "id": "order-service",
+          "type": "component",
+          "name": "OrderService",
+          "responsibility": "grava o pedido e publica o evento"
+        },
+        {
+          "id": "orders-db",
+          "type": "database",
+          "name": "orders-db",
+          "status": "existing",
+          "technology": "PostgreSQL",
+          "entities": ["orders", "order_items"]
+        }
+      ]
+    },
+    {
+      "id": "notifier",
+      "type": "system",
+      "name": "notifier",
+      "stack": "Node",
+      "repository": "notifier",
+      "items": [
+        {
+          "id": "sender",
+          "type": "component",
+          "name": "Sender",
+          "responsibility": "envia o e-mail de cada evento"
+        },
+        {
+          "id": "sent-db",
+          "type": "database",
+          "name": "sent-db",
+          "technology": "Redis",
+          "entities": ["sent_emails"],
+          "notes": ["evita enviar o mesmo e-mail duas vezes"]
+        }
+      ]
+    },
+    {
+      "id": "order-events",
+      "type": "queue",
+      "name": "order-events",
+      "owner": "orders-api",
+      "status": "build",
+      "technology": "RabbitMQ",
+      "topics": [
+        {
+          "name": "order.created",
+          "fields": [
+            { "name": "order_id", "type": "string", "required": true },
+            { "name": "total", "type": "integer", "required": true, "note": "em centavos" }
+          ]
+        },
+        {
+          "name": "order.canceled",
+          "fields": [
+            { "name": "order_id", "type": "string", "required": true },
+            { "name": "reason", "type": "string", "required": false }
+          ]
+        }
+      ],
+      "notes": ["um evento pode chegar mais de uma vez"]
+    },
+    {
+      "id": "customers-db",
+      "type": "database",
+      "name": "customers-db",
+      "status": "existing",
+      "technology": "PostgreSQL",
+      "entities": ["customers"]
+    }
+  ],
+  "relations": [
+    { "id": "service-writes", "from": "order-service", "to": "orders-db", "protocol": "SQL" },
+    {
+      "id": "service-publishes",
+      "from": "order-service",
+      "to": "order-events",
+      "protocol": "AMQP",
+      "sync": false,
+      "onFailure": "tenta de novo por 1 h"
+    },
+    {
+      "id": "sender-consumes",
+      "from": "order-events",
+      "to": "sender",
+      "protocol": "AMQP",
+      "sync": false,
+      "onFailure": "devolve o evento para a fila"
+    },
+    { "id": "sender-checks", "from": "sender", "to": "sent-db" },
+    { "id": "sender-reads", "from": "sender", "to": "customers-db", "protocol": "SQL", "notes": ["só leitura"] }
+  ]
+}
