@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState, type FocusEvent, type KeyboardEvent
 import type { Diagram, Target } from "../core/index.js";
 import {
   fieldsOf,
+  keyOf,
   labelOf,
   problemsAt,
   saving,
@@ -38,7 +39,7 @@ interface Props {
 export function Panel({ session, state, diagram, part, wanted, onOpen, onBack }: Props) {
   const panel = useRef<HTMLElement>(null);
   const { target, title, type, system } = part;
-  const key = JSON.stringify(target);
+  const key = keyOf(target);
   useEffect(() => session.closeFields, [session, key]);
   useEffect(() => {
     if (wanted) controlAt(panel.current!, wanted.path)?.focus();
@@ -54,7 +55,7 @@ export function Panel({ session, state, diagram, part, wanted, onOpen, onBack }:
     addEventListener("keydown", onKey);
     return () => removeEventListener("keydown", onKey);
   }, [onBack]);
-  const elsewhere = state.fields.filter((draft) => !draft.isSaved && JSON.stringify(draft.target) !== key);
+  const elsewhere = state.fields.filter((draft) => !draft.isSaved && keyOf(draft.target) !== key);
   return (
     <aside ref={panel} className="panel" aria-label={`Fields of ${title}`}>
       <h2>
@@ -66,7 +67,7 @@ export function Panel({ session, state, diagram, part, wanted, onOpen, onBack }:
         <div className="elsewhere" role="group" aria-label="Typed and not saved">
           <p>Typed and not saved:</p>
           {elsewhere.map((draft) => (
-            <button key={`${JSON.stringify(draft.target)} ${draft.field}`} type="button" onClick={() => onOpen(draft)}>
+            <button key={`${keyOf(draft.target)} ${draft.field}`} type="button" onClick={() => onOpen(draft)}>
               {wordsOf(draft.field)} of {draft.title}
             </button>
           ))}
@@ -91,13 +92,15 @@ export function Panel({ session, state, diagram, part, wanted, onOpen, onBack }:
   );
 }
 
+const CONTROLS = "input:enabled, textarea:enabled, select:enabled, button:enabled";
+
 /** The first one, without a path. A list with nothing in it has only the button that adds to it. */
 function controlAt(panel: HTMLElement, path?: string): HTMLElement | null {
-  if (path === undefined) return panel.querySelector<HTMLElement>(".field :is(input, textarea, select, button):enabled");
+  if (path === undefined) return panel.querySelector<HTMLElement>(`.field :is(${CONTROLS})`);
   const [field = ""] = path.split("[");
   return (
     panel.querySelector<HTMLElement>(`[data-path="${CSS.escape(path)}"]`) ??
-    panel.querySelector<HTMLElement>(`[data-field="${CSS.escape(field)}"] :is(button, input):enabled:not([type="checkbox"])`)
+    panel.querySelector<HTMLElement>(`[data-field="${CSS.escape(field)}"] .field-value :is(${CONTROLS}):not(.delete)`)
   );
 }
 
@@ -327,6 +330,7 @@ function Entries<Entry>({ list, blank, label, isStopped, onType, onFinish, child
   const add = useRef<HTMLButtonElement>(null);
   const [added, setAdded] = useState<number>();
   const addEntry = () => {
+    if (isStopped) return;
     setAdded(list.length);
     onType([...list, blank]);
   };
@@ -378,17 +382,32 @@ interface LongTextProps {
 }
 
 function LongText({ text, onType, ...props }: LongTextProps) {
-  // The browser only knows "\n". What the file has stays as it is.
-  const lineBreak = /\r\n?/.exec(text)?.[0] ?? "\n";
-  const lines = text.split(/\r\n?|\n/);
+  const lines = text.split(LINE_BREAK);
   return (
     <textarea
       {...props}
       rows={Math.min(lines.length, 10)}
       value={lines.join("\n")}
-      onChange={(event) => onType(event.target.value.replaceAll("\n", lineBreak))}
+      onChange={(event) => onType(retype(text, event.target.value))}
     />
   );
+}
+
+const LINE_BREAK = /\r\n?|\n/;
+
+/** The text with what was typed. The browser only knows "\n", so the line breaks of the file are put back. */
+function retype(text: string, typed: string): string {
+  // One entry for each character that the browser shows.
+  const old = text.match(/\r\n|[^]/g) ?? [];
+  const isSame = (index: number, other: number) => typed[other] === (LINE_BREAK.test(old[index]!) ? "\n" : old[index]);
+  const shortest = Math.min(old.length, typed.length);
+  let start = 0;
+  while (start < shortest && isSame(start, start)) start++;
+  let end = 0;
+  while (end < shortest - start && isSame(old.length - 1 - end, typed.length - 1 - end)) end++;
+  const lineBreak = LINE_BREAK.exec(text)?.[0] ?? "\n";
+  const changed = typed.slice(start, typed.length - end).replaceAll("\n", lineBreak);
+  return [...old.slice(0, start), changed, ...old.slice(old.length - end)].join("");
 }
 
 interface ChoiceProps {

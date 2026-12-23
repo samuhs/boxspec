@@ -1,9 +1,6 @@
 import { useEffect, useRef } from "react";
-import type { Item, SharedResource, System } from "../core/index.js";
+import type { Part } from "./fields.js";
 import type { Draft, Session, SessionState } from "./session.js";
-
-/** What the author can select. */
-export type Box = System | SharedResource | Item | { type: "relation"; id: string; name: string };
 
 export interface BoxActions {
   /** A relation has no name. */
@@ -17,7 +14,7 @@ export interface BoxActions {
 interface Props {
   session: Session;
   state: SessionState;
-  selected: Box | undefined;
+  selected: Part | undefined;
   /** Undefined while nothing can be changed. */
   actions: BoxActions | undefined;
   /** Gives the keyboard back to a box, after its name was typed. */
@@ -59,7 +56,7 @@ export function Toolbar({ session, state, selected, actions, onFocusBox }: Props
           </button>
         </>
       ) : (
-        <p className="hint">Select a box or an arrow to change it. Drag a system or shared resource to move it.</p>
+        <p className="hint">Select a box or a relation to change it. Drag a system or shared resource to move it.</p>
       )}
       <p role="status">{isStopped ? "" : state.pending.length > 0 ? "Saving…" : state.done?.summary}</p>
       {state.pending.length === 0 && state.done?.isRemoval && !isStopped && (
