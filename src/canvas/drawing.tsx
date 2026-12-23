@@ -318,7 +318,7 @@ function SystemFrame({ data: { system, isClosed } }: NodeProps<SystemNode>) {
   return (
     <div className={`frame ${elementStatus(system)}`}>
       <Heading name={system.name} status={elementStatus(system)} hidden={isClosed ? system.items!.length : 0} />
-      <Summary kind={system.kind} text={valueOf(system.stack)} />
+      <Summary label={system.kind} text={valueOf(system.stack)} />
       <Ends middle={`${HEADING_MIDDLE}px`} />
     </div>
   );
@@ -329,7 +329,7 @@ function ItemBox({ data: { item, system } }: NodeProps<ItemNode>) {
   return (
     <div className={`item ${status}`}>
       <Heading name={item.name} status={status === elementStatus(system) ? undefined : status} />
-      <Summary kind={itemKind(item)} text={itemSummary(item)} />
+      <Summary label={itemLabel(item)} text={itemSummary(item)} />
       <Ends />
     </div>
   );
@@ -339,7 +339,7 @@ function ResourceBox({ data: { resource, owner } }: NodeProps<ResourceNode>) {
   return (
     <div className={`resource ${elementStatus(resource)}`}>
       <Heading name={resource.name} status={elementStatus(resource)} />
-      <Summary kind={`shared ${resource.type}`} text={valueOf(resource.technology)} />
+      <Summary label={`shared ${resource.type}`} text={valueOf(resource.technology)} />
       <Summary text={owner && `Owner: ${owner}`} />
       <Ends />
     </div>
@@ -359,17 +359,18 @@ function Heading({ name, status, hidden = 0 }: { name: string; status: Status | 
   );
 }
 
-function Summary({ kind, text }: { kind?: string | undefined; text: string | undefined }) {
+/** `label` says what the box is. */
+function Summary({ label, text }: { label?: string | undefined; text: string | undefined }) {
   return (
-    <p className="summary" title={text}>
-      {kind && <span className="kind">{kind}</span>}
+    <p className="summary" title={[label, text].filter(Boolean).join(", ")}>
+      {label && <span className="kind">{label}</span>}
       {text}
     </p>
   );
 }
 
 /** Such as "worker component", because what the author wrote does not say that it is one. */
-function itemKind(item: Item): string {
+function itemLabel(item: Item): string {
   return item.type === "component" && item.kind ? `${item.kind} component` : item.type;
 }
 
