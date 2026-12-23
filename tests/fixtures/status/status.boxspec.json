@@ -1,0 +1,87 @@
+{
+  "formatVersion": 1,
+  "name": "Order payments",
+  "objective": "cobrar o pedido no momento da compra",
+  "elements": [
+    {
+      "id": "orders-api",
+      "type": "system",
+      "name": "orders-api",
+      "status": "change",
+      "stack": "FastAPI",
+      "repository": "orders-api",
+      "items": [
+        {
+          "id": "get-order",
+          "type": "endpoint",
+          "name": "GET /orders/{id}",
+          "status": "existing",
+          "output": [{ "name": "status", "type": "string", "required": true }],
+          "notes": ["usado pelo app publicado"]
+        },
+        {
+          "id": "pay-order",
+          "type": "endpoint",
+          "name": "POST /orders/{id}/payment",
+          "status": "build",
+          "input": [{ "name": "card_token", "type": "string", "required": true }],
+          "errors": ["402: pagamento recusado"]
+        },
+        {
+          "id": "order-service",
+          "type": "component",
+          "name": "OrderService",
+          "responsibility": "muda o pedido para pago após a cobrança"
+        }
+      ]
+    },
+    {
+      "id": "mailer",
+      "type": "system",
+      "name": "mailer",
+      "stack": "Node",
+      "items": [
+        {
+          "id": "send-receipt",
+          "type": "endpoint",
+          "name": "POST /receipts",
+          "input": [{ "name": "order_id", "type": "string", "required": true }]
+        }
+      ]
+    },
+    {
+      "id": "payments",
+      "type": "system",
+      "name": "payment-gateway",
+      "status": "existing",
+      "notes": ["serviço de terceiros, cobra por chamada"],
+      "items": [
+        {
+          "id": "charge",
+          "type": "endpoint",
+          "name": "POST /charges",
+          "input": [
+            { "name": "amount", "type": "integer", "required": true, "note": "em centavos" },
+            { "name": "card_token", "type": "string", "required": true }
+          ],
+          "output": [{ "name": "charge_id", "type": "string", "required": true }],
+          "errors": ["402: cartão recusado"],
+          "authentication": "API key"
+        }
+      ]
+    }
+  ],
+  "relations": [
+    { "id": "pay-uses-service", "from": "pay-order", "to": "order-service" },
+    {
+      "id": "service-charges",
+      "from": "order-service",
+      "to": "charge",
+      "sync": true,
+      "timeout": "5 s",
+      "onFailure": "mantém o pedido como não pago"
+    },
+    { "id": "service-sends-receipt", "from": "order-service", "to": "send-receipt", "sync": false },
+    { "id": "mailer-reads-order", "from": "mailer", "to": "get-order", "sync": true }
+  ]
+}

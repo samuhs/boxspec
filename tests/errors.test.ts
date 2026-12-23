@@ -111,7 +111,7 @@ const cases: { name: string; diagram: unknown; errors: string[] }[] = [
     errors: [
       '1:1 formatVersion: Required field is missing. Add "formatVersion" as 1.',
       "2:11 name: This is empty. Write a value.",
-      '8:15 elements[0].stak: Unknown field. Remove it or use one of: id, name, notes, type, stack, repository, items.',
+      '8:15 elements[0].stak: Unknown field. Remove it or use one of: id, name, status, notes, type, stack, repository, items.',
       "9:16 elements[0].stack: This must be text, but it is a number. Change it to text.",
       '11:9 elements[0].items[0].id: Required field is missing. Add "id" as text.',
       '13:19 elements[0].items[0].name: This must be a single line. Remove the line breaks; longer text can go in "notes".',

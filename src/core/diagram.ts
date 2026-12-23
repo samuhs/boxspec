@@ -28,6 +28,10 @@ function object<Shape extends z.ZodRawShape>(shape: Shape) {
 const elementBase = {
   id: line,
   name: line,
+  /** An item without it has the status of its system; a system without it is to build. */
+  status: z
+    .enum(["build", "change", "existing"], { error: "Unknown status. Use one of: build, change, existing." })
+    .optional(),
   notes: z.array(text).optional(),
 };
 
@@ -104,6 +108,7 @@ export const diagramSchema = object({
 });
 
 export type Diagram = z.infer<typeof diagramSchema>;
+export type Status = NonNullable<System["status"]>;
 export type System = z.infer<typeof system>;
 export type Endpoint = z.infer<typeof endpoint>;
 export type Component = z.infer<typeof component>;
