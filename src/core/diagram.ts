@@ -79,11 +79,26 @@ const system = object({
   items: z.array(oneOf([endpoint, component])).optional(),
 });
 
+const relation = object({
+  id: line,
+  /** Ids of the systems, or of the items inside them, that the relation links. */
+  from: line,
+  to: line,
+  protocol: line.optional(),
+  sync: z.boolean().optional(),
+  timeout: line.optional(),
+  onFailure: line.optional(),
+  notes: elementBase.notes,
+});
+
 /** The single definition of the diagram format. */
 export const diagramSchema = object({
   formatVersion: z.literal(FORMAT_VERSION),
   name: line,
+  objective: text.optional(),
+  notes: z.array(text).optional(),
   elements: z.array(oneOf([system])),
+  relations: z.array(relation).optional(),
   /** Visual positions, by element id. Never used by the export. */
   layout: z.record(z.string(), z.unknown()).optional(),
 });
@@ -92,4 +107,5 @@ export type Diagram = z.infer<typeof diagramSchema>;
 export type System = z.infer<typeof system>;
 export type Endpoint = z.infer<typeof endpoint>;
 export type Component = z.infer<typeof component>;
+export type Relation = z.infer<typeof relation>;
 export type Field = z.infer<typeof field>;

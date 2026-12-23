@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { exportDiagram, parseDiagram, type Diagram, type Problem } from "../core/index.js";
 
@@ -43,6 +43,35 @@ function writeExport(diagram: Diagram, folder: string): void {
     }
     console.log(`Wrote ${target}`);
   }
+  for (const path of leftovers(folder, files.map((file) => join(folder, file.path)))) {
+    console.error(
+      `Warning: ${path} is not part of this export and was kept as it was. Delete it if you no longer need it.`,
+    );
+  }
+}
+
+/** Markdown files of an earlier export that this one did not write. */
+function leftovers(folder: string, written: string[]): string[] {
+  const systems = join(folder, "systems");
+  try {
+    const candidates = [
+      join(folder, "overview.md"),
+      ...(existsSync(systems) ? readdirSync(systems) : [])
+        .filter((name) => name.endsWith(".md"))
+        .sort()
+        .map((name) => join(systems, name)),
+    ].filter((path) => existsSync(path));
+    // By file identity, because a disk may keep the old casing of a name that was just written.
+    const current = new Set(written.map(fileIdentity));
+    return candidates.filter((path) => !current.has(fileIdentity(path)));
+  } catch (error) {
+    throw new CliError(`Cannot look for old files in ${folder}: ${describeFileError(error)}`);
+  }
+}
+
+function fileIdentity(path: string): string {
+  const { dev, ino } = statSync(path, { bigint: true });
+  return `${dev}:${ino}`;
 }
 
 function describeProblems(path: string, problems: Problem[]): string {

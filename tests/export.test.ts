@@ -3,10 +3,14 @@ import { join } from "node:path";
 import { expect, test } from "vitest";
 import { boxspec, filesIn, ordersFixture, ordersFolder, tempFolder, writeDiagram } from "./cli.js";
 
-test("export writes the expected file for the system", () => {
+test("export writes the expected files for two systems and the overview", () => {
   const folder = ordersFolder();
   const result = boxspec(folder, "export", "orders.boxspec.json");
-  expect(result).toEqual({ status: 0, stdout: "Wrote export/systems/orders-api.md\n", stderr: "" });
+  expect(result).toEqual({
+    status: 0,
+    stdout: "Wrote export/systems/orders-api.md\nWrote export/systems/stock-api.md\nWrote export/overview.md\n",
+    stderr: "",
+  });
   expect(filesIn(join(folder, "export"))).toEqual(filesIn(join(ordersFixture, "expected")));
 });
 
@@ -118,4 +122,34 @@ test("a diagram without systems says that there is nothing to export", () => {
   writeDiagram(folder, { formatVersion: 1, name: "Test", elements: [] });
   const result = boxspec(folder, "export", "test.boxspec.json");
   expect(result).toEqual({ status: 0, stdout: "The diagram has no systems. Nothing was exported.\n", stderr: "" });
+});
+
+test("the file of a system that is no longer exported is kept, with a warning", () => {
+  const folder = tempFolder();
+  const system = (id: string, name: string) => ({ id, type: "system", name });
+  const write = (...elements: object[]) => writeDiagram(folder, { formatVersion: 1, name: "Test", elements });
+  write(system("a", "orders"), system("b", "stock"));
+  boxspec(folder, "export", "test.boxspec.json");
+  writeFileSync(join(folder, "export", "systems", "notes.txt"), "do autor");
+  const before = filesIn(join(folder, "export"));
+  const warning = (path: string) =>
+    `Warning: ${path} is not part of this export and was kept as it was. Delete it if you no longer need it.\n`;
+
+  write(system("a", "orders"));
+  expect(boxspec(folder, "export", "test.boxspec.json")).toEqual({
+    status: 0,
+    stdout: "Wrote export/systems/orders.md\nWrote export/overview.md\n",
+    stderr: warning("export/systems/stock.md"),
+  });
+  const after = filesIn(join(folder, "export"));
+  expect(after["systems/stock.md"]).toBe(before["systems/stock.md"]);
+  expect(Object.keys(after)).toEqual(Object.keys(before));
+
+  write();
+  expect(boxspec(folder, "export", "test.boxspec.json")).toEqual({
+    status: 0,
+    stdout: "The diagram has no systems. Nothing was exported.\n",
+    stderr: ["export/overview.md", "export/systems/orders.md", "export/systems/stock.md"].map(warning).join(""),
+  });
+  expect(filesIn(join(folder, "export"))).toEqual(after);
 });

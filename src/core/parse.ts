@@ -1,6 +1,8 @@
 import { findNodeAtLocation, ParseErrorCode, parseTree, type Node, type ParseError } from "jsonc-parser";
 import type { z } from "zod";
 import { diagramSchema, elementBaseSchema, FORMAT_VERSION, type Diagram } from "./diagram.js";
+import { formatPath, valueAt, type Path } from "./path.js";
+import { checkReferences } from "./references.js";
 
 export interface Problem {
   line: number;
@@ -13,7 +15,6 @@ export interface Problem {
 
 export type ParseResult = { ok: true; diagram: Diagram } | { ok: false; problems: Problem[] };
 
-type Path = PropertyKey[];
 type Issue = z.core.$ZodIssue;
 
 /** Reads the text of a diagram file, reporting every validation problem at once. */
@@ -39,10 +40,10 @@ export function parseDiagram(source: string): ParseResult {
   }
 
   const result = diagramSchema.safeParse(value);
-  if (result.success) return { ok: true, diagram: result.data };
+  const found = [...(result.error?.issues ?? []).flatMap((issue) => explain(issue, value)), ...checkReferences(value)];
+  if (result.success && found.length === 0) return { ok: true, diagram: result.data };
 
-  const problems = result.error.issues
-    .flatMap((issue) => explain(issue, value))
+  const problems = found
     .map(({ path, message }) => problemAt(path, message))
     .sort((a, b) => a.offset - b.offset)
     .map(({ offset, ...problem }) => problem);
@@ -98,29 +99,12 @@ function kindOf(value: unknown): string {
   return kinds[type] ?? type;
 }
 
-function valueAt(root: unknown, path: Path): unknown {
-  return path.reduce<unknown>(
-    (value, key) =>
-      typeof value === "object" && value !== null && Object.hasOwn(value, key)
-        ? (value as Record<PropertyKey, unknown>)[key]
-        : undefined,
-    root,
-  );
-}
-
 /** Where the value is or, when it is missing, the object that should have it. */
 function offsetOf(root: Node | undefined, path: Path): number {
   if (!root) return 0;
   const node = findNodeAtLocation(root, path as (string | number)[]);
   if (node) return node.offset;
   return path.length === 0 ? root.offset : offsetOf(root, path.slice(0, -1));
-}
-
-function formatPath(path: Path): string {
-  return path.reduce<string>((text, key) => {
-    if (typeof key === "number") return `${text}[${key}]`;
-    return text ? `${text}.${String(key)}` : String(key);
-  }, "");
 }
 
 function position(source: string, offset: number): { line: number; column: number } {
