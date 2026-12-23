@@ -1,4 +1,5 @@
 import { valueOf, type Annotations, type Diagram, type SharedResource, type System } from "./diagram.js";
+import type { Target } from "./edit.js";
 import { DEFAULT_PROTOCOL, hasDifferentProtocols, relationsWithProtocolOf } from "./protocol.js";
 import {
   elementStatus,
@@ -23,6 +24,18 @@ export interface OpenDecision {
   text: string;
   /** What it is about and, when a contract shows that, both sides of the contract. */
   involved: Set<System | SharedResource>;
+  /** Where the answer goes. */
+  target: Target;
+  field?: string;
+  /** What the author wrote, for a question of theirs, and its place in "questions". */
+  question?: { index: number; text: string };
+}
+
+/** What the decisions are about: its name in the text, and where it is. */
+interface Subject {
+  name: string;
+  target: Target;
+  involved: OpenDecision["involved"];
 }
 
 /** All of them, in the order of the diagram. */
@@ -31,36 +44,48 @@ export function listOpenDecisions(diagram: Diagram): OpenDecision[] {
   const contracts = relations.filter(isContract);
   const inElements = diagram.elements.flatMap((element) => {
     if (!isSystem(element)) {
-      const involved = new Set([element, ...sidesOf(contractsOf(element, contracts))]);
-      return [
-        ...undefinedFields(element.name, sharedResourceFields(element), involved),
-        ...authorQuestions(element, involved, element.name),
-      ];
+      const subject: Subject = {
+        name: element.name,
+        target: { kind: "element", id: element.id },
+        involved: new Set([element, ...sidesOf(contractsOf(element, contracts))]),
+      };
+      return [...undefinedFields(subject, sharedResourceFields(element)), ...authorQuestions(element, subject)];
     }
     const isExisting = elementStatus(element) === "existing";
     // Who uses an existing system sees its data, because that has no file of its own.
     const users = isExisting ? contracts.filter(({ from, to }) => [from.element, to.element].includes(element)) : [];
-    const involved = new Set([element, ...sidesOf(users)]);
+    const subject: Subject = {
+      name: element.name,
+      target: { kind: "element", id: element.id },
+      involved: new Set([element, ...sidesOf(users)]),
+    };
     return [
-      ...undefinedFields(element.name, isExisting ? {} : { stack: element.stack }, involved),
-      ...authorQuestions(element, involved, element.name),
+      ...undefinedFields(subject, isExisting ? {} : { stack: element.stack }),
+      ...authorQuestions(element, subject),
       ...(element.items ?? []).flatMap((item) => {
-        const involved = new Set([element, ...sidesOf(contractsOf(item, contracts))]);
+        const subject: Subject = {
+          name: endName({ element, item }),
+          target: { kind: "element", id: item.id },
+          involved: new Set([element, ...sidesOf(contractsOf(item, contracts))]),
+        };
         const fields = itemFields(item, itemStatus(item, element) === "existing");
-        const name = endName({ element, item });
-        return [...undefinedFields(name, fields, involved), ...authorQuestions(item, involved, name)];
+        return [...undefinedFields(subject, fields), ...authorQuestions(item, subject)];
       }),
     ];
   });
   const inRelations = relations.flatMap((relation) => {
-    const involved = new Set(sidesOf([relation]));
+    const subject: Subject = {
+      name: relationTitle(relation),
+      target: { kind: "relation", id: relation.details.id },
+      involved: new Set(sidesOf([relation])),
+    };
     return [
-      ...undefinedFields(relationTitle(relation), relationFields(relation), involved),
-      ...differentProtocols(relation, relations),
-      ...authorQuestions(relation.details, involved, relationTitle(relation)),
+      ...undefinedFields(subject, relationFields(relation)),
+      ...differentProtocols(relation, relations, subject),
+      ...authorQuestions(relation.details, subject),
     ];
   });
-  return [...authorQuestions(diagram, new Set()), ...inElements, ...inRelations];
+  return [...authorQuestions(diagram), ...inElements, ...inRelations];
 }
 
 export function renderOpenDecisions(decisions: OpenDecision[]): string {
@@ -85,29 +110,45 @@ export function belongsInIntegration({ involved }: OpenDecision): boolean {
 /** The fields that matter for the export, by the name it gives them. */
 type Fields = Record<string, unknown>;
 
-function undefinedFields(subject: string, fields: Fields, involved: OpenDecision["involved"]): OpenDecision[] {
+/** Where to fill in those that the format calls something else. */
+const FIELD_NAMES: Record<string, string> = {
+  "error responses": "errors",
+  "destination endpoint": "to",
+  "failure behavior": "onFailure",
+};
+
+function undefinedFields({ name: subject, target, involved }: Subject, fields: Fields): OpenDecision[] {
   return Object.entries(fields)
     .filter(([, value]) => value === undefined || (Array.isArray(value) && value.length === 0))
-    .map(([name]) => ({ text: `- ${subject}: ${name} not defined`, involved }));
+    .map(([name]) => ({
+      text: `- ${subject}: ${name} not defined`,
+      involved,
+      target,
+      field: FIELD_NAMES[name] ?? name,
+    }));
 }
 
 /** Without a subject, they are about the whole diagram. */
-function authorQuestions(
-  { questions = [] }: Annotations,
-  involved: OpenDecision["involved"],
-  subject?: string,
-): OpenDecision[] {
-  const label = `Author's question${subject ? ` about ${subject}` : ""}`;
-  return questions.map((question) => ({ text: renderText(label, question), involved }));
+function authorQuestions({ questions = [] }: Annotations, subject?: Subject): OpenDecision[] {
+  const label = `Author's question${subject ? ` about ${subject.name}` : ""}`;
+  const { target, involved }: Omit<Subject, "name"> = subject ?? { target: { kind: "diagram" }, involved: new Set() };
+  return questions.map((text, index) => {
+    return { text: renderText(label, text), involved, target, field: "questions", question: { index, text } };
+  });
 }
 
 /** It also involves whoever uses the endpoint with the protocol in question. */
-function differentProtocols(relation: ResolvedRelation, relations: ResolvedRelation[]): OpenDecision[] {
-  const target = relation.to.item;
-  if (target?.type !== "endpoint" || !hasDifferentProtocols(relation)) return [];
-  const own = target.protocol ? `"${target.protocol}"` : `"${DEFAULT_PROTOCOL}", the default,`;
-  const text = `- ${relationTitle(relation)}: protocol differs, "${valueOf(relation.details.protocol)}" in the relation and ${own} in the endpoint`;
-  return [{ text, involved: new Set(sidesOf([relation, ...relationsWithProtocolOf(target, relations)])) }];
+function differentProtocols(
+  relation: ResolvedRelation,
+  relations: ResolvedRelation[],
+  { name, target }: Subject,
+): OpenDecision[] {
+  const endpoint = relation.to.item;
+  if (endpoint?.type !== "endpoint" || !hasDifferentProtocols(relation)) return [];
+  const own = endpoint.protocol ? `"${endpoint.protocol}"` : `"${DEFAULT_PROTOCOL}", the default,`;
+  const text = `- ${name}: protocol differs, "${valueOf(relation.details.protocol)}" in the relation and ${own} in the endpoint`;
+  const involved = new Set(sidesOf([relation, ...relationsWithProtocolOf(endpoint, relations)]));
+  return [{ text, involved, target, field: "protocol" }];
 }
 
 /** What already exists needs only what affects who uses it. */

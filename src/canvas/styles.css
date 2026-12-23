@@ -467,6 +467,19 @@ main {
   content: "?";
 }
 
+.decisions button {
+  display: inline;
+  padding: 0;
+  text-align: left;
+  text-indent: 0;
+  background: none;
+  border: 0;
+}
+
+.decisions button:hover {
+  text-decoration: underline;
+}
+
 .question {
   display: block;
   color: var(--ink-soft);
