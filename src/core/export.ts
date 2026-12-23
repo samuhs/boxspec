@@ -263,6 +263,7 @@ export function systemSummary(system: System): string {
 
 function systemFacts(system: System): string {
   const facts = [`Status: ${elementStatus(system)}`];
+  if (system.kind) facts.push(`Kind: ${system.kind}`);
   const stack = valueOf(system.stack);
   if (stack) facts.push(`Stack: ${stack}`);
   if (system.repository) facts.push(`Repo: ${system.repository}`);
@@ -366,8 +367,11 @@ function endpointFacts({ input, output, errors, authentication }: Endpoint): str
   ];
 }
 
-function componentFacts(component: Component): string[] {
-  return component.responsibility ? [renderText("Responsibility", component.responsibility)] : [];
+function componentFacts({ kind, responsibility }: Component): string[] {
+  return [
+    ...(kind ? [`- Kind: ${kind}`] : []),
+    ...(responsibility ? [renderText("Responsibility", responsibility)] : []),
+  ];
 }
 
 function toolFacts({ description, input, output }: Tool): string[] {

@@ -6,11 +6,11 @@
 
 ## Systems
 ### orders-api
-Status: build | Stack: FastAPI | Repo: orders-api
+Status: build | Kind: api | Stack: FastAPI | Repo: orders-api
 Requirements: p95 300 ms; disponibilidade 99,9%
 
 ### stock-api
-Status: change | Stack: Go | Repo: stock-api
+Status: change | Kind: api | Stack: Go | Repo: stock-api
 
 ## Relations
 - orders-api OrderService -> stock-api GET /stock/{sku}

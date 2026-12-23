@@ -194,6 +194,34 @@ test("each kind of field is saved as the format expects", async () => {
   ]);
 });
 
+test("the panel suggests the known kinds and accepts any other", async () => {
+  const folder = tempFolder();
+  writeDiagram(folder, everyType);
+  const { page } = await openCanvas(folder, "test.boxspec.json");
+  const [system] = everyType.elements;
+  const saved = () => JSON.parse(readFileSync(join(folder, "test.boxspec.json"), "utf8")).elements[0];
+
+  await select(page, "System api, build");
+  let kind = panel(page, "system api").getByRole("combobox", { name: "Kind", exact: true });
+  const suggestions = await kind.evaluate((input: any) => [...input.list.options].map(({ value }) => value));
+  expect(suggestions).toEqual(["api", "worker", "dag", "frontend", "agent"]);
+  await kind.fill("worker");
+  await page.keyboard.press("Enter");
+  await status(page, "Set kind of system api to worker.");
+  expect(saved()).toEqual({ ...system, kind: "worker" });
+
+  await select(page, "Component Part of api, build");
+  kind = panel(page, "component Part").getByRole("combobox", { name: "Kind", exact: true });
+  await kind.fill("cálculo de frete");
+  await page.keyboard.press("Tab");
+  await status(page, "Set kind of component Part to cálculo de frete.");
+  expect(saved().items[1]).toEqual({ ...system!.items![1], kind: "cálculo de frete" });
+  await kind.fill("");
+  await page.keyboard.press("Tab");
+  await status(page, "Cleared kind of component Part.");
+  expect(saved().items[1]).toEqual(system!.items![1]);
+});
+
 test("a field can be marked as not applicable and back", async () => {
   const folder = ordersFolder();
   const { page } = await openCanvas(folder);

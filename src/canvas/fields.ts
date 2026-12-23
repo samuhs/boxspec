@@ -1,4 +1,5 @@
 import {
+  BOX_KINDS,
   elementStatus,
   endName,
   isContract,
@@ -66,7 +67,7 @@ export interface Option {
 
 /** How a value is typed. The list of a "rows" has objects, each with its own fields. */
 export type Control =
-  | { kind: "line"; hint?: string }
+  | { kind: "line"; hint?: string; suggestions?: readonly string[] }
   /** Several lines. */
   | { kind: "text" }
   /** A list with one entry in each line. */
@@ -114,6 +115,8 @@ const DATA_FIELDS: FieldSpec[] = [
 ];
 const INPUT: FieldSpec = { field: "input", kind: "rows", columns: DATA_FIELDS, canBeNotApplicable: true };
 const OUTPUT: FieldSpec = { ...INPUT, field: "output" };
+/** What the author says that a box is. Any text will do. */
+const BOX_KIND: FieldSpec = { field: "kind", kind: "line", hint: "such as worker", suggestions: BOX_KINDS };
 const technology = (hint: string): FieldSpec => ({ field: "technology", kind: "line", hint: `such as ${hint}`, canBeNotApplicable: true });
 
 /**
@@ -131,6 +134,7 @@ export function fieldsOf(diagram: Diagram, part: Part): FieldSpec[] {
     case "system":
       return [
         { field: "stack", kind: "line", hint: "such as Python, FastAPI", canBeNotApplicable: true },
+        BOX_KIND,
         status,
         { field: "repository", kind: "line" },
         REQUIREMENTS,
@@ -148,7 +152,7 @@ export function fieldsOf(diagram: Diagram, part: Part): FieldSpec[] {
         ...rest,
       ];
     case "component":
-      return [{ field: "responsibility", kind: "text" }, status, ...rest];
+      return [{ field: "responsibility", kind: "text" }, BOX_KIND, status, ...rest];
     case "tool":
       return [{ field: "description", kind: "text", canBeNotApplicable: true }, INPUT, OUTPUT, status, ...rest];
     case "database":
