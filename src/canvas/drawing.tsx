@@ -65,11 +65,12 @@ interface Props {
   diagram: Diagram;
   /** The id of a box. */
   selected: string | undefined;
+  canMove: boolean;
   onSelect: (id: string | undefined) => void;
   onPlace: (places: Places) => void;
 }
 
-export function Drawing({ diagram, selected, onSelect, onPlace }: Props) {
+export function Drawing({ diagram, selected, canMove, onSelect, onPlace }: Props) {
   const [moved, setMoved] = useState<Moved>();
   const { nodes, edges, boxes } = useMemo(() => draw(diagram, moved), [diagram, moved]);
   const shown = useMemo(() => nodes.map((node) => ({ ...node, selected: node.id === selected })), [nodes, selected]);
@@ -84,6 +85,7 @@ export function Drawing({ diagram, selected, onSelect, onPlace }: Props) {
       edges={edges}
       nodeTypes={nodeTypes}
       edgeTypes={edgeTypes}
+      nodesDraggable={canMove}
       onNodeDrag={(_, { id, position }) => setMoved({ id, ...position })}
       onNodeDragStop={(_, node) => drop(node)}
       nodesConnectable={false}

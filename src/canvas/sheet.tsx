@@ -40,6 +40,7 @@ export function Sheet({ diagram, file, session }: { diagram: Diagram; file: stri
           <Drawing
             diagram={diagram}
             selected={selected?.id}
+            canMove={!state.trouble}
             onSelect={setSelectedId}
             onPlace={(layout) => session.edit([{ op: "place", layout }])}
           />

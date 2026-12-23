@@ -2,6 +2,7 @@ import { z } from "zod";
 import type { Diagram, Relation } from "./diagram.js";
 import { rewriteJson } from "./json-text.js";
 import { parseDiagram, type Problem } from "./parse.js";
+import { valueAt, type Path } from "./path.js";
 import { isSystem, type Item } from "./resolved-diagram.js";
 
 const target = z.discriminatedUnion("kind", [
@@ -47,7 +48,7 @@ export function readOperations(value: unknown): Operation[] | undefined {
 /** Does all the operations on the text of a diagram, or none if the result would not be a valid diagram. */
 export function applyOperations(source: string, operations: Operation[]): EditResult {
   const before = parseDiagram(source);
-  if (!before.ok) return { ok: false, messages: describe(before.problems) };
+  if (!before.ok) return { ok: false, messages: describe(source, before.problems) };
 
   let changed = source;
   let selected: Target | undefined;
@@ -67,7 +68,7 @@ export function applyOperations(source: string, operations: Operation[]): EditRe
   }
 
   const after = parseDiagram(changed);
-  if (!after.ok) return { ok: false, messages: describe(after.problems) };
+  if (!after.ok) return { ok: false, messages: describe(changed, after.problems) };
   return { ok: true, source: changed, ...(selected && { selected }), summary: summaries.join(" ") };
 }
 
@@ -184,8 +185,28 @@ function label({ type, name }: { type: string; name: string }): string {
   return `${type} ${name}`;
 }
 
-function describe(problems: Problem[]): string[] {
-  return problems.map(({ path, message }) => (path ? `${path}: ${message}` : message));
+const PLACE = /\b(elements\[(\d+)\](?:\.items\[(\d+)\])?|relations\[(\d+)\])(?:\.(\w+(?:\[\d+\])*(?:\.\w+(?:\[\d+\])*)*))?/g;
+
+/** For whoever sees boxes and not the file: "name of orders-api" instead of "elements[0].name". */
+function describe(source: string, problems: Problem[]): string[] {
+  let root: unknown;
+  try {
+    root = JSON.parse(source);
+  } catch {
+    return problems.map(({ message }) => message);
+  }
+  const nameAt = (path: Path, type: string) => {
+    const name = valueAt(root, [...path, "name"]);
+    return typeof name === "string" && name.trim() ? name : `this ${valueAt(root, [...path, "type"]) ?? type}`;
+  };
+  const inWords = (text: string) =>
+    text.replace(PLACE, (_, _place, element?: string, item?: string, relation?: string, field?: string) => {
+      const inside = item === undefined ? [] : ["items", Number(item)];
+      const path = relation === undefined ? ["elements", Number(element), ...inside] : ["relations", Number(relation)];
+      const name = nameAt(path, "relation");
+      return field ? `${field} of ${name}` : name;
+    });
+  return problems.map(({ path, message }) => inWords(path ? `${path}: ${message}` : message));
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {

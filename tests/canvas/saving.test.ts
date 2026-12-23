@@ -105,3 +105,66 @@ test("removing a system also removes its items and relations and clears its owne
   await box(page, ORDERS).waitFor();
   expect(readFileSync(path).equals(before)).toBe(true);
 });
+
+test("an edit that would make the diagram invalid is refused with the reason", async () => {
+  const folder = ordersFolder();
+  const { page } = await openCanvas(folder);
+  await rename(page, STOCK, "Orders API");
+  const name = page.getByRole("textbox", { name: "New name" });
+  await page
+    .getByRole("alert")
+    .getByText("name of Orders API: This gives the same export file as name of orders-api. Rename one of them.")
+    .waitFor();
+  // The name stays there to be corrected, whatever the author does next.
+  expect(await name.inputValue()).toBe("Orders API");
+  await box(page, ORDERS).click({ position: { x: 20, y: 12 } });
+  expect(await name.inputValue()).toBe("Orders API");
+  expect(ordersIn(folder)).toBe(ordersText);
+
+  await name.fill(" ");
+  await page.keyboard.press("Enter");
+  await page.getByRole("alert").getByText("This is empty. Write a value.").waitFor();
+
+  await name.fill("inventory-api");
+  await page.keyboard.press("Enter");
+  await status(page, "Renamed system stock-api to inventory-api.");
+  expect(ordersIn(folder)).toBe(ordersText.replace('"name": "stock-api"', '"name": "inventory-api"'));
+});
+
+test("a file changed outside is never overwritten", async () => {
+  const folder = ordersFolder();
+  const path = join(folder, "orders.boxspec.json");
+  const { page } = await openCanvas(folder);
+  await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+  await rename(page, STOCK, "inventory-api");
+  await status(page, /^Renamed/);
+
+  const outside = ordersText.replace('"stack": "Go"', '"stack": "Rust"');
+  writeFileSync(path, outside);
+  await rename(page, ORDERS, "sales-api");
+  const alert = page.getByRole("alert", { name: "The file was changed outside this page." });
+  await alert.getByText("Renamed system orders-api to sales-api.").waitFor();
+  expect(readFileSync(path, "utf8")).toBe(outside);
+  // The change is still in the drawing, but nothing else can be changed.
+  await box(page, "System sales-api, build").waitFor();
+  expect(await page.getByRole("button", { name: "Undo" }).isDisabled()).toBe(true);
+  expect(await page.getByRole("button", { name: "Rename" }).isDisabled()).toBe(true);
+
+  await alert.getByRole("button", { name: "Copy" }).click();
+  await alert.getByText("Copied.").waitFor();
+  expect(await page.evaluate("navigator.clipboard.readText()")).toBe("Renamed system orders-api to sales-api.");
+
+  await alert.getByRole("button", { name: "Reload" }).click();
+  await box(page, STOCK).getByText("Rust").waitFor();
+  await box(page, ORDERS).waitFor();
+  // It can still be copied after that, until the author says otherwise.
+  const unsaved = page.getByRole("alert", { name: "This change is not in the file." });
+  await unsaved.getByText("Renamed system orders-api to sales-api.").waitFor();
+  await unsaved.getByRole("button", { name: "Discard" }).click();
+  await unsaved.waitFor({ state: "hidden" });
+
+  // The history was of the other file, so undoing does not bring that one back.
+  await page.getByRole("button", { name: "Undo" }).click();
+  await status(page, "There is nothing to undo.");
+  expect(readFileSync(path, "utf8")).toBe(outside);
+});
