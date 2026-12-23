@@ -34,6 +34,14 @@ test("open shows the systems, items, relations, statuses and open decisions of t
   ]);
 });
 
+test("a kind that does not fit in the box can be read in full", async () => {
+  const folder = tempFolder();
+  const kind = "consolidador noturno de saldos de estoque das lojas físicas e do canal web";
+  writeDiagram(folder, { formatVersion: 1, name: "Test", elements: [{ id: "a", type: "system", name: "a", kind, stack: "Go" }] });
+  const { page } = await openCanvas(folder, "test.boxspec.json");
+  await page.getByRole("group", { name: "System a, build", exact: true }).getByTitle(`${kind}, Go`, { exact: true }).waitFor();
+});
+
 test("each copy button gives the same text as the export", async () => {
   const folder = ordersFolder();
   const { page } = await openCanvas(folder);

@@ -1,4 +1,5 @@
 import { useRef } from "react";
+import { BOX_KINDS } from "../core/index.js";
 
 const KEYS: [keys: string[], result: string][] = [
   [["Enter"], "In the drawing or in a box: goes to the line. In the line: applies it"],
@@ -22,7 +23,7 @@ const LINES: [place: string, lines: string[], result: string][] = [
   ["System", ["tool find_orders: busca pedidos"], "Tool with its description"],
   ["System", ["db orders-db: PostgreSQL", "queue jobs: Redis"], "Database or queue of the system"],
   ["System", ["stack: Python, FastAPI", "repo: orders"], "Field of the system"],
-  ["System or component", ["kind: worker"], "What the box is: api, worker, dag, frontend, agent or another word"],
+  ["System or component", ["kind: worker"], `What the box is: ${BOX_KINDS.join(", ")} or another text`],
   ["Endpoint or tool", ["in: sku string*, coupon string?"], "Input: * is required, ? is optional, no mark is not decided"],
   ["Endpoint or tool", ["out: order_id string*"], "Output"],
   ["Endpoint", ["err: 409: sem estoque"], "Adds an error"],
