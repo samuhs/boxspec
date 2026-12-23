@@ -22,6 +22,7 @@ const LINES: [place: string, lines: string[], result: string][] = [
   ["System", ["tool find_orders: busca pedidos"], "Tool with its description"],
   ["System", ["db orders-db: PostgreSQL", "queue jobs: Redis"], "Database or queue of the system"],
   ["System", ["stack: Python, FastAPI", "repo: orders"], "Field of the system"],
+  ["System or component", ["kind: worker"], "What the box is: api, worker, dag, frontend, agent or another word"],
   ["Endpoint or tool", ["in: sku string*, coupon string?"], "Input: * is required, ? is optional, no mark is not decided"],
   ["Endpoint or tool", ["out: order_id string*"], "Output"],
   ["Endpoint", ["err: 409: sem estoque"], "Adds an error"],

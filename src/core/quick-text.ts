@@ -1,4 +1,4 @@
-import { isNotApplicable, type Diagram, type Field, type NotApplicable, type Requirement, type System } from "./diagram.js";
+import { BOX_KINDS, isNotApplicable, type Diagram, type Field, type NotApplicable, type Requirement, type System } from "./diagram.js";
 import { applyOperations, type Operation, type Target } from "./edit.js";
 import { parseDiagram } from "./parse.js";
 import { isSameRequirement } from "./requirement-name.js";
@@ -13,6 +13,7 @@ export type QuickText =
 /** Why a line does nothing, in words for the author. */
 class Refusal extends Error {}
 
+/** What a line can be about. The "kind" that the author gives to a box is only a field of it. */
 const KINDS = {
   drawing: "the drawing",
   system: "a system",
@@ -68,6 +69,7 @@ const WORDS: Record<string, Word> = {
   queue: { ...adding("queue", "technology", ["drawing", "system"]), acceptsNotApplicable: true },
   stack: { ...replacing("stack", textIn), acceptsNotApplicable: true, on: ["system"] },
   repo: { ...replacing("repository", textIn), on: ["system"] },
+  kind: { ...replacing("kind", textIn), on: ["system", "component"], options: () => [...BOX_KINDS] },
   in: { ...replacing("input", fieldsIn), acceptsNotApplicable: true, on: ["endpoint", "tool"] },
   out: { ...replacing("output", fieldsIn), acceptsNotApplicable: true, on: ["endpoint", "tool"] },
   err: { on: ["endpoint"], acceptsNotApplicable: true, read: readError },
