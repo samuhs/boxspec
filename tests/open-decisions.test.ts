@@ -424,6 +424,26 @@ test("a field that does not apply is not an open decision, and the export tells 
   expect(JSON.stringify(files)).not.toContain("[object");
 });
 
+test("whoever takes the protocol of the endpoint is involved when another relation contradicts it", () => {
+  const { elements, relations } = withProtocols("HTTP", "gRPC");
+  const others = ["Mail", "Reports"].map((name) => ({ id: name, type: "system", name, stack: "Go" }));
+  const diagram = {
+    elements: [...elements, ...others],
+    relations: [
+      ...relations,
+      { id: "r2", from: "Mail", to: "GET /", onFailure: "para" },
+      { id: "r3", from: "Reports", to: "GET /", protocol: "HTTP", onFailure: "para" },
+    ],
+  };
+  const decision = '- Orders -> Stock GET /: protocol differs, "gRPC" in the relation and "HTTP" in the endpoint';
+  expectShared(diagram, [decision], ["systems/mail.md", "systems/orders.md", "systems/stock.md"]);
+  const files = exportedFiles(diagram);
+  for (const path of ["overview.md", "systems/mail.md", "systems/stock.md"]) {
+    expect(block(files[path], "### Mail -> Stock GET /")).toContain('\n- Protocol: see "Open decisions"\n');
+  }
+  expect(block(files["systems/reports.md"], "### Reports -> Stock GET /")).toContain("\n- Protocol: HTTP\n");
+});
+
 /** The errors of a diagram that must be invalid, without the position. */
 function errorsOf(diagram: object): string[] {
   const folder = tempFolder();

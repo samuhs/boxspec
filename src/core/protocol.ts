@@ -1,5 +1,5 @@
 import { valueOf } from "./diagram.js";
-import type { ResolvedRelation } from "./resolved-diagram.js";
+import type { Item, ResolvedRelation } from "./resolved-diagram.js";
 
 export const DEFAULT_PROTOCOL = "HTTP";
 
@@ -8,6 +8,16 @@ export function hasDifferentProtocols({ details, to }: ResolvedRelation): boolea
   const protocol = valueOf(details.protocol);
   if (!protocol || to.item?.type !== "endpoint") return false;
   return !isSameProtocol(protocol, to.item.protocol ?? DEFAULT_PROTOCOL);
+}
+
+/** The relations that contradict the protocol of an endpoint. */
+export function protocolConflicts(item: Item | undefined, relations: ResolvedRelation[]): ResolvedRelation[] {
+  return relations.filter((relation) => relation.to.item === item && hasDifferentProtocols(relation));
+}
+
+/** The relations to an endpoint that declare no protocol, so that they have the endpoint's. */
+export function relationsWithProtocolOf(item: Item | undefined, relations: ResolvedRelation[]): ResolvedRelation[] {
+  return relations.filter(({ details, to }) => to.item === item && !details.protocol);
 }
 
 /**
