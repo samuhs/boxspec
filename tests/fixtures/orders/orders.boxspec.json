@@ -1,6 +1,8 @@
 {
   "formatVersion": 1,
   "name": "Orders and stock",
+  "objective": "vender pela web sem prometer produto que não existe",
+  "notes": ["o estoque físico é a fonte da verdade"],
   "elements": [
     {
       "id": "orders-api",
@@ -37,6 +39,55 @@
           "responsibility": "valida estoque e calcula total"
         }
       ]
+    },
+    {
+      "id": "stock-api",
+      "type": "system",
+      "name": "stock-api",
+      "stack": "Go",
+      "repository": "stock-api",
+      "items": [
+        {
+          "id": "get-stock",
+          "type": "endpoint",
+          "name": "GET /stock/{sku}",
+          "input": [{ "name": "sku", "type": "string", "required": true }],
+          "output": [
+            { "name": "sku", "type": "string", "required": true },
+            { "name": "available", "type": "integer", "required": true, "note": "já desconta as reservas" }
+          ],
+          "errors": ["404: sku desconhecido"],
+          "authentication": "API key"
+        },
+        {
+          "id": "stock-counter",
+          "type": "component",
+          "name": "StockCounter",
+          "responsibility": "soma entradas e desconta reservas"
+        }
+      ]
+    }
+  ],
+  "relations": [
+    { "id": "create-uses-service", "from": "create-order", "to": "order-service" },
+    {
+      "id": "service-reads-stock",
+      "from": "order-service",
+      "to": "get-stock",
+      "protocol": "HTTP/JSON",
+      "sync": true,
+      "timeout": "1 s",
+      "onFailure": "recusa o pedido com 503",
+      "notes": ["consulta um sku por vez"]
+    },
+    { "id": "get-uses-counter", "from": "get-stock", "to": "stock-counter" },
+    {
+      "id": "stock-warns-orders",
+      "from": "stock-api",
+      "to": "orders-api",
+      "protocol": "webhook",
+      "sync": false,
+      "notes": ["avisa quando um produto volta ao estoque"]
     }
   ],
   "layout": {

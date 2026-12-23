@@ -37,6 +37,59 @@ const cases: { name: string; diagram: unknown; errors: string[] }[] = [
     errors: ["8:15 elements[0].name: The export file is named after this. Use at least one letter or digit."],
   },
   {
+    name: "a relation to an id that does not exist",
+    diagram: {
+      formatVersion: 1,
+      name: "Test",
+      elements: [{ id: "a", type: "system", name: "api", items: [{ id: "c", type: "component", name: "Worker" }] }],
+      relations: [
+        { id: "r1", from: "c", to: "stok" },
+        { id: "r2", from: "r1", to: "a" },
+      ],
+    },
+    errors: [
+      '22:13 relations[0].to: No system or item has the id "stok". Correct the id, or add the element.',
+      '26:15 relations[1].from: No system or item has the id "r1". Correct the id, or add the element.',
+    ],
+  },
+  {
+    name: "ids used more than once by systems, items or relations",
+    diagram: {
+      formatVersion: 1,
+      name: "Test",
+      elements: [
+        { id: "a", type: "system", name: "api", items: [{ id: "a", type: "component", name: "Worker" }] },
+        { id: "b", type: "system", name: "web" },
+      ],
+      relations: [
+        { id: "b", from: "b", to: "b" },
+        { id: "b", from: "b", to: "b" },
+      ],
+    },
+    errors: [
+      '11:17 elements[0].items[0].id: The id "a" is already used by elements[0]. Change it to a unique id.',
+      '25:13 relations[0].id: The id "b" is already used by elements[1]. Change it to a unique id.',
+      '30:13 relations[1].id: The id "b" is already used by elements[1]. Change it to a unique id.',
+    ],
+  },
+  {
+    name: "system names that give the same export file, even if only on some disks",
+    diagram: {
+      formatVersion: 1,
+      name: "Test",
+      elements: [
+        { id: "a", type: "system", name: "Orders API" },
+        { id: "b", type: "system", name: "orders-api" },
+        { id: "c", type: "system", name: "Straße" },
+        { id: "d", type: "system", name: "STRASSE" },
+      ],
+    },
+    errors: [
+      '13:15 elements[1].name: This gives the same export file as elements[0].name. Rename one of them.',
+      '23:15 elements[3].name: This gives the same export file as elements[2].name. Rename one of them.',
+    ],
+  },
+  {
     name: "every problem at once",
     diagram: {
       name: "",
@@ -53,6 +106,7 @@ const cases: { name: string; diagram: unknown; errors: string[] }[] = [
           ],
         },
       ],
+      relations: [{ id: "s", from: "x", to: "y", sync: "yes" }],
     },
     errors: [
       '1:1 formatVersion: Required field is missing. Add "formatVersion" as 1.',
@@ -65,6 +119,9 @@ const cases: { name: string; diagram: unknown; errors: string[] }[] = [
       "16:27 elements[0].items[0].input[0].required: This must be true or false, but it is text. Change it to true or false.",
       '20:9 elements[0].items[1].name: Required field is missing. Add "name" as text.',
       "22:19 elements[0].items[1].type: Unknown or missing type. Use one of: endpoint, component.",
+      '29:13 relations[0].id: The id "s" is already used by elements[0]. Change it to a unique id.',
+      '31:13 relations[0].to: No system or item has the id "y". Correct the id, or add the element.',
+      "32:15 relations[0].sync: This must be true or false, but it is text. Change it to true or false.",
     ],
   },
 ];
