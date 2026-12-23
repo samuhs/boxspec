@@ -30,7 +30,9 @@ export function Sheet({ diagram, file }: { diagram: Diagram; file: string }) {
           <Drawing diagram={diagram} />
         ) : (
           <Notice title="This diagram is empty.">
-            Add systems to <code>{file}</code> and reload this page.
+            <p>
+              Add systems to <code>{file}</code> and reload this page.
+            </p>
           </Notice>
         )}
       </main>

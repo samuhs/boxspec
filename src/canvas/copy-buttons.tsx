@@ -17,6 +17,7 @@ export function CopyButtons({ diagram }: { diagram: Diagram }) {
     }
   };
 
+  const nameOf = (file: ExportFile) => shortestName(file, files);
   const isOfSystem = (file: ExportFile) => file.path.startsWith(`${SYSTEMS_FOLDER}/`);
   const groups = [
     { label: "Text of each system", files: files.filter(isOfSystem) },
@@ -34,12 +35,12 @@ export function CopyButtons({ diagram }: { diagram: Diagram }) {
           ))}
         </div>
       ))}
-      {refused && <ManualCopy file={refused} onClose={() => setRefused(undefined)} />}
+      {refused && <ManualCopy name={nameOf(refused)} text={refused.content} onClose={() => setRefused(undefined)} />}
     </div>
   );
 }
 
-function ManualCopy({ file, onClose }: { file: ExportFile; onClose: () => void }) {
+function ManualCopy({ name, text, onClose }: { name: string; text: string; onClose: () => void }) {
   return (
     <dialog
       ref={(dialog) => {
@@ -48,16 +49,23 @@ function ManualCopy({ file, onClose }: { file: ExportFile; onClose: () => void }
       aria-labelledby="manual-copy"
       onClose={onClose}
     >
-      <h2 id="manual-copy">Copy {nameOf(file)}</h2>
+      <h2 id="manual-copy">Copy {name}</h2>
       <p>The browser did not allow the copy. The text is selected: copy it with the keyboard.</p>
       <textarea
-        ref={(text) => {
-          text?.focus();
-          text?.select();
+        ref={(area) => {
+          area?.focus();
+          area?.select();
+        }}
+        onCopy={(event) => {
+          const { selectionStart, selectionEnd, value } = event.currentTarget;
+          if (selectionStart > 0 || selectionEnd < value.length) return;
+          // The browser changes the line breaks of what it shows here. The export keeps those of the author.
+          event.clipboardData.setData("text/plain", text);
+          event.preventDefault();
         }}
         aria-label="Text to copy"
         readOnly
-        value={file.content}
+        value={text}
       />
       <button type="button" onClick={(event) => event.currentTarget.closest("dialog")!.close()}>
         Close
@@ -66,7 +74,9 @@ function ManualCopy({ file, onClose }: { file: ExportFile; onClose: () => void }
   );
 }
 
-/** The name of the file, without its folder and extension. */
-function nameOf({ path }: ExportFile): string {
-  return path.replace(/^.*\//, "").replace(/\.md$/, "");
+/** The name of the file, without its extension. The folder is only there if a text of the whole diagram has the same name. */
+function shortestName({ path }: ExportFile, files: ExportFile[]): string {
+  const file = path.replace(/^.*\//, "");
+  const isTaken = files.some((other) => other.path === file);
+  return (isTaken ? path : file).replace(/\.md$/, "");
 }

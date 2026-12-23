@@ -25,7 +25,7 @@ export async function open(path: string): Promise<void> {
 }
 
 function createIfMissing(path: string): void {
-  const name = basename(path).replace(/(\.boxspec)?\.json$/i, "").trim();
+  const name = basename(path).replace(/(\.boxspec)?\.json$/i, "").replace(/\s+/g, " ").trim();
   try {
     writeFileSync(path, emptyDiagram(name || "Untitled"), { flag: "wx" }); // Never over a file that exists.
   } catch (error) {

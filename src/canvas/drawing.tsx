@@ -60,7 +60,7 @@ export function Drawing({ diagram }: { diagram: Diagram }) {
       deleteKeyCode={null}
       selectionKeyCode={null}
       panOnScroll
-      minZoom={0.15}
+      minZoom={0.05}
       maxZoom={2}
       fitView
       fitViewOptions={FIT}
@@ -112,10 +112,10 @@ function place({ x, y, width, height }: Box) {
 }
 
 function arrows(diagram: Diagram, relations: ResolvedRelation[], boxes: Map<string, ElementBox>): Edge<Arrow>[] {
-  const systems = diagram.elements.filter(isSystem);
-  const lanes = new Map(systems.flatMap((system) => [...lanesIn(system, relations)]));
+  const lanes = new Map(diagram.elements.flatMap((element) => [...lanesIn(element, relations)]));
+  let around = 0;
   const taken: Box[] = [...boxes.values()];
-  return relations.map((relation, index) => {
+  return relations.map((relation) => {
     const { details, from, to } = relation;
     const source = boxes.get(from.element.id)!;
     const target = boxes.get(to.element.id)!;
@@ -133,12 +133,12 @@ function arrows(diagram: Diagram, relations: ResolvedRelation[], boxes: Map<stri
     } else {
       // One box above the other: round the right side of both.
       const edge = Math.max(source.x + source.width, target.x + target.width);
-      route = { kind: "around", turn: edge - Math.max(start.x, end.x) + 24 + (index % 6) * 10 };
+      route = { kind: "around", turn: edge - Math.max(start.x, end.x) + 24 + around++ * 10 };
     }
 
     const text = isInside ? "" : describe(relation);
-    const place = textPlace(arrowPath(start, end, route), text, taken);
-    if (text) taken.push(place.box);
+    const textAt = textPlace(arrowPath(start, end, route), text, taken);
+    if (text) taken.push(textAt.box);
     return {
       id: details.id,
       type: "relation",
@@ -147,7 +147,7 @@ function arrows(diagram: Diagram, relations: ResolvedRelation[], boxes: Map<stri
       sourceHandle: goesLeft ? "out-left" : "out-right",
       targetHandle: goesRight ? "in-left" : "in-right",
       ariaLabel: `Relation from ${endName(from)} to ${endName(to)}`,
-      data: { route, isInside, text, textAt: place.progress },
+      data: { route, isInside, text, textAt: textAt.progress },
     };
   });
 }

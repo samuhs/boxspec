@@ -66,6 +66,28 @@ test("without clipboard permission, the text is shown selected", async () => {
   await dialog.waitFor({ state: "hidden" });
 });
 
+test("the text shown for a manual copy also keeps the author's line breaks", async () => {
+  const folder = tempFolder();
+  const elements = [{ id: "a", type: "system", name: "api", notes: ["one\r\ntwo"] }];
+  writeDiagram(folder, { formatVersion: 1, name: "Test", elements });
+  boxspec(folder, "export", "test.boxspec.json");
+  const { page } = await openCanvas(folder, "test.boxspec.json");
+  await page.getByRole("button", { name: "Copy api" }).click();
+  await page.getByRole("dialog").waitFor();
+  await page.keyboard.press("ControlOrMeta+c");
+  await page.context().grantPermissions(["clipboard-read"]);
+  expect(await page.evaluate("navigator.clipboard.readText()")).toBe(filesIn(join(folder, "export"))["systems/api.md"]);
+});
+
+test("a system with the name of another text has a button that can be told apart", async () => {
+  const folder = tempFolder();
+  writeDiagram(folder, { formatVersion: 1, name: "Test", elements: [{ id: "a", type: "system", name: "Overview" }] });
+  const { page } = await openCanvas(folder, "test.boxspec.json");
+  const buttons = page.getByRole("button", { name: /^Copy / });
+  await buttons.first().waitFor();
+  expect(await buttons.allInnerTexts()).toEqual(["Copy systems/overview", "Copy overview"]);
+});
+
 test("open creates an empty diagram when the file does not exist", async () => {
   const folder = tempFolder();
   const { page } = await openCanvas(folder, "loja.boxspec.json");
@@ -90,6 +112,12 @@ test("open creates nothing when the folder does not exist", () => {
     stderr: "Cannot read .: it is a folder. Pass the path of a file.\n",
   });
   expect(readdirSync(folder)).toEqual([]);
+});
+
+test.skipIf(process.platform === "win32")("a new diagram is valid whatever its file name", async () => {
+  const folder = tempFolder();
+  const { page } = await openCanvas(folder, "minha\nloja.boxspec.json");
+  await page.getByRole("heading", { name: "minha loja", exact: true }).waitFor();
 });
 
 test("a diagram with errors shows them with line and fix, and cannot be edited", async () => {
@@ -180,6 +208,39 @@ test("the author's positions are kept", async () => {
   const scale = (right.x - left.x) / 600;
   expect(right.y - left.y).toBeCloseTo(100 * scale, 0);
   expect(below.y).toBeGreaterThan(right.y + right.height);
+});
+
+test("every relation has an arrow of its own", async () => {
+  const folder = tempFolder();
+  const system = (id: string, y: number) => ({
+    element: { id, type: "system", name: id, items: [{ id: `${id}-item`, type: "component", name: "Part" }] },
+    position: { x: 0, y },
+  });
+  const [top, bottom] = [system("top", 0), system("bottom", 400)];
+  const pairs = [
+    ["queue", "queue"],
+    ["top", "top"],
+    ["top", "top"],
+    ["top-item", "top-item"],
+    ["top-item", "top-item"],
+    ...Array.from({ length: 9 }, () => ["top", "bottom"]),
+  ];
+  writeDiagram(folder, {
+    formatVersion: 1,
+    name: "Test",
+    elements: [top.element, bottom.element, { id: "queue", type: "queue", name: "queue" }],
+    relations: pairs.map(([from, to], index) => ({ id: `r${index}`, from, to })),
+    layout: { top: top.position, bottom: bottom.position },
+  });
+  const { page } = await openCanvas(folder, "test.boxspec.json");
+  const arrows = page.getByRole("group", { name: /^Relation from / });
+  await arrows.first().waitFor();
+  const boxes = await Promise.all((await arrows.all()).map((arrow) => arrow.boundingBox()));
+  expect(boxes).toHaveLength(pairs.length);
+  expect(new Set(boxes.map((box) => JSON.stringify(box))).size).toBe(pairs.length);
+  const queue = (await page.getByRole("group", { name: "Shared queue queue, build" }).boundingBox())!;
+  // More than the head of an arrow, whatever the zoom.
+  expect(boxes[0]!.width / queue.height).toBeGreaterThan(0.12);
 });
 
 test("Ctrl+C stops the server with code 0", async () => {
