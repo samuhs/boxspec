@@ -63,7 +63,7 @@ interface Moved extends Point {
 
 interface Props {
   diagram: Diagram;
-  /** The id of a box. */
+  /** The id of a box or an arrow. */
   selected: string | undefined;
   canMove: boolean;
   onSelect: (id: string | undefined) => void;
@@ -74,6 +74,7 @@ export function Drawing({ diagram, selected, canMove, onSelect, onMove }: Props)
   const [moved, setMoved] = useState<Moved>();
   const { nodes, edges } = useMemo(() => draw(diagram, moved), [diagram, moved]);
   const shown = useMemo(() => nodes.map((node) => ({ ...node, selected: node.id === selected })), [nodes, selected]);
+  const shownEdges = useMemo(() => edges.map((edge) => ({ ...edge, selected: edge.id === selected })), [edges, selected]);
 
   const drop = ({ id, position }: Node) => {
     setMoved(undefined);
@@ -82,7 +83,7 @@ export function Drawing({ diagram, selected, canMove, onSelect, onMove }: Props)
   return (
     <ReactFlow
       nodes={shown}
-      edges={edges}
+      edges={shownEdges}
       nodeTypes={nodeTypes}
       edgeTypes={edgeTypes}
       nodesDraggable={canMove}
@@ -90,6 +91,7 @@ export function Drawing({ diagram, selected, canMove, onSelect, onMove }: Props)
       onNodeDragStop={(_, node) => drop(node)}
       nodesConnectable={false}
       onNodeClick={(_, { id }) => onSelect(id)}
+      onEdgeClick={(_, { id }) => onSelect(id)}
       onPaneClick={() => onSelect(undefined)}
       elevateNodesOnSelect={false} // It would also raise the arrows of the box, over what is written on them.
       deleteKeyCode={null}
@@ -103,8 +105,7 @@ export function Drawing({ diagram, selected, canMove, onSelect, onMove }: Props)
       attributionPosition="top-right"
       ariaLabelConfig={{
         "node.a11yDescription.default": "F2 renames, Delete removes, and Space collapses or expands a system.",
-        // An arrow can only be read.
-        "edge.a11yDescription.default": "",
+        "edge.a11yDescription.default": "Delete removes the relation.",
       }}
     >
       <Background variant={BackgroundVariant.Lines} gap={24} />

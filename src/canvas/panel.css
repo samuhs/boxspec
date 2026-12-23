@@ -1,0 +1,162 @@
+/* The sheet gets a column for the panel, beside the drawing and what is still open. */
+
+.sheet {
+  grid-template-columns: minmax(0, 1fr) clamp(280px, 28vw, 380px);
+}
+
+.sheet > .title-block,
+.sheet > .toolbar,
+.sheet > .bar {
+  grid-column: 1 / -1;
+}
+
+.sheet > main {
+  grid-row: 3;
+}
+
+.sheet > .decisions {
+  grid-row: 4;
+}
+
+.sheet > .bar {
+  grid-row: 5;
+}
+
+.panel {
+  grid-row: 3 / 5;
+  grid-column: 2;
+  min-height: 0;
+  padding: 12px 16px 24px;
+  overflow-y: auto;
+  background: var(--surface);
+  border-left: 1px solid var(--line);
+}
+
+.panel h2 {
+  margin-bottom: 10px;
+  font: 600 14px/20px var(--names);
+  overflow-wrap: anywhere;
+}
+
+.of-system {
+  color: var(--ink-soft);
+  font: 13px/20px var(--prose);
+}
+
+.field {
+  padding: 5px 0;
+}
+
+.field-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 22px;
+  color: var(--ink-soft);
+  font-size: 12.5px;
+}
+
+.not-applicable {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.panel input[type="checkbox"] {
+  width: 15px;
+  height: 15px;
+  margin: 0;
+  accent-color: var(--build);
+}
+
+.panel input:not([type="checkbox"]),
+.panel textarea,
+.panel select {
+  display: block;
+  width: 100%;
+  height: auto;
+  min-width: 0;
+  margin: 0;
+  padding: 4px 7px;
+  color: var(--ink);
+  background: var(--raised);
+  border: 1px solid var(--line);
+  border-radius: 0;
+  font: 13px/19px var(--names);
+}
+
+.panel textarea {
+  field-sizing: content;
+  max-height: 260px;
+}
+
+.panel select {
+  height: 29px;
+}
+
+.panel ::placeholder {
+  color: var(--ink-soft);
+  opacity: 0.75;
+}
+
+.panel :is(input, textarea, select):focus-visible {
+  outline-offset: 0;
+}
+
+.panel :is(input, textarea):read-only,
+.panel select:disabled {
+  opacity: 0.6;
+}
+
+.reason {
+  color: var(--ink-soft);
+  font-size: 12.5px;
+}
+
+.entries {
+  display: grid;
+  gap: 6px;
+}
+
+.entry {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px;
+}
+
+.entry-fields {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 4px;
+}
+
+.entry-fields > :only-child {
+  grid-column: 1 / -1;
+}
+
+.cell {
+  grid-column: span 3;
+}
+
+/* Name, type and required in one line, and the note below them. */
+.cell:is(.name, .type, .required):not(:nth-last-child(2):first-child) {
+  grid-column: span 2;
+}
+
+.cell:is(.note, .fields) {
+  grid-column: 1 / -1;
+}
+
+.delete {
+  align-self: start;
+  width: 26px;
+  height: 29px;
+  padding: 0;
+  color: var(--ink-soft);
+}
+
+.add {
+  justify-self: start;
+  padding: 1px 10px;
+  font-size: 12.5px;
+}

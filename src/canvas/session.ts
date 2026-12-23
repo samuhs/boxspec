@@ -1,4 +1,4 @@
-import { applyOperations, type Operation } from "../core/index.js";
+import { applyOperations, type Operation, type Target } from "../core/index.js";
 import type { Snapshot } from "../server/diagram-file.js";
 import { loadDiagram, save, type Request } from "./api.js";
 
@@ -18,6 +18,20 @@ export interface Draft {
   name: string;
   /** Why the diagram did not accept this name. */
   messages: string[];
+}
+
+/** What is being typed in a field of the panel. It is kept here so that nothing on the page can lose it. */
+export interface FieldDraft {
+  target: Target;
+  /** What it is a field of, in words. */
+  title: string;
+  field: string;
+  /** As its control shows it. */
+  shown: unknown;
+  /** What saves it. */
+  operation: Operation;
+  /** It is in the file, and stays here because its control still shows more, such as an empty entry of a list. */
+  isSaved?: boolean;
 }
 
 /** A change that will not reach the file by itself. The author can copy it and do it again. */
@@ -43,11 +57,13 @@ export interface SessionState {
   /** What the last saved change did. */
   done?: { summary: string; isRemoval: boolean };
   draft?: Draft;
+  /** At most one for each field. */
+  fields: FieldDraft[];
 }
 
 /** The diagram open in this page, and the changes on their way to its file, one at a time. */
 export class Session {
-  #state: SessionState = { source: "", pending: [], unsaved: [] };
+  #state: SessionState = { source: "", pending: [], unsaved: [], fields: [] };
   readonly #listeners = new Set<() => void>();
   #isSending = false;
 
@@ -152,6 +168,26 @@ export class Session {
     this.#set({ draft: messages.length > 0 ? { ...draft, messages } : undefined });
   };
 
+  typeField(draft: FieldDraft) {
+    this.#set({ fields: [...this.#otherFields(draft.target, draft.field), draft] });
+  }
+
+  finishField(target: Target, field: string) {
+    const draft = this.#state.fields.find((other) => isDraftOf(other, target, field));
+    if (!draft) return;
+    this.edit([draft.operation]);
+    // An empty entry of a list that went away now would move what the author is about to click.
+    const stays = Array.isArray(draft.shown) ? [{ ...draft, isSaved: true }] : [];
+    this.#set({ fields: [...this.#otherFields(target, field), ...stays] });
+  }
+
+  /** The author went on to something else. */
+  readonly closeFields = () => this.#set({ fields: this.#state.fields.filter(({ isSaved }) => !isSaved) });
+
+  #otherFields(target: Target, field: string): FieldDraft[] {
+    return this.#state.fields.filter((draft) => !isDraftOf(draft, target, field));
+  }
+
   async #send() {
     if (this.#isSending) return;
     this.#isSending = true;
@@ -198,6 +234,10 @@ export class Session {
     this.#state = { ...this.#state, ...changes };
     for (const listener of this.#listeners) listener();
   }
+}
+
+export function isDraftOf(draft: FieldDraft, target: Target, field: string): boolean {
+  return draft.field === field && JSON.stringify(draft.target) === JSON.stringify(target);
 }
 
 function isDoneIn({ source }: Snapshot, before: Snapshot, { request }: Change): boolean {
