@@ -39,7 +39,7 @@ export function Toolbar({ session, state, selected, actions, onFocusBox }: Props
         <RenameForm session={session} draft={state.draft} onFocusBox={onFocusBox} />
       ) : selected ? (
         <>
-          <p className="selected" title={selected.name}>
+          <p className="selected-box" title={selected.name}>
             <span className="kind">{selected.type}</span>
             {selected.name}
           </p>

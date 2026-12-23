@@ -18,7 +18,9 @@ export function Unsaved({ session, state: { trouble, pending, unsaved } }: { ses
           <p>
             {trouble.kind === "failed"
               ? trouble.message
-              : "Nothing was overwritten. Reload to see the file as it is now and go on from it."}
+              : pending.length > 0
+                ? "Nothing was overwritten, and what is above did not go in. Reload to go on from the file as it is now: this list stays."
+                : "Reload to go on from the file as it is now."}
           </p>
         </Changes>
       )}
