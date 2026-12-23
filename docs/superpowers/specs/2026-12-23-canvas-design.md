@@ -96,7 +96,7 @@ Status: change | Stack: Go | Repo: stock-api
 - Interface em inglês, como o export. O texto do autor fica como foi escrito.
 
 ### Texto rápido
-No fundo do desenho, `Enter` abre uma linha que cria systems e shared resources. Em uma moldura, a linha cria itens ou altera o system. Em um item, shared resource ou relation, altera o selecionado. A tela mostra o que vai acontecer antes de `Enter`.
+Uma linha fica sempre visível no alto da tela, e `Enter` leva o cursor até ela. Sem nada selecionado, ela cria systems e shared resources. Com um system selecionado, cria itens ou altera o system. Com um item, shared resource ou relation, altera o selecionado. A tela mostra o que vai acontecer antes de `Enter`.
 
 | Onde | Digitar | Resultado |
 |---|---|---|
@@ -123,7 +123,8 @@ No fundo do desenho, `Enter` abre uma linha que cria systems e shared resources.
 | Campo que aceita | `auth: n/a` | "Não se aplica" |
 
 - `-> destino` também vale em systems e shared resources. Ao criar uma relation, ela fica selecionada, pronta para receber os dados.
-- Os prefixos da tabela são reservados e só valem onde aparecem. Fora deles, o texto antes do primeiro `:` é o nome. Um nome igual a um prefixo é preenchido pelo painel.
+- Os prefixos da tabela são reservados em todo lugar. Fora de onde aparecem, a linha é recusada com o motivo, para que um texto digitado na caixa errada não crie nada. Sem prefixo, o texto antes do primeiro `:` é o nome. Para usar um prefixo como nome, crie com outro nome e renomeie.
+- Várias linhas coladas valem para a mesma caixa, são aplicadas em ordem, param na primeira com problema e contam como um só passo para desfazer.
 - Campos de valor único são substituídos; `in`, `out` e `entities` substituem a lista inteira; `err`, `topic`, `case`, `note`, `?` e `req` acrescentam. `req` com nome repetido e `topic` com nome repetido substituem o existente.
 - Texto que não pode ser entendido ou deixaria o diagram inválido não altera nada: a linha continua lá, com o motivo.
 - Uma lista de atalhos fica a um clique.
