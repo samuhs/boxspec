@@ -162,7 +162,7 @@ test("an export that cannot be written is explained without a stack trace", () =
   mkdirSync(join(folder, "export"));
   writeFileSync(join(folder, "export", "systems"), "not a folder");
   const result = boxspec(folder, "export", "orders.boxspec.json");
-  expect(result).toMatchObject({ status: 1, stdout: "" });
+  expect(result).toMatchObject({ status: 1, stdout: "Wrote export/boxspec-source.json\n" });
   expect(result.stderr).toMatch(/^Cannot write export\/systems\/orders-api\.md: [^\n]+\n$/);
 });
 

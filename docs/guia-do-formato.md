@@ -21,7 +21,7 @@ npm run build
 
 1. **Edite** o arquivo `.boxspec.json`. Mantenha os `id` existentes, porque as relations dependem deles, e os textos do autor.
 2. **Valide** e corrija até o comando mostrar `is valid.` e retornar código 0. A lista de open decisions que pode vir depois não é erro. Passar no JSON Schema não basta: só `validate` compara as partes do diagram, como ids repetidos, referências, owners, nomes de arquivo e requisitos repetidos.
-3. **Exporte.** Os arquivos vão para `export/`, ao lado do diagram. Mantenha um diagram por pasta, porque dois gravariam no mesmo `export/`. Se um system mudou de nome ou saiu, o arquivo antigo fica no disco e o comando avisa.
+3. **Exporte.** Os arquivos vão para `export/`, ao lado do diagram. Mantenha um diagram por pasta: se `export/` for de outro diagram, o comando termina com erro e não altera nada. O nome do arquivo do diagram de origem fica em `export/boxspec-source.json`; mantenha esse arquivo junto do export, inclusive no git. Se você renomeou o diagram, apague só `boxspec-source.json` e exporte de novo. Se um system mudou de nome ou saiu, o arquivo antigo fica no disco e o comando avisa.
 
 ```sh
 node dist/cli/main.js validate examples/orders/orders.boxspec.json

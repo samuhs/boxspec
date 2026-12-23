@@ -8,7 +8,8 @@ test("export writes the expected files for two systems and the overview", () => 
   const result = boxspec(folder, "export", "orders.boxspec.json");
   expect(result).toEqual({
     status: 0,
-    stdout: "Wrote export/systems/orders-api.md\nWrote export/systems/stock-api.md\nWrote export/overview.md\n",
+    stdout:
+      "Wrote export/boxspec-source.json\nWrote export/systems/orders-api.md\nWrote export/systems/stock-api.md\nWrote export/overview.md\n",
     stderr: "",
   });
   expect(filesIn(join(folder, "export"))).toEqual(filesIn(join(ordersExample, "export")));
