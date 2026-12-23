@@ -58,8 +58,10 @@ function writeExport(diagram: Diagram, diagramPath: string): void {
 
   const files = exportDiagram(diagram);
   if (files.length === 0) console.log("The diagram has no systems. Nothing was exported.");
-  // First, so that an export interrupted halfway already has its source.
-  else if (source !== diagramFile) writeFile(join(folder, SOURCE_FILE), `${JSON.stringify({ diagram: diagramFile }, null, 2)}\n`);
+  if (files.length > 0 && source !== diagramFile) {
+    // Before the other files, so that an export interrupted halfway already has its source.
+    writeFile(join(folder, SOURCE_FILE), `${JSON.stringify({ diagram: diagramFile }, null, 2)}\n`);
+  }
   for (const file of files) writeFile(join(folder, file.path), file.content);
   for (const path of leftovers(folder, files.map((file) => join(folder, file.path)))) {
     console.error(
@@ -79,8 +81,8 @@ function writeFile(target: string, content: string): void {
 }
 
 /**
- * The name that a file has in its folder. A disk may also find it by a name with other
- * casing, and may store accents in another form: neither can change the export.
+ * The name that a file has in its folder, with composed accents. A disk may also find it by
+ * a name with other casing or another form of accents: neither can change the export.
  */
 function nameOnDisk(folder: string, name: string): string {
   return findOnDisk(folder, name).normalize("NFC");
@@ -137,12 +139,12 @@ function describeUnknownSource(folder: string, reason: string, diagramFile: stri
 }
 
 function describeOtherDiagram(folder: string, source: string, diagramFile: string): string {
-  const [owner, other] = [JSON.stringify(source), JSON.stringify(diagramFile)];
+  const [first, second] = [JSON.stringify(source), JSON.stringify(diagramFile)];
   return [
-    `${folder} belongs to another diagram, ${owner}. Exporting ${other} could overwrite its files. Nothing was exported.`,
+    `${folder} belongs to another diagram, ${first}. Exporting ${second} could overwrite its files. Nothing was exported.`,
     "",
-    `- If both diagrams are in use, move ${other} to a folder of its own and export it there.`,
-    `- If ${owner} was renamed or is no longer used, delete ${join(folder, SOURCE_FILE)} and export again.`,
+    `- If both diagrams are in use, move ${second} to a folder of its own and export it there.`,
+    `- If ${first} was renamed or is no longer used, delete ${join(folder, SOURCE_FILE)} and export again.`,
   ].join("\n");
 }
 

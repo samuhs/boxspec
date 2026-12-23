@@ -9,13 +9,13 @@ const diagram = (name: string, ...systems: string[]) => ({
   elements: systems.map((system) => ({ id: system, type: "system", name: system })),
 });
 
-/** What the CLI shows when `export/` belongs to `owner`. */
-const refusal = (owner: string, other: string) =>
+/** What the CLI shows when `export/` belongs to `first`. */
+const refusal = (first: string, second: string) =>
   [
-    `export belongs to another diagram, "${owner}". Exporting "${other}" could overwrite its files. Nothing was exported.`,
+    `export belongs to another diagram, "${first}". Exporting "${second}" could overwrite its files. Nothing was exported.`,
     "",
-    `- If both diagrams are in use, move "${other}" to a folder of its own and export it there.`,
-    `- If "${owner}" was renamed or is no longer used, delete export/boxspec-source.json and export again.`,
+    `- If both diagrams are in use, move "${second}" to a folder of its own and export it there.`,
+    `- If "${first}" was renamed or is no longer used, delete export/boxspec-source.json and export again.`,
     "",
   ].join("\n");
 
