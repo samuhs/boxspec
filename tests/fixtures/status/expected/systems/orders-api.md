@@ -16,7 +16,7 @@ Status: change | Stack: FastAPI | Repo: orders-api
 - Responsibility: muda o pedido para pago após a cobrança
 - Relations: payment-gateway POST /charges; mailer POST /receipts
 
-## Already exists, do not modify
+## Do not modify
 ### GET /orders/{id}
 - Protocol: HTTP
 - Output: status (string, required)

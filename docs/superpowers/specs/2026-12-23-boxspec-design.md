@@ -85,7 +85,7 @@ Requirements: p95 200 ms
 - Responsibility: valida estoque e calcula total
 - Relations: orders-db (SQL); stock-api GET /stock/{sku}
 
-## Already exists, do not modify
+## Do not modify
 ### stock-api GET /stock/{sku}
 - HTTP/JSON, sync, timeout 1 s
 - Output: sku (string, required), available (integer, required)
@@ -95,7 +95,7 @@ Requirements: p95 200 ms
 - POST /orders: authentication not defined
 - OrderService -> stock-api GET /stock/{sku}: failure behavior not defined
 ```
-Itens com status `change` entram em uma seção `## Change`, entre Build e Already exists.
+Itens com status `change` entram em uma seção `## Change`, entre Build e Do not modify.
 
 ### Open decisions
 Geradas por campos vazios desta lista, ou escritas pelo autor:

@@ -232,7 +232,7 @@ function renderSystem(system: System, elements: Diagram["elements"], relations: 
     ]),
     renderSection("Build", workWith("build")),
     renderSection("Change", workWith("change")),
-    renderSection("Already exists, do not modify", [
+    renderSection("Do not modify", [
       ...workWith("existing"),
       ...renderCounterparts(system, elements, contracts),
     ]),

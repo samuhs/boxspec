@@ -21,7 +21,7 @@ Status: build | Owner: orders-api
 - Responsibility: grava o pedido e publica o evento
 - Relations: orders-db (SQL); order-events
 
-## Already exists, do not modify
+## Do not modify
 ### orders-db
 - Type: database
 - Technology: PostgreSQL

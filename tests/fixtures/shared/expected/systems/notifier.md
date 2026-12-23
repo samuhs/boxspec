@@ -15,7 +15,7 @@ Status: build | Stack: Node | Repo: notifier
 - Used by: Sender
 - Business note: evita enviar o mesmo e-mail duas vezes
 
-## Already exists, do not modify
+## Do not modify
 ### order-events
 Status: build | Owner: orders-api
 
