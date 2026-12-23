@@ -19,6 +19,7 @@ export function checkConsistency(root: unknown): Finding[] {
     ...checkRequirements(root, elements),
     ...checkRelationEnds(root, elements, relations),
     ...checkRelationEndpoints(root, elements, relations),
+    ...checkScenarios(root, elements, relations),
   ];
 }
 
@@ -138,6 +139,25 @@ function checkRelationEndpoints(root: unknown, elements: Path[], relations: Path
     .map((path) => ({
       path: [...path, "endpoint"],
       message: 'The relation points to an endpoint, so this contradicts it. Remove this, or change "to".',
+    }));
+}
+
+/** Scenarios go only to the integration text, which leaves out what happens inside one system. */
+function checkScenarios(root: unknown, elements: Path[], relations: Path[]): Finding[] {
+  // The index of what has the id: a system for itself and its items, or a shared resource.
+  const placesOf = (id: unknown) =>
+    elements.filter((path) => valueAt(root, [...path, "id"]) === id).map(([, index]) => index);
+  return relations
+    .filter((path) => pathsIn(root, [...path, "scenarios"]).length > 0)
+    .filter((path) => {
+      const [from, to] = [placesOf(valueAt(root, [...path, "from"])), placesOf(valueAt(root, [...path, "to"]))];
+      // An unknown or repeated id is a problem of its own, and does not tell where the relation goes.
+      return from.length === 1 && to.length === 1 && from[0] === to[0];
+    })
+    .map((path) => ({
+      path: [...path, "scenarios"],
+      message:
+        "No file would show this, because the relation stays inside one system. Remove it, or link two systems.",
     }));
 }
 

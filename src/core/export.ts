@@ -15,6 +15,7 @@ import {
   type Tool,
 } from "./diagram.js";
 import { fileName } from "./file-name.js";
+import { INTEGRATION_FILE, renderIntegration } from "./integration.js";
 import { belongsInOverview, involves, listOpenDecisions, renderOpenDecisions, type OpenDecision } from "./open-decisions.js";
 import { DEFAULT_PROTOCOL, hasDifferentProtocols, protocolConflicts } from "./protocol.js";
 import { isSameRequirement } from "./requirement-name.js";
@@ -45,24 +46,29 @@ export interface ExportFile {
 export const OVERVIEW_FILE = "overview.md";
 export const SYSTEMS_FOLDER = "systems";
 
-const HEADER = '> Everything below is decided. Ask only about "Open decisions".';
+export const HEADER = '> Everything below is decided. Ask only about "Open decisions".';
 
 /** Shown instead of a value that the diagram contradicts. */
 const UNDECIDED = 'see "Open decisions"';
 
-/** One file per system to build or change, and the overview; nothing when the diagram is empty. */
+/**
+ * One file per system to build or change, the overview and, when something is
+ * integrated, the integration text; nothing when the diagram is empty.
+ */
 export function exportDiagram(diagram: Diagram): ExportFile[] {
   if (diagram.elements.length === 0) return [];
   const systems = diagram.elements.filter(isSystem);
   const relations = resolveRelations(diagram);
   const decisions = listOpenDecisions(diagram);
   const exported = systems.filter((system) => elementStatus(system) !== "existing");
+  const integration = renderIntegration(diagram);
   return [
     ...exported.map((system) => ({
       path: `${SYSTEMS_FOLDER}/${fileName(system.name)}.md`,
       content: renderSystem(system, diagram.elements, relations, decisions),
     })),
     { path: OVERVIEW_FILE, content: renderOverview(diagram, relations, decisions) },
+    ...(integration === undefined ? [] : [{ path: INTEGRATION_FILE, content: integration }]),
   ];
 }
 
@@ -102,8 +108,15 @@ function renderExistingSystem(system: System, relations: ResolvedRelation[]): st
   return [summary, ...(system.items ?? []).map((item) => `#${renderItem(item, relations)}`)].join("\n\n");
 }
 
-/** The same text wherever the contract appears. The protocol of the relation prevails over the endpoint's. */
-function renderContract(relation: ResolvedRelation, relations: ResolvedRelation[]): string {
+/**
+ * The same text wherever the contract appears, with any `extra` lines after it.
+ * The protocol of the relation prevails over the endpoint's.
+ */
+export function renderContract(
+  relation: ResolvedRelation,
+  relations: ResolvedRelation[],
+  extra: string[] = [],
+): string {
   const { protocol, endpoint, sync, timeout, onFailure } = relation.details;
   const source = partAt(relation.from);
   const target = partAt(relation.to);
@@ -124,6 +137,7 @@ function renderContract(relation: ResolvedRelation, relations: ResolvedRelation[
     ...(target ? itemFacts(target) : []),
     ...renderRequirements(requirementsFor(relation.to)).map((line) => `- ${line}`),
     ...(target ? renderAnnotations(target) : []),
+    ...extra,
   ]);
 }
 
@@ -236,13 +250,17 @@ function renderCounterparts(system: System, elements: Diagram["elements"], contr
     .filter((other) => !isResponsible(system, other) && ends.some((end) => end.element === other))
     .flatMap((other) => {
       if (!isSystem(other)) return [sharedResourceSummary(other, elements)];
-      if (elementStatus(other) === "existing") {
-        return [joinLines([`### ${other.name}`, systemFacts(other), ...renderAnnotations(other)])];
-      }
+      if (elementStatus(other) === "existing") return [systemSummary(other)];
       return (other.items ?? [])
         .filter((item) => itemStatus(item, other) === "existing" && ends.some((end) => end.item === item))
         .map((item) => `### ${endName({ element: other, item })}`);
     });
+}
+
+/** Enough to work with a system. What the author adds to an existing one is included, because it has no file of its own. */
+export function systemSummary(system: System): string {
+  const annotations = elementStatus(system) === "existing" ? renderAnnotations(system) : [];
+  return joinLines([`### ${system.name}`, systemFacts(system), ...annotations]);
 }
 
 function systemFacts(system: System): string {
@@ -273,16 +291,16 @@ function renderRequirements(requirements: Requirement[] = []): string[] {
 }
 
 /** Empty when it has no entries. */
-function renderSection(title: string, entries: string[]): string {
+export function renderSection(title: string, entries: string[]): string {
   return entries.length ? `## ${title}\n${entries.join("\n\n")}` : "";
 }
 
-function renderDecisions(decisions: OpenDecision[]): string {
+export function renderDecisions(decisions: OpenDecision[]): string {
   return renderSection("Open decisions", decisions.length ? [renderOpenDecisions(decisions)] : []);
 }
 
 /** A whole file. Empty blocks are left out. */
-function joinBlocks(blocks: string[]): string {
+export function joinBlocks(blocks: string[]): string {
   return `${blocks.filter((block) => block !== "").join("\n\n")}\n`;
 }
 
@@ -291,7 +309,7 @@ function renderItem(item: Item, relations: ResolvedRelation[]): string {
 }
 
 /** The same text wherever the shared resource is described in full. */
-function renderSharedResource(
+export function renderSharedResource(
   resource: SharedResource,
   elements: Diagram["elements"],
   relations: ResolvedRelation[],

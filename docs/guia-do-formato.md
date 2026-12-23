@@ -28,6 +28,8 @@ node dist/cli/main.js validate examples/orders/orders.boxspec.json
 node dist/cli/main.js export examples/orders/orders.boxspec.json
 ```
 
+O export tem uma visão geral (`overview.md`), um arquivo por system a construir ou alterar (`systems/`) e, se houver uma relation entre systems ou com um shared resource, o texto para testar a integração (`integration.md`). Só este último mostra os `scenarios`.
+
 ## Estrutura
 
 O diagram tem `formatVersion` (sempre `1`), `name`, `objective`, `elements` e `relations`. Em `layout` ficam as posições visuais, que não entram no export: não mexa nelas.
@@ -56,11 +58,12 @@ O diagram, os elementos e as relations também aceitam:
 
 ### Relations
 
-Uma relation tem `id` e vai de `from` para `to`, que são ids de systems, itens ou shared resources. Os outros campos são `protocol`, `sync` (`true` se quem chama espera a resposta), `timeout` e `onFailure` (o que acontece em caso de falha).
+Uma relation tem `id` e vai de `from` para `to`, que são ids de systems, itens ou shared resources. Os outros campos são `protocol`, `sync` (`true` se quem chama espera a resposta), `timeout`, `onFailure` (o que acontece em caso de falha) e `scenarios` (os casos a verificar).
 
 - **Entre systems, ou com um shared resource**, ela vira um contract, igual nos arquivos dos dois lados. Aponte `to` para o endpoint, e não para o system inteiro: o contract traz a entrada, a saída e os erros dele.
 - **Para uma tool**, `from` é o agente que a chama.
 - **Com uma fila**, `system -> fila` publica e `fila -> system` consome.
+- **`scenarios`**: uma lista de textos de uma linha, cada um com um caso e o resultado esperado, como `sku com estoque: pedido criado`. Só vale entre systems ou com um shared resource; em uma relation dentro de um único system, é erro. A falta deles não gera uma open decision.
 
 ### Status
 

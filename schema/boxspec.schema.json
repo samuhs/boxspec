@@ -978,6 +978,13 @@
             }
           ]
         },
+        "scenarios": {
+          "description": "Cases to verify, each with its expected result. Only for a relation that does not stay inside one system.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/line"
+          }
+        },
         "customFields": {
           "type": "array",
           "items": {

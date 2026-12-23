@@ -170,6 +170,10 @@ const relation = object({
   sync: z.boolean().optional().describe("Whether the origin waits for the answer."),
   timeout: line.optional(),
   onFailure: orNotApplicable(line).describe("What happens when the communication fails."),
+  scenarios: z
+    .array(line)
+    .optional()
+    .describe("Cases to verify, each with its expected result. Only for a relation that does not stay inside one system."),
   ...annotations,
 }).meta({ id: "relation" });
 
