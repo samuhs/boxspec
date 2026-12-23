@@ -10,6 +10,10 @@
       "name": "orders-api",
       "stack": "FastAPI",
       "repository": "orders-api",
+      "requirements": [
+        { "name": "p95", "value": "300 ms" },
+        { "name": "disponibilidade", "value": "99,9%" }
+      ],
       "notes": ["atende só o canal web nesta fase"],
       "items": [
         {
@@ -22,21 +26,40 @@
             { "name": "coupon", "type": "string", "required": false }
           ],
           "output": [{ "name": "order_id", "type": "string", "required": true }],
-          "errors": ["409: sem estoque", "422: quantidade inválida"],
+          "errors": ["409: sem estoque", "422: quantidade inválida", "503: estoque fora do ar"],
           "authentication": "Bearer JWT",
+          "requirements": [{ "name": "p95", "value": "1,5 s" }],
           "notes": ["rejeita pedido sem estoque"]
         },
         {
-          "id": "watch-order",
+          "id": "get-order",
           "type": "endpoint",
-          "name": "WatchOrder",
-          "protocol": "gRPC"
+          "name": "GET /orders/{order_id}",
+          "input": [{ "name": "order_id", "type": "string", "required": true }],
+          "output": [{ "name": "status", "type": "string", "required": true, "note": "recebido, pago ou cancelado" }],
+          "authentication": "Bearer JWT"
+        },
+        {
+          "id": "health",
+          "type": "endpoint",
+          "name": "GET /health",
+          "input": { "notApplicable": true },
+          "output": [{ "name": "status", "type": "string", "required": true }],
+          "errors": { "notApplicable": true },
+          "authentication": { "notApplicable": true }
         },
         {
           "id": "order-service",
           "type": "component",
           "name": "OrderService",
-          "responsibility": "valida estoque e calcula total"
+          "responsibility": "valida estoque, calcula total e grava o pedido"
+        },
+        {
+          "id": "orders-db",
+          "type": "database",
+          "name": "orders-db",
+          "technology": "PostgreSQL",
+          "entities": ["orders", "coupons"]
         }
       ]
     },
@@ -44,6 +67,7 @@
       "id": "stock-api",
       "type": "system",
       "name": "stock-api",
+      "status": "change",
       "stack": "Go",
       "repository": "stock-api",
       "items": [
@@ -51,25 +75,38 @@
           "id": "get-stock",
           "type": "endpoint",
           "name": "GET /stock/{sku}",
+          "status": "build",
           "input": [{ "name": "sku", "type": "string", "required": true }],
           "output": [
             { "name": "sku", "type": "string", "required": true },
             { "name": "available", "type": "integer", "required": true, "note": "já desconta as reservas" }
           ],
           "errors": ["404: sku desconhecido"],
-          "authentication": "API key"
+          "authentication": "API key",
+          "requirements": [{ "name": "p95", "value": "100 ms" }],
+          "customFields": [{ "name": "Cache", "value": "nenhum, porque o saldo muda a cada venda" }]
         },
         {
           "id": "stock-counter",
           "type": "component",
           "name": "StockCounter",
-          "responsibility": "soma entradas e desconta reservas"
+          "responsibility": "soma entradas e passa a descontar reservas"
+        },
+        {
+          "id": "stock-db",
+          "type": "database",
+          "name": "stock-db",
+          "status": "existing",
+          "technology": "MySQL",
+          "entities": ["entries", "reservations"]
         }
       ]
     }
   ],
   "relations": [
     { "id": "create-uses-service", "from": "create-order", "to": "order-service" },
+    { "id": "service-writes-orders", "from": "order-service", "to": "orders-db", "protocol": "SQL" },
+    { "id": "get-reads-orders", "from": "get-order", "to": "orders-db", "protocol": "SQL" },
     {
       "id": "service-reads-stock",
       "from": "order-service",
@@ -81,17 +118,20 @@
       "notes": ["consulta um sku por vez"]
     },
     { "id": "get-uses-counter", "from": "get-stock", "to": "stock-counter" },
+    { "id": "counter-reads-stock", "from": "stock-counter", "to": "stock-db", "protocol": "SQL" },
     {
       "id": "stock-warns-orders",
       "from": "stock-api",
       "to": "orders-api",
       "protocol": "webhook",
       "sync": false,
-      "notes": ["avisa quando um produto volta ao estoque"]
+      "notes": ["avisa quando um produto volta ao estoque"],
+      "questions": ["avisa também quando a volta vem de um pedido cancelado?"]
     }
   ],
   "layout": {
     "orders-api": { "x": 40, "y": 80 },
-    "create-order": { "x": 60, "y": 120 }
+    "create-order": { "x": 60, "y": 120 },
+    "stock-api": { "x": 480, "y": 80 }
   }
 }

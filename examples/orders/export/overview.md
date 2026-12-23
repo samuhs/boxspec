@@ -1,24 +1,20 @@
-# stock-api
+# Orders and stock
 > Everything below is decided. Ask only about "Open decisions".
 
-Status: build | Stack: Go | Repo: stock-api
+- Objective: vender pela web sem prometer produto que não existe
+- Business note: o estoque físico é a fonte da verdade
 
-- Relations: orders-api
+## Systems
+### orders-api
+Status: build | Stack: FastAPI | Repo: orders-api
+Requirements: p95 300 ms; disponibilidade 99,9%
 
-## Build
-### GET /stock/{sku}
-- Protocol: HTTP
-- Input: sku (string, required)
-- Output:
-  - sku (string, required)
-  - available (integer, required): já desconta as reservas
-- Errors:
-  - 404: sku desconhecido
-- Authentication: API key
-- Relations: StockCounter
+### stock-api
+Status: change | Stack: Go | Repo: stock-api
 
-### StockCounter
-- Responsibility: soma entradas e desconta reservas
+## Relations
+- orders-api OrderService -> stock-api GET /stock/{sku}
+- stock-api -> orders-api
 
 ## Contracts
 ### orders-api OrderService -> stock-api GET /stock/{sku}
@@ -34,12 +30,16 @@ Status: build | Stack: Go | Repo: stock-api
 - Errors:
   - 404: sku desconhecido
 - Authentication: API key
+- Requirements: p95 100 ms
+- Custom field "Cache": nenhum, porque o saldo muda a cada venda
 
 ### stock-api -> orders-api
 - Protocol: webhook
 - Mode: async
 - Business note: avisa quando um produto volta ao estoque
+- Requirements: p95 300 ms; disponibilidade 99,9%
 
 ## Open decisions
 - stock-api -> orders-api: destination endpoint not defined
 - stock-api -> orders-api: failure behavior not defined
+- Author's question about stock-api -> orders-api: avisa também quando a volta vem de um pedido cancelado?

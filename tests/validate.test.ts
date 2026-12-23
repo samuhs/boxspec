@@ -7,13 +7,11 @@ test("validate accepts a valid diagram and lists its open decisions", () => {
     status: 0,
     stdout: `orders.boxspec.json is valid.
 
-6 open decisions:
-- orders-api WatchOrder: input not defined
-- orders-api WatchOrder: output not defined
-- orders-api WatchOrder: error responses not defined
-- orders-api WatchOrder: authentication not defined
+4 open decisions:
+- orders-api GET /orders/{order_id}: error responses not defined
 - stock-api -> orders-api: destination endpoint not defined
 - stock-api -> orders-api: failure behavior not defined
+- Author's question about stock-api -> orders-api: avisa também quando a volta vem de um pedido cancelado?
 `,
     stderr: "",
   });

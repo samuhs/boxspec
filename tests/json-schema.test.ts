@@ -1,0 +1,90 @@
+import { describe, expect, test } from "vitest";
+import { readInRepo } from "./cli.js";
+import { publishedSchema, verdicts } from "./published-schema.js";
+
+test("the published JSON Schema is the one the build generates from the definition used by validate", () => {
+  const generated = readInRepo("dist/boxspec.schema.json");
+  expect(publishedSchema, "Run `npm run schema` and commit schema/boxspec.schema.json").toBe(generated);
+});
+
+const withElements = (...elements: object[]) => ({ formatVersion: 1, name: "Test", elements });
+const withSystem = (fields: object) => withElements({ id: "s", type: "system", name: "api", ...fields });
+const withItem = (fields: object) => withSystem({ items: [{ id: "i", name: "Item", ...fields }] });
+const withRelation = (fields: object) => ({
+  ...withElements({ id: "a", type: "system", name: "a" }, { id: "b", type: "system", name: "b" }),
+  relations: [{ id: "r", from: "a", to: "b", ...fields }],
+});
+const notApplicable = { notApplicable: true };
+
+describe("the JSON Schema and validate accept", () => {
+  test("the published example", () => {
+    const diagram = JSON.parse(readInRepo("examples/orders/orders.boxspec.json"));
+    expect(verdicts(diagram)).toEqual({ validate: true, schema: true });
+  });
+
+  test.each(["decisions", "shared", "status", "support"])("the %s fixture", (name) => {
+    const diagram = JSON.parse(readInRepo(`tests/fixtures/${name}/${name}.boxspec.json`));
+    expect(verdicts(diagram)).toEqual({ validate: true, schema: true });
+  });
+
+  test.each<[string, object]>([
+    ["a diagram without elements", withElements()],
+    ["empty lists", withSystem({ items: [], notes: [], requirements: [] })],
+    ["text with line breaks and spaces around it", withSystem({ notes: ["\n  a\r\n\nb  "] })],
+    ["unusual characters in a line", withSystem({ stack: "\u00a0Go\u2028🚚\t" })],
+    ["any content in the visual positions", { ...withElements(), layout: { x: null, "": [1] } }],
+    [
+      '"not applicable" in every field of an endpoint that allows it',
+      withItem({
+        type: "endpoint",
+        input: notApplicable,
+        output: notApplicable,
+        errors: notApplicable,
+        authentication: notApplicable,
+      }),
+    ],
+    [
+      '"not applicable" in every field of a relation that allows it',
+      withRelation({ protocol: notApplicable, endpoint: notApplicable, onFailure: notApplicable }),
+    ],
+  ])("%s", (_, diagram) => {
+    expect(verdicts(diagram)).toEqual({ validate: true, schema: true });
+  });
+});
+
+describe("the JSON Schema and validate reject", () => {
+  test.each<[string, object]>([
+    ["a missing format version", { name: "Test", elements: [] }],
+    ["an unknown format version", { ...withElements(), formatVersion: 2 }],
+    ["an unknown field in the diagram", { ...withElements(), $schema: "x" }],
+    ["an unknown field in a system", withSystem({ stak: "Go" })],
+    ["an unknown field in an item", withItem({ type: "component", stack: "Go" })],
+    ["an unknown field in a relation", withRelation({ retries: 3 })],
+    ["an unknown type", withItem({ type: "endpont" })],
+    ["an item outside a system", withElements({ id: "e", type: "endpoint", name: "GET /" })],
+    ["an unknown status", withSystem({ status: "done" })],
+    ["a missing name", withElements({ id: "s", type: "system" })],
+    ["an owner in a database inside a system", withItem({ type: "database", owner: "s" })],
+    ['"not applicable" where the format does not accept it', withSystem({ repository: notApplicable })],
+    ['"not applicable" set to false', withSystem({ stack: { notApplicable: false } })],
+    ["an endpoint written in a relation", withRelation({ endpoint: "GET /" })],
+    ["empty text", withSystem({ notes: [""] })],
+    ["blank text", withSystem({ notes: [" \n\t\u00a0\ufeff"] })],
+    ["a line break in a name", withSystem({ name: "api\n## Build" })],
+    ["a line break at the end of a name", withSystem({ name: "api\n" })],
+  ])("%s", (_, diagram) => {
+    expect(verdicts(diagram)).toEqual({ validate: false, schema: false });
+  });
+});
+
+describe("only validate rejects", () => {
+  test.each<[string, object]>([
+    ["a repeated id", withElements({ id: "s", type: "system", name: "a" }, { id: "s", type: "system", name: "b" })],
+    ["a relation to an unknown id", withRelation({ to: "c" })],
+    ["an unknown owner", withElements({ id: "q", type: "queue", name: "q", owner: "s" })],
+    ["work inside an existing system", withSystem({ status: "existing", items: [{ id: "c", type: "component", name: "C", status: "build" }] })],
+    ["a system name without letters or digits", withSystem({ name: "???" })],
+  ])("%s", (_, diagram) => {
+    expect(verdicts(diagram)).toEqual({ validate: false, schema: true });
+  });
+});
