@@ -62,7 +62,7 @@ test("the api refuses a call without the token, from another origin or for anoth
     const { status, body } = await call(url, attempt);
     expect({ status, body: JSON.parse(body) }, JSON.stringify(attempt)).toEqual({
       status: 403,
-      body: { message: "This address is not complete. Open the one that boxspec shows in the terminal." },
+      body: { message: "boxspec does not accept this address. Open the one that it shows in the terminal." },
     });
   }
 });
@@ -160,11 +160,14 @@ test("a page that cannot read the diagram says why", async () => {
   const { url } = await serveCanvas(folder);
   const page = await newPage();
   await page.goto(new URL(url).origin);
-  await page.getByText("Open the one that boxspec shows in the terminal.").waitFor();
+  await page.getByText("Open the one that it shows in the terminal.").waitFor();
+
+  // The right address in the same tab, which the browser does not load again.
+  await page.goto(url);
+  await page.getByRole("heading", { name: "Orders and stock" }).waitFor();
 
   rmSync(join(folder, "orders.boxspec.json"));
-  await page.goto("about:blank");
-  await page.goto(url);
+  await page.reload();
   await page.getByText("Cannot read orders.boxspec.json: the file does not exist. Check the path.").waitFor();
   expect(filesIn(folder)).toEqual({});
 });

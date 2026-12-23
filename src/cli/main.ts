@@ -24,7 +24,11 @@ const SOURCE_FILE = "boxspec-source.json";
 async function run(args: string[]): Promise<void> {
   const [command, path] = args;
   if (args.length !== 2 || !path || !["validate", "export", "open"].includes(command!)) throw new CliError(USAGE);
-  if (command === "open") return open(path);
+  if (command === "open") {
+    // Not a file to create: whoever writes an option, such as "--help", wants to know how to use it.
+    if (path.startsWith("-")) throw new CliError(USAGE);
+    return open(path);
+  }
 
   const result = parseDiagram(read(path));
   if (!result.ok) {

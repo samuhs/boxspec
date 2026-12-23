@@ -14,6 +14,11 @@ export function App() {
     loadDiagram().then(setSnapshot, (error: Error) => setFailure(error.message));
   }, []);
   useEffect(load, [load]);
+  useEffect(() => {
+    // The author may paste the right address in this same tab, which does not load the page again.
+    addEventListener("hashchange", load);
+    return () => removeEventListener("hashchange", load);
+  }, [load]);
 
   if (failure) {
     return (

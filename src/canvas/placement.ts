@@ -4,7 +4,7 @@ import {
   isSystem,
   itemStatus,
   type Diagram,
-  type Item,
+  type End,
   type ResolvedRelation,
   type SharedResource,
   type System,
@@ -34,13 +34,14 @@ const MAX_COLUMN_HEIGHT = 1100;
 const FIRST_LANE = 14;
 const LANE = 9;
 
-/** The arrows between items of one system run beside them, each in a lane where it touches no other. */
-export function lanesIn(system: System, relations: ResolvedRelation[]): Map<string, number> {
-  const rowOf = (item: Item | undefined) => (item ? system.items!.indexOf(item) : -1);
+/** The arrows that stay in one element run beside its items, each in a lane where it touches no other. */
+export function lanesIn(element: System | SharedResource, relations: ResolvedRelation[]): Map<string, number> {
+  const rowOf = ({ item }: End) => (item && isSystem(element) ? element.items!.indexOf(item) : -1);
   const spans = relations
-    .filter((relation) => !isContract(relation) && relation.from.element === system)
+    .filter((relation) => !isContract(relation) && relation.from.element === element)
     .map(({ details, from, to }) => {
-      const rows = [rowOf(from.item), rowOf(to.item)];
+      // An arrow leaves a little below where another arrives, even in the same row.
+      const rows = [rowOf(from) + 0.1, rowOf(to) - 0.1];
       return { id: details.id, start: Math.min(...rows), end: Math.max(...rows) };
     })
     .sort((a, b) => a.end - a.start - (b.end - b.start));

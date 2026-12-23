@@ -57,7 +57,7 @@ export async function startServer(diagramPath: string): Promise<CanvasServer> {
     const isCall = path.startsWith("/api/");
     if (!isFromCanvas(request, origin) || (isCall && !hasToken(request, token))) {
       return sendJson(response, 403, {
-        message: "This address is not complete. Open the one that boxspec shows in the terminal.",
+        message: "boxspec does not accept this address. Open the one that it shows in the terminal.",
       });
     }
     const file = files.get(path);
