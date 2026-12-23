@@ -70,6 +70,7 @@ describe("the JSON Schema and validate reject", () => {
     ["an endpoint written in a relation", withRelation({ endpoint: "GET /" })],
     ["empty text", withSystem({ notes: [""] })],
     ["blank text", withSystem({ notes: [" \n\t\u00a0\ufeff"] })],
+    ["a line break in a scenario", withRelation({ scenarios: ["caso\nresultado"] })],
     ["a line break in a name", withSystem({ name: "api\n## Build" })],
     ["a line break at the end of a name", withSystem({ name: "api\n" })],
   ])("%s", (_, diagram) => {
@@ -81,6 +82,7 @@ describe("only validate rejects", () => {
   test.each<[string, object]>([
     ["a repeated id", withElements({ id: "s", type: "system", name: "a" }, { id: "s", type: "system", name: "b" })],
     ["a relation to an unknown id", withRelation({ to: "c" })],
+    ["scenarios inside one system", withRelation({ to: "a", scenarios: ["caso: resultado"] })],
     ["an unknown owner", withElements({ id: "q", type: "queue", name: "q", owner: "s" })],
     ["work inside an existing system", withSystem({ status: "existing", items: [{ id: "c", type: "component", name: "C", status: "build" }] })],
     ["a system name without letters or digits", withSystem({ name: "???" })],

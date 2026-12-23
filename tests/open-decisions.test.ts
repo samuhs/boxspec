@@ -119,6 +119,7 @@ test("an open decision about a shared resource goes to its owner, to who uses it
   const expected = ["- events: technology not defined"];
   expect(Object.fromEntries(Object.entries(files).map(([path, content]) => [path, decisionsIn(content)]))).toEqual({
     "overview.md": expected,
+    "integration.md": expected,
     "systems/orders.md": expected,
     "systems/reports.md": expected,
     "systems/mail.md": [],
@@ -140,11 +141,11 @@ function item(type: "endpoint" | "component" | "tool" | "database" | "queue", id
   return { id, type, name: id, ...facts[type], ...more };
 }
 
-/** The same decisions in the terminal, in the overview and in the files of these systems; none in the other files. */
+/** The same decisions in the terminal, in the overview, in the integration text and in the files of these systems; none in the other files. */
 function expectShared(diagram: object, decisions: string[], paths: string[]): void {
   expect(validated(diagram)).toEqual(decisions);
   const shown = Object.entries(exportedFiles(diagram)).filter(([, content]) => decisionsIn(content).length > 0);
-  expect(shown.map(([path]) => path).sort()).toEqual(decisions.length ? ["overview.md", ...paths] : []);
+  expect(shown.map(([path]) => path).sort()).toEqual(decisions.length ? ["integration.md", "overview.md", ...paths] : []);
   for (const [, content] of shown) expect(decisionsIn(content)).toEqual(decisions);
 }
 

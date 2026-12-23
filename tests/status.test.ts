@@ -214,7 +214,7 @@ test("what a system uses and already exists is listed as not to be modified, and
     "### Orders -> Payments POST /charges\n- Protocol: HTTP\n- Errors:\n  - 402: recusado\n",
   );
   expect(files["overview.md"]?.split("\n## Contracts\n")[1]).toBe(contracts);
-  expect(Object.keys(files)).toEqual(["overview.md", "systems/orders.md", "systems/stock.md"]);
+  expect(Object.keys(files)).toEqual(["integration.md", "overview.md", "systems/orders.md", "systems/stock.md"]);
   expect(files["systems/stock.md"]).toContain('\n### Orders -> Stock GET /stock\n- Protocol: see "Open decisions"\n');
 });
 
@@ -242,7 +242,7 @@ test("an existing system shows its requirements, custom fields and tools where i
     '- Custom field "Plano": gratuito',
     "- Business note: serviço de terceiros",
   ].join("\n");
-  expect(Object.keys(files)).toEqual(["overview.md", "systems/support.md"]);
+  expect(Object.keys(files)).toEqual(["integration.md", "overview.md", "systems/support.md"]);
   expect(files["systems/support.md"]).toContain(`\n## Do not modify\n${crm}\n\n## Contracts\n`);
   expect(block(files["overview.md"], "### Crm")).toBe(crm);
   expect(block(files["overview.md"], "#### find_client")).toBe(
@@ -326,7 +326,7 @@ test("export writes the expected files for a diagram with the three statuses and
   expect(boxspec(folder, "export", "status.boxspec.json")).toEqual({
     status: 0,
     stdout:
-      "Wrote export/boxspec-source.json\nWrote export/systems/orders-api.md\nWrote export/systems/mailer.md\nWrote export/overview.md\n",
+      "Wrote export/boxspec-source.json\nWrote export/systems/orders-api.md\nWrote export/systems/mailer.md\nWrote export/overview.md\nWrote export/integration.md\n",
     stderr: "",
   });
   expect(filesIn(join(folder, "export"))).toEqual(filesIn(join(fixture, "expected")));

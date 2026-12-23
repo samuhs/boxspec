@@ -75,6 +75,11 @@ test("a relation between whole systems shows its details in both systems and in 
       "## Relations\n- Orders -> Stock\n- Stock -> Mail\n- Mail -> Orders\n",
       `## Contracts\n${ordersToStock}\n\n### Stock -> Mail\n- Mode: async\n\n### Mail -> Orders\n`,
     ].join("\n"),
+    "integration.md": [
+      `# Test: integration\n${header}\n\n## Systems`,
+      "### Orders\nStatus: build\n\n### Stock\nStatus: build\n\n### Mail\nStatus: build\n",
+      `## Integrations\n${ordersToStock}\n\n### Stock -> Mail\n- Mode: async\n\n### Mail -> Orders\n`,
+    ].join("\n"),
   });
 });
 

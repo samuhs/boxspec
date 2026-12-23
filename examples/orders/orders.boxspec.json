@@ -115,6 +115,7 @@
       "sync": true,
       "timeout": "1 s",
       "onFailure": "recusa o pedido com 503",
+      "scenarios": ["sku com estoque: pedido criado", "stock-api fora do ar: pedido recusado com 503"],
       "notes": ["consulta um sku por vez"]
     },
     { "id": "get-uses-counter", "from": "get-stock", "to": "stock-counter" },

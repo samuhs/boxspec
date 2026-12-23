@@ -3,6 +3,7 @@ import { existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, statSync, 
 import { basename, dirname, join } from "node:path";
 import {
   exportDiagram,
+  INTEGRATION_FILE,
   listOpenDecisions,
   OVERVIEW_FILE,
   parseDiagram,
@@ -154,6 +155,7 @@ function leftovers(folder: string, written: string[]): string[] {
   try {
     const candidates = [
       join(folder, OVERVIEW_FILE),
+      join(folder, INTEGRATION_FILE),
       ...(existsSync(systems) ? readdirSync(systems) : [])
         .filter((name) => name.endsWith(".md"))
         .sort()

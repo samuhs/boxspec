@@ -9,7 +9,7 @@ test("export writes the expected files for two systems and the overview", () => 
   expect(result).toEqual({
     status: 0,
     stdout:
-      "Wrote export/boxspec-source.json\nWrote export/systems/orders-api.md\nWrote export/systems/stock-api.md\nWrote export/overview.md\n",
+      "Wrote export/boxspec-source.json\nWrote export/systems/orders-api.md\nWrote export/systems/stock-api.md\nWrote export/overview.md\nWrote export/integration.md\n",
     stderr: "",
   });
   expect(filesIn(join(folder, "export"))).toEqual(filesIn(join(ordersExample, "export")));
