@@ -39,12 +39,12 @@ export function writeDiagram(folder: string, diagram: unknown, name = "test.boxs
 /** The line that opens every exported file. */
 export const header = '> Everything below is decided. Ask only about "Open decisions".';
 
-/** Exports a diagram that must be valid and returns the files, by path inside `export/`. */
+/** Exports a diagram that must be valid and returns the Markdown files, by path inside `export/`. */
 export function exportedFiles(diagram: object): Record<string, string> {
   const folder = tempFolder();
   writeDiagram(folder, { formatVersion: 1, name: "Test", ...diagram });
   expect(boxspec(folder, "export", "test.boxspec.json")).toMatchObject({ status: 0, stderr: "" });
-  return filesIn(join(folder, "export"));
+  return Object.fromEntries(Object.entries(filesIn(join(folder, "export"))).filter(([path]) => path.endsWith(".md")));
 }
 
 /** The exported files without their open decisions, for tests about what is decided. */

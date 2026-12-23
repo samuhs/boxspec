@@ -308,6 +308,7 @@ test("a system that becomes existing leaves its old file, with a warning", () =>
       "Warning: export/systems/orders.md is not part of this export and was kept as it was. Delete it if you no longer need it.\n",
   });
   expect(filesIn(join(folder, "export"))).toEqual({
+    "boxspec-source.json": before["boxspec-source.json"],
     "systems/orders.md": before["systems/orders.md"],
     "overview.md": `# Test\n${header}\n\n## Systems\n### Orders\nStatus: existing\n`,
   });
@@ -324,7 +325,8 @@ test("export writes the expected files for a diagram with the three statuses and
   cpSync(join(fixture, "status.boxspec.json"), join(folder, "status.boxspec.json"));
   expect(boxspec(folder, "export", "status.boxspec.json")).toEqual({
     status: 0,
-    stdout: "Wrote export/systems/orders-api.md\nWrote export/systems/mailer.md\nWrote export/overview.md\n",
+    stdout:
+      "Wrote export/boxspec-source.json\nWrote export/systems/orders-api.md\nWrote export/systems/mailer.md\nWrote export/overview.md\n",
     stderr: "",
   });
   expect(filesIn(join(folder, "export"))).toEqual(filesIn(join(fixture, "expected")));
