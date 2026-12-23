@@ -1,5 +1,6 @@
-import type { Component, Diagram, Endpoint, Field, Relation, System } from "./diagram.js";
+import type { Component, CustomField, Diagram, Endpoint, Field, Relation, Requirement, System, Tool } from "./diagram.js";
 import { fileName } from "./file-name.js";
+import { isSameRequirement } from "./requirement-name.js";
 
 export interface ExportFile {
   /** Relative to the export folder, with "/" as separator. */
@@ -31,7 +32,7 @@ function renderOverview(diagram: Diagram, relations: ResolvedRelation[]): string
   const contracts = relations.filter(isContract);
   const facts = [
     ...(diagram.objective ? [renderText("Objective", diagram.objective)] : []),
-    ...renderNotes(diagram.notes),
+    ...renderAnnotations(diagram),
   ];
   const systems = diagram.elements.map((system) => `### ${system.name}\n${systemFacts(system)}`);
   return joinBlocks([
@@ -43,7 +44,7 @@ function renderOverview(diagram: Diagram, relations: ResolvedRelation[]): string
   ]);
 }
 
-type Item = Endpoint | Component;
+type Item = Endpoint | Component | Tool;
 
 /** One end of a relation: a whole system, or an item inside it. */
 interface End {
@@ -82,7 +83,7 @@ function relationTitle({ from, to }: ResolvedRelation): string {
 
 /** The same text wherever the contract appears. The protocol of the relation prevails over the endpoint's. */
 function renderContract(relation: ResolvedRelation): string {
-  const { protocol, sync, timeout, onFailure, notes } = relation.details;
+  const { protocol, sync, timeout, onFailure } = relation.details;
   const target = relation.to.item;
   const usedProtocol = protocol ?? (target?.type === "endpoint" ? endpointProtocol(target) : undefined);
   return joinLines([
@@ -91,8 +92,11 @@ function renderContract(relation: ResolvedRelation): string {
     ...(sync === undefined ? [] : [`- Mode: ${syncMode(sync)}`]),
     ...(timeout ? [`- Timeout: ${timeout}`] : []),
     ...(onFailure ? [`- On failure: ${onFailure}`] : []),
-    ...renderNotes(notes),
-    ...(target ? [...itemFacts(target), ...renderNotes(target.notes)] : []),
+    ...renderAnnotations(relation.details),
+    ...(target?.type === "tool" ? renderUsers([relation]) : []),
+    ...(target ? itemFacts(target) : []),
+    ...renderRequirements(requirementsFor(relation.to)).map((line) => `- ${line}`),
+    ...(target ? renderAnnotations(target) : []),
   ]);
 }
 
@@ -111,14 +115,28 @@ function renderRelations(relations: ResolvedRelation[]): string[] {
   return [
     `- Relations: ${targets.join("; ")}`,
     ...internal.flatMap((relation) =>
-      (relation.details.notes ?? []).map((note) => renderText(`Business note for ${targetName(relation)}`, note)),
+      renderAnnotations(relation.details, ` for ${targetName(relation)}`),
     ),
   ];
 }
 
 /** Without the system's name when the relation stays inside it. */
 function targetName(relation: ResolvedRelation): string {
-  return isContract(relation) ? endName(relation.to) : (relation.to.item ?? relation.to.system).name;
+  return isContract(relation) ? endName(relation.to) : localName(relation.to);
+}
+
+function sourceName(relation: ResolvedRelation): string {
+  return isContract(relation) ? endName(relation.from) : localName(relation.from);
+}
+
+function localName({ system, item }: End): string {
+  return (item ?? system).name;
+}
+
+/** Who uses a tool, given the relations that arrive at it. */
+function renderUsers(relations: ResolvedRelation[]): string[] {
+  const users = new Set(relations.map(sourceName));
+  return users.size ? [`- Used by: ${[...users].join("; ")}`] : [];
 }
 
 function relationDetails({ protocol, sync, timeout, onFailure }: Relation): string[] {
@@ -143,7 +161,7 @@ function renderSystem(system: System, relations: ResolvedRelation[]): string {
     systemFacts(system),
     joinLines([
       ...renderRelations(relations.filter(({ from }) => from.system === system && !from.item)),
-      ...renderNotes(system.notes),
+      ...renderAnnotations(system),
     ]),
     renderSection("Build", (system.items ?? []).map((item) => renderItem(item, relations))),
     renderSection("Contracts", contracts.map(renderContract)),
@@ -154,7 +172,21 @@ function systemFacts(system: System): string {
   const facts = ["Status: build"];
   if (system.stack) facts.push(`Stack: ${system.stack}`);
   if (system.repository) facts.push(`Repo: ${system.repository}`);
-  return facts.join(" | ");
+  return joinLines([facts.join(" | "), ...renderRequirements(system.requirements)]);
+}
+
+/** Everything that applies to one end: its own requirements prevail over the system's. */
+function requirementsFor({ system, item }: End): Requirement[] {
+  const own = item?.type === "endpoint" ? (item.requirements ?? []) : [];
+  const inherited = (system.requirements ?? []).filter(
+    ({ name }) => !own.some((requirement) => isSameRequirement(requirement.name, name)),
+  );
+  return [...own, ...inherited];
+}
+
+function renderRequirements(requirements: Requirement[] = []): string[] {
+  if (requirements.length === 0) return [];
+  return [`Requirements: ${requirements.map(({ name, value }) => `${name} ${value}`).join("; ")}`];
 }
 
 /** Empty when it has no entries. */
@@ -172,8 +204,10 @@ function renderItem(item: Item, relations: ResolvedRelation[]): string {
     `### ${item.name}`,
     ...(item.type === "endpoint" ? [`- Protocol: ${endpointProtocol(item)}`] : []),
     ...itemFacts(item),
+    ...(item.type === "endpoint" ? renderRequirements(item.requirements).map((line) => `- ${line}`) : []),
     ...renderRelations(relations.filter(({ from }) => from.item === item)),
-    ...renderNotes(item.notes),
+    ...(item.type === "tool" ? renderUsers(relations.filter(({ to }) => to.item === item)) : []),
+    ...renderAnnotations(item),
   ]);
 }
 
@@ -183,7 +217,14 @@ function endpointProtocol(endpoint: Endpoint): string {
 
 /** Everything but the protocol, which a relation can change. */
 function itemFacts(item: Item): string[] {
-  return item.type === "endpoint" ? endpointFacts(item) : componentFacts(item);
+  switch (item.type) {
+    case "endpoint":
+      return endpointFacts(item);
+    case "component":
+      return componentFacts(item);
+    case "tool":
+      return toolFacts(item);
+  }
 }
 
 function endpointFacts(endpoint: Endpoint): string[] {
@@ -197,6 +238,15 @@ function endpointFacts(endpoint: Endpoint): string[] {
 
 function componentFacts(component: Component): string[] {
   return component.responsibility ? [renderText("Responsibility", component.responsibility)] : [];
+}
+
+function toolFacts(tool: Tool): string[] {
+  return [
+    "- Type: tool",
+    ...(tool.description ? [renderText("Description", tool.description)] : []),
+    ...renderFields("Input", tool.input),
+    ...renderFields("Output", tool.output),
+  ];
 }
 
 /** One line when no field has a note, one line per field otherwise. */
@@ -218,8 +268,12 @@ function renderField({ name, type, required }: Field): string {
   return details.length ? `${name} (${details.join(", ")})` : name;
 }
 
-function renderNotes(notes: string[] = []): string[] {
-  return notes.map((note) => renderText("Business note", note));
+/** What the author adds to any element. The suffix tells which relation it is about. */
+function renderAnnotations(element: { customFields?: CustomField[]; notes?: string[] }, suffix = ""): string[] {
+  return [
+    ...(element.customFields ?? []).map(({ name, value }) => renderText(`${name}${suffix}`, value)),
+    ...(element.notes ?? []).map((note) => renderText(`Business note${suffix}`, note)),
+  ];
 }
 
 /** Drops the blank line a code fence leaves at the end of a block. */

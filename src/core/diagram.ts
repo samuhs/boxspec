@@ -25,9 +25,16 @@ function object<Shape extends z.ZodRawShape>(shape: Shape) {
   });
 }
 
+/**
+ * Something the format does not foresee, in the author's words. It has a list
+ * of its own, so that a mistyped known field is still an error.
+ */
+const customField = object({ name: line, value: text });
+
 const elementBase = {
   id: line,
   name: line,
+  customFields: z.array(customField).optional(),
   notes: z.array(text).optional(),
 };
 
@@ -52,6 +59,9 @@ const field = object({
   note: line.optional(),
 });
 
+/** Such as "p95" and "200 ms". */
+const requirement = object({ name: line, value: line });
+
 const endpoint = object({
   ...elementBase,
   type: z.literal("endpoint"),
@@ -60,12 +70,21 @@ const endpoint = object({
   output: z.array(field).optional(),
   errors: z.array(line).optional(),
   authentication: line.optional(),
+  requirements: z.array(requirement).optional(),
 });
 
 const component = object({
   ...elementBase,
   type: z.literal("component"),
   responsibility: text.optional(),
+});
+
+const tool = object({
+  ...elementBase,
+  type: z.literal("tool"),
+  description: text.optional(),
+  input: z.array(field).optional(),
+  output: z.array(field).optional(),
 });
 
 const system = object({
@@ -76,7 +95,8 @@ const system = object({
   }),
   stack: line.optional(),
   repository: line.optional(),
-  items: z.array(oneOf([endpoint, component])).optional(),
+  requirements: z.array(requirement).optional(),
+  items: z.array(oneOf([endpoint, component, tool])).optional(),
 });
 
 const relation = object({
@@ -88,6 +108,7 @@ const relation = object({
   sync: z.boolean().optional(),
   timeout: line.optional(),
   onFailure: line.optional(),
+  customFields: elementBase.customFields,
   notes: elementBase.notes,
 });
 
@@ -96,7 +117,8 @@ export const diagramSchema = object({
   formatVersion: z.literal(FORMAT_VERSION),
   name: line,
   objective: text.optional(),
-  notes: z.array(text).optional(),
+  customFields: elementBase.customFields,
+  notes: elementBase.notes,
   elements: z.array(oneOf([system])),
   relations: z.array(relation).optional(),
   /** Visual positions, by element id. Never used by the export. */
@@ -107,5 +129,8 @@ export type Diagram = z.infer<typeof diagramSchema>;
 export type System = z.infer<typeof system>;
 export type Endpoint = z.infer<typeof endpoint>;
 export type Component = z.infer<typeof component>;
+export type Tool = z.infer<typeof tool>;
 export type Relation = z.infer<typeof relation>;
+export type CustomField = z.infer<typeof customField>;
+export type Requirement = z.infer<typeof requirement>;
 export type Field = z.infer<typeof field>;

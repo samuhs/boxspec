@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { exportedFiles, header } from "./cli.js";
+import { block, exportedFiles, header } from "./cli.js";
 
 test("the overview has the objective, the general business notes and the systems", () => {
   const files = exportedFiles({
@@ -34,11 +34,6 @@ test("the overview has the objective, the general business notes and the systems
     ].join("\n"),
   );
 });
-
-/** The block that starts with `heading`, up to the next heading. */
-function block(content: string | undefined, heading: string): string | undefined {
-  return content?.split(/\n+(?=##+ )/).find((part) => part.split("\n")[0] === heading)?.trimEnd();
-}
 
 test("a relation between whole systems shows its details in both systems and in the overview", () => {
   const files = exportedFiles({

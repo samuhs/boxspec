@@ -51,3 +51,8 @@ export function filesIn(folder: string): Record<string, string> {
       .map((path) => [path, readFileSync(join(folder, path), "utf8")]),
   );
 }
+
+/** The block that starts with `heading`, up to the next heading. */
+export function block(content: string | undefined, heading: string): string | undefined {
+  return content?.split(/\n+(?=##+ )/).find((part) => part.split("\n")[0] === heading)?.trimEnd();
+}
