@@ -1,0 +1,85 @@
+import { useId, useState, type ReactNode } from "react";
+import type { Session, SessionState, Unsaved as UnsavedChange } from "./session.js";
+
+/** What the author did and is not in the file, with a way to copy it. Nothing here goes away by itself. */
+export function Unsaved({ session, state: { trouble, pending, unsaved } }: { session: Session; state: SessionState }) {
+  return (
+    <div>
+      {trouble && (
+        <Changes title={titleOf(trouble.kind, pending.length)} changes={pending}>
+          {trouble.kind === "failed" && (
+            <button type="button" onClick={session.retry}>
+              Try again
+            </button>
+          )}
+          <button type="button" onClick={session.load}>
+            Reload
+          </button>
+          <p>
+            {trouble.kind === "failed"
+              ? trouble.message
+              : "Nothing was overwritten. Reload to see the file as it is now and go on from it."}
+          </p>
+        </Changes>
+      )}
+      {unsaved.length > 0 && (
+        <Changes title={`${these(unsaved.length)} not in the file.`} changes={unsaved}>
+          <button type="button" onClick={session.discardUnsaved}>
+            Discard
+          </button>
+        </Changes>
+      )}
+    </div>
+  );
+}
+
+function titleOf(kind: "conflict" | "failed", changes: number): string {
+  if (kind === "conflict") return "The file was changed outside this page.";
+  return changes > 0 ? `${these(changes)} not saved.` : "The file could not be read.";
+}
+
+function these(changes: number): string {
+  return changes === 1 ? "This change is" : "These changes are";
+}
+
+interface ChangesProps {
+  title: string;
+  changes: (Pick<UnsavedChange, "summary"> & Partial<UnsavedChange>)[];
+  /** What else can be done. */
+  children: ReactNode;
+}
+
+function Changes({ title, changes, children }: ChangesProps) {
+  const id = useId();
+  const [copied, setCopied] = useState("");
+  const text = changes.map(({ summary }) => summary).join("\n");
+  const copy = () =>
+    navigator.clipboard.writeText(text).then(
+      () => setCopied("Copied."),
+      () => setCopied("The browser did not allow the copy. Select the text and copy it with the keyboard."),
+    );
+  return (
+    <section className="unsaved" role="alert" aria-labelledby={id}>
+      <h2 id={id}>{title}</h2>
+      {changes.length > 0 && (
+        <ul>
+          {changes.map(({ summary, messages = [] }, index) => (
+            <li key={index}>
+              {summary}
+              {messages.length > 0 && <p className="refusal">{messages.join(" ")}</p>}
+            </li>
+          ))}
+        </ul>
+      )}
+      <div className="unsaved-actions">
+        {changes.length > 0 && (
+          <button type="button" onClick={copy}>
+            Copy
+          </button>
+        )}
+        {children}
+        <p>{copied}</p>
+      </div>
+    </section>
+  );
+}

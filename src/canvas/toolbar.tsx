@@ -13,12 +13,13 @@ interface Props {
 /** What can be done to the diagram, and what happened to the last change. */
 export function Toolbar({ session, state, selected, onFocusBox }: Props) {
   const undo = useRef<HTMLButtonElement>(null);
+  const isStopped = state.trouble !== undefined;
   return (
     <div className="toolbar" role="group" aria-label="Edit">
-      <button ref={undo} type="button" onClick={session.undo}>
+      <button ref={undo} type="button" disabled={isStopped} onClick={session.undo}>
         Undo
       </button>
-      <button type="button" onClick={session.redo}>
+      <button type="button" disabled={isStopped} onClick={session.redo}>
         Redo
       </button>
       {state.draft ? (
@@ -29,11 +30,16 @@ export function Toolbar({ session, state, selected, onFocusBox }: Props) {
             <span className="kind">{selected.type}</span>
             {selected.name}
           </p>
-          <button type="button" onClick={() => session.startRename(selected.id, selected.type, selected.name)}>
+          <button
+            type="button"
+            disabled={isStopped}
+            onClick={() => session.startRename(selected.id, selected.type, selected.name)}
+          >
             Rename <kbd aria-hidden="true">F2</kbd>
           </button>
           <button
             type="button"
+            disabled={isStopped}
             onClick={() => session.edit([{ op: "remove", target: { kind: "element", id: selected.id } }])}
           >
             Remove <kbd aria-hidden="true">Del</kbd>
@@ -42,8 +48,8 @@ export function Toolbar({ session, state, selected, onFocusBox }: Props) {
       ) : (
         <p className="hint">Select a box to change it. Drag a system or shared resource to move it.</p>
       )}
-      <p role="status">{state.pending.length > 0 ? "Saving…" : state.done?.summary}</p>
-      {state.pending.length === 0 && state.done?.isRemoval && (
+      <p role="status">{isStopped ? "" : state.pending.length > 0 ? "Saving…" : state.done?.summary}</p>
+      {state.pending.length === 0 && state.done?.isRemoval && !isStopped && (
         <UndoRemoval
           onUndo={() => {
             session.undo();

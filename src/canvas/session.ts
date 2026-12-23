@@ -20,6 +20,13 @@ export interface Draft {
   messages: string[];
 }
 
+/** A change that will not reach the file by itself. The author can copy it and do it again. */
+export interface Unsaved {
+  summary: string;
+  /** Why the diagram did not accept it, if that was the reason. */
+  messages: string[];
+}
+
 export interface SessionState {
   /** The file as last read or saved. */
   snapshot?: Snapshot;
@@ -31,6 +38,8 @@ export interface SessionState {
   failure?: string;
   /** Why saving stopped. Until it is solved, the author cannot change anything else. */
   trouble?: { kind: "conflict" } | { kind: "failed"; message: string };
+  /** Left behind by a reload or a refusal. They stay until the author discards them. */
+  unsaved: Unsaved[];
   /** What the last saved change did. */
   done?: { summary: string; isRemoval: boolean };
   draft?: Draft;
@@ -38,7 +47,7 @@ export interface SessionState {
 
 /** The diagram open in this page, and the changes on their way to its file, one at a time. */
 export class Session {
-  #state: SessionState = { source: "", pending: [] };
+  #state: SessionState = { source: "", pending: [], unsaved: [] };
   readonly #listeners = new Set<() => void>();
   #isSending = false;
 
@@ -49,15 +58,37 @@ export class Session {
     return () => void this.#listeners.delete(listener);
   };
 
+  /** Shows the file as it is now. What was not saved stays apart, to be copied. */
   readonly load = async () => {
     this.#set({ failure: undefined });
     try {
       const snapshot = await loadDiagram();
-      this.#set({ snapshot, source: snapshot.source });
+      if (this.#isSending) return; // The answer to that change is newer than this.
+      const { pending, draft, unsaved } = this.#state;
+      const typed = draft && isChanged(draft) ? [{ summary: describeDraft(draft), messages: draft.messages }] : [];
+      this.#set({
+        snapshot,
+        source: snapshot.source,
+        pending: [],
+        trouble: undefined,
+        done: undefined,
+        draft: undefined,
+        unsaved: [...unsaved, ...pending.map(({ summary }) => ({ summary, messages: [] })), ...typed],
+      });
     } catch (error) {
-      this.#set({ failure: (error as Error).message });
+      const { message } = error as Error;
+      // With a diagram on the screen, the failure must not take its place.
+      this.#set(this.#state.snapshot ? { trouble: { kind: "failed", message } } : { failure: message });
     }
   };
+
+  /** After the disk or the server failed. */
+  readonly retry = async () => {
+    this.#set({ trouble: undefined });
+    if (this.#state.pending.length > 0) await this.#send();
+  };
+
+  readonly discardUnsaved = () => this.#set({ unsaved: [] });
 
   /** Shows the change at once and saves it. Gives the reasons if the diagram does not accept it. */
   edit(operations: Operation[]): string[] {
@@ -103,18 +134,35 @@ export class Session {
     while (this.#state.pending[0] && !this.#state.trouble) {
       const change = this.#state.pending[0];
       const answer = await save(this.#state.snapshot!.revision, change.request);
-      const rest = this.#state.pending.slice(1);
-      if (answer.outcome === "saved") {
-        const { snapshot } = answer;
-        const source = rest.length > 0 ? this.#state.source : snapshot.source;
-        this.#set({ snapshot, source, pending: rest, done: { summary: change.summary, isRemoval: isRemoval(change) } });
-      } else if (answer.outcome === "conflict") this.#set({ trouble: { kind: "conflict" } });
-      else {
-        const message = answer.outcome === "failed" ? answer.message : answer.messages.join(" ");
-        this.#set({ trouble: { kind: "failed", message } });
+      switch (answer.outcome) {
+        case "saved":
+          this.#settle(answer.snapshot);
+          this.#set({ done: { summary: change.summary, isRemoval: isRemoval(change) } });
+          break;
+        case "refused":
+          this.#settle(this.#state.snapshot!);
+          if (change.request.call === "operations") {
+            this.#set({ unsaved: [...this.#state.unsaved, { summary: change.summary, messages: answer.messages }] });
+          } else this.#set({ done: { summary: answer.messages.join(" "), isRemoval: false } });
+          break;
+        case "conflict":
+          this.#set({ trouble: { kind: "conflict" } });
+          break;
+        case "failed":
+          this.#set({ trouble: { kind: "failed", message: answer.message } });
       }
     }
     this.#isSending = false;
+  }
+
+  /** The first change is over. The others are shown over what the file has now. */
+  #settle(snapshot: Snapshot) {
+    const pending = this.#state.pending.slice(1);
+    const source = pending.reduce((before, { request }) => {
+      const result = request.call === "operations" && applyOperations(before, request.operations);
+      return result && result.ok ? result.source : before; // If it no longer fits, the server says why in its turn.
+    }, snapshot.source);
+    this.#set({ snapshot, source, pending });
   }
 
   #set(changes: Partial<SessionState>) {
@@ -129,6 +177,10 @@ function isRemoval({ request }: Change): boolean {
 
 function isChanged({ name, oldName }: Draft): boolean {
   return name.trim() !== oldName;
+}
+
+function describeDraft({ type, oldName, name }: Draft): string {
+  return `Renamed ${type} ${oldName} to ${name.trim()}.`;
 }
 
 function renaming({ id, name }: Draft): Operation {
