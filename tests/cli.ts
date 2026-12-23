@@ -36,7 +36,7 @@ export function writeDiagram(folder: string, diagram: unknown, name = "test.boxs
   writeFileSync(join(folder, name), typeof diagram === "string" ? diagram : JSON.stringify(diagram, null, 2));
 }
 
-/** The line that opens every exported file. */
+/** The line that opens every exported Markdown file. */
 export const header = '> Everything below is decided. Ask only about "Open decisions".';
 
 /** Exports a diagram that must be valid and returns the Markdown files, by path inside `export/`. */
