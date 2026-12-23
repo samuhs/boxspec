@@ -15,6 +15,8 @@ const ADDRESS = "127.0.0.1";
 const CALLS: Record<string, "GET" | "POST"> = {
   "/api/diagram": "GET",
   "/api/operations": "POST",
+  "/api/undo": "POST",
+  "/api/redo": "POST",
 };
 
 /** The browser runs and loads only what this server sends, and nothing written inside the page. */
@@ -73,7 +75,7 @@ export async function startServer(diagramPath: string): Promise<CanvasServer> {
     if (file) return send(response, 200, file.type, file.content);
     if (method === "GET") return sendDiagram(response, diagramPath);
     readBody(request).then(
-      (body) => saveChange(response, diagram, diagramPath, body),
+      (body) => saveChange(response, diagram, diagramPath, path, body),
       () => response.destroy(), // The page is gone.
     );
   });
@@ -127,15 +129,12 @@ async function readBody(request: IncomingMessage): Promise<unknown> {
   }
 }
 
-function saveChange(response: ServerResponse, diagram: DiagramFile, path: string, body: unknown): void {
-  const { revision, operations: wanted } = (body ?? {}) as Record<string, unknown>;
-  const operations = readOperations(wanted);
-  if (typeof revision !== "string" || !operations) {
-    return sendJson(response, 400, { message: "This is not a change that boxspec knows." });
-  }
+function saveChange(response: ServerResponse, diagram: DiagramFile, path: string, call: string, body: unknown): void {
+  const change = readChange(diagram, call, body);
+  if (!change) return sendJson(response, 400, { message: "This is not a change that boxspec knows." });
   let result: SaveResult;
   try {
-    result = diagram.edit(revision, operations);
+    result = change();
   } catch (error) {
     return sendJson(response, 500, { message: `Cannot save ${path}: ${describeFileError(error)}` });
   }
@@ -147,6 +146,15 @@ function saveChange(response: ServerResponse, diagram: DiagramFile, path: string
     case "refused":
       return sendJson(response, 422, { messages: result.messages });
   }
+}
+
+function readChange(diagram: DiagramFile, call: string, body: unknown): (() => SaveResult) | undefined {
+  const { revision, operations: wanted } = (body ?? {}) as Record<string, unknown>;
+  if (typeof revision !== "string") return undefined;
+  if (call === "/api/undo") return () => diagram.undo(revision);
+  if (call === "/api/redo") return () => diagram.redo(revision);
+  const operations = readOperations(wanted);
+  return operations && (() => diagram.edit(revision, operations));
 }
 
 /** Every file of the canvas, by its address. Reading them now means that no path ever comes from the browser. */

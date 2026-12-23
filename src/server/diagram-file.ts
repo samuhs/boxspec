@@ -32,29 +32,71 @@ export function readSnapshot(path: string): Snapshot {
  */
 export class DiagramFile {
   readonly #path: string;
+  /** What the file had before each change of this session, byte by byte, and after each one undone. */
+  #undo: Buffer[] = [];
+  #redo: Buffer[] = [];
+  /** How this session left the file. If it is not like this any more, the history is of another file. */
+  #lastRevision: string | undefined;
 
   constructor(path: string) {
     this.#path = path;
   }
 
-  /** Does nothing if the file is no longer at `revision`. Throws if the disk does not allow it. */
-  edit(revision: string, operations: Operation[]): SaveResult {
-    const bytes = readFileSync(this.#path);
-    const current = snapshotOf(this.#path, bytes);
-    if (current.revision !== revision) return { outcome: "conflict", current };
+  // These do nothing if the file is no longer at `revision`, and throw if the disk does not allow them.
 
-    const result = applyOperations(current.source, operations);
-    if (!result.ok) return { outcome: "refused", messages: result.messages };
-    const { selected, summary } = result;
-    const mark = bytes.subarray(0, 3).equals(BYTE_ORDER_MARK) ? [BYTE_ORDER_MARK] : [];
-    return this.#write(bytes, Buffer.concat([...mark, Buffer.from(result.source)]), { selected, summary });
+  edit(revision: string, operations: Operation[]): SaveResult {
+    return this.#change(revision, ({ source }, bytes) => {
+      const result = applyOperations(source, operations);
+      if (!result.ok) return { outcome: "refused", messages: result.messages };
+      const mark = bytes.subarray(0, 3).equals(BYTE_ORDER_MARK) ? [BYTE_ORDER_MARK] : [];
+      const after = Buffer.concat([...mark, Buffer.from(result.source)]);
+      const isChanged = !after.equals(bytes);
+      const saved = this.#write(bytes, after);
+      if (saved.outcome !== "saved") return saved;
+      if (isChanged) {
+        this.#undo.push(bytes);
+        this.#redo = [];
+      }
+      return { ...saved, selected: result.selected, summary: result.summary };
+    });
   }
 
-  #write(before: Buffer, after: Buffer, details: { selected?: Target; summary?: string } = {}): SaveResult {
+  undo(revision: string): SaveResult {
+    return this.#change(revision, (_, bytes) => this.#travel(bytes, this.#undo, this.#redo, "undo"));
+  }
+
+  redo(revision: string): SaveResult {
+    return this.#change(revision, (_, bytes) => this.#travel(bytes, this.#redo, this.#undo, "redo"));
+  }
+
+  #change(revision: string, change: (current: Snapshot, bytes: Buffer) => SaveResult): SaveResult {
+    const bytes = readFileSync(this.#path);
+    const current = snapshotOf(this.#path, bytes);
+    if (current.revision !== this.#lastRevision) {
+      this.#undo = [];
+      this.#redo = [];
+    }
+    return current.revision === revision ? change(current, bytes) : { outcome: "conflict", current };
+  }
+
+  #travel(bytes: Buffer, from: Buffer[], to: Buffer[], name: string): SaveResult {
+    const wanted = from.at(-1);
+    if (!wanted) return { outcome: "refused", messages: [`There is nothing to ${name}.`] };
+    const saved = this.#write(bytes, wanted);
+    if (saved.outcome === "saved") {
+      from.pop();
+      to.push(bytes);
+    }
+    return saved;
+  }
+
+  #write(before: Buffer, after: Buffer): SaveResult {
     if (!after.equals(before) && !replaceFile(this.#path, before, after)) {
       return { outcome: "conflict", current: readSnapshot(this.#path) };
     }
-    return { outcome: "saved", snapshot: snapshotOf(this.#path, after), ...details };
+    const snapshot = snapshotOf(this.#path, after);
+    this.#lastRevision = snapshot.revision;
+    return { outcome: "saved", snapshot };
   }
 }
 

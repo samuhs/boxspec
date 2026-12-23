@@ -2,7 +2,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Page } from "playwright";
 import { expect, test } from "vitest";
-import { boxspec, filesIn, ordersExample, ordersFolder } from "../cli.js";
+import { boxspec, filesIn, ordersExample, ordersFolder, tempFolder, writeDiagram } from "../cli.js";
 import { openCanvas } from "./canvas.js";
 
 const box = (page: Page, name: string) => page.getByRole("group", { name, exact: true });
@@ -67,4 +67,41 @@ test("an edit changes only its own lines", async () => {
   const name = '"type": "system",\r\n\t\t\t"name": ';
   expect(text).toContain(`${name}"orders-api"`);
   expect(readFileSync(path, "utf8")).toBe(text.replace(`${name}"orders-api"`, `${name}"Pedidos \\"web\\""`));
+});
+
+test("removing a system also removes its items and relations and clears its ownership", async () => {
+  const folder = ordersFolder();
+  const path = join(folder, "orders.boxspec.json");
+  const diagram = JSON.parse(ordersText);
+  diagram.elements.push({ id: "events", type: "queue", name: "events", owner: "orders-api" });
+  diagram.relations.push({ id: "events-link", from: "stock-api", to: "events" });
+  writeDiagram(folder, diagram, "orders.boxspec.json");
+  const before = readFileSync(path);
+
+  const { page } = await openCanvas(folder);
+  await box(page, ORDERS).click({ position: { x: 20, y: 12 } });
+  await page.getByRole("button", { name: "Remove" }).click();
+  await status(page, "Removed system orders-api, 5 items and 5 relations. Cleared the owner of events.");
+  await box(page, ORDERS).waitFor({ state: "hidden" });
+  await box(page, STOCK).waitFor();
+
+  const [, stock, { owner, ...events }] = diagram.elements;
+  expect(readFileSync(path, "utf8")).toBe(
+    JSON.stringify(
+      {
+        ...diagram,
+        elements: [stock, events],
+        relations: diagram.relations.filter(({ id }: { id: string }) =>
+          ["get-uses-counter", "counter-reads-stock", "events-link"].includes(id),
+        ),
+        layout: { "stock-api": diagram.layout["stock-api"] },
+      },
+      null,
+      2,
+    ),
+  );
+
+  await page.getByRole("button", { name: "Undo removal" }).click();
+  await box(page, ORDERS).waitFor();
+  expect(readFileSync(path).equals(before)).toBe(true);
 });
