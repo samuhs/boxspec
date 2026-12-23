@@ -31,11 +31,16 @@ function object<Shape extends z.ZodRawShape>(shape: Shape) {
  */
 const customField = object({ name: line, value: text });
 
+/** What the author can add to any element, to a relation and to the whole diagram. */
+const annotations = {
+  customFields: z.array(customField).optional(),
+  notes: z.array(text).optional(),
+};
+
 const elementBase = {
   id: line,
   name: line,
-  customFields: z.array(customField).optional(),
-  notes: z.array(text).optional(),
+  ...annotations,
 };
 
 /** Elements told apart by "type". */
@@ -108,8 +113,7 @@ const relation = object({
   sync: z.boolean().optional(),
   timeout: line.optional(),
   onFailure: line.optional(),
-  customFields: elementBase.customFields,
-  notes: elementBase.notes,
+  ...annotations,
 });
 
 /** The single definition of the diagram format. */
@@ -117,8 +121,7 @@ export const diagramSchema = object({
   formatVersion: z.literal(FORMAT_VERSION),
   name: line,
   objective: text.optional(),
-  customFields: elementBase.customFields,
-  notes: elementBase.notes,
+  ...annotations,
   elements: z.array(oneOf([system])),
   relations: z.array(relation).optional(),
   /** Visual positions, by element id. Never used by the export. */
@@ -131,6 +134,6 @@ export type Endpoint = z.infer<typeof endpoint>;
 export type Component = z.infer<typeof component>;
 export type Tool = z.infer<typeof tool>;
 export type Relation = z.infer<typeof relation>;
-export type CustomField = z.infer<typeof customField>;
+export type Annotations = Pick<Diagram, keyof typeof annotations>;
 export type Requirement = z.infer<typeof requirement>;
 export type Field = z.infer<typeof field>;

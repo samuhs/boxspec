@@ -1,4 +1,4 @@
-import type { Component, CustomField, Diagram, Endpoint, Field, Relation, Requirement, System, Tool } from "./diagram.js";
+import type { Annotations, Component, Diagram, Endpoint, Field, Relation, Requirement, System, Tool } from "./diagram.js";
 import { fileName } from "./file-name.js";
 import { isSameRequirement } from "./requirement-name.js";
 
@@ -215,7 +215,7 @@ function endpointProtocol(endpoint: Endpoint): string {
   return endpoint.protocol ?? "HTTP";
 }
 
-/** Everything but the protocol, which a relation can change. */
+/** Everything but what depends on where it is shown: the protocol and the requirements. */
 function itemFacts(item: Item): string[] {
   switch (item.type) {
     case "endpoint":
@@ -269,9 +269,9 @@ function renderField({ name, type, required }: Field): string {
 }
 
 /** What the author adds to any element. The suffix tells which relation it is about. */
-function renderAnnotations(element: { customFields?: CustomField[]; notes?: string[] }, suffix = ""): string[] {
+function renderAnnotations(element: Annotations, suffix = ""): string[] {
   return [
-    ...(element.customFields ?? []).map(({ name, value }) => renderText(`${name}${suffix}`, value)),
+    ...(element.customFields ?? []).map(({ name, value }) => renderText(`Custom field "${name}"${suffix}`, value)),
     ...(element.notes ?? []).map((note) => renderText(`Business note${suffix}`, note)),
   ];
 }
