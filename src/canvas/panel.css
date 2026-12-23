@@ -6,24 +6,25 @@
 
 .sheet > .title-block,
 .sheet > .toolbar,
+.sheet > .quick-line,
 .sheet > .bar {
   grid-column: 1 / -1;
 }
 
 .sheet > main {
-  grid-row: 3;
-}
-
-.sheet > .decisions {
   grid-row: 4;
 }
 
-.sheet > .bar {
+.sheet > .decisions {
   grid-row: 5;
 }
 
+.sheet > .bar {
+  grid-row: 6;
+}
+
 .panel {
-  grid-row: 3 / 5;
+  grid-row: 4 / 6;
   grid-column: 2;
   min-height: 0;
   padding: 12px 16px 24px;

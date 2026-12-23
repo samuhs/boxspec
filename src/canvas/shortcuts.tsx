@@ -1,0 +1,92 @@
+import { useRef } from "react";
+
+const KEYS: [keys: string[], result: string][] = [
+  [["Enter"], "In the drawing or in a box: goes to the line. In the line: applies it"],
+  [["Shift+Enter"], "In the line: starts another one. They are applied together"],
+  [["Esc"], "In the line: goes from an item to its system, and from there to the drawing"],
+  [["Tab"], "Goes to the next box or relation. In the line: goes to the suggestions"],
+  [["F4"], "Goes to the fields of what is selected and, from there, to its box"],
+  [["F2"], "Renames the box"],
+  [["Space"], "Collapses or expands a system"],
+  [["Delete", "Backspace"], "Removes the box or relation"],
+  [["Ctrl+Z", "Ctrl+Shift+Z"], "Undoes and redoes (Cmd on a Mac)"],
+];
+
+/** The guide has the same lines. */
+const LINES: [place: string, lines: string[], result: string][] = [
+  ["Drawing", ["orders-api: Python, FastAPI"], "System with its stack"],
+  ["Drawing", ["db rates: PostgreSQL", "queue events: RabbitMQ"], "Shared resource with its technology"],
+  ["System", ["POST /orders"], "Endpoint: an HTTP method and a route"],
+  ["System", ["endpoint Quote: gRPC"], "Endpoint with its protocol"],
+  ["System", ["OrderService: valida estoque"], "Component with its responsibility"],
+  ["System", ["tool find_orders: busca pedidos"], "Tool with its description"],
+  ["System", ["db orders-db: PostgreSQL", "queue jobs: Redis"], "Database or queue of the system"],
+  ["System", ["stack: Python, FastAPI", "repo: orders"], "Field of the system"],
+  ["Endpoint or tool", ["in: sku string*, coupon string?"], "Input: * is required, ? is optional, no mark is not decided"],
+  ["Endpoint or tool", ["out: order_id string*"], "Output"],
+  ["Endpoint", ["err: 409: sem estoque"], "Adds an error"],
+  ["Endpoint", ["auth: Bearer JWT"], "Authentication"],
+  ["Database", ["entities: orders, coupons"], "Entities"],
+  ["Queue", ["topic order.created: order_id string*"], "Adds a topic, or changes the one with that name"],
+  ["Shared resource", ["owner: orders-api"], "Owner, by its name"],
+  ["System or endpoint", ["req p95: 300 ms"], "Adds a requirement, or changes the one with that name"],
+  ["Any box", ["status: change", "note: …", "? …"], "Status, business note, question of the author"],
+  ["Field that accepts it", ["auth: n/a"], "Does not apply"],
+];
+
+/** A button that shows what the keys do and what can be typed in the line. */
+export function Shortcuts() {
+  const dialog = useRef<HTMLDialogElement>(null);
+  return (
+    <>
+      <button type="button" onClick={() => dialog.current?.showModal()}>
+        Shortcuts
+      </button>
+      <dialog ref={dialog} className="shortcuts" aria-labelledby="shortcuts-title">
+        <h2 id="shortcuts-title">Shortcuts</h2>
+        {/* First, because the list opens where the keyboard goes. */}
+        <button type="button" onClick={() => dialog.current?.close()}>
+          Close
+        </button>
+        <table>
+          <caption>Keys</caption>
+          <tbody>
+            {KEYS.map(([keys, result]) => (
+              <tr key={result}>
+                <th scope="row">
+                  {keys.map((key) => (
+                    <kbd key={key}>{key}</kbd>
+                  ))}
+                </th>
+                <td>{result}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <table>
+          <caption>Quick text</caption>
+          <thead>
+            <tr>
+              <th scope="col">Where</th>
+              <th scope="col">Type</th>
+              <th scope="col">Result</th>
+            </tr>
+          </thead>
+          <tbody>
+            {LINES.map(([place, lines, result]) => (
+              <tr key={lines[0]}>
+                <td>{place}</td>
+                <td>
+                  {lines.map((line) => (
+                    <code key={line}>{line}</code>
+                  ))}
+                </td>
+                <td>{result}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </dialog>
+    </>
+  );
+}

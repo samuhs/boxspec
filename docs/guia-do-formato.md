@@ -38,12 +38,15 @@ node dist/cli/main.js open examples/orders/orders.boxspec.json
 
 O comando abre o diagram no navegador e mostra o endereço no terminal. `Ctrl+C` encerra. A tela mostra os systems, os itens, as relations, o status e as open decisions, e tem um botão de copiar para cada texto do export, sem gravar nada em `export/`.
 
-Por enquanto, a tela altera o que já está no diagram; systems, itens e relations novos se criam no arquivo. Para mover um system ou shared resource, arraste-o pelo título. Os outros comandos ficam na barra do alto e no teclado:
+A tela cria e descreve systems, shared resources e itens por [texto rápido](#texto-rápido) e altera tudo o que já está no diagram. Por enquanto, só as relations novas se criam no arquivo. Para mover um system ou shared resource, arraste-o pelo título. Os outros comandos ficam no alto e no teclado, e `Shortcuts` mostra a lista:
 
 | Tecla | O que faz |
 |---|---|
-| `Tab` | Vai para a próxima caixa ou relation e a seleciona |
-| `F4` | Vai para os campos do que está selecionado e volta |
+| `Enter` | No desenho ou em uma caixa, vai para a linha de texto rápido. Na linha, aplica o que foi digitado |
+| `Shift+Enter` | Na linha, começa outra. Todas são aplicadas juntas |
+| `Esc` | Na linha, sobe de um item para o seu system, e dele para o desenho. O texto continua lá |
+| `Tab` | Vai para a próxima caixa ou relation e a seleciona. Na linha, vai para as sugestões |
+| `F4` | Vai para os campos do que está selecionado e, de lá, para a caixa |
 | `F2` | Renomeia: `Enter` confirma e `Esc` desiste. O `id` não muda |
 | `Espaço` | Recolhe ou expande um system |
 | `Delete` ou `Backspace` | Apaga a relation ou a caixa, com seus itens e as relations ligadas a eles, e limpa o `owner` que apontava para ela |
@@ -68,6 +71,37 @@ Em toda a tela:
 - **Cópia negada pelo navegador:** o texto aparece selecionado, para copiar com o teclado.
 - **O endereço é uma chave de acesso** enquanto o comando roda, e só funciona neste computador. Não o compartilhe.
 - **Sem abrir o navegador:** defina `BROWSER=none` e use o endereço do terminal.
+
+### Texto rápido
+
+A linha acima do desenho cria e descreve caixas. Ela diz de que caixa trata, a selecionada, ou se é do desenho. Antes de `Enter`, mostra o que vai acontecer. O que acaba de ser criado fica selecionado, pronto para receber os dados.
+
+| Onde | Digitar | Resultado |
+|---|---|---|
+| Desenho | `orders-api: Python, FastAPI` | System com stack |
+| Desenho | `db rates: PostgreSQL`, `queue events: RabbitMQ` | Shared resource com tecnologia |
+| System | `POST /orders` | Endpoint: método HTTP, em maiúsculas, e rota |
+| System | `endpoint Quote: gRPC` | Endpoint com protocolo |
+| System | `OrderService: valida estoque` | Componente com responsabilidade |
+| System | `tool find_orders: busca pedidos` | Tool com descrição |
+| System | `db orders-db: PostgreSQL`, `queue jobs: Redis` | Banco ou fila do system |
+| System | `stack: Python, FastAPI`, `repo: orders` | Campo do system |
+| Endpoint ou tool | `in: sku string*, coupon string?` | Entrada: `*` é obrigatório, `?` é opcional, e sem marca fica indefinido |
+| Endpoint ou tool | `out: order_id string*` | Saída |
+| Endpoint | `err: 409: sem estoque` | Acrescenta um erro |
+| Endpoint | `auth: Bearer JWT` | Autenticação |
+| Banco | `entities: orders, coupons` | Entidades |
+| Fila | `topic order.created: order_id string*` | Acrescenta um tópico ou troca o de mesmo nome |
+| Shared resource | `owner: orders-api` | Owner, pelo nome |
+| System ou endpoint | `req p95: 300 ms` | Acrescenta um requisito ou troca o de mesmo nome |
+| Qualquer caixa | `status: change`, `note: …`, `? …` | Status, business note, dúvida do autor |
+| Campo que aceita | `auth: n/a` | "Não se aplica" |
+
+- **Substituir ou acrescentar:** `err`, `note` e `?` acrescentam. Os outros campos são substituídos, e `in`, `out` e `entities` trocam a lista inteira.
+- **Palavras reservadas:** em qualquer caixa e no desenho, as da tabela, em minúsculas, e as das relations (`protocol`, `sync`, `async`, `timeout`, `fail` e `case`) não servem de nome. Para usar uma delas como nome, crie a caixa com outro e renomeie com `F2`.
+- **Várias linhas**, coladas ou digitadas com `Shift+Enter`, tratam todas da mesma caixa. Elas são aplicadas em ordem, até a primeira com problema. Essa e as seguintes continuam na linha. Desfazer desfaz todas as que entraram juntas.
+- **Uma linha que não pode ser aplicada** continua lá, com o motivo, e não altera o arquivo.
+- **`note` e `?` no desenho** valem para o diagram inteiro.
 
 Quem desenvolve o boxspec precisa do Chromium dos testes, instalado uma vez com `npx playwright install chromium`. Depois, `npm test` roda tudo.
 
