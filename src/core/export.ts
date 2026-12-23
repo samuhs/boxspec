@@ -15,8 +15,8 @@ import {
   type Tool,
 } from "./diagram.js";
 import { fileName } from "./file-name.js";
-import { involves, isShared, listOpenDecisions, renderOpenDecisions, type OpenDecision } from "./open-decisions.js";
-import { DEFAULT_PROTOCOL, hasDifferentProtocols } from "./protocol.js";
+import { belongsInOverview, involves, listOpenDecisions, renderOpenDecisions, type OpenDecision } from "./open-decisions.js";
+import { DEFAULT_PROTOCOL, hasDifferentProtocols, protocolConflicts } from "./protocol.js";
 import { isSameRequirement } from "./requirement-name.js";
 import {
   elementStatus,
@@ -85,8 +85,8 @@ function renderOverview(diagram: Diagram, relations: ResolvedRelation[], decisio
     renderSection("Systems", systemEntries),
     renderSection("Shared resources", resources.map((resource) => renderSharedResource(resource, diagram.elements, relations))),
     joinLines(contracts.length ? ["## Relations", ...contracts.map((relation) => `- ${relationTitle(relation)}`)] : []),
-    renderSection("Contracts", contracts.map(renderContract)),
-    renderDecisions(decisions.filter(isShared)),
+    renderSection("Contracts", contracts.map((relation) => renderContract(relation, relations))),
+    renderDecisions(decisions.filter(belongsInOverview)),
   ]);
 }
 
@@ -103,12 +103,13 @@ function renderExistingSystem(system: System, relations: ResolvedRelation[]): st
 }
 
 /** The same text wherever the contract appears. The protocol of the relation prevails over the endpoint's. */
-function renderContract(relation: ResolvedRelation): string {
+function renderContract(relation: ResolvedRelation, relations: ResolvedRelation[]): string {
   const { protocol, endpoint, sync, timeout, onFailure } = relation.details;
   const source = partAt(relation.from);
   const target = partAt(relation.to);
   const ownProtocol = target?.type === "endpoint" ? (target.protocol ?? DEFAULT_PROTOCOL) : undefined;
-  const usedProtocol = hasDifferentProtocols(relation) ? UNDECIDED : valueOf(protocol ?? ownProtocol);
+  const isUndecided = protocol ? hasDifferentProtocols(relation) : protocolConflicts(target, relations).length > 0;
+  const usedProtocol = isUndecided ? UNDECIDED : valueOf(protocol ?? ownProtocol);
   return joinLines([
     `### ${relationTitle(relation)}`,
     ...(usedProtocol ? [`- Protocol: ${usedProtocol}`] : []),
@@ -219,7 +220,7 @@ function renderSystem(
       ...workWith("existing"),
       ...renderCounterparts(system, elements, contracts),
     ]),
-    renderSection("Contracts", contracts.map(renderContract)),
+    renderSection("Contracts", contracts.map((relation) => renderContract(relation, relations))),
     renderDecisions(decisions.filter((decision) => involves(decision, system))),
   ]);
 }
@@ -309,7 +310,7 @@ function sharedResourceSummary(resource: SharedResource, elements: Diagram["elem
 }
 
 function itemDetails(item: Item, relations: ResolvedRelation[]): string[] {
-  const isUndecided = relations.some((relation) => relation.to.item === item && hasDifferentProtocols(relation));
+  const isUndecided = protocolConflicts(item, relations).length > 0;
   return [
     ...(item.type === "endpoint"
       ? [`- Protocol: ${isUndecided ? UNDECIDED : (item.protocol ?? DEFAULT_PROTOCOL)}`]

@@ -215,7 +215,7 @@ test("what a system uses and already exists is listed as not to be modified, and
   );
   expect(files["overview.md"]?.split("\n## Contracts\n")[1]).toBe(contracts);
   expect(Object.keys(files)).toEqual(["overview.md", "systems/orders.md", "systems/stock.md"]);
-  expect(files["systems/stock.md"]).toContain("\n### Orders -> Stock GET /stock\n- Protocol: HTTP\n");
+  expect(files["systems/stock.md"]).toContain('\n### Orders -> Stock GET /stock\n- Protocol: see "Open decisions"\n');
 });
 
 test("an existing system shows its requirements, custom fields and tools where it is a dependency and in the overview", () => {

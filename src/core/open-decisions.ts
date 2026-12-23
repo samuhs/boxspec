@@ -1,5 +1,5 @@
 import { valueOf, type Annotations, type Diagram, type SharedResource, type System } from "./diagram.js";
-import { DEFAULT_PROTOCOL, hasDifferentProtocols } from "./protocol.js";
+import { DEFAULT_PROTOCOL, hasDifferentProtocols, relationsWithProtocolOf } from "./protocol.js";
 import {
   elementStatus,
   endName,
@@ -56,7 +56,7 @@ export function listOpenDecisions(diagram: Diagram): OpenDecision[] {
     const involved = new Set(sidesOf([relation]));
     return [
       ...undefinedFields(relationTitle(relation), relationFields(relation), involved),
-      ...differentProtocols(relation, involved),
+      ...differentProtocols(relation, relations),
       ...authorQuestions(relation.details, involved, relationTitle(relation)),
     ];
   });
@@ -72,7 +72,7 @@ export function involves(decision: OpenDecision, system: System): boolean {
 }
 
 /** Whether it goes to the overview: all but those that a single system's file is enough for. */
-export function isShared({ involved }: OpenDecision): boolean {
+export function belongsInOverview({ involved }: OpenDecision): boolean {
   const [first, ...others] = involved;
   return !first || others.length > 0 || !isSystem(first) || elementStatus(first) === "existing";
 }
@@ -96,12 +96,13 @@ function authorQuestions(
   return questions.map((question) => ({ text: renderText(label, question), involved }));
 }
 
-function differentProtocols(relation: ResolvedRelation, involved: OpenDecision["involved"]): OpenDecision[] {
+/** It also involves whoever uses the endpoint with the protocol in question. */
+function differentProtocols(relation: ResolvedRelation, relations: ResolvedRelation[]): OpenDecision[] {
   const target = relation.to.item;
   if (target?.type !== "endpoint" || !hasDifferentProtocols(relation)) return [];
   const own = target.protocol ? `"${target.protocol}"` : `"${DEFAULT_PROTOCOL}", the default,`;
   const text = `- ${relationTitle(relation)}: protocol differs, "${valueOf(relation.details.protocol)}" in the relation and ${own} in the endpoint`;
-  return [{ text, involved }];
+  return [{ text, involved: new Set(sidesOf([relation, ...relationsWithProtocolOf(target, relations)])) }];
 }
 
 /** What already exists needs only what affects who uses it. */
