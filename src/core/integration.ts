@@ -1,6 +1,14 @@
 import type { Diagram } from "./diagram.js";
-import { HEADER, joinBlocks, renderContract, renderDecisions, renderSection, renderSharedResource, systemSummary } from "./export.js";
-import { listOpenDecisions } from "./open-decisions.js";
+import {
+  HEADER,
+  joinBlocks,
+  renderContract,
+  renderDecisions,
+  renderSection,
+  renderSharedResource,
+  systemSummary,
+} from "./export.js";
+import { belongsInIntegration, listOpenDecisions } from "./open-decisions.js";
 import { isContract, isSystem, resolveRelations } from "./resolved-diagram.js";
 import { joinLines, renderText } from "./text.js";
 
@@ -28,8 +36,7 @@ export function renderIntegration(diagram: Diagram): string | undefined {
         renderContract(relation, relations, renderScenarios(relation.details.scenarios)),
       ),
     ),
-    // One that involves several of them is about an integration; a single system's file is enough for the others.
-    renderDecisions(listOpenDecisions(diagram).filter(({ involved }) => involved.size > 1)),
+    renderDecisions(listOpenDecisions(diagram).filter(belongsInIntegration)),
   ]);
 }
 
