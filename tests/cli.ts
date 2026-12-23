@@ -15,7 +15,7 @@ export const ordersExample = inRepo("examples/orders");
 
 /** Runs the real CLI in its own process, from `cwd`. */
 export function boxspec(cwd: string, ...args: string[]) {
-  const { status, stdout, stderr } = spawnSync(process.execPath, [main, ...args], { cwd, encoding: "utf8" });
+  const { status, stdout, stderr } = spawnSync(process.execPath, [main, ...args], { cwd, encoding: "utf8", timeout: 20_000 });
   return { status, stdout, stderr };
 }
 

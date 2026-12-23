@@ -1,6 +1,8 @@
 import { useMemo, useState } from "react";
 import { isSystem, listOpenDecisions, type Diagram } from "../core/index.js";
+import { CopyButtons } from "./copy-buttons.js";
 import { Drawing } from "./drawing.js";
+import { Notice } from "./notice.js";
 import { readDecision } from "./decision-text.js";
 
 /** The whole screen of a valid diagram: the drawing, what is still open and what can be taken from it. */
@@ -24,15 +26,23 @@ export function Sheet({ diagram, file }: { diagram: Diagram; file: string }) {
       </header>
 
       <main aria-label="Diagram">
-        <Drawing diagram={diagram} />
+        {diagram.elements.length > 0 ? (
+          <Drawing diagram={diagram} />
+        ) : (
+          <Notice title="This diagram is empty.">
+            Add systems to <code>{file}</code> and reload this page.
+          </Notice>
+        )}
       </main>
 
       {showsDecisions && decisions.length > 0 && (
-        <ul id="open-decisions" className="decisions" aria-label="Open decisions" tabIndex={0}>
-          {decisions.map((text, index) => (
-            <Decision key={index} text={text} />
-          ))}
-        </ul>
+        <div id="open-decisions" className="decisions" tabIndex={0} role="region" aria-label="Open decisions">
+          <ul aria-label="Open decisions">
+            {decisions.map((text, index) => (
+              <Decision key={index} text={text} />
+            ))}
+          </ul>
+        </div>
       )}
 
       <footer className="bar">
@@ -49,6 +59,7 @@ export function Sheet({ diagram, file }: { diagram: Diagram; file: string }) {
         ) : (
           <p className="all-decided">No open decisions</p>
         )}
+        <CopyButtons diagram={diagram} />
       </footer>
     </div>
   );

@@ -1,23 +1,41 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { parseDiagram } from "../core/index.js";
 import type { Snapshot } from "../server/diagram-file.js";
 import { loadDiagram } from "./api.js";
+import { Notice } from "./notice.js";
+import { Problems } from "./problems.js";
 import { Sheet } from "./sheet.js";
 
 export function App() {
   const [snapshot, setSnapshot] = useState<Snapshot>();
-  useEffect(() => {
-    loadDiagram().then(setSnapshot);
+  const [failure, setFailure] = useState<string>();
+  const load = useCallback(() => {
+    setFailure(undefined);
+    loadDiagram().then(setSnapshot, (error: Error) => setFailure(error.message));
   }, []);
+  useEffect(load, [load]);
+
+  if (failure) {
+    return (
+      <main>
+        <Notice title="The diagram could not be opened.">
+          <p>{failure}</p>
+          <button type="button" onClick={load}>
+            Try again
+          </button>
+        </Notice>
+      </main>
+    );
+  }
   if (!snapshot) return <p className="loading">Opening the diagram…</p>;
-  return <OpenFile snapshot={snapshot} />;
+  return <OpenFile snapshot={snapshot} onReload={load} />;
 }
 
-function OpenFile({ snapshot }: { snapshot: Snapshot }) {
+function OpenFile({ snapshot, onReload }: { snapshot: Snapshot; onReload: () => void }) {
   const result = useMemo(() => parseDiagram(snapshot.source), [snapshot]);
   useEffect(() => {
     document.title = `${snapshot.name} - boxspec`;
   }, [snapshot]);
-  if (!result.ok) return null;
+  if (!result.ok) return <Problems file={snapshot.name} problems={result.problems} onRetry={onReload} />;
   return <Sheet diagram={result.diagram} file={snapshot.name} />;
 }
