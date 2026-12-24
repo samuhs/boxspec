@@ -167,6 +167,7 @@ function OpenSheet({ diagram, file, session }: Props) {
       // In a text, these keys are about the text.
       if (isInText || session.getState().trouble) return;
       event.preventDefault();
+      session.closeFields(); // A color still in the picker is the last thing that the author did.
       if (isRedo) session.redo();
       else session.undo();
     };
@@ -261,7 +262,7 @@ function OpenSheet({ diagram, file, session }: Props) {
           <kbd>Esc</kbd> stops.
         </p>
       )}
-      {mode === "paint" && (
+      {mode === "paint" && !state.trouble && (
         <p className="mode-hint card" role="status">
           {brush
             ? `Style of ${brush.name}: choose each box or arrow that takes it.`

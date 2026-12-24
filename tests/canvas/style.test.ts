@@ -1,7 +1,7 @@
 /// <reference lib="dom" />
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import type { Page } from "playwright";
+import type { Locator, Page } from "playwright";
 import { expect, test } from "vitest";
 import { tempFolder, writeDiagram } from "../cli.js";
 import { drawingFitted, newPage, openCanvas } from "./canvas.js";
@@ -176,6 +176,13 @@ test("a wrong color stays in its field with the reason, and nothing changes", as
   expect(await line.inputValue()).toBe("#398d55");
 });
 
+/** What the browser does while the mouse moves in the picker. */
+const dragIn = (picker: Locator, color: string) =>
+  picker.evaluate((input: HTMLInputElement, value) => {
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(input, value);
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+  }, color);
+
 test("dragging in the color picker shows each color, and saves only the last one", async () => {
   const { folder, page } = await openStyle();
   const original = textIn(folder);
@@ -184,12 +191,7 @@ test("dragging in the color picker shows each color, and saves only the last one
   await select(page, "shop");
   await button(page, "More styles").click();
   const picker = details(page).getByLabel("Pick fill color");
-  /** What the browser does while the mouse moves in the picker. */
-  const drag = (color: string) =>
-    picker.evaluate((input: HTMLInputElement, value) => {
-      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(input, value);
-      input.dispatchEvent(new Event("input", { bubbles: true }));
-    }, color);
+  const drag = (color: string) => dragIn(picker, color);
   for (let step = 0; step < 30; step++) await drag(`#0000${(100 + step).toString(16)}`);
   await expect.poll(() => look(page, "shop", ".outline .body", "fill")).toBe("rgb(0, 0, 129)");
   expect(textIn(folder)).toBe(original);
@@ -440,7 +442,69 @@ test("what is selected can be seen over a fill of the color of the selection", a
   expect(await look(page, "reads", ".arrow-glow", "stroke")).toBe(rgb(accent));
   expect(await look(page, "reads", ".arrow-glow", "display")).toBe("inline");
   await select(page, "calls");
-  expect(await look(page, "reads", ".arrow-glow", "display")).toBe("none");
+  await expect.poll(() => look(page, "reads", ".arrow-glow", "display")).toBe("none");
   expect(await look(page, "calls", ".arrow-halo", "display")).toBe("inline");
   expect(await look(page, "calls", ".arrow-halo", "stroke")).toBe("rgb(246, 247, 249)");
+});
+
+test("undo in the middle of a choice takes back that choice, and one that was given up leaves nothing", async () => {
+  const { folder, page } = await openStyle();
+  const original = textIn(folder);
+  await select(page, "shop");
+  await button(page, "More styles").click();
+  const picker = details(page).getByLabel("Pick fill color");
+  // Back to where the picker started, and closed without a choice.
+  const start = await picker.inputValue();
+  await dragIn(picker, "#123456");
+  await dragIn(picker, start);
+  await select(page, "stock");
+  await select(page, "shop");
+  expect(await details(page).getByRole("textbox", { name: "Fill color", exact: true }).inputValue()).toBe("");
+  expect(textIn(folder)).toBe(original);
+
+  await swatch(page, "Green").click();
+  await expect.poll(() => layoutIn(folder)?.shop.fillColor).toBe("#d2eedc");
+  await dragIn(picker, "#123456");
+  await picker.focus();
+  await page.keyboard.press("ControlOrMeta+z");
+  await expect.poll(() => picker.inputValue()).toBe("#d2eedc");
+  expect(layoutIn(folder).shop.fillColor).toBe("#d2eedc");
+  expect(await details(page).getByRole("alert").count()).toBe(0);
+});
+
+test("a refused color of a text that is not on the arrow any more can still be solved", async () => {
+  const { page } = await openStyle();
+  await select(page, "starts");
+  await button(page, "More styles").click();
+  await details(page).getByRole("textbox", { name: "Text color", exact: true }).fill("zzz");
+  await page.keyboard.press("Enter");
+  await details(page).getByRole("alert").waitFor();
+  const panel = page.getByRole("complementary", { name: /^Fields of flow/ });
+  await panel.getByLabel("Label", { exact: true }).fill("");
+  await page.keyboard.press("Enter");
+  await status(page, /^Cleared label/);
+  await button(page, "Discard Text color").click();
+  expect(await details(page).getByRole("textbox", { name: "Text color", exact: true }).count()).toBe(0);
+});
+
+test("a shape over another one with a color can be seen when it is selected", async () => {
+  const shapes = [...diagram.shapes, { id: "area", shape: "rectangle", text: "area" }];
+  const { page } = await openStyle({ area: { fillColor: "#2b5bd7" } }, { shapes });
+  await select(page, "check");
+  const ring = await drawn(page, "check").evaluate((node) => getComputedStyle(node, "::after").boxShadow);
+  expect(ring).toContain("rgb(246, 247, 249) 0px 0px 0px 2px");
+  expect(await drawn(page, "starts").locator(".arrow-halo").count()).toBe(1);
+});
+
+test("no style is repeated, or offered to be, while nothing can be saved", async () => {
+  const { folder, page } = await openStyle({ shop: BLUE });
+  await select(page, "shop");
+  await button(page, "Repeat a style on other boxes").click();
+  await status(page, /^Style of shop/);
+  writeFileSync(join(folder, "test.boxspec.json"), textIn(folder).replace('"Go"', '"Rust"'));
+  await box(page, "System stock, change").click({ position: { x: 20, y: 12 } });
+  await button(page, "Reload").waitFor();
+  expect(await page.getByText("choose each box or arrow").count()).toBe(0);
+  expect(await button(page, "Repeat a style on other boxes").isDisabled()).toBe(true);
+  expect(await swatch(page, "Blue").isDisabled()).toBe(true);
 });
