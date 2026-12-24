@@ -10,6 +10,7 @@ const KEYS: [keys: string[], result: string][] = [
   [["F4"], "Goes to the fields of what is selected and, from there, to its box"],
   [["F2"], "Renames the box, or edits the text of the shape. Esc keeps what it had"],
   [["←", "↑", "→", "↓"], "In the shapes: go from one to another. Enter adds it to the selected system or, without one, to the drawing. A generic one goes after the selected box"],
+  [["←", "→"], "In the colors at the top of the fields: go from one to another. Shift+Tab from the first field gets there"],
   [["Space"], "Collapses or expands a system"],
   [["Delete", "Backspace"], "Removes the box, shape or arrow. Of a project, only the frame"],
   [["Ctrl+Z", "Ctrl+Shift+Z"], "Undoes and redoes (Cmd on a Mac)"],

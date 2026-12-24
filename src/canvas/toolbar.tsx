@@ -14,9 +14,8 @@ export interface BoxActions {
   isClosed?: boolean;
 }
 
-/** What the mouse does in the drawing. */
-/** What the mouse does in the drawing. */
-export type MouseMode = "select" | "pan" | "link";
+/** What the mouse does in the drawing. "paint" gives the style of a box to others. */
+export type MouseMode = "select" | "pan" | "link" | "paint";
 
 interface Props {
   session: Session;
@@ -110,6 +109,13 @@ export function Toolbar(props: Props) {
           aria-pressed={mode === "link"}
           disabled={isStopped}
           onClick={() => onMode("link")}
+        />
+        <IconButton
+          icon="paint"
+          label="Repeat a style on other boxes"
+          aria-pressed={mode === "paint"}
+          disabled={isStopped}
+          onClick={() => onMode("paint")}
         />
       </div>
 

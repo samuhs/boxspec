@@ -16,6 +16,8 @@ import {
 } from "./fields.js";
 import { IconButton } from "./icon-button.js";
 import "./panel.css";
+import { Refused } from "./refused.js";
+import { StyleBar, StyleDetails } from "./style-bar.js";
 import { isDraftOf, type FieldDraft, type Session, type SessionState } from "./session.js";
 
 /** A field that the author asked for. Each request is another object. */
@@ -33,6 +35,9 @@ interface Props {
   isOpen: boolean;
   onClose: () => void;
   wanted: Wanted | undefined;
+  /** Whether all that can be chosen for the style is there, and not only the colors that take one click. */
+  hasStyleDetails: boolean;
+  onStyleDetails: (isOpen: boolean) => void;
   /** Goes to a field of something else. */
   onOpen: (field: { target: Target; field?: string }) => void;
   /** Gives the keyboard back to the box or arrow. */
@@ -40,7 +45,7 @@ interface Props {
 }
 
 /** All the fields of what is selected. Each one is saved when the author leaves it. */
-export function Panel({ session, state, diagram, part, isOpen, onClose, wanted, onOpen, onBack }: Props) {
+export function Panel({ session, state, diagram, part, isOpen, onClose, wanted, onOpen, onBack, ...props }: Props) {
   const panel = useRef<HTMLElement>(null);
   const { target, title, type, name, system } = part;
   const key = keyOf(target);
@@ -73,6 +78,7 @@ export function Panel({ session, state, diagram, part, isOpen, onClose, wanted, 
   );
   if (!isOpen) return typedElsewhere && <div className="closed-panel card">{typedElsewhere}</div>;
   const isDiagram = type === "diagram";
+  const isStopped = state.trouble !== undefined;
   return (
     <aside ref={panel} className="panel card" aria-label={`Fields of ${title}`}>
       <header>
@@ -83,7 +89,17 @@ export function Panel({ session, state, diagram, part, isOpen, onClose, wanted, 
           {isDiagram ? "Nothing selected" : type}
           {system && ` of ${system.name}`}
         </p>
+        {!isDiagram && (
+          <StyleBar
+            {...{ session, diagram, part, isStopped }}
+            hasDetails={props.hasStyleDetails}
+            onDetails={props.onStyleDetails}
+          />
+        )}
       </header>
+      {!isDiagram && props.hasStyleDetails && (
+        <StyleDetails key={key} {...{ session, diagram, part, isStopped }} drafts={state.fields} />
+      )}
       {isDiagram && (
         <p className="hint">
           Select a box or an arrow to change it. Drag a system, shared resource or generic shape to move it, or the dot
@@ -102,7 +118,7 @@ export function Panel({ session, state, diagram, part, isOpen, onClose, wanted, 
             draft={draft}
             session={session}
             // What was being typed can still be finished.
-            isStopped={state.trouble !== undefined && (!draft || draft.isSaved === true)}
+            isStopped={isStopped && (!draft || draft.isSaved === true)}
           />
         );
       })}
@@ -179,17 +195,9 @@ function Field({ spec, part, draft, session, isStopped }: FieldProps) {
         </div>
       )}
       {problems.size > 0 && (
-        <div className="refused">
+        <Refused session={session} draft={draft!} label={label}>
           <Problem id={id} path={field} problems={problems} />
-          {draft!.isOutdated && (
-            <button type="button" aria-label={`Replace ${label}`} onClick={() => session.replaceField(target, field)}>
-              Replace
-            </button>
-          )}
-          <button type="button" aria-label={`Discard ${label}`} onClick={() => session.discardField(target, field)}>
-            Discard
-          </button>
-        </div>
+        </Refused>
       )}
       {spec.canBeNotApplicable && (
         <label className="not-applicable" title="Does not apply">

@@ -27,6 +27,7 @@ import {
   projectName,
   resolveFlows,
   resolveRelations,
+  styleOf,
   valueOf,
   type Diagram,
   type End,
@@ -45,9 +46,10 @@ import { frameAt, membersIn, middleOf } from "./frame-box.js";
 import { outcomeOf, type Change, type Outcome } from "./frames.js";
 import { FlowArrow, type FlowData } from "./flow-arrow.js";
 import { flowPath, type FlowEndPlace } from "./flow-path.js";
+import { arrowPaint, boxPaint, lineOver } from "./paint.js";
 import { layoutOf, portsOf, type Port } from "./generic-shape.js";
 import { ProjectFrame, Resizing, type ProjectNode } from "./project-frame.js";
-import { RelationArrow, type Arrow } from "./relation-arrow.js";
+import { RelationArrow, type Arrow, type ArrowLook } from "./relation-arrow.js";
 import {
   HEADING_MIDDLE,
   isCollapsed,
@@ -65,14 +67,26 @@ import type { MouseMode } from "./toolbar.js";
 import { fitOptions, isInFreeArea, useView } from "./view.js";
 import { ZOOM } from "./zoom.js";
 
-type SystemNode = Node<{ system: System; isClosed: boolean; tag: Tag | undefined }, "system">;
-type ItemNode = Node<{ item: Item; system: System }, "item">;
-type ResourceNode = Node<{ resource: SharedResource; owner: string | undefined; tag: Tag | undefined }, "resource">;
-type ShapeNode = Node<{ shape: GenericShape; tag: Tag | undefined }, "shape">;
+/** The colors and lines that the author chose, for the style sheet. */
+interface Look {
+  paint: CSSProperties | undefined;
+  /** Whether it can be over the fill of a system. What shows that it is selected must be seen there too. */
+  isOverFill: boolean;
+}
+
+type SystemNode = Node<{ system: System; isClosed: boolean; tag: Tag | undefined; look: Look }, "system">;
+type ItemNode = Node<{ item: Item; system: System; look: Look }, "item">;
+type ResourceNode = Node<
+  { resource: SharedResource; owner: string | undefined; tag: Tag | undefined; look: Look },
+  "resource"
+>;
+type ShapeNode = Node<{ shape: GenericShape; tag: Tag | undefined; look: Look }, "shape">;
 
 /** What a box says about its project. */
 interface Tag {
   text: string;
+  /** The one that the author gave to the frame of the project. */
+  color?: string | undefined;
   /** It is over a frame, but in no project, and must not look as if it was. */
   isOutside: boolean;
 }
@@ -174,7 +188,7 @@ export function Drawing(props: Props) {
         nodesDraggable={canMove}
         onNodeDrag={(_, { id, position }) => setChange({ id, position })}
         onNodeDragStop={(_, { id, position }) => end({ id, position })}
-        nodesConnectable={canChange && mode !== "pan"}
+        nodesConnectable={canChange && (mode === "select" || mode === "link")}
         connectOnClick={false}
         connectionRadius={0} // The line can be dropped anywhere in a box, and not only near its border.
         onConnectStart={(_, { nodeId }) => setOrigin(nodeId ?? undefined)}
@@ -267,7 +281,10 @@ function draw(
   const tags = new Map(
     members.map(({ id, project }): [string, Tag | undefined] => {
       const name = projectName(diagram, { project });
-      if (name !== undefined) return [id, { text: name, isOutside: false }];
+      if (name !== undefined) {
+        const { lineColor, fillColor } = styleOf(diagram, project!);
+        return [id, { text: name, color: lineColor ?? fillColor, isOutside: false }];
+      }
       const isOver = frameAt(frames, middleOf((boxes.get(id) ?? shapeBoxes.get(id))!)) !== undefined;
       return [id, isOver ? { text: "no project", isOutside: true } : undefined];
     }),
@@ -276,17 +293,23 @@ function draw(
     const tag = tags.get(id);
     return tag ? `, ${tag.isOutside ? "in no project" : `project ${tag.text}`}` : "";
   };
+  const hasFill = diagram.elements.some((element) => isSystem(element) && styleOf(diagram, element.id).fillColor);
   const nodes = diagram.elements.flatMap((element): Node[] => {
     const box = boxes.get(element.id)!;
     const tag = tags.get(element.id);
-    if (isSystem(element)) return systemNodes(element, box, isCollapsed(diagram, element), tag, inWords(element.id));
+    if (isSystem(element)) return systemNodes(diagram, element, box, tag, inWords(element.id));
     const owner = diagram.elements.find(({ id }) => id === element.owner)?.name;
     const label = `Shared ${element.type} ${element.name}, ${elementStatus(element)}${inWords(element.id)}`;
     return [
       {
         id: element.id,
         type: "resource",
-        data: { resource: element, owner, tag },
+        data: {
+          resource: element,
+          owner,
+          tag,
+          look: { paint: boxPaint(styleOf(diagram, element.id), elementStatus(element) === "existing"), isOverFill: false },
+        },
         ariaLabel: label,
         ...spoken(`shared ${element.type}`),
         ...place(box),
@@ -295,7 +318,10 @@ function draw(
   });
   nodes.push(
     ...(diagram.shapes ?? []).map((shape) =>
-      shapeNode(shape, shapeBoxes.get(shape.id)!, tags.get(shape.id), inWords(shape.id)),
+      shapeNode(shape, shapeBoxes.get(shape.id)!, tags.get(shape.id), inWords(shape.id), {
+        paint: boxPaint(styleOf(diagram, shape.id)),
+        isOverFill: hasFill,
+      }),
     ),
   );
   const projects = (diagram.projects ?? []).map((project): ProjectNode => {
@@ -304,7 +330,7 @@ function draw(
     return {
       id: project.id,
       type: "project",
-      data: { name },
+      data: { name, paint: boxPaint(styleOf(diagram, project.id)) },
       ariaLabel: `Project ${name}, ${amount === 0 ? "empty" : amount === 1 ? "1 box" : `${amount} boxes`}`,
       ...spoken("project"),
       ...place(frames.get(project.id)!),
@@ -325,17 +351,17 @@ function draw(
   return {
     // First, so that Tab goes to a project before what is in it.
     nodes: [...projects, ...nodes],
-    edges: [...relationArrows, ...flowArrows(diagram, boxes, shapeBoxes, taken)],
+    edges: [...relationArrows, ...flowArrows(diagram, boxes, shapeBoxes, taken, hasFill)],
     joined: change && moves.get(change.id),
   };
 }
 
-function shapeNode(shape: GenericShape, box: Box, tag: Tag | undefined, inProject: string): ShapeNode {
+function shapeNode(shape: GenericShape, box: Box, tag: Tag | undefined, inProject: string, look: Look): ShapeNode {
   const name = SHAPE_NAMES[shape.shape];
   return {
     id: shape.id,
     type: "shape",
-    data: { shape, tag },
+    data: { shape, tag, look },
     ariaLabel: `${name} ${inOneLine(shape.text)}${inProject}`,
     ...spoken(name.toLowerCase()),
     ...place(box),
@@ -350,17 +376,24 @@ function inOneLine(text: string): string {
 }
 
 function systemNodes(
+  diagram: Diagram,
   system: System,
   box: ElementBox,
-  isClosed: boolean,
   tag: Tag | undefined,
   inProject: string,
 ): (SystemNode | ItemNode)[] {
+  const isClosed = isCollapsed(diagram, system);
+  const style = styleOf(diagram, system.id);
   return [
     {
       id: system.id,
       type: "system",
-      data: { system, isClosed, tag },
+      data: {
+        system,
+        isClosed,
+        tag,
+        look: { paint: boxPaint(style, elementStatus(system) === "existing"), isOverFill: false },
+      },
       ariaLabel: `System ${system.name}, ${elementStatus(system)}${isClosed ? ", collapsed" : ""}${inProject}`,
       ...spoken(system.kind ? `${system.kind} system` : "system"),
       ...place(box),
@@ -370,7 +403,11 @@ function systemNodes(
       type: "item",
       parentId: system.id,
       draggable: false,
-      data: { item, system },
+      data: {
+        item,
+        system,
+        look: { paint: boxPaint(styleOf(diagram, item.id)), isOverFill: style.fillColor !== undefined },
+      },
       ariaLabel: `${capitalize(item.type)} ${item.name} of ${system.name}, ${itemStatus(item, system)}`,
       ...spoken(itemLabel(item)),
       ...place(itemBox(index, box.itemWidth)),
@@ -436,9 +473,25 @@ function arrows(
       sourceHandle: goesLeft ? "out-left" : "out-right",
       targetHandle: goesRight ? "in-left" : "in-right",
       ariaLabel: names.get(details.id)!,
-      data: { route, isInside, text, textAt: textAt.progress },
+      data: { route, isInside, text, textAt: textAt.progress, ...arrowLook(diagram, details.id, relation) },
     };
   });
+}
+
+/** How a relation is drawn. Its ends in the items of a system pass over the fill of that system. */
+function arrowLook(diagram: Diagram, id: string, relation: ResolvedRelation): ArrowLook {
+  const fillAt = ({ element }: End) => (isSystem(element) ? styleOf(diagram, element.id).fillColor : undefined);
+  const fill = fillAt(relation.from) ?? fillAt(relation.to);
+  const isInside = !isContract(relation);
+  return {
+    ...ownLook(diagram, id, isInside ? lineOver(fill) : undefined),
+    halo: fill ? (isInside ? "selected" : "always") : undefined,
+  };
+}
+
+function ownLook(diagram: Diagram, id: string, over?: string): Omit<ArrowLook, "halo"> {
+  const style = styleOf(diagram, id);
+  return { paint: arrowPaint(style, over), lineWidth: style.lineWidth, textColor: style.textColor };
 }
 
 /** The most letters on a flow. The rest shows when the mouse is over it, and in its field. */
@@ -449,6 +502,8 @@ function flowArrows(
   boxes: Map<string, ElementBox>,
   shapeBoxes: Map<string, Box>,
   taken: Box[],
+  /** Whether a system has a fill. A flow can pass over any of them. */
+  hasFill: boolean,
 ): Edge<FlowData>[] {
   const all: Box[] = [...boxes.values(), ...shapeBoxes.values()];
   const flows = resolveFlows(diagram);
@@ -499,7 +554,14 @@ function flowArrows(
       targetHandle: isShape(to) ? "in" : `in-${path.to.side}`,
       zIndex: OVER.flow,
       ariaLabel: nameOfFlow(flow),
-      data: { path, text, label: details.label, textAt: textAt.progress },
+      data: {
+        path,
+        text,
+        label: details.label,
+        textAt: textAt.progress,
+        ...ownLook(diagram, details.id),
+        halo: hasFill ? "always" : undefined,
+      },
     };
   });
 }
@@ -545,10 +607,14 @@ function describe({ details }: ResolvedRelation): string {
   return [valueOf(details.protocol), mode].filter(Boolean).join(", ");
 }
 
-function SystemFrame({ data: { system, isClosed, tag }, width = 0, height = 0 }: NodeProps<SystemNode>) {
+function lookProps({ paint, isOverFill }: Look, classes: string) {
+  return { className: `${classes}${paint ? " styled" : ""}${isOverFill ? " over-fill" : ""}`, style: paint };
+}
+
+function SystemFrame({ data: { system, isClosed, tag, look }, width = 0, height = 0 }: NodeProps<SystemNode>) {
   const shape = shapeOf(system);
   return (
-    <div className={`frame ${shape} ${elementStatus(system)}`}>
+    <div {...lookProps(look, `frame ${shape} ${elementStatus(system)}`)}>
       <Outline shape={shape} width={width} height={height} />
       <BoxIcon shape={shape} />
       <Heading name={system.name} status={elementStatus(system)} hidden={isClosed ? system.items!.length : 0} />
@@ -559,10 +625,10 @@ function SystemFrame({ data: { system, isClosed, tag }, width = 0, height = 0 }:
   );
 }
 
-function ItemBox({ data: { item, system } }: NodeProps<ItemNode>) {
+function ItemBox({ data: { item, system, look } }: NodeProps<ItemNode>) {
   const status = itemStatus(item, system);
   return (
-    <div className={`item ${status}`}>
+    <div {...lookProps(look, `item ${status}`)}>
       <BoxIcon shape={shapeOf(item)} />
       <Heading name={item.name} status={status === elementStatus(system) ? undefined : status} />
       <Summary label={itemLabel(item)} text={itemSummary(item)} />
@@ -571,9 +637,9 @@ function ItemBox({ data: { item, system } }: NodeProps<ItemNode>) {
   );
 }
 
-function ResourceBox({ data: { resource, owner, tag }, width = 0, height = 0 }: NodeProps<ResourceNode>) {
+function ResourceBox({ data: { resource, owner, tag, look }, width = 0, height = 0 }: NodeProps<ResourceNode>) {
   return (
-    <div className={`resource ${resource.type} ${elementStatus(resource)}`}>
+    <div {...lookProps(look, `resource ${resource.type} ${elementStatus(resource)}`)}>
       <Outline shape={resource.type} width={width} height={height} />
       <BoxIcon shape={resource.type} />
       <Heading name={resource.name} status={elementStatus(resource)} />
@@ -586,11 +652,11 @@ function ResourceBox({ data: { resource, owner, tag }, width = 0, height = 0 }: 
 }
 
 /** The text is in lines that fit in the shape, and only those: the browser breaks none. */
-function ShapeBox({ data: { shape, tag }, width = 0, height = 0 }: NodeProps<ShapeNode>) {
+function ShapeBox({ data: { shape, tag, look }, width = 0, height = 0 }: NodeProps<ShapeNode>) {
   const { lines, isInLines, textTop } = layoutOf(shape);
   const dot = portsOf(shape.shape, { width, height }).find(({ side }) => side === "right")!;
   return (
-    <div className={`generic ${shape.shape}`}>
+    <div {...lookProps(look, `generic ${shape.shape}`)}>
       <Outline shape={shape.shape} width={width} height={height} />
       <p className={`shape-text ${isInLines ? "in-lines" : ""}`} style={{ top: textTop }}>
         {lines.join("\n")}
@@ -625,6 +691,7 @@ function ProjectTag({ tag }: { tag: Tag | undefined }) {
   if (!tag) return null;
   return (
     <p className={`project-tag ${tag.isOutside ? "outside" : ""}`} title={tag.isOutside ? undefined : `Project ${tag.text}`}>
+      {tag.color && <span className="project-color" style={{ background: tag.color }} />}
       {tag.text}
     </p>
   );

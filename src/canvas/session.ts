@@ -1,4 +1,4 @@
-import { applyOperations, parseDiagram, type Diagram, type Operation, type Target } from "../core/index.js";
+import { applyOperations, isStyleField, parseDiagram, type Diagram, type Operation, type Target } from "../core/index.js";
 import { isSameTarget, partOf, wordsOf } from "./fields.js";
 import type { Snapshot } from "../server/diagram-file.js";
 import { exportFiles, loadDiagram, save, type Request } from "./api.js";
@@ -410,9 +410,11 @@ export function isDraftOf(draft: FieldDraft, target: Target, field: string): boo
   return draft.field === field && isSameTarget(draft.target, target);
 }
 
-/** The value of a field as JSON, or nothing if it is not there. */
+/** The value of a field as JSON, or nothing if it is not there. Those of a style are in the layout. */
 function jsonOf(source: string, target: Target, field: string): string {
-  return JSON.stringify(partOf(JSON.parse(source), target)?.values[field]) ?? "";
+  const diagram: Diagram = JSON.parse(source);
+  const entry = isStyleField(field) && target.kind !== "diagram" ? diagram.layout?.[target.id] : partOf(diagram, target)?.values;
+  return JSON.stringify((entry as Record<string, unknown> | null | undefined)?.[field]) ?? "";
 }
 
 /** Whether a field has something that the text of the diagram does not. */
@@ -421,7 +423,11 @@ function isTyped({ operation }: FieldDraft, source: string): boolean {
   return !result.ok || result.source !== source;
 }
 
-function leftField({ operation, title, field, messages }: FieldDraft): Unsaved {
+function leftField({ operation, title, field, shown, messages }: FieldDraft): Unsaved {
+  if (operation.op === "style") {
+    const summary = shown === "" ? `Cleared ${wordsOf(field)} of ${title}.` : `Set ${wordsOf(field)} of ${title} to ${shown}.`;
+    return { summary, messages };
+  }
   if (operation.op !== "set") return { summary: `Cleared ${field} of ${title}.`, messages };
   const { value } = operation;
   return { summary: `Set ${field} of ${title} to ${typeof value === "string" ? value : JSON.stringify(value)}.`, messages };

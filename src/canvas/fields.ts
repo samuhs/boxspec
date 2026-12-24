@@ -377,6 +377,10 @@ function pathsOf(spec: FieldSpec, path: string, shown: unknown): string[] {
   );
 }
 
+export function isArrow<Any extends Target>(target: Any | undefined): target is Extract<Any, { kind: "relation" | "flow" }> {
+  return target?.kind === "relation" || target?.kind === "flow";
+}
+
 export function isSameTarget(one: Target, other: Target): boolean {
   return keyOf(one) === keyOf(other);
 }

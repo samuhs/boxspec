@@ -11,6 +11,8 @@ const ICONS = {
     <path d="M10 3v14M3 10h14M8 5l2-2 2 2M8 15l2 2 2-2M5 8l-2 2 2 2M15 8l2 2-2 2" />
   ),
   link: <path d="M3 12h4v4H3zM13 4h4v4h-4zM7 14h3V6h3" />,
+  paint: <path d="M4 3.500h10.500v4H4zM14.500 5.500H17v4.500h-7v2.500M8.700 12.500h2.600v4.500H8.700z" />,
+  style: <path d="M3.500 6h6M13.500 6h3M3.500 14h3M10.500 14h6M9.500 4h4v4h-4zM6.500 12h4v4h-4z" />,
   rename: <path d="M4 16l.7-3.200L13 4.500l2.500 2.500-8.300 8.300zM11.300 6.200l2.500 2.500" />,
   collapse: <path d="M4 10h12M7 3.500l3 3 3-3M7 16.500l3-3 3 3" />,
   expand: <path d="M4 10h12M7 6l3-3 3 3M7 14l3 3 3-3" />,
