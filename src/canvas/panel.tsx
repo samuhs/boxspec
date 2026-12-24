@@ -1,11 +1,11 @@
-import { Fragment, useEffect, useId, useRef, useState, type FocusEvent, type KeyboardEvent, type ReactNode } from "react";
-import { isStyleField, type Diagram, type Target } from "../core/index.js";
+import { useEffect, useId, useRef, useState, type FocusEvent, type KeyboardEvent, type ReactNode } from "react";
+import { isStyleField, type Diagram, type OpenDecision, type Target } from "../core/index.js";
 import {
-  fieldsOf,
   keyOf,
   labelOf,
   problemsAt,
   saving,
+  sectionsOf,
   shownValue,
   typedValue,
   wordsOf,
@@ -13,8 +13,9 @@ import {
   type Option,
   type Part,
   type Row,
+  type Section,
 } from "./fields.js";
-import { IconButton } from "./icon-button.js";
+import { Icon, IconButton } from "./icon-button.js";
 import "./panel.css";
 import { Refused } from "./refused.js";
 import { ShapeIcon, shapeOfPart } from "./shapes.js";
@@ -32,6 +33,8 @@ interface Props {
   state: SessionState;
   diagram: Diagram;
   part: Part;
+  /** Of the whole diagram. */
+  decisions: OpenDecision[];
   /** Closed, it only shows what was typed and is not saved. */
   isOpen: boolean;
   onClose: () => void;
@@ -43,13 +46,27 @@ interface Props {
   onOpen: (field: { target: Target; field?: string }) => void;
   /** Gives the keyboard back to the box or arrow. */
   onBack: () => void;
+  /** Whether a name is being typed in the header, where it can be seen. */
+  isNaming: boolean;
 }
 
 /** All the fields of what is selected. Each one is saved when the author leaves it. */
-export function Panel({ session, state, diagram, part, isOpen, onClose, wanted, onOpen, onBack, ...props }: Props) {
+export function Panel({ session, state, diagram, part, decisions, isOpen, onClose, wanted, onOpen, onBack, ...props }: Props) {
   const panel = useRef<HTMLElement>(null);
   const { target, title, type, name, system } = part;
   const key = keyOf(target);
+  const sections = sectionsOf(diagram, part);
+  /** By title, so that what the author does not need stays closed for every box. */
+  const [closed, setClosed] = useState<string[]>([]);
+  const sectionOf = (path: string | undefined) =>
+    sections.find(({ fields }) => fields.some(({ field }) => field === path?.split("[")[0])) ?? sections[0]!;
+  // What the author goes to is never in a part that is closed.
+  const [reached, setReached] = useState(wanted);
+  if (wanted !== reached) {
+    setReached(wanted);
+    const { title } = sectionOf(wanted?.path);
+    if (closed.includes(title)) setClosed(closed.filter((other) => other !== title));
+  }
   useEffect(() => (isOpen ? session.closeFields : undefined), [session, key, isOpen]);
   useEffect(() => {
     if (wanted && panel.current) controlAt(panel.current, wanted.path)?.focus();
@@ -59,15 +76,17 @@ export function Panel({ session, state, diagram, part, isOpen, onClose, wanted, 
       if (event.key !== "F4" || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
       if (document.querySelector("dialog[open]")) return;
       event.preventDefault();
-      if (!panel.current) onOpen({ target });
-      else if (panel.current.contains(document.activeElement)) onBack();
-      else controlAt(panel.current)?.focus();
+      if (panel.current?.contains(document.activeElement)) onBack();
+      else onOpen({ target });
     };
     addEventListener("keydown", onKey);
     return () => removeEventListener("keydown", onKey);
   }, [onBack, onOpen, key]);
-  const isShown = (draft: FieldDraft) =>
-    isOpen && keyOf(draft.target) === key && (props.hasStyleDetails || !isStyleField(draft.field));
+  const isShown = ({ target, field }: FieldDraft) => {
+    if (props.isNaming && target.kind === "diagram" && field === "name") return true;
+    if (!isOpen || keyOf(target) !== key) return false;
+    return isStyleField(field) ? props.hasStyleDetails : !closed.includes(sectionOf(field).title);
+  };
   const elsewhere = state.fields.filter((draft) => !draft.isSaved && !isShown(draft));
   const typedElsewhere = elsewhere.length > 0 && (
     <div className="elsewhere" role="group" aria-label="Typed and not saved">
@@ -112,39 +131,88 @@ export function Panel({ session, state, diagram, part, isOpen, onClose, wanted, 
         </p>
       )}
       {typedElsewhere}
-      {fieldsOf(diagram, part).map((spec, index, all) => {
-        const heading = index > 0 && headingBefore(spec.field, all);
-        const draft = state.fields.find((other) => isDraftOf(other, target, spec.field));
+      {sections.map((section) => {
+        const { title } = section;
+        const isClosed = closed.includes(title);
+        const open = decisions.filter(
+          (decision) => keyOf(decision.target) === key && section.fields.some(({ field }) => field === decision.field),
+        );
         return (
           // The controls of another part are other controls.
-          <Fragment key={`${key} ${spec.field}`}>
-            {heading && <h3>{heading}</h3>}
-            <Field
-              spec={spec}
-              part={part}
-              draft={draft}
-              session={session}
-              // What was being typed can still be finished.
-              isStopped={isStopped && (!draft || draft.isSaved === true)}
-            />
-          </Fragment>
+          <FieldSection
+            key={`${key} ${title}`}
+            section={section}
+            open={open.length}
+            isClosed={isClosed}
+            onToggle={() => setClosed(isClosed ? closed.filter((other) => other !== title) : [...closed, title])}
+          >
+            {section.fields.map((spec) => {
+              const draft = state.fields.find((other) => isDraftOf(other, target, spec.field));
+              return (
+                <Field
+                  key={spec.field}
+                  spec={spec}
+                  part={part}
+                  draft={draft}
+                  session={session}
+                  isAlone={section.fields.length === 1 && labelOf(spec.field) === title}
+                  isOpenDecision={open.some(({ field, question }) => field === spec.field && !question)}
+                  // What was being typed can still be finished.
+                  isStopped={isStopped && (!draft || draft.isSaved === true)}
+                />
+              );
+            })}
+          </FieldSection>
         );
       })}
     </aside>
   );
 }
 
-/** What is decided about a part comes first, and then what it links or what it is called, and what is said about it. */
-function headingBefore(field: string, all: FieldSpec[]): string | undefined {
-  if (field === "from") return "Ends";
-  if (field === "name") return "Name and notes";
-  return field === "notes" && !all.some((other) => other.field === "name") ? "Notes" : undefined;
+interface SectionProps {
+  section: Section;
+  /** How many decisions are open in it. */
+  open: number;
+  isClosed: boolean;
+  onToggle: () => void;
+  children: ReactNode;
+}
+
+function FieldSection({ section: { title, icon }, open, isClosed, onToggle, children }: SectionProps) {
+  const id = useId();
+  const count = open === 1 ? "1 open decision" : `${open} open decisions`;
+  return (
+    <section className="field-section" aria-label={title}>
+      <h3>
+        <button
+          type="button"
+          className="section-toggle"
+          aria-label={open > 0 ? `${title}, ${count}` : title}
+          aria-expanded={!isClosed}
+          aria-controls={id}
+          onClick={onToggle}
+        >
+          <Icon name={icon} />
+          <span>{title}</span>
+          {open > 0 && (
+            <span className="open-count" title={count}>
+              {open} open
+            </span>
+          )}
+          <Icon name="arrow" />
+        </button>
+      </h3>
+      <div id={id} hidden={isClosed}>
+        {children}
+      </div>
+    </section>
+  );
 }
 
 const CONTROLS = "input:enabled, textarea:enabled, select:enabled, button:enabled";
 
 /** The first one, without a path. A list with nothing in it has only the button that adds to it. */
-function controlAt(panel: HTMLElement, path?: string): HTMLElement | null {
+function controlAt(panel: HTMLElement, path: string | undefined): HTMLElement | null {
   if (path === undefined) return panel.querySelector<HTMLElement>(`.field :is(${CONTROLS})`);
   const [field = ""] = path.split("[");
   return (
@@ -158,10 +226,17 @@ interface FieldProps {
   part: Part;
   draft: FieldDraft | undefined;
   session: Session;
+  /** Whether its part has only this, and the same name. */
+  isAlone: boolean;
+  /** Whether the export asks for it. */
+  isOpenDecision: boolean;
   isStopped: boolean;
 }
 
-function Field({ spec, part, draft, session, isStopped }: FieldProps) {
+/** The controls that take one short line, which goes beside the name of the field. */
+const SHORT = ["line", "choice"];
+
+function Field({ spec, part, draft, session, isAlone, isOpenDecision, isStopped }: FieldProps) {
   const { target, title, values } = part;
   const { field } = spec;
   const saved = values[field];
@@ -180,13 +255,24 @@ function Field({ spec, part, draft, session, isStopped }: FieldProps) {
     if (!event.currentTarget.contains(event.relatedTarget)) finish();
   };
 
+  const isEmpty = !isNotApplicable && (shown === undefined || shown === "" || isEmptyList);
+  const isBeside = !isAlone && (isNotApplicable || isEmptyList || SHORT.includes(spec.kind));
+  const reason = isNotApplicable ? "Does not apply" : spec.kind === "closed" || spec.kind === "mark" ? spec.reason : undefined;
   return (
-    <div className={`field ${isEmptyList ? "empty" : ""} ${field === "customFields" ? "custom-fields" : ""}`} data-field={field}>
+    <div
+      className={["field", isBeside && "beside", isEmpty && "empty", isAlone && "alone", isOpenDecision && "undecided", `control-${spec.kind}`].filter(Boolean).join(" ")}
+      data-field={field}
+    >
       <span className="field-name" aria-hidden="true">
         {label}
       </span>
-      {(spec.kind === "closed" || spec.kind === "mark") && <p className="reason">{spec.reason}</p>}
-      {!isNotApplicable && spec.kind !== "closed" && spec.kind !== "mark" && (
+      {isOpenDecision && (
+        <span id={`${id}-open`} className="to-decide">
+          to decide
+        </span>
+      )}
+      {reason && <p className="reason">{reason}</p>}
+      {!reason && (
         <div
           className="field-value"
           onBlur={leave}
@@ -206,6 +292,7 @@ function Field({ spec, part, draft, session, isStopped }: FieldProps) {
             onFinish={finish}
             problems={problems}
             problemId={id}
+            description={isOpenDecision ? `${id}-open` : undefined}
           />
         </div>
       )}
@@ -260,18 +347,20 @@ interface ValueProps {
   problems: Map<string, string>;
   /** Starts the id of what says each problem. */
   problemId: string;
+  /** The id of what else is said about it. */
+  description?: string | undefined;
 }
 
 /** The control of a field, or of a field inside an entry of a list. */
 function Value(props: ValueProps) {
-  const { spec, label, path, shown, isStopped, hasFocus, onType, onFinish, problems, problemId } = props;
+  const { spec, label, path, shown, isStopped, hasFocus, onType, onFinish, problems, problemId, description } = props;
   const suggestionsId = useId();
   const isWrong = problems.has(path);
   const common = {
     "aria-label": label,
     "data-path": path,
     "aria-invalid": isWrong,
-    "aria-describedby": isWrong ? `${problemId}-${path}` : undefined,
+    "aria-describedby": isWrong ? `${problemId}-${path}` : description,
     autoFocus: hasFocus,
   };
   switch (spec.kind) {
@@ -282,7 +371,7 @@ function Value(props: ValueProps) {
             {...common}
             list={spec.suggestions && suggestionsId}
             value={(shown as string | undefined) ?? ""}
-            placeholder={spec.hint}
+            placeholder={spec.hint ?? "not said"}
             readOnly={isStopped}
             onChange={(event) => onType(event.target.value)}
             onKeyDown={(event) => isEnter(event) && onFinish()}
@@ -297,16 +386,16 @@ function Value(props: ValueProps) {
         </>
       );
     case "text":
-    case "lines":
+      return <LongText {...common} text={(shown as string | undefined) ?? ""} readOnly={isStopped} onType={onType} />;
+    case "lines": {
+      const text = (shown as string | undefined) ?? "";
       return (
-        <LongText
-          {...common}
-          text={(shown as string | undefined) ?? ""}
-          placeholder={spec.kind === "lines" ? `${spec.hint}, one per line` : undefined}
-          readOnly={isStopped}
-          onType={onType}
-        />
+        <div className="line-list">
+          <LongText {...common} text={text} placeholder={`${spec.hint}, one per line`} readOnly={isStopped} onType={onType} />
+          {text.trim() !== "" && <LinesView text={text} split={spec.split} />}
+        </div>
       );
+    }
     case "choice":
       return (
         <Choice
@@ -320,6 +409,25 @@ function Value(props: ValueProps) {
           }}
         />
       );
+    case "flag": {
+      const word = shown === true ? spec.words.yes : shown === false ? spec.words.no : spec.words.unknown;
+      return (
+        <button
+          {...common}
+          type="button"
+          className="flag"
+          aria-pressed={shown === undefined ? "mixed" : Boolean(shown)}
+          title={`Click to change: ${spec.words.yes}, ${spec.words.no} or not said`}
+          disabled={isStopped}
+          onClick={(event) => {
+            event.currentTarget.focus(); // Safari does not do it, and the list is saved when the keyboard leaves it.
+            onType(shown === true ? false : shown === false ? undefined : true);
+          }}
+        >
+          {word}
+        </button>
+      );
+    }
     case "texts":
       return (
         <Entries {...props} list={shown as string[]} blank="">
@@ -338,30 +446,73 @@ function Value(props: ValueProps) {
     case "rows":
       return (
         <Entries {...props} list={(shown as Row[] | undefined) ?? []} blank={{}}>
-          {(row, index, hasFocus, onChange, onNext) =>
-            spec.columns.map((column, position) => (
-              <div key={column.field} className={`cell ${column.field}`} title={column.field}>
-                <Value
-                  spec={column.kind === "line" ? { ...column, hint: column.field } : column}
-                  label={`${label} ${index + 1} ${wordsOf(column.field)}`}
-                  path={`${path}[${index}].${column.field}`}
-                  shown={row[column.field]}
-                  isStopped={isStopped}
-                  hasFocus={hasFocus && position === 0}
-                  onType={(value) => onChange({ ...row, [column.field]: value })}
-                  onFinish={column.kind === "line" ? onNext : () => {}}
-                  problems={problems}
-                  problemId={problemId}
-                />
-                <Problem id={problemId} path={`${path}[${index}].${column.field}`} problems={problems} />
-              </div>
-            ))
-          }
+          {(row, index, hasFocus, onChange, onNext) => (
+            <Cells {...props} columns={spec.columns} {...{ row, index, hasFocus, onChange, onNext }} />
+          )}
         </Entries>
       );
     default:
       return null;
   }
+}
+
+interface CellsProps extends Omit<ValueProps, "spec"> {
+  columns: FieldSpec[];
+  row: Row;
+  index: number;
+  hasFocus: boolean;
+  onChange: (row: Row) => void;
+  onNext: () => void;
+}
+
+/** The fields of one entry of a list, as a line of a table. */
+function Cells({ columns, label, path, row, index, isStopped, hasFocus, onChange, onNext, problems, problemId }: CellsProps) {
+  /** What the author asked for, or had something when the keyboard got to it. */
+  const [asked, setAsked] = useState<{ field: string; isNew: boolean }>();
+  return columns.map((column, position) => {
+    const { field } = column;
+    const name = `${label} ${index + 1} ${wordsOf(field)}`;
+    const place = `${path}[${index}].${field}`;
+    if (column.isAside && !row[field] && asked?.field !== field && !problems.has(place)) {
+      const title = `Add ${wordsOf(field)}`;
+      return (
+        <button
+          key={field}
+          type="button"
+          className="ask"
+          aria-label={`${title} to ${label} ${index + 1}`}
+          title={title}
+          disabled={isStopped}
+          onClick={() => setAsked({ field, isNew: true })}
+        >
+          <Icon name="noteOf" />
+        </button>
+      );
+    }
+    return (
+      <div
+        key={field}
+        className={`cell ${field}`}
+        // What does not fit, or what it is for while there is nothing in it.
+        title={column.kind === "line" ? (row[field] as string | undefined) || wordsOf(field) : undefined}
+        onFocus={() => column.isAside && !asked && setAsked({ field, isNew: false })}
+      >
+        <Value
+          spec={column.kind === "line" ? { ...column, hint: field } : column}
+          label={name}
+          path={place}
+          shown={row[field]}
+          isStopped={isStopped}
+          hasFocus={(hasFocus && position === 0) || (asked?.field === field && asked.isNew)}
+          onType={(value) => onChange({ ...row, [field]: value })}
+          onFinish={column.kind === "line" ? onNext : () => {}}
+          problems={problems}
+          problemId={problemId}
+        />
+        <Problem id={problemId} path={place} problems={problems} />
+      </div>
+    );
+  });
 }
 
 interface EntriesProps<Entry> extends ValueProps {
@@ -378,7 +529,7 @@ interface EntriesProps<Entry> extends ValueProps {
 }
 
 /** A list that grows with a button and, where Enter does not break the line, with that key. */
-function Entries<Entry>({ list, blank, label, isStopped, onType, onFinish, children }: EntriesProps<Entry>) {
+function Entries<Entry>({ list, blank, label, path, isStopped, description, onType, onFinish, children }: EntriesProps<Entry>) {
   const add = useRef<HTMLButtonElement>(null);
   const [added, setAdded] = useState<number>();
   const addEntry = () => {
@@ -414,8 +565,8 @@ function Entries<Entry>({ list, blank, label, isStopped, onType, onFinish, child
           </button>
         </div>
       ))}
-      <button ref={add} type="button" className="add" aria-label={`Add to ${label}`} disabled={isStopped} onClick={addEntry}>
-        Add
+      <button ref={add} type="button" className="add" aria-label={`Add to ${label}`} aria-describedby={description} disabled={isStopped} onClick={addEntry}>
+        {path.includes(".") ? `Add ${wordsOf(path.split(".").at(-1)!).replace(/s$/, "")}` : "Add"}
       </button>
     </div>
   );
@@ -442,6 +593,29 @@ function LongText({ text, onType, ...props }: LongTextProps) {
       value={lines.join("\n")}
       onChange={(event) => onType(retype(text, event.target.value))}
     />
+  );
+}
+
+/** What each line starts with, in groups: that and the rest. Only for the eyes, because the text stays as it is. */
+const SPLITS = {
+  code: /^\s*(\d{3}(?=[\s:]|$)|[^\s:]+(?=:\s))[\s:]*(.*)$/,
+  case: /^(.+?:)\s+(.*)$/,
+};
+
+/** The lines, easier to read than in the control under them, which shows again when it is typed in. */
+function LinesView({ text, split }: { text: string; split: "code" | "case" | undefined }) {
+  return (
+    <div className={`lines-view ${split ?? ""}`} aria-hidden="true">
+      {text.split(LINE_BREAK).map((line, index) => {
+        const [, start, rest] = (split && SPLITS[split].exec(line)) || [];
+        return (
+          <p key={index}>
+            {start !== undefined && <span className={`line-${split}`}>{start}</span>}
+            <span>{start === undefined ? line : rest}</span>
+          </p>
+        );
+      })}
+    </div>
   );
 }
 

@@ -87,12 +87,14 @@ export type Control =
   | { kind: "line"; hint?: string; suggestions?: readonly string[] }
   /** Several lines. */
   | { kind: "text" }
-  /** A list with one entry in each line. */
-  | { kind: "lines"; hint: string }
+  /** A list with one entry in each line. `split` is what an entry starts with, if that is shown apart from the rest. */
+  | { kind: "lines"; hint: string; split?: "code" | "case" }
   /** A list whose entries can have several lines. */
   | { kind: "texts" }
   | { kind: "rows"; columns: FieldSpec[] }
   | { kind: "choice"; options: Option[] }
+  /** Yes, no or not said, in one word that a click changes. */
+  | { kind: "flag"; words: { yes: string; no: string; unknown: string } }
   /** Nothing to type: it only applies or not. */
   | { kind: "mark"; reason: string }
   /** Why there is nothing to fill in here. */
@@ -103,14 +105,20 @@ export type FieldSpec = Control & {
   isRequired?: boolean;
   /** Whether the author can say that it does not apply. */
   canBeNotApplicable?: boolean;
+  /** In an entry of a list, whether it only takes room when it has something. */
+  isAside?: boolean;
 };
 
-const NAME: FieldSpec = { field: "name", kind: "line", isRequired: true };
-const ANNOTATIONS: FieldSpec[] = [
+export const NAME: FieldSpec = { field: "name", kind: "line", isRequired: true };
+const NOTES: FieldSpec[] = [
   { field: "notes", kind: "texts" },
   { field: "questions", kind: "texts" },
-  { field: "customFields", kind: "rows", columns: [NAME, { field: "value", kind: "text", isRequired: true }] },
 ];
+const CUSTOM_FIELDS: FieldSpec = {
+  field: "customFields",
+  kind: "rows",
+  columns: [NAME, { field: "value", kind: "text", isRequired: true }],
+};
 const REQUIREMENTS: FieldSpec = {
   field: "requirements",
   kind: "rows",
@@ -121,14 +129,10 @@ const DATA_FIELDS: FieldSpec[] = [
   { field: "type", kind: "line" },
   {
     field: "required",
-    kind: "choice",
-    options: [
-      { value: undefined, label: "not said" },
-      { value: true, label: "required" },
-      { value: false, label: "optional" },
-    ],
+    kind: "flag",
+    words: { yes: "required", no: "optional", unknown: "required?" },
   },
-  { field: "note", kind: "line" },
+  { field: "note", kind: "line", isAside: true },
 ];
 const INPUT: FieldSpec = { field: "input", kind: "rows", columns: DATA_FIELDS, canBeNotApplicable: true };
 const OUTPUT: FieldSpec = { ...INPUT, field: "output" };
@@ -136,105 +140,152 @@ const OUTPUT: FieldSpec = { ...INPUT, field: "output" };
 const BOX_KIND: FieldSpec = { field: "kind", kind: "line", hint: "such as worker", suggestions: BOX_KINDS };
 const technology = (hint: string): FieldSpec => ({ field: "technology", kind: "line", hint: `such as ${hint}`, canBeNotApplicable: true });
 
+type SectionIcon = "behavior" | "contract" | "general" | "link" | "notes" | "requirements" | "shapes" | "technology";
+
+/** Fields that are about the same, under a title. */
+export interface Section {
+  title: string;
+  icon: SectionIcon;
+  fields: FieldSpec[];
+}
+
 /**
- * The fields of a part, in the order that they are filled in. What is decided comes before the name,
- * because the heading of the panel already shows it and F2 changes it.
+ * The fields of a part. What it is and does comes first, then what is said about it, and last what everything has.
+ * The name is there and not at the start, because the heading of the panel already shows it and F2 changes it.
  */
-export function fieldsOf(diagram: Diagram, part: Part): FieldSpec[] {
-  const rest = [NAME, ...ANNOTATIONS];
-  const status = statusOf(part);
-  // Only a shared resource has one.
+export function sectionsOf(diagram: Diagram, part: Part): Section[] {
+  const section = (title: string, icon: SectionIcon, ...fields: FieldSpec[]): Section => ({ title, icon, fields });
+  const notes = section("Notes and questions", "notes", ...NOTES);
+  // Only a shared resource has an owner, and an item is in the project of its system.
   const owner = part.system ? [] : [ownerIn(diagram)];
-  // An item is in the one of its system.
   const project = part.system ? [] : projectIn(diagram);
+  const general = (...fields: FieldSpec[]) => section("General", "general", ...fields, CUSTOM_FIELDS);
+  const rest = [notes, general(NAME, statusOf(part), ...project)];
   switch (part.type) {
     case "diagram":
-      return [{ field: "objective", kind: "text" }, ...rest];
+      return [general({ field: "objective", kind: "text" }, NAME), notes];
     case "system":
       return [
-        { field: "stack", kind: "line", hint: "such as Python, FastAPI", canBeNotApplicable: true },
-        BOX_KIND,
-        status,
-        ...project,
-        { field: "repository", kind: "line" },
-        REQUIREMENTS,
+        section(
+          "Technology",
+          "technology",
+          { field: "stack", kind: "line", hint: "such as Python, FastAPI", canBeNotApplicable: true },
+          BOX_KIND,
+          { field: "repository", kind: "line", hint: "such as orders-api" },
+        ),
+        section("Requirements", "requirements", REQUIREMENTS),
         ...rest,
       ];
     case "endpoint":
       return [
-        { field: "protocol", kind: "line", hint: "HTTP, if left empty" },
-        INPUT,
-        OUTPUT,
-        { field: "errors", kind: "lines", hint: "such as 404: unknown order", canBeNotApplicable: true },
-        { field: "authentication", kind: "line", hint: "such as Bearer JWT", canBeNotApplicable: true },
-        status,
-        REQUIREMENTS,
+        section(
+          "Contract",
+          "contract",
+          { field: "protocol", kind: "line", hint: "HTTP, if left empty" },
+          INPUT,
+          OUTPUT,
+          { field: "errors", kind: "lines", split: "code", hint: "such as 404: unknown order", canBeNotApplicable: true },
+          { field: "authentication", kind: "line", hint: "such as Bearer JWT", canBeNotApplicable: true },
+        ),
+        section("Requirements", "requirements", REQUIREMENTS),
         ...rest,
       ];
     case "component":
-      return [{ field: "responsibility", kind: "text" }, BOX_KIND, status, ...rest];
-    case "tool":
-      return [{ field: "description", kind: "text", canBeNotApplicable: true }, INPUT, OUTPUT, status, ...rest];
-    case "database":
-      return [technology("PostgreSQL"), { field: "entities", kind: "lines", hint: "such as orders" }, ...owner, status, ...project, ...rest];
+      return [section("What it does", "behavior", { field: "responsibility", kind: "text" }, BOX_KIND), ...rest];
+    case "tool": {
+      const description: FieldSpec = { field: "description", kind: "text", canBeNotApplicable: true };
+      return [section("Contract", "contract", description, INPUT, OUTPUT), ...rest];
+    }
+    case "database": {
+      const entities: FieldSpec = { field: "entities", kind: "lines", hint: "such as orders" };
+      return [section("Data", "technology", technology("PostgreSQL"), entities, ...owner), ...rest];
+    }
     case "queue": {
       const topics: FieldSpec = {
         field: "topics",
         kind: "rows",
         columns: [NAME, { field: "fields", kind: "rows", columns: DATA_FIELDS }],
       };
-      return [technology("RabbitMQ"), topics, ...owner, status, ...project, ...rest];
+      return [section("Data", "technology", technology("RabbitMQ"), topics, ...owner), ...rest];
     }
-    case "shape":
+    case "shape": {
+      const options = SHAPE_FORMS.map((form) => ({ value: form, label: form }));
       return [
-        { field: "text", kind: "text", isRequired: true },
-        { field: "shape", kind: "choice", isRequired: true, options: SHAPE_FORMS.map((form) => ({ value: form, label: form })) },
-        ...project,
+        section(
+          "What it says",
+          "shapes",
+          { field: "text", kind: "text", isRequired: true },
+          { field: "shape", kind: "choice", isRequired: true, options },
+          ...project,
+        ),
       ];
+    }
     case "project":
-      return [NAME];
+      return [section("General", "general", NAME)];
     case "flow": {
       const shapes = (diagram.shapes ?? []).map((shape): Option => ({ value: shape.id, label: shapeName(shape), group: "Shapes" }));
       const end: Control = { kind: "choice", options: [...shapes, ...endsIn(diagram)] };
       return [
-        { field: "label", kind: "line", hint: "such as yes" },
-        { field: "from", ...end, isRequired: true },
-        { field: "to", ...end, isRequired: true },
+        section(
+          "Flow",
+          "link",
+          { field: "label", kind: "line", hint: "such as yes" },
+          { field: "from", ...end, isRequired: true },
+          { field: "to", ...end, isRequired: true },
+        ),
       ];
     }
     default:
-      return [...relationFields(diagram, part), ...ANNOTATIONS];
+      return [...relationSections(diagram, part), notes, general()];
   }
 }
 
-function relationFields(diagram: Diagram, { values }: Part): FieldSpec[] {
+function relationSections(diagram: Diagram, { values }: Part): Section[] {
   const relation = resolveRelation(diagram, values.id as string)!;
   const end: Control = { kind: "choice", options: endsIn(diagram) };
   return [
-    { field: "protocol", kind: "line", hint: "such as HTTP/JSON", canBeNotApplicable: true },
     {
-      field: "sync",
-      kind: "choice",
-      options: [
-        { value: undefined, label: "not said" },
-        { value: true, label: "sync, the origin waits for the answer" },
-        { value: false, label: "async" },
+      title: "Contract",
+      icon: "contract",
+      fields: [
+        { field: "protocol", kind: "line", hint: "such as HTTP/JSON", canBeNotApplicable: true },
+        {
+          field: "sync",
+          kind: "choice",
+          options: [
+            { value: undefined, label: "not said" },
+            { value: true, label: "sync, the origin waits for the answer" },
+            { value: false, label: "async" },
+          ],
+        },
       ],
     },
-    { field: "timeout", kind: "line", hint: "such as 1 s" },
-    { field: "onFailure", kind: "line", canBeNotApplicable: true },
-    isContract(relation)
-      ? { field: "scenarios", kind: "lines", hint: "such as unknown sku: order refused" }
-      : {
-          field: "scenarios",
-          kind: "closed",
-          reason: "Only for a relation between systems or with a shared resource. This one stays inside one system.",
-        },
-    { field: "from", ...end, isRequired: true },
-    { field: "to", ...end, isRequired: true },
-    relation.to.item?.type === "endpoint"
-      ? { field: "endpoint", kind: "closed", reason: "“To” already points to an endpoint." }
-      : { field: "endpoint", kind: "mark", reason: "Mark n/a if the destination has no endpoint.", canBeNotApplicable: true },
+    {
+      title: "Behavior",
+      icon: "behavior",
+      fields: [
+        { field: "timeout", kind: "line", hint: "such as 1 s" },
+        { field: "onFailure", kind: "line", hint: "such as retry 3 times", canBeNotApplicable: true },
+        isContract(relation)
+          ? { field: "scenarios", kind: "lines", split: "case", hint: "such as unknown sku: order refused" }
+          : {
+              field: "scenarios",
+              kind: "closed",
+              reason: "Only for a relation between systems or with a shared resource. This one stays inside one system.",
+            },
+      ],
+    },
+    {
+      title: "Ends",
+      icon: "link",
+      fields: [
+        { field: "from", ...end, isRequired: true },
+        { field: "to", ...end, isRequired: true },
+        relation.to.item?.type === "endpoint"
+          ? { field: "endpoint", kind: "closed", reason: "“To” already points to an endpoint." }
+          : { field: "endpoint", kind: "mark", reason: "Mark n/a if the destination has no endpoint.", canBeNotApplicable: true },
+      ],
+    },
   ];
 }
 
@@ -271,7 +322,7 @@ function endsIn(diagram: Diagram): Option[] {
 
 /** What a control shows for the value of a field. */
 export function shownValue({ kind }: Control, saved: unknown): unknown {
-  if (kind === "choice" || kind === "mark") return saved;
+  if (kind === "choice" || kind === "flag" || kind === "mark") return saved;
   if (kind === "line" || kind === "text") return typeof saved === "string" ? saved : "";
   const list = Array.isArray(saved) ? saved : [];
   return kind === "lines" ? list.join("\n") : list;

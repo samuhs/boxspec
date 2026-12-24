@@ -211,6 +211,7 @@ function OpenSheet({ diagram, file, session }: Props) {
         onPanel={setHasPanel}
         settings={settings}
         onDetails={() => open(THE_DIAGRAM, undefined)}
+        isNaming={isNaming}
         onNaming={setIsNaming}
         hasDecisions={decisions.length > 0 ? showsDecisions : undefined}
         onDecisions={setShowsDecisions}
@@ -310,6 +311,8 @@ function OpenSheet({ diagram, file, session }: Props) {
         state={state}
         diagram={diagram}
         part={part}
+        decisions={decisions}
+        isNaming={isNaming}
         isOpen={hasPanel}
         onClose={() => setHasPanel(false)}
         wanted={wanted}

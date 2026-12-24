@@ -292,7 +292,8 @@ test("the style of a box goes to others with one click for each", async () => {
 test("with the keyboard only, a box gets a color, any other one, and none", async () => {
   const { folder, page } = await openStyle();
   await box(page, "System stock, change").focus();
-  await page.keyboard.press("F4"); // To the first field. The style is right before it.
+  await page.keyboard.press("F4"); // To the first field. The style is right before its part.
+  await page.keyboard.press("Shift+Tab");
   await page.keyboard.press("Shift+Tab");
   await expect.poll(() => page.evaluate("document.activeElement.getAttribute('aria-label')")).toBe("More styles");
   await page.keyboard.press("Shift+Tab");

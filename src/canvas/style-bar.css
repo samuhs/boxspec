@@ -12,44 +12,38 @@
 .swatches {
   display: grid;
   grid-template-columns: repeat(8, minmax(0, 1fr));
-  gap: 5px;
+  gap: 2px;
 }
 
-/* As a pot of paint. */
+/* A pot of paint in the middle of what a hand takes, so that the row is there and does not call. */
 .swatch {
   display: grid;
   place-items: center;
   min-width: 0;
-  height: 28px;
-  min-height: 0;
+  min-height: 26px;
   padding: 0;
-  border-radius: var(--round-s);
-}
-
-.swatch:not(.none) {
-  background: var(--fill);
-  border: 2px solid var(--line);
-}
-
-.swatch:hover:enabled {
-  border-color: var(--ink);
-}
-
-.swatch:not(.none):hover:enabled {
-  background: var(--fill);
+  border-radius: var(--round-xs);
 }
 
 .swatch svg {
-  width: 20px;
-  height: 20px;
+  width: 18px;
+  height: 18px;
+  padding: 1px;
   fill: none;
   stroke: var(--ink);
-  stroke-width: 2;
+  stroke-width: 2.4;
+  background: var(--fill);
+  border: 1.5px solid var(--line);
+  border-radius: 50%;
+}
+
+.swatch:hover:enabled {
+  background: var(--sunk);
 }
 
 .swatch .chosen {
   display: none;
-  stroke-width: 3;
+  stroke-width: 4;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
@@ -58,15 +52,20 @@
   display: inline;
 }
 
+.swatch[aria-pressed="true"] svg {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
 /* In the colours of the page: no style, and an arrow, which has only a line. */
-.swatch.none {
+.swatch.none svg {
   background: var(--surface);
-  border: 1px solid var(--control);
+  border-color: var(--control);
 }
 
 .swatch.none path:first-child {
-  stroke: var(--alarm);
-  stroke-width: 1.6;
+  stroke: var(--ink-soft);
+  stroke-width: 2;
 }
 
 .swatch.none[aria-pressed="true"] path:first-child,
@@ -74,13 +73,11 @@
   display: none;
 }
 
-.swatches.lines .swatch:not(.none) {
-  background: var(--raised);
-  border: 1px solid transparent;
-}
-
-.swatches.lines .swatch:not(.none):hover {
-  border-color: var(--control);
+.swatches.lines .swatch:not(.none) svg {
+  width: 24px;
+  height: 24px;
+  background: none;
+  border-color: transparent;
 }
 
 .swatches.lines .swatch:not(.none) path {
@@ -91,7 +88,6 @@
 .style-details {
   display: grid;
   gap: var(--s3);
-  margin: calc(-1 * var(--s3)) calc(-1 * var(--s6)) var(--s3);
   padding: var(--s3) var(--s6) var(--s6);
   border-bottom: 1px solid var(--line);
 }
