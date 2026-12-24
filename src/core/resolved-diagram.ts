@@ -27,6 +27,11 @@ export function isSystem(element: System | SharedResource): element is System {
   return element.type === "system";
 }
 
+/** Only a system has them. */
+export function itemsOf(element: System | SharedResource): Item[] {
+  return isSystem(element) ? (element.items ?? []) : [];
+}
+
 /** What an end is, unless it is a whole system. */
 export function partAt({ element, item }: End): Item | undefined {
   return isSystem(element) ? item : element;
@@ -41,10 +46,7 @@ export interface ResolvedRelation {
 
 /** Everything that a relation can link. */
 export function endsIn(diagram: Diagram): End[] {
-  return diagram.elements.flatMap((element) => {
-    const items = isSystem(element) ? (element.items ?? []) : [];
-    return [{ element }, ...items.map((item) => ({ element, item }))];
-  });
+  return diagram.elements.flatMap((element) => [{ element }, ...itemsOf(element).map((item) => ({ element, item }))]);
 }
 
 export function resolveRelations(diagram: Diagram): ResolvedRelation[] {
@@ -137,13 +139,6 @@ export function nameAmong(all: Named[], one: Named): string {
 export function projectName(diagram: Diagram, box: { project?: unknown }): string | undefined {
   const project = projectOf(diagram, box);
   return project && nameAmong(diagram.projects!, project);
-}
-
-/** The id of the project of anything that is drawn as a box. An item is in the one of its system. */
-export function projectIdOf(diagram: Diagram, id: string): string | undefined {
-  const isIt = (box: { id: string }) => box.id === id;
-  const element = diagram.elements.find((other) => isIt(other) || (isSystem(other) && other.items?.some(isIt)));
-  return (element ?? diagram.shapes?.find(isIt))?.project;
 }
 
 /** For itself and for the shared resources it owns. */

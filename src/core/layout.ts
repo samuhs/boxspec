@@ -1,8 +1,8 @@
 import type { Diagram } from "./diagram.js";
+import { everythingIn, isArrow } from "./identified.js";
 import { isObject } from "./json-text.js";
 import { formatPath } from "./path.js";
-import { isSystem } from "./resolved-diagram.js";
-import { isArrowId, NO_FILL, readStyleValue, STYLE_FIELDS, type Style } from "./style.js";
+import { NO_FILL, readStyleValue, STYLE_FIELDS, type Style } from "./style.js";
 
 // All that an entry of `layout` means, and what is ignored in it: the format accepts anything there, so what is wrong
 // is left out here, as if it was not in the file. What each value of a style can be is in style.ts.
@@ -56,15 +56,14 @@ export function withEntries(diagram: Diagram, entries: Record<string, unknown>):
 
 /** The styles that the drawing ignores, in words for whoever wrote the file. They never make a diagram invalid. */
 export function listStyleWarnings(diagram: Diagram): string[] {
-  const { elements, shapes = [], projects = [], relations = [], flows = [], layout = {} } = diagram;
-  const items = elements.filter(isSystem).flatMap((system) => system.items ?? []);
-  const drawn = new Set([...elements, ...items, ...shapes, ...projects, ...relations, ...flows].map(({ id }) => id));
-  return Object.keys(layout).flatMap((id) => {
-    if (!drawn.has(id)) return [];
+  const drawn = new Map(everythingIn(diagram).map((found) => [found.details.id, found]));
+  return Object.keys(diagram.layout ?? {}).flatMap((id) => {
+    const found = drawn.get(id);
+    if (!found) return [];
     const entry = entryOf(diagram, id);
     return STYLE_FIELDS.filter((field) => Object.hasOwn(entry, field)).flatMap((field) => {
       const read = readStyleValue(field, entry[field]);
-      const reason = field === "fillColor" && isArrowId(diagram, id) ? NO_FILL : read.ok ? undefined : read.reason;
+      const reason = field === "fillColor" && isArrow(found) ? NO_FILL : read.ok ? undefined : read.reason;
       return reason ? [`${formatPath(["layout", id, field])}: ${reason} The drawing ignores it.`] : [];
     });
   });

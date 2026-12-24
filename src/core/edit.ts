@@ -1,12 +1,13 @@
 import { z } from "zod";
-import type { Diagram, Flow, GenericShape, Project, Relation } from "./diagram.js";
+import type { Diagram, GenericShape, Project, System } from "./diagram.js";
 import { fileName } from "./file-name.js";
+import { endAt, everythingIn, findById, isArrow, KIND_OF, nameOf, typeOf, type Identified } from "./identified.js";
 import { rewriteJson } from "./json-text.js";
 import { entryOf } from "./layout.js";
 import { parseDiagram, type Problem } from "./parse.js";
 import { valueAt, type Path } from "./path.js";
-import { isArrowId, NO_FILL, readStyleValue, STYLE_FIELDS, type StyleField } from "./style.js";
-import { flowTitle, isSystem, projectIdOf, projectOf, relationTitle, resolveFlows, resolveRelations, shapeName, type Item } from "./resolved-diagram.js";
+import { NO_FILL, readStyleValue, STYLE_FIELDS, type StyleField } from "./style.js";
+import { isShape, isSystem, projectOf } from "./resolved-diagram.js";
 import { shorten } from "./text.js";
 
 const target = z.discriminatedUnion("kind", [
@@ -184,26 +185,29 @@ function add(diagram: Diagram, adding: Adding<"add">): Done {
   let place = "";
   let list: unknown[] = diagram.elements;
   if (parent !== undefined) {
-    const system = findElement(diagram, parent);
-    if (system.type !== "system") throw new Refusal(`Only a system has items, and ${label(system)} is not one.`);
+    const found = find(diagram, parent, "element");
+    const system = found.details;
+    if (system.type !== "system") throw new Refusal(`Only a system has items, and ${labelOf(diagram, found)} is not one.`);
     list = system.items ??= [];
     place = ` to ${system.name}`;
   }
   list.push(element); // If the format does not accept it, the final check says why.
-  return { created: { kind: "element", id: element.id }, summary: `Added ${label(element)}${place}${values}.` };
+  return { created: { kind: "element", id: element.id }, summary: `Added ${type} ${name}${place}${values}.` };
 }
 
 function addShape(diagram: Diagram, adding: Adding<"addShape">): Done {
   const { shape, text, from, project } = adding;
   const id = idOfNew(diagram, adding);
-  const inProject = project === undefined ? from && projectIdOf(diagram, from) : findProject(diagram, project).id;
+  const origin = from === undefined ? undefined : endAt(diagram, from);
+  const ownProject = origin && (isShape(origin) ? origin : origin.element).project;
+  const inProject = project === undefined ? ownProject : find(diagram, project, "project").details.id;
   (diagram.shapes ??= []).push({
     id,
     shape: shape as GenericShape["shape"], // The final check says if it is not one.
     text,
     ...(inProject && { project: inProject }),
   });
-  const after = from === undefined ? "" : ` after ${nameOf(findBox(diagram, from))}`;
+  const after = from === undefined ? "" : ` after ${nameOf(diagram, find(diagram, from, "element", "shape"))}`;
   if (from !== undefined) connect(diagram, from, id);
   return { created: { kind: "shape", id }, summary: `Added ${shape} "${text}"${after}.` };
 }
@@ -225,23 +229,18 @@ function startOf(text: string): string {
 }
 
 function connect(diagram: Diagram, from: string, to: string): Done {
-  const ends = [from, to].map((id) => findBox(diagram, id));
-  if (ends.some((end) => "shape" in end)) {
-    const id = newId(diagram, `${from}-${to}`, "flow");
-    (diagram.flows ??= []).push({ id, from, to });
-    return { created: { kind: "flow", id }, summary: `Added flow ${flowTitle(resolveFlows(diagram).at(-1)!)}.` };
-  }
-  const id = newId(diagram, `${from}-${to}`, "relation");
-  (diagram.relations ??= []).push({ id, from, to });
+  const ends = [from, to].map((id) => find(diagram, id, "element", "shape"));
+  const kind = ends.some((end) => end.kind === "shape") ? "flow" : "relation";
+  const details = { id: newId(diagram, `${from}-${to}`, kind), from, to };
+  if (kind === "flow") (diagram.flows ??= []).push(details);
+  else (diagram.relations ??= []).push(details);
   // With the systems, because this may be all that is left to do it again.
-  const title = relationTitle(resolveRelations(diagram).at(-1)!);
-  return { created: { kind: "relation", id }, summary: `Added relation ${title}.` };
+  return { created: { kind, id: details.id }, summary: `Added ${kind} ${nameOf(diagram, { kind, details })}.` };
 }
 
 /** It comes from the name, and stays the same when the name changes. */
 function newId(diagram: Diagram, name: string, type: string): string {
-  const { projects = [], relations = [], shapes = [], flows = [] } = diagram;
-  const used = new Set([...allElements(diagram), ...projects, ...relations, ...shapes, ...flows].map(({ id }) => id));
+  const used = new Set(everythingIn(diagram).map(({ details }) => details.id));
   const base = fileName(name) || type;
   let id = base;
   for (let count = 2; used.has(id); count++) id = `${base}-${count}`;
@@ -249,36 +248,28 @@ function newId(diagram: Diagram, name: string, type: string): string {
 }
 
 /** They hold the diagram together, so they only change through an operation of their own, or never. */
-const STRUCTURE = ["formatVersion", "id", "type", "elements", "items", "projects", "relations", "shapes", "flows", "layout", "__proto__"];
+const STRUCTURE = ["formatVersion", "id", "type", ...Object.keys(KIND_OF), "items", "layout", "__proto__"];
 
 function set(diagram: Diagram, target: Target, field: string, value: unknown): Done {
-  const found = findToChange(diagram, target, field);
-  const name = labelOf(diagram, target);
+  const { details, label, system } = findToChange(diagram, target, field);
   if (field === "project" && typeof value === "string") {
-    const project = projectFor(diagram, target, value);
-    found[field] = value;
-    return { selected: target, summary: `Put ${name} in project ${project.name}.` };
+    if (system) throw new Refusal(`${details.name} is in the project of its system, ${system.name}. Change it there.`);
+    const project = find(diagram, value, "project").details;
+    details[field] = value;
+    return { selected: target, summary: `Put ${label} in project ${project.name}.` };
   }
-  found[field] = value;
+  details[field] = value;
   const shown = typeof value === "string" ? value : JSON.stringify(value);
-  const summary = field === "name" ? `Renamed ${name} to ${shown}.` : `Set ${field} of ${name} to ${shown}.`;
+  const summary = field === "name" ? `Renamed ${label} to ${shown}.` : `Set ${field} of ${label} to ${shown}.`;
   return { selected: target, summary };
 }
 
 function clear(diagram: Diagram, target: Target, field: string): Done {
-  const found = findToChange(diagram, target, field);
-  const name = labelOf(diagram, target);
-  const old = field === "project" ? projectOf(diagram, found) : undefined;
-  const summary = old ? `Took ${name} out of project ${old.name}.` : `Cleared ${field} of ${name}.`;
-  delete found[field];
+  const { details, label } = findToChange(diagram, target, field);
+  const old = field === "project" ? projectOf(diagram, details) : undefined;
+  const summary = old ? `Took ${label} out of project ${old.name}.` : `Cleared ${field} of ${label}.`;
+  delete details[field];
   return { selected: target, summary };
-}
-
-/** The project that a box is going to. */
-function projectFor(diagram: Diagram, target: Target, id: string): Project {
-  const system = diagram.elements.filter(isSystem).find(({ items }) => items?.some((item) => target.kind === "element" && item.id === target.id));
-  if (system) throw new Refusal(`${nameOf(findBox(diagram, (target as { id: string }).id))} is in the project of its system, ${system.name}. Change it there.`);
-  return findProject(diagram, id);
 }
 
 /** The systems, shared resources and shapes that are in it stay, in no project. */
@@ -295,30 +286,29 @@ function removeProject(diagram: Diagram, project: Project): string {
 /** An element goes with all that would point to nothing without it. */
 function remove(diagram: Diagram, target: Target): Done {
   if (target.kind === "diagram") throw new Refusal("The diagram itself cannot be removed.");
-  const name = labelOf(diagram, target);
-  if (target.kind === "relation") {
-    findRelation(diagram, target.id);
-    diagram.relations = diagram.relations!.filter(({ id }) => id !== target.id);
+  const found = find(diagram, target.id, target.kind);
+  const name = labelOf(diagram, found);
+  if (found.kind === "relation") {
+    diagram.relations = diagram.relations!.filter((other) => other !== found.details);
     forget(diagram, new Set([target.id]));
     return { summary: `Removed ${name}.` };
   }
-  if (target.kind === "project") {
-    const left = removeProject(diagram, findProject(diagram, target.id));
+  if (found.kind === "project") {
+    const left = removeProject(diagram, found.details);
     return { summary: `Removed ${name}.${left}` };
   }
-  if (target.kind === "flow") {
-    findFlow(diagram, target.id);
-    diagram.flows = diagram.flows!.filter(({ id }) => id !== target.id);
+  if (found.kind === "flow") {
+    diagram.flows = diagram.flows!.filter((other) => other !== found.details);
     forget(diagram, new Set([target.id]));
     return { summary: `Removed ${name}.` };
   }
-  if (target.kind === "shape") {
+  if (found.kind === "shape") {
     const flowCount = removeWith(diagram, new Set([target.id])).flows;
-    diagram.shapes = diagram.shapes!.filter(({ id }) => id !== target.id);
+    diagram.shapes = diagram.shapes!.filter((other) => other !== found.details);
     return { summary: `Removed ${inWords([name, ...count(flowCount, "flow")])}.` };
   }
 
-  const element = findElement(diagram, target.id);
+  const element = found.details;
   const items = "items" in element ? (element.items ?? []) : [];
   const gone = new Set([element, ...items].map(({ id }) => id));
   diagram.elements = diagram.elements.filter((other) => other !== element);
@@ -381,8 +371,11 @@ export type Places = Extract<Operation, { op: "place" }>["layout"];
 /** Without "collapsed", a system stays as it is. */
 function place(diagram: Diagram, places: Places): Done {
   const saved = new Map(Object.entries(diagram.layout ?? {}));
+  let projects = 0;
   const summaries = Object.entries(places).map(([id, { x, y, collapsed, width, height }]) => {
-    const name = label(diagram.projects?.find((project) => project.id === id) ?? findBox(diagram, id));
+    const found = find(diagram, id, "element", "shape", "project");
+    const name = labelOf(diagram, found);
+    if (found.kind === "project") projects++;
     const placed: Record<string, unknown> = {
       ...entryOf(diagram, id),
       x,
@@ -399,10 +392,10 @@ function place(diagram: Diagram, places: Places): Done {
   });
   diagram.layout = Object.fromEntries(saved);
   if (summaries.length === 1) return { summary: summaries[0]! };
-  const boxes = Object.keys(places).filter((id) => !diagram.projects?.some((project) => project.id === id)).length;
+  const boxes = summaries.length - projects;
   const parts = [
     ...(boxes === 0 ? [] : [boxes === 1 ? "1 box" : `${boxes} boxes`]),
-    ...count(summaries.length - boxes, "project"),
+    ...count(projects, "project"),
   ];
   return { summary: `Saved the place of ${inWords(parts)}.` };
 }
@@ -410,7 +403,7 @@ function place(diagram: Diagram, places: Places): Done {
 /** Changes only how something is drawn, and never where: what has no position still has none. */
 function restyle(diagram: Diagram, target: Target, style: StyleChange): Done {
   if (target.kind === "diagram") throw new Refusal("The diagram itself has no style.");
-  const name = labelOf(diagram, target);
+  const name = labelOf(diagram, find(diagram, target.id, target.kind));
   const saved = new Map(Object.entries(diagram.layout ?? {}));
   const entry = { ...entryOf(diagram, target.id) };
   const written: string[] = [];
@@ -423,7 +416,7 @@ function restyle(diagram: Diagram, target: Target, style: StyleChange): Done {
       delete entry[field];
       continue;
     }
-    if (field === "fillColor" && isArrowId(diagram, target.id)) throw new Refusal(NO_FILL);
+    if (field === "fillColor" && isArrow(target)) throw new Refusal(NO_FILL);
     const read = readStyleValue(field, value);
     if (!read.ok) throw new Refusal(read.reason);
     entry[field] = read.value;
@@ -439,80 +432,36 @@ function restyle(diagram: Diagram, target: Target, style: StyleChange): Done {
   return { selected: target, summary: `Changed the style of ${name}: ${changes.join(", ")}.` };
 }
 
-type Element = Diagram["elements"][number] | Item;
-
-function allElements(diagram: Diagram): Element[] {
-  return diagram.elements.flatMap((element) => [element, ...(isSystem(element) ? (element.items ?? []) : [])]);
-}
-
-function findElement(diagram: Diagram, id: string): Element {
-  const found = allElements(diagram).find((element) => element.id === id);
-  if (!found) throw new Refusal(`No element has the id ${JSON.stringify(id)}. It may have been removed.`);
+/** What has the id, if it is of one of the kinds. */
+function find<Kind extends Identified["kind"]>(diagram: Diagram, id: string, ...kinds: [Kind, ...Kind[]]) {
+  const found = findById(diagram, id);
+  const isWanted = (one: Identified | undefined): one is Extract<Identified, { kind: Kind }> =>
+    kinds.some((kind) => kind === one?.kind);
+  if (!isWanted(found)) throw new Refusal(`No ${kinds[0]} has the id ${JSON.stringify(id)}. It may have been removed.`);
   return found;
 }
 
-/** What a flow can link: an element or a shape. */
-function findBox(diagram: Diagram, id: string): Element | GenericShape {
-  return diagram.shapes?.find((shape) => shape.id === id) ?? findElement(diagram, id);
-}
-
-function findToChange(diagram: Diagram, target: Target, field: string): Record<string, unknown> {
+/** The fields of what an operation changes, with what to call it in a sentence. */
+function findToChange(
+  diagram: Diagram,
+  target: Target,
+  field: string,
+): { details: Record<string, unknown>; label: string; system?: System | undefined } {
   if (STRUCTURE.includes(field)) throw new Refusal(`"${field}" cannot be changed here.`);
-  if (target.kind === "diagram") return diagram;
-  switch (target.kind) {
-    case "element":
-      return findElement(diagram, target.id);
-    case "relation":
-      return findRelation(diagram, target.id);
-    case "shape":
-      return findShape(diagram, target.id);
-    case "flow":
-      return findFlow(diagram, target.id);
-    case "project":
-      return findProject(diagram, target.id);
-  }
+  if (target.kind === "diagram") return { details: diagram, label: "the diagram" };
+  const found = find(diagram, target.id, target.kind);
+  return { ...found, label: labelOf(diagram, found) };
 }
 
-function findRelation(diagram: Diagram, id: string): Relation {
-  return findIn(diagram.relations, "relation", id);
+/** Such as "system orders-api". An arrow has only the names of its ends, without the systems that they are in. */
+function labelOf(diagram: Diagram, found: Identified): string {
+  if (!isArrow(found)) return `${typeOf(found)} ${nameOf(diagram, found)}`;
+  const [from, to] = [found.details.from, found.details.to].map((id) => nameOf(diagram, find(diagram, id, "element", "shape")));
+  return `${found.kind} ${from} -> ${to}`;
 }
 
-function findShape(diagram: Diagram, id: string): GenericShape {
-  return findIn(diagram.shapes, "shape", id);
-}
-
-function findFlow(diagram: Diagram, id: string): Flow {
-  return findIn(diagram.flows, "flow", id);
-}
-
-function findProject(diagram: Diagram, id: string): Project {
-  return findIn(diagram.projects, "project", id);
-}
-
-function findIn<Entry extends { id: string }>(list: Entry[] = [], what: string, id: string): Entry {
-  const found = list.find((entry) => entry.id === id);
-  if (!found) throw new Refusal(`No ${what} has the id ${JSON.stringify(id)}. It may have been removed.`);
-  return found;
-}
-
-function labelOf(diagram: Diagram, target: Target): string {
-  if (target.kind === "diagram") return "the diagram";
-  if (target.kind === "element") return label(findElement(diagram, target.id));
-  if (target.kind === "shape") return label(findShape(diagram, target.id));
-  if (target.kind === "project") return label(findProject(diagram, target.id));
-  const { from, to } = target.kind === "flow" ? findFlow(diagram, target.id) : findRelation(diagram, target.id);
-  return `${target.kind} ${nameOf(findBox(diagram, from))} -> ${nameOf(findBox(diagram, to))}`;
-}
-
-function label(box: { type: string; name: string } | GenericShape | Project): string {
-  return `${"shape" in box ? "shape" : "type" in box ? box.type : "project"} ${nameOf(box)}`;
-}
-
-function nameOf(box: { name: string } | GenericShape): string {
-  return "shape" in box ? shapeName(box) : box.name;
-}
-
-const PLACE = /\b(elements\[(\d+)\](?:\.items\[(\d+)\])?|(?:projects|relations|shapes|flows)\[\d+\])(?:\.(\w+(?:\[\d+\])*(?:\.\w+(?:\[\d+\])*)*))?/g;
+const LISTS = Object.keys(KIND_OF).join("|");
+const PLACE = new RegExp(String.raw`\b(${LISTS})\[(\d+)\](?:\.items\[(\d+)\])?(?:\.(\w+(?:\[\d+\])*(?:\.\w+(?:\[\d+\])*)*))?`, "g");
 
 /** For whoever sees boxes and not the file: "name of orders-api" instead of "elements[0].name". */
 function describe(source: string, problems: Problem[]): string[] {
@@ -522,19 +471,18 @@ function describe(source: string, problems: Problem[]): string[] {
   } catch {
     return problems.map(({ message }) => message);
   }
-  const nameAt = (path: Path, type: string) => {
-    const name = valueAt(root, [...path, type === "shape" ? "text" : "name"]);
-    if (typeof name === "string" && name.trim()) return type === "shape" ? shorten(name) : name;
-    return `this ${valueAt(root, [...path, "type"]) ?? type}`;
-  };
   const translate = (text: string) =>
-    text.replace(PLACE, (_, place: string, element?: string, item?: string, field?: string) => {
-      const inside = item === undefined ? [] : ["items", Number(item)];
-      // Such as "flows[0]", for what is not an element.
-      const [list = "", index] = place.split(/[[\]]/);
-      const path = element === undefined ? [list, Number(index)] : ["elements", Number(element), ...inside];
-      const name = nameAt(path, element === undefined ? list.slice(0, -1) : "element");
+    text.replace(PLACE, (_, list: keyof typeof KIND_OF, index: string, item?: string, field?: string) => {
+      const path: Path = [list, Number(index), ...(item === undefined ? [] : ["items", Number(item)])];
+      const name = nameAt(root, path, KIND_OF[list]);
       return field ? `${field} of ${name}` : name;
     });
   return problems.map(({ path, message }) => translate(path ? `${path}: ${message}` : message));
+}
+
+/** Of what may be written wrong. */
+function nameAt(root: unknown, path: Path, kind: Identified["kind"]): string {
+  const name = valueAt(root, [...path, kind === "shape" ? "text" : "name"]);
+  if (typeof name === "string" && name.trim()) return kind === "shape" ? shorten(name) : name;
+  return `this ${valueAt(root, [...path, "type"]) ?? kind}`;
 }
