@@ -9,7 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [0.1.0] - 2026-12-24
 
-First version of Open BoxSpec. The notes below summarize what is on `main`, from the git history and merged pull requests. The `v0.1.0` tag is not created yet.
+First version of Open BoxSpec.
 
 ### Canvas
 
