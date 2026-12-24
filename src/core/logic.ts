@@ -1,3 +1,4 @@
+import { append } from "./append.js";
 import type { Diagram, GenericShape } from "./diagram.js";
 import {
   endId,
@@ -63,7 +64,13 @@ export class Logic {
     // Of two that lead to each other, one is enough. Going back from the last one leaves out those that a later one reaches.
     const firstOf = (shapes: GenericShape[]) => {
       const seen = new Set<GenericShape>(this.#origins.keys());
-      return shapes.filter((shape) => !seen.has(shape) && this.#walk(shape, seen));
+      const firsts: GenericShape[] = [];
+      for (const shape of shapes) {
+        if (seen.has(shape)) continue;
+        firsts.push(shape);
+        this.#walk(shape, seen);
+      }
+      return firsts;
     };
     const starts = firstOf(firstOf(others).reverse()).reverse();
     const branches = starts.map((to): ResolvedFlow => ({ details: { id: "", from: "", to: to.id }, from: to, to }));
@@ -71,7 +78,7 @@ export class Logic {
   }
 
   /** Goes to every shape that can be reached from one, and that is not in `seen` yet. */
-  #walk(start: FlowEnd, seen: Set<GenericShape>, onStep?: (step: GenericShape) => void): true {
+  #walk(start: FlowEnd, seen: Set<GenericShape>, onStep?: (step: GenericShape) => void) {
     const waiting = [start];
     for (let next = waiting.pop(); next; next = waiting.pop()) {
       if (!isShape(next) || seen.has(next)) continue;
@@ -79,7 +86,6 @@ export class Logic {
       onStep?.(next);
       waiting.push(...this.#exitsOf(next.id).map(({ to }) => to));
     }
-    return true;
   }
 
   /**
@@ -176,12 +182,6 @@ export class Logic {
 
 function idOf(end: FlowEnd): string {
   return isShape(end) ? end.id : endId(end);
-}
-
-function append<Entry>(lists: Map<string, Entry[]>, key: string, entry: Entry) {
-  const list = lists.get(key);
-  if (list) list.push(entry);
-  else lists.set(key, [entry]);
 }
 
 function cite(shape: GenericShape, place: string): string {

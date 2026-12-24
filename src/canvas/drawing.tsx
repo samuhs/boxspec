@@ -15,6 +15,7 @@ import {
 } from "@xyflow/react";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import {
+  append,
   elementStatus,
   endName,
   flowEndName,
@@ -371,7 +372,7 @@ function flowArrows(
   const flows = resolveFlows(diagram);
   const endsOf = ({ details: { from, to } }: ResolvedFlow) => [from, to].sort().join("\n");
   const twins = new Map<string, ResolvedFlow[]>();
-  for (const flow of flows) twins.set(endsOf(flow), [...(twins.get(endsOf(flow)) ?? []), flow]);
+  for (const flow of flows) append(twins, endsOf(flow), flow);
   /** On which sides of each shape flows leave and arrive already. */
   const used = { leave: new Map<string, Set<Port["side"]>>(), arrive: new Map<string, Set<Port["side"]>>() };
   const use = (way: keyof typeof used, id: string, { side }: Port) => {

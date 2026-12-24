@@ -1,4 +1,5 @@
 import {
+  append,
   elementStatus,
   isContract,
   isSystem,
@@ -368,12 +369,6 @@ export function placeShapes(diagram: Diagram, elements: Map<string, ElementBox>)
   }
   placeLinked(unplaced.filter(({ id }) => linked.has(id)));
   return places;
-}
-
-function append(lists: Map<string, string[]>, key: string, entry: string) {
-  const list = lists.get(key);
-  if (list) list.push(entry);
-  else lists.set(key, [entry]);
 }
 
 /** `layout` accepts anything, so what is not a position counts as none. */

@@ -334,3 +334,13 @@ test("a drawing with only shapes has them in the overview", () => {
     "overview.md": '# Test\n> Everything below is decided. Ask only about "Open decisions".\n\n## Drawing notes\n- a\n  1. b\n',
   });
 });
+
+test("exporting a drawing with only shapes says what was written, and not that there is nothing", () => {
+  const folder = tempFolder();
+  writeDiagram(folder, { formatVersion: 1, name: "Test", elements: [], shapes: shapes("a") });
+  expect(boxspec(folder, "export", "test.boxspec.json")).toEqual({
+    status: 0,
+    stdout: "Wrote export/boxspec-source.json\nWrote export/overview.md\n",
+    stderr: "",
+  });
+});

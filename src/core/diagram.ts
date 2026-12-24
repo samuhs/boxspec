@@ -247,6 +247,11 @@ export function valueOf<Value>(field: Value | NotApplicable | undefined): Value 
   return isNotApplicable(field) ? undefined : field;
 }
 
+/** Whether there is nothing in it to draw or to export. */
+export function isEmpty({ elements, shapes = [] }: Diagram): boolean {
+  return elements.length === 0 && shapes.length === 0;
+}
+
 export type Diagram = z.infer<typeof diagramSchema>;
 export type Status = (typeof statuses)[number];
 export type System = z.infer<typeof system>;

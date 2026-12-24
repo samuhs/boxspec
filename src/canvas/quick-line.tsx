@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, type KeyboardEvent as ReactKeyboardEvent } 
 import {
   applyOperations,
   interpretQuickText,
+  isEmpty,
   type Diagram,
   type Operation,
   type QuickText,
@@ -51,10 +52,10 @@ export function QuickLine({ session, state, diagram, selected, isGone, onSelect,
   }, [session, isLost, about]);
 
   // There is nothing else to do in an empty drawing.
-  const isEmpty = diagram.elements.length === 0 && !diagram.shapes?.length;
+  const hasNothing = isEmpty(diagram);
   useEffect(() => {
-    if (isEmpty && document.activeElement === document.body) input.current?.focus();
-  }, [isEmpty]);
+    if (hasNothing && document.activeElement === document.body) input.current?.focus();
+  }, [hasNothing]);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
