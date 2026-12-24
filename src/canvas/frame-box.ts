@@ -1,6 +1,5 @@
 import type { Diagram } from "../core/index.js";
-import { overlaps, type Point } from "./arrow-path.js";
-import type { Box } from "./placement.js";
+import { middleOf, overlaps, union, type Box, type Point } from "./box.js";
 
 /** Between the frame of a project and what is in it: the name goes at the top, and the tags of the shapes below them. */
 export const FRAME_ROOM = { side: 24, top: 52, bottom: 34 };
@@ -16,19 +15,6 @@ export function around(boxes: Box[]): Box | undefined {
   const right = Math.max(...boxes.map(({ x, width }) => x + width)) + FRAME_ROOM.side;
   const bottom = Math.max(...boxes.map(({ y, height }) => y + height)) + FRAME_ROOM.bottom;
   return { x: left, y: top, width: right - left, height: bottom - top };
-}
-
-/** The smallest box with all of them. */
-export function union(first: Box | undefined, second: Box): Box {
-  if (!first) return second;
-  const [x, y] = [Math.min(first.x, second.x), Math.min(first.y, second.y)];
-  const right = Math.max(first.x + first.width, second.x + second.width);
-  const bottom = Math.max(first.y + first.height, second.y + second.height);
-  return { x, y, width: right - x, height: bottom - y };
-}
-
-export function middleOf({ x, y, width, height }: Box): Point {
-  return { x: x + width / 2, y: y + height / 2 };
 }
 
 /** Whether the middle of a box is in a frame, which is what counts to be in its project. */

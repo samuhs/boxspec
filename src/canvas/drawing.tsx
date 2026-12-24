@@ -41,14 +41,14 @@ import {
   type System,
 } from "../core/index.js";
 import type { ArrowLook } from "./arrow-line.js";
-import { arrowPath, clearBow, overlaps, textPlace, type Point, type Route } from "./arrow-path.js";
+import { arrowPath, clearBow, textPlace, type Route } from "./arrow-path.js";
+import { overlaps, type Box, type Point } from "./box.js";
 import { boxesUnder } from "./box-under.js";
-import { frameAt, membersIn, middleOf } from "./frame-box.js";
-import { outcomeOf, type Change, type Outcome } from "./frames.js";
 import { FlowArrow, type FlowData } from "./flow-arrow.js";
 import { flowPath, type FlowEndPlace } from "./flow-path.js";
 import { arrowPaint, boxPaint, lineOver } from "./paint.js";
 import { layoutOf, portsOf, type Port } from "./generic-shape.js";
+import { outcomeOf, type Move } from "./intent.js";
 import { ProjectFrame, Resizing, type ProjectNode } from "./project-frame.js";
 import { RelationArrow, type Arrow } from "./relation-arrow.js";
 import {
@@ -57,11 +57,8 @@ import {
   itemBox,
   laneOffset,
   lanesIn,
-  placeAll,
   shownRelations,
-  type Box,
   type ElementBox,
-  type Places,
 } from "./placement.js";
 import { Outline, SHAPE_NAMES, ShapeIcon, shapeOf, type ShapeId } from "./shapes.js";
 import type { MouseMode } from "./toolbar.js";
@@ -123,20 +120,16 @@ interface Props {
   /** A click on a box, on an arrow or on nothing. */
   onSelect: (id: string | undefined) => void;
   /** A box or a frame got another place or, a frame, another size. */
-  onChange: (change: Change) => void;
+  onMove: (move: Move) => void;
   /** A line was dragged from one box to another. */
   onLink: (from: string, to: string) => void;
 }
 
 export function Drawing(props: Props) {
-  const { diagram, selected, created, canChange, mode, linkOrigin, dropTarget, onSelect, onChange, onLink } = props;
-  const [change, setChange] = useState<Change>();
+  const { diagram, selected, created, canChange, mode, linkOrigin, dropTarget, onSelect, onMove, onLink } = props;
+  const [move, setMove] = useState<Move>();
   const relations = useMemo(() => shownRelations(diagram), [diagram]);
-  const places = useMemo(() => placeAll(diagram, relations), [diagram, relations]);
-  const { nodes, edges, joined } = useMemo(
-    () => draw(diagram, relations, places, change),
-    [diagram, relations, places, change],
-  );
+  const { nodes, edges, joined } = useMemo(() => draw(diagram, relations, move), [diagram, relations, move]);
   /** The box where the line that is being dragged starts. */
   const [origin, setOrigin] = useState<string>();
   const shown = useMemo(
@@ -156,16 +149,16 @@ export function Drawing(props: Props) {
   );
   const shownEdges = useMemo(() => edges.map((edge) => ({ ...edge, selected: edge.id === selected })), [edges, selected]);
 
-  const end = (last: Change) => {
-    setChange(undefined);
-    onChange(last);
+  const end = (last: Move) => {
+    setMove(undefined);
+    onMove(last);
   };
   // Always the same, because React Flow starts a drag with a finger again when it gets another one.
   const lastEnd = useRef(end);
   useEffect(() => void (lastEnd.current = end));
   const resizing = useMemo(
     () => ({
-      onResize: (id: string, { x, y, ...size }: Box) => setChange({ id, position: { x, y }, size }),
+      onResize: (id: string, { x, y, ...size }: Box) => setMove({ id, position: { x, y }, size }),
       onEnd: (id: string, { x, y, ...size }: Box) => lastEnd.current({ id, position: { x, y }, size }),
     }),
     [],
@@ -187,7 +180,7 @@ export function Drawing(props: Props) {
         edgeTypes={edgeTypes}
         className={mode}
         nodesDraggable={canMove}
-        onNodeDrag={(_, { id, position }) => setChange({ id, position })}
+        onNodeDrag={(_, { id, position }) => setMove({ id, position })}
         onNodeDragStop={(_, { id, position }) => end({ id, position })}
         nodesConnectable={canChange && (mode === "select" || mode === "link")}
         connectOnClick={false}
@@ -272,22 +265,18 @@ function KeepInView({ created }: Pick<Props, "created">) {
 function draw(
   diagram: Diagram,
   relations: ResolvedRelation[],
-  saved: Places,
-  change: Change | undefined,
+  move: Move | undefined,
 ): { nodes: Node[]; edges: Edge[]; joined: string | undefined } {
-  const still: Outcome = { places: saved, moves: new Map() };
-  const { places, moves } = change ? outcomeOf(diagram, saved, change) : still;
+  const { places, projects: projectsOf, strays, joined } = outcomeOf(diagram, move);
   const { elements: boxes, shapes: shapeBoxes, frames } = places;
-  const members = membersIn(diagram).map(({ id, project }) => ({ id, project: moves.has(id) ? moves.get(id) : project }));
   const tags = new Map(
-    members.map(({ id, project }): [string, Tag | undefined] => {
+    [...projectsOf].map(([id, project]): [string, Tag | undefined] => {
       const name = projectName(diagram, { project });
       if (name !== undefined) {
         const { lineColor, fillColor } = styleOf(diagram, project!);
         return [id, { text: name, color: lineColor ?? fillColor, isOutside: false }];
       }
-      const isOver = frameAt(frames, middleOf((boxes.get(id) ?? shapeBoxes.get(id))!)) !== undefined;
-      return [id, isOver ? { text: "no project", isOutside: true } : undefined];
+      return [id, strays.has(id) ? { text: "no project", isOutside: true } : undefined];
     }),
   );
   const inWords = (id: string) => {
@@ -327,7 +316,7 @@ function draw(
   );
   const projects = (diagram.projects ?? []).map((project): ProjectNode => {
     const name = nameAmong(diagram.projects!, project);
-    const amount = members.filter((member) => member.project === project.id).length;
+    const amount = [...projectsOf.values()].filter((id) => id === project.id).length;
     return {
       id: project.id,
       type: "project",
@@ -353,7 +342,7 @@ function draw(
     // First, so that Tab goes to a project before what is in it.
     nodes: [...projects, ...nodes],
     edges: [...relationArrows, ...flowArrows(diagram, boxes, shapeBoxes, taken, hasFill)],
-    joined: change && moves.get(change.id),
+    joined,
   };
 }
 

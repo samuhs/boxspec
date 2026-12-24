@@ -1,33 +1,26 @@
 import {
   append,
+  drawnOf,
   elementStatus,
   isContract,
   isSystem,
   itemStatus,
   resolveRelations,
+  type Adding,
   type Diagram,
   type End,
   type GenericShape,
-  type Operation,
-  type Places as SavedPlaces,
   type ResolvedRelation,
   type SharedResource,
   type System,
 } from "../core/index.js";
-import { overlaps, type Point } from "./arrow-path.js";
-import { around, FRAME_ROOM, LEAST_FRAME, membersIn, NEW_FRAME, union } from "./frame-box.js";
+import { union, type Box, type Size } from "./box.js";
+import { around, FRAME_ROOM, LEAST_FRAME, membersIn, NEW_FRAME } from "./frame-box.js";
 import { layoutOf } from "./generic-shape.js";
 import { Room, type Way } from "./room.js";
 
 /** Arrows of a whole system belong to its heading, and not to the items below it. */
 export const HEADING_MIDDLE = 26;
-
-export interface Box {
-  x: number;
-  y: number;
-  width: number;
-  height: number;
-}
 
 /** Sizes in pixels. They come from the content and not from the screen, so a diagram always opens the same way. */
 const HEADER_HEIGHT = 66;
@@ -86,70 +79,7 @@ export function itemBox(index: number, width: number): Box {
 
 /** Only its heading is shown, as the author chose. */
 export function isCollapsed(diagram: Diagram, element: System | SharedResource): boolean {
-  const saved: unknown = diagram.layout?.[element.id];
-  const isChosen = typeof saved === "object" && saved !== null && "collapsed" in saved && saved.collapsed === true;
-  return isChosen && isSystem(element) && Boolean(element.items?.length);
-}
-
-/** The collapsed system that would hide what the operations create: an item, or a relation that stays inside it. */
-export function systemToOpen(diagram: Diagram, operations: Operation[]): System | undefined {
-  const holds = ({ id, items = [] }: System, wanted: string) => id === wanted || items.some((item) => item.id === wanted);
-  return diagram.elements.filter(isSystem).find(
-    (system) =>
-      isCollapsed(diagram, system) &&
-      operations.some(
-        (operation) =>
-          (operation.op === "add" && operation.parent === system.id) ||
-          (operation.op === "connect" && holds(system, operation.from) && holds(system, operation.to)),
-      ),
-  );
-}
-
-/**
- * What to do when the author moves or collapses a box. What has no position goes along,
- * as it is now: otherwise it would all jump, because its place depends on those that have one.
- */
-export function placing(
-  diagram: Diagram,
-  id: string,
-  change: { position?: Point; collapsed?: boolean },
-): Operation[] {
-  const places = placeAll(diagram);
-  // A position that the author wrote stays as it is until the box moves.
-  const kept = change.position ? undefined : savedPosition(diagram.layout?.[id]);
-  const position = kept ?? rounded(change.position ?? (places.elements.get(id) ?? places.shapes.get(id))!);
-  const { collapsed } = change;
-  const own = { ...position, ...(collapsed !== undefined && { collapsed }) };
-  return [{ op: "place", layout: { [id]: own } }, ...keepingOthers(diagram, places, { [id]: position })];
-}
-
-/** What to do when the author drops a new box or shape in the drawing, which does not have it yet. */
-export function placingNew(diagram: Diagram, id: string, point: Point): Operation[] {
-  const own = { [id]: rounded(point) };
-  return [{ op: "place", layout: own }, ...keepingOthers(diagram, placeAll(diagram), own)];
-}
-
-/** Saves the places that depend on others, together with those in `own`. */
-export function keepingOthers(diagram: Diagram, places: Places, own: SavedPlaces): Operation[] {
-  const others = unsaved(diagram, places).filter(([id]) => !Object.hasOwn(own, id));
-  return others.length > 0 ? [{ op: "place", layout: { ...own, ...Object.fromEntries(others) } }] : [];
-}
-
-/** What the author did not place, as it is now. */
-export function unsaved(diagram: Diagram, { elements, shapes, frames }: Places): (readonly [string, SavedPlaces[string]])[] {
-  const all = [
-    ...[...elements, ...shapes].map(([id, box]) => [id, rounded(box)] as const),
-    ...[...frames].map(([id, frame]) => [id, roundedFrame(frame)] as const),
-  ];
-  return all.filter(([id]) => !savedPosition(diagram.layout?.[id]));
-}
-
-export function rounded({ x, y }: Point): Point {
-  return { x: Math.round(x), y: Math.round(y) };
-}
-
-export function roundedFrame({ width, height, ...point }: Box): Box {
-  return { ...rounded(point), width: Math.round(width), height: Math.round(height) };
+  return isSystem(element) && Boolean(element.items?.length) && drawnOf(diagram, element.id).isCollapsed;
 }
 
 /** The relations as the drawing shows them: those with an item of a collapsed system end at the system. */
@@ -170,9 +100,9 @@ export interface ElementBox extends Box {
   itemWidth: number;
 }
 
-type Size = Omit<ElementBox, "x" | "y">;
+type ElementSize = Omit<ElementBox, "x" | "y">;
 
-function sizeOf(diagram: Diagram, element: System | SharedResource, relations: ResolvedRelation[]): Size {
+function sizeOf(diagram: Diagram, element: System | SharedResource, relations: ResolvedRelation[]): ElementSize {
   // About the width of a letter in the font of the names, plus the status beside it.
   const nameWidth = (name: string, letter: number, status: string) => name.length * letter + status.length * 8 + 60;
   const isClosed = isCollapsed(diagram, element);
@@ -195,9 +125,18 @@ function sizeOf(diagram: Diagram, element: System | SharedResource, relations: R
   };
 }
 
-/** Of a system without items, or of a shared resource, that is not in the diagram yet. */
-export function newBoxSize(diagram: Diagram, { type, name }: { type: string; name: string }): Size {
-  return sizeOf(diagram, { id: "", type, name } as System | SharedResource, []);
+/** Of a box, shape or frame that is not in the diagram yet. */
+export function sizeOfNew(diagram: Diagram, adding: Adding): Size {
+  switch (adding.op) {
+    case "add": {
+      const { type, name } = adding.element;
+      return sizeOf(diagram, { id: "", type, name } as System | SharedResource, []);
+    }
+    case "addShape":
+      return layoutOf(adding as Pick<GenericShape, "shape" | "text">);
+    case "addProject":
+      return NEW_FRAME;
+  }
 }
 
 /** Where everything is, by its id. */
@@ -209,10 +148,17 @@ export interface Places {
   frames: Map<string, Box>;
 }
 
-export function placeAll(diagram: Diagram, relations: ResolvedRelation[] = shownRelations(diagram)): Places {
-  const elements = placeElements(diagram, relations);
+const known = new WeakMap<Diagram, Places>();
+
+/** A diagram never changes, so asking again costs nothing. */
+export function placeAll(diagram: Diagram): Places {
+  const before = known.get(diagram);
+  if (before) return before;
+  const elements = placeElements(diagram, shownRelations(diagram));
   const shapes = placeShapes(diagram, elements);
-  return { elements, shapes, frames: placeFrames(diagram, new Map([...elements, ...shapes])) };
+  const places = { elements, shapes, frames: placeFrames(diagram, new Map([...elements, ...shapes])) };
+  known.set(diagram, places);
+  return places;
 }
 
 /**
@@ -223,7 +169,7 @@ export function placeAll(diagram: Diagram, relations: ResolvedRelation[] = shown
 function placeElements(diagram: Diagram, relations: ResolvedRelation[]): Map<string, ElementBox> {
   const boxes = new Map<string, ElementBox>();
   for (const element of diagram.elements) {
-    const position = savedPosition(diagram.layout?.[element.id]);
+    const { position } = drawnOf(diagram, element.id);
     if (position) boxes.set(element.id, { ...position, ...sizeOf(diagram, element, relations) });
   }
 
@@ -313,14 +259,10 @@ function placeFrames(diagram: Diagram, boxes: Map<string, Box>): Map<string, Box
 }
 
 /** Where the author left a frame, and its size. */
-export function savedFrame({ layout }: Diagram, id: string): Box | undefined {
-  const saved = layout?.[id];
-  const position = savedPosition(saved);
+export function savedFrame(diagram: Diagram, id: string): Box | undefined {
+  const { position, width = NEW_FRAME.width, height = NEW_FRAME.height } = drawnOf(diagram, id);
   if (!position) return undefined;
-  const { width, height } = saved as Partial<Record<"width" | "height", unknown>>;
-  const size = (value: unknown, side: "width" | "height") =>
-    typeof value === "number" && value < 1e6 ? Math.max(value, LEAST_FRAME[side]) : NEW_FRAME[side];
-  return { ...position, width: size(width, "width"), height: size(height, "height") };
+  return { ...position, width: Math.max(width, LEAST_FRAME.width), height: Math.max(height, LEAST_FRAME.height) };
 }
 
 /** Under all the boxes, with some room. */
@@ -328,10 +270,10 @@ function below(boxes: Box[]): number {
   return boxes.length > 0 ? Math.max(...boxes.map(({ y, height }) => y + height)) + ROW_GAP : 0;
 }
 
-function savedShapes({ shapes = [], layout }: Diagram): Map<string, Box> {
+function savedShapes(diagram: Diagram): Map<string, Box> {
   return new Map(
-    shapes.flatMap((shape) => {
-      const position = savedPosition(layout?.[shape.id]);
+    (diagram.shapes ?? []).flatMap((shape) => {
+      const { position } = drawnOf(diagram, shape.id);
       const { width, height } = layoutOf(shape);
       return position ? [[shape.id, { ...position, width, height }] as const] : [];
     }),
@@ -470,14 +412,6 @@ function placeShapes(diagram: Diagram, elements: Map<string, ElementBox>): Map<s
   }
   placeLinked(unplaced.filter(({ id }) => linked.has(id)));
   return places;
-}
-
-/** `layout` accepts anything, so what is not a position counts as none. */
-function savedPosition(value: unknown): { x: number; y: number } | undefined {
-  if (typeof value !== "object" || value === null || !("x" in value) || !("y" in value)) return undefined;
-  const { x, y } = value;
-  const isUsable = (number: unknown): number is number => typeof number === "number" && Math.abs(number) < 1e6;
-  return isUsable(x) && isUsable(y) ? { x, y } : undefined;
 }
 
 /** Whoever starts a relation comes before whoever it reaches, except where the relations go round in a circle. */

@@ -9,16 +9,16 @@ import {
   type KeyboardEvent as ReactKeyboardEvent,
   type SyntheticEvent,
 } from "react";
-import { isEmpty, isStyleField, isSystem, listOpenDecisions, type Diagram, type EditResult, type OpenDecision, type Operation, type Target } from "../core/index.js";
+import { isEmpty, isStyleField, isSystem, listOpenDecisions, type Diagram, type EditResult, type OpenDecision, type Target } from "../core/index.js";
 import { Decisions, DecisionsToggle } from "./decisions.js";
 import { Drawing, type Created } from "./drawing.js";
-import { changing } from "./frames.js";
 import { findPart, isArrow, partOf, THE_DIAGRAM, type Part } from "./fields.js";
 import { IconButton } from "./icon-button.js";
+import type { Intent } from "./intent.js";
 import { creating, type Place, type Shape } from "./new-box.js";
 import { Notice } from "./notice.js";
 import { Palette } from "./palette.js";
-import { isCollapsed, placing, systemToOpen } from "./placement.js";
+import { isCollapsed } from "./placement.js";
 import { Panel, type Wanted } from "./panel.js";
 import { QuickLine } from "./quick-line.js";
 import { useRemembered } from "./remembered.js";
@@ -87,18 +87,14 @@ function OpenSheet({ diagram, file, session }: Props) {
   const actions = selected && !state.trouble ? actionsOn(selected, diagram, session) : undefined;
 
   /**
-   * Does operations that may create something, as one step to undo. This is the only place that opens the system
-   * that would hide what is new, selects it and brings it into view.
+   * Does something that may create a box or an arrow. This is the only place that selects what is new and brings
+   * it into view.
    */
-  const edit = (operations: Operation[], { staysHere, isInSight, takesFocus }: AfterEdit = {}): EditResult => {
-    const read = (): Diagram => JSON.parse(session.getState().source);
-    const before = read();
-    // What is new must be seen.
-    const closed = takesFocus ? undefined : systemToOpen(before, operations);
-    const result = session.edit([...(closed ? placing(before, closed.id, { collapsed: false }) : []), ...operations]);
+  const edit = (intent: Intent, { staysHere, isInSight, takesFocus }: AfterEdit = {}): EditResult => {
+    const result = session.edit(intent);
     const next = result.ok && !staysHere ? result.created[0] : undefined;
     if (!next) return result;
-    setSelectedId(next.id, read());
+    setSelectedId(next.id, JSON.parse(session.getState().source));
     if (!isInSight) setCreated({ id: next.id, takesFocus });
     return result;
   };
@@ -118,7 +114,7 @@ function OpenSheet({ diagram, file, session }: Props) {
     changeMode("select");
     // Saving may have stopped while the line was being dragged.
     if (session.getState().trouble) return;
-    const result = edit([{ op: "connect", from, to }], { takesFocus: true });
+    const result = edit({ act: "link", from, to }, { takesFocus: true });
     if (!result.ok) setRefusal(result.messages.join(" "));
   };
   /** A click on a box or on nothing, or Enter in a box. */
@@ -153,9 +149,9 @@ function OpenSheet({ diagram, file, session }: Props) {
     }
     const creation = creating(JSON.parse(now.source), shape, place);
     if ("reason" in creation) return setRefusal(creation.reason);
-    const { operations, type, name } = creation;
+    const { intent, type, name } = creation;
     // In the drawing, the author has just chosen where it is.
-    const result = edit(operations, { isInSight: place.systemId === undefined && place.middle !== undefined });
+    const result = edit(intent, { isInSight: place.systemId === undefined && place.middle !== undefined });
     if (!result.ok) return setRefusal(result.messages.join(" "));
     const [box] = result.created;
     if (box && !isArrow(box)) session.startRename(box, type, name);
@@ -249,7 +245,7 @@ function OpenSheet({ diagram, file, session }: Props) {
           linkOrigin={linkOriginId}
           dropTarget={dropTarget}
           onSelect={pick ?? setSelectedId}
-          onChange={(change) => session.edit(changing(diagram, change))}
+          onMove={(move) => session.edit({ act: "move", ...move })}
           onLink={link}
         />
         {isEmpty(diagram) && !diagram.projects?.length && (
@@ -332,7 +328,7 @@ interface AfterEdit {
   staysHere?: boolean;
   /** The author has just chosen where it is, so the view does not move. */
   isInSight?: boolean;
-  /** With the keyboard in a new arrow. Its two ends were chosen in the drawing, so no system opens for it. */
+  /** With the keyboard in a new arrow. */
   takesFocus?: boolean;
 }
 
@@ -363,7 +359,7 @@ function actionsOn({ target, type, name, values }: Part, diagram: Diagram, sessi
   const system = diagram.elements.filter(isSystem).find((element) => element === values);
   const isClosed = system !== undefined && isCollapsed(diagram, system);
   const toggle = () => {
-    session.edit(placing(diagram, id, { collapsed: !isClosed }));
+    session.edit({ act: "collapse", id, isCollapsed: !isClosed });
   };
   return {
     rename: () => session.startRename(target, type, name),

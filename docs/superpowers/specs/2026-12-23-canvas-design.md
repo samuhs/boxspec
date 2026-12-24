@@ -191,6 +191,7 @@ navegador (React, React Flow) --HTTP--> servidor local (node:http) --> core --> 
 ## Testes
 - `integration.md`: pela CLI, como na entrega 1.
 - Tela: em um navegador real, sobre `boxspec open` com uma pasta temporária, conferindo o que aparece, o que é copiado e o arquivo gravado. Exige Playwright como dependência de desenvolvimento **(proposta)**.
+- Regras puras da tela, como quem entra em uma moldura e o que fica parado, podem ser testadas direto na interface do módulo que as concentra, sem navegador. Arraste, foco, contraste e o que o autor vê continuam em um navegador real.
 - Casos mínimos: criar dois systems e uma integração só pelo teclado e obter o mesmo export que a CLI; cada linha da tabela de texto rápido; arquivo alterado por fora; desfazer uma exclusão; arquivo com erros; chamada sem token ou de outra origem recusada.
 
 ## Ordem sugerida

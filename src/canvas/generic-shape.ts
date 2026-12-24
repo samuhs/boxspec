@@ -1,5 +1,5 @@
 import type { GenericShape } from "../core/index.js";
-import type { Point } from "./arrow-path.js";
+import type { Point } from "./box.js";
 
 type Form = GenericShape["shape"];
 
