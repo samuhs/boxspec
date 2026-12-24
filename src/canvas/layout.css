@@ -293,7 +293,14 @@
   }
 
   .title-block {
+    grid-template-columns: minmax(0, 1fr);
     min-width: 0;
+    overflow: hidden;
+  }
+
+  /* It is also in the fields of the diagram. */
+  .objective {
+    display: none;
   }
 
   .export > button {
