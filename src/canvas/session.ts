@@ -1,12 +1,40 @@
 import { applyOperations, entryOf, isStyleField, parseDiagram, type Diagram, type EditResult, type Operation, type Target } from "../core/index.js";
 import { isSameTarget, partOf, wordsOf } from "./fields.js";
 import type { Snapshot } from "../server/diagram-file.js";
-import { exportFiles, loadDiagram, save, type Request } from "./api.js";
 import { stepOf, type Intent } from "./intent.js";
+
+/** How a session talks to who has the file. */
+export interface Server {
+  /** Reads the file. When that is not possible, the message of the error says why to the author. */
+  loadDiagram(): Promise<Snapshot>;
+  /** Asks for a change to the file, if it is still at `revision`. */
+  save(revision: string, request: SaveRequest): Promise<SaveAnswer>;
+  /** Asks for the files of the export, if the diagram is still at `revision`. */
+  exportFiles(revision: string): Promise<ExportDone | NotDone>;
+}
+
+export type SaveRequest = { call: "operations"; operations: Operation[] } | { call: "undo" | "redo" };
+
+export type SaveAnswer = { outcome: "saved"; snapshot: Snapshot } | NotDone;
+
+export interface ExportDone {
+  outcome: "exported";
+  folder: string;
+  written: string[];
+  warnings: string[];
+}
+
+export type NotDone =
+  /** The file changed outside this page, and nothing was written. */
+  | { outcome: "conflict"; current: Snapshot }
+  /** The diagram does not accept the change. */
+  | { outcome: "refused"; messages: string[] }
+  /** The change may be fine, but it could not be written, or the answer was lost. */
+  | { outcome: "failed"; message: string };
 
 /** A change that the author made and that is not in the file yet. */
 interface Change {
-  request: Request;
+  request: SaveRequest;
   /** What it does, with its values, so that it can be copied and done again. */
   summary: string;
 }
@@ -100,6 +128,11 @@ export class Session {
   #isSending = false;
   /** Whether to look for changes made outside when nothing is on its way any more. */
   #mustCheck = false;
+  readonly #server: Server;
+
+  constructor(server: Server) {
+    this.#server = server;
+  }
 
   readonly getState = () => this.#state;
 
@@ -112,7 +145,7 @@ export class Session {
   readonly load = async () => {
     this.#set({ failure: undefined });
     try {
-      const snapshot = await loadDiagram();
+      const snapshot = await this.#server.loadDiagram();
       if (this.#isSending) return; // The answer to that change is newer than this.
       const { pending, draft, unsaved, line } = this.#state;
       // An undo that did not happen has nothing to copy.
@@ -159,7 +192,7 @@ export class Session {
     }
     let found: SessionState["trouble"];
     try {
-      const { revision } = await loadDiagram();
+      const { revision } = await this.#server.loadDiagram();
       if (revision !== snapshot.revision) found = { kind: "conflict" };
     } catch (error) {
       found = { kind: "failed", message: (error as Error).message };
@@ -208,7 +241,7 @@ export class Session {
     const reason = whyNotExported(this.#state);
     if (reason) return this.#set({ exported: { outcome: "refused", reason: `Nothing was exported. ${reason}` } });
     const isLineLeft = this.#state.line.text.trim() !== "";
-    const answer = await exportFiles(this.#state.snapshot!.revision);
+    const answer = await this.#server.exportFiles(this.#state.snapshot!.revision);
     switch (answer.outcome) {
       case "exported": {
         const { folder, written, warnings } = answer;
@@ -346,7 +379,7 @@ export class Session {
         continue;
       }
       const before = this.#state.snapshot!;
-      let answer = await save(before.revision, change.request);
+      let answer = await this.#server.save(before.revision, change.request);
       // It was written, but the page did not hear of it, and asked again.
       if (answer.outcome === "conflict" && isDoneIn(answer.current, before, change)) {
         answer = { outcome: "saved", snapshot: answer.current };
