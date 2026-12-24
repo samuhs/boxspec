@@ -375,6 +375,9 @@ test("the panel renames a project and says in which one a box is", async () => {
   expect(inside.x).toBeGreaterThan(frame.x);
   expect(inside.y + inside.height).toBeLessThan(frame.y + frame.height);
 
+  const { layout } = diagramIn(folder);
+  expect(layout["loja-2"]).toMatchObject({ width: 520, height: 320 });
+  expect([layout.note.x - layout["loja-2"].x, layout.note.y - layout["loja-2"].y]).toEqual([24, 52]);
   // Two with the same name are told apart on each box too.
   await box(page, `${NOTE}, project Loja (id loja-2)`).getByText("Loja (id loja-2)", { exact: true }).waitFor();
 
@@ -483,6 +486,10 @@ test("where two frames are one over the other, a box stays in its own, and a new
   await drag(page, IN_LOJA, 150, 20);
   await status(page, /^Moved system shop/);
   expect(membersIn(folder)).toEqual({ shop: "loja", stock: "estoque" });
+  // Over both, and "loja" is the smaller one.
+  await drag(page, "System stock, build, project Estoque", -300, 200);
+  await status(page, /^Moved system stock/);
+  expect(membersIn(folder)).toEqual({ shop: "loja", stock: "estoque" });
   // The file has it over the last frame, but in no project.
   await drag(page, `${RATES}, in no project`, -280, 100);
   await expect.poll(() => membersIn(folder)).toEqual({ shop: "loja", stock: "estoque", rates: "loja" });
@@ -565,7 +572,7 @@ test("what is being dragged can be removed, or undone, before it is dropped", as
   await box(page, LOJA).waitFor({ state: "detached" });
   await page.mouse.up();
   await box(page, SHOP).waitFor();
-  expect(diagramIn(folder).projects).toEqual([{ id: "estoque", name: "Estoque" }]);
+  await expect.poll(() => diagramIn(folder).projects).toEqual([{ id: "estoque", name: "Estoque" }]);
 });
 
 test("a new project for a box of another one is a frame apart, and the box goes with it", async () => {
@@ -615,4 +622,15 @@ test("a frame that loses its only box stays where it was", async () => {
   await box(page, "Project Loja, empty").waitFor();
   const after = await boundsOf(page, "Project Loja, empty");
   expect([Math.round(after.x - x), Math.round(after.y - y)]).toEqual([0, 0]);
+});
+
+test("moving a frame saves the places of the others, so that they stay where they are", async () => {
+  const { folder, page } = await openProject({ ...framed, layout: undefined });
+  const others = ["stock", "rates", "note", "estoque"];
+  const placesOf = () => Promise.all(others.map((id) => node(page, id).boundingBox()));
+  const before = await placesOf();
+  await drag(page, LOJA, 30, -80);
+  await status(page, /^Moved project Loja/);
+  expect(await placesOf()).toEqual(before);
+  await expect.poll(() => Object.keys(diagramIn(folder).layout ?? {}).sort()).toEqual(["estoque", "loja", "note", "rates", "shop", "stock"]);
 });
