@@ -57,6 +57,7 @@ Arraste uma forma da paleta `Shapes`, à esquerda, para o desenho. Onde ela é s
 | Database, Queue | Shared resource | Banco ou fila do system |
 | Endpoint, Tool, Component | Recusado, com o motivo | Item do system |
 | Rectangle, Circle, Triangle, Diamond | Shape com texto livre | O mesmo, por cima do system, sem fazer parte dele |
+| Project | [Moldura de projeto](#dizer-de-que-projeto-é-cada-parte) | O mesmo, em volta do system |
 
 - **Enquanto você arrasta**, a tela mostra o que será criado, ou por que não pode ser. `Esc` desiste.
 - **Um clique na forma**, ou `Enter` nela, cria a caixa no system selecionado, ou no system do item selecionado. Sem nenhum dos dois, cria no desenho. Uma forma genérica é criada depois da caixa ou do shape selecionado, já ligada por um flow.
@@ -75,6 +76,20 @@ No texto de um shape, `Enter` confirma, `Shift+Enter` quebra a linha e `Esc` man
 
 Ligar um shape a qualquer caixa cria um flow, e não uma relation. O texto do flow, como `sim` ou `não`, fica no campo `Label` ou na linha `label: sim`. Apagar um shape apaga os seus flows. Os outros shapes ficam. Mover um system não move os shapes em volta dele.
 
+### Dizer de que projeto é cada parte
+
+Solte a forma `Project` no desenho, digite o nome do projeto e use `Enter`. É uma moldura vazia: o que você soltar nela é do projeto e mostra o nome dele.
+
+**Uma caixa é do projeto da moldura onde você a deixa: vale o meio da caixa.** Uma moldura nova, ou que muda de tamanho, também pega as caixas sem projeto que cobrir; mover uma moldura leva só o que já é dela.
+
+- **Pegue a moldura** pela borda ou pelo nome. O meio é do desenho, como se ela não estivesse ali. Selecionada, ela tem um ponto em cada canto para mudar de tamanho.
+- **Mudar o tamanho** tira do projeto as caixas que ficarem com o meio de fora. Elas continuam no lugar.
+- **Uma moldura nunca pega caixas de outro projeto**, nem quando fica por cima delas. Com duas molduras uma sobre a outra, uma caixa solta nas duas continua no projeto que tinha ou, sem nenhum, vai para o último dos dois no arquivo.
+- **A moldura cresce** para caber tudo o que é do projeto. Uma caixa que aparece dentro dela sem ser dela mostra `no project` ou o nome do seu próprio projeto.
+- **Apagar a moldura** mantém as caixas, sem projeto. **Um clique em `Project`** cria a moldura em volta da caixa selecionada, se ela não tiver projeto.
+- **Um item** é do projeto do seu system. Um passo criado a partir de uma caixa nasce no projeto dela.
+- **Com o teclado:** `project: Loja` em uma caixa a coloca no projeto, que é criado se ainda não existir. No desenho, cria uma moldura vazia. Com a moldura selecionada, `orders-api: Python` cria o system dentro dela. Para tirar uma caixa do projeto, escolha `none` no campo `Project`.
+
 ### Mover e ligar
 
 Para mover um system, shared resource ou shape, arraste-o. Um system é arrastado pelo título. Para ligar duas caixas com o mouse, passe sobre a primeira e arraste o ponto da borda direita até a segunda, ou use `Link two boxes`, no alto, e clique nas duas. Soltar a linha fora de uma caixa não cria nada, nem soltar um item no fundo do seu próprio system: para isso, use `Link two boxes` ou o texto rápido. A vista fica parada enquanto você arrasta a linha: para chegar a uma caixa que não aparece, use a roda do mouse sem soltar, ou `Link two boxes`. `Move the view` faz o mouse mover só a vista.
@@ -87,16 +102,16 @@ A tela também cria e descreve tudo por [texto rápido](#texto-rápido), na linh
 |---|---|
 | `Enter` | No desenho ou em uma caixa, vai para a linha de texto rápido. Na linha ou no texto de um shape, aplica o que foi digitado |
 | `Shift+Enter` | Na linha, começa outra. Todas são aplicadas juntas. No texto de um shape, quebra a linha |
-| `Esc` | Na linha, volta de uma relation, de um flow ou de um shape para a caixa de onde vem, sobe de um item para o seu system, e dele para o desenho. O texto continua lá |
-| `Tab` | Vai para a próxima caixa, shape, relation ou flow e seleciona. Na linha, vai para as sugestões |
+| `Esc` | Na linha, volta de uma relation, de um flow ou de um shape para a caixa de onde vem, sobe de um item para o seu system, dele para o seu projeto, se tiver, e daí para o desenho. O texto continua lá |
+| `Tab` | Vai para a próxima caixa, projeto, shape, relation ou flow e seleciona. Na linha, vai para as sugestões |
 | `F4` | Vai para os campos do que está selecionado e, de lá, para a caixa |
 | `F2` | Renomeia ou, em um shape, muda o texto: `Enter` confirma e `Esc` desiste. O `id` não muda |
 | Setas | Na paleta, vão de uma forma a outra. `Enter` cria a caixa |
 | `Espaço` | Recolhe ou expande um system |
-| `Delete` ou `Backspace` | Apaga a relation, o flow, o shape ou a caixa, com seus itens e as relations e os flows ligados a eles, e limpa o `owner` que apontava para ela |
+| `Delete` ou `Backspace` | Apaga a relation, o flow, o shape ou a caixa, com seus itens e as relations e os flows ligados a eles, e limpa o `owner` que apontava para ela. De um projeto, apaga só a moldura |
 | `Ctrl+Z` e `Ctrl+Shift+Z` (`Cmd` no Mac) | Desfaz e refaz, enquanto o comando roda |
 
-O painel à direita tem **todos os campos** do que está selecionado: um system, um item, um shared resource, uma relation, um shape ou um flow. Sem seleção, mostra os do próprio diagram.
+O painel à direita tem **todos os campos** do que está selecionado: um system, um item, um shared resource, uma relation, um shape, um flow ou um projeto. Sem seleção, mostra os do próprio diagram.
 
 - **Um campo é gravado quando você sai dele**, e cada saída é um passo para desfazer. `Enter` grava sem sair de um campo de uma linha, e `Esc` desiste do que foi digitado nele. Listas de opções e "não se aplica" são gravados ao escolher; em uma lista, também ao apagar uma entrada.
 - **Em `errors`, `entities` e `scenarios`**, escreva um por linha. Em `input`, `requirements` e outras listas com campos, `Enter` abre a próxima entrada, e as vazias são ignoradas.
@@ -123,8 +138,9 @@ A linha abaixo do desenho cria e descreve caixas, relations, shapes e flows. Ela
 
 | Onde | Digitar | Resultado |
 |---|---|---|
-| Desenho | `orders-api: Python, FastAPI` | System com stack |
-| Desenho | `db rates: PostgreSQL`, `queue events: RabbitMQ` | Shared resource com tecnologia |
+| Desenho ou projeto | `orders-api: Python, FastAPI` | System com stack |
+| Desenho ou projeto | `db rates: PostgreSQL`, `queue events: RabbitMQ` | Shared resource com tecnologia |
+| Desenho | `project: Loja` | Projeto, com uma moldura vazia |
 | System | `POST /orders` | Endpoint: método HTTP, em maiúsculas, e rota |
 | System | `endpoint Quote: gRPC` | Endpoint com protocolo |
 | System | `OrderService: valida estoque` | Componente com responsabilidade |
@@ -143,6 +159,7 @@ A linha abaixo do desenho cria e descreve caixas, relations, shapes e flows. Ela
 | Qualquer caixa | `-> stock-api GET /stock/{sku}` | Relation para outra caixa, pelo nome |
 | Qualquer caixa ou shape | `step valida estoque` | Retângulo depois dela, ligado por um flow |
 | Qualquer caixa ou shape | `-> valida estoque` | Flow para um shape, pelo texto |
+| System, shared resource ou shape | `project: Loja` | Coloca no projeto, que é criado se não existir |
 | Flow | `label: sim` | O que está escrito nele |
 | Relation | `protocol: gRPC`, `sync`, `async`, `timeout: 1 s`, `fail: recusa com 503` | Dados da relation |
 | Relation entre systems | `case: sku sem estoque: pedido recusado` | Acrescenta um caso a verificar, com o resultado |
@@ -163,7 +180,7 @@ Quem desenvolve o boxspec precisa do Chromium dos testes, instalado uma vez com 
 
 ## Estrutura
 
-O diagram tem `formatVersion` (sempre `1`), `name`, `objective`, `elements`, `relations`, `shapes` e `flows`. Em `layout` ficam as posições visuais e os systems recolhidos, que não entram no export: não mexa neles.
+O diagram tem `formatVersion` (sempre `1`), `name`, `objective`, `elements`, `relations`, `shapes`, `flows` e `projects`. Em `layout` ficam as posições visuais, o tamanho das molduras e os systems recolhidos, que não entram no export: não mexa neles.
 
 Todo elemento tem `id`, `type` e `name`. O resto é opcional, então um desenho incompleto é válido.
 
@@ -246,6 +263,26 @@ No export, o que sai de um elemento vira uma lista `Logic` na seção dele:
 - **Um shape que aponta para um elemento**, sem vir de outro, é uma `Drawing note` na seção dele.
 - **Os outros** ficam em `## Drawing notes`, no overview.
 - **De um system ou item `existing`**, a lógica fica onde ele é descrito: no overview ou em `Do not modify`.
+
+### Projects
+
+`projects` é uma lista opcional de projetos, cada um com `id` e `name`. Um system, um shared resource ou um shape diz de qual é com o `id`, em `project`:
+
+```json
+{
+  "formatVersion": 1,
+  "name": "Pedidos",
+  "projects": [{ "id": "loja", "name": "Loja" }],
+  "elements": [{ "id": "orders", "type": "system", "name": "orders-api", "project": "loja" }]
+}
+```
+
+- **Um item não tem `project`**: é do projeto do seu system.
+- **Um projeto não é ponta** de uma relation ou de um flow.
+- **A falta dele** não gera uma open decision.
+- **Para colocar uma caixa em um projeto**, basta o campo `project`. Não mexa em `layout`: a tela desenha a moldura em volta do que é dela.
+
+No export, o nome fica na linha de dados de cada system e shared resource, como `Status: build | Project: Loja`, e depois do texto dos shapes que ficam no overview.
 
 ### Status
 

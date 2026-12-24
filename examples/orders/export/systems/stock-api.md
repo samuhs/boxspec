@@ -1,7 +1,7 @@
 # stock-api
 > Everything below is decided. Ask only about "Open decisions".
 
-Status: change | Kind: api | Stack: Go | Repo: stock-api
+Status: change | Project: Estoque | Kind: api | Stack: Go | Repo: stock-api
 
 - Relations: orders-api
 

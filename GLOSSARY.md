@@ -7,12 +7,16 @@ Desenho de sistemas em caixas e setas que vira texto pronto para agentes de dese
 ### Desenho
 
 **Diagram**:
-O conjunto de sistemas, itens e relações de um projeto, visto em uma única tela.
+O conjunto de sistemas, itens e relações de um trabalho, visto em uma única tela. Pode ter partes de mais de um **project**.
 _Avoid_: Canvas (é a tela de edição), board
 
 **System**:
 Uma unidade que roda sozinha, como uma API, um worker ou um front. Dois systems podem viver no mesmo repositório, e um serviço de terceiros também é um system.
 _Avoid_: Repositório, projeto, serviço, externo
+
+**Project**:
+Um nome que diz de que projeto é cada system, shared resource e shape. Um item é do project do seu system. Na tela, é uma moldura em volta do que é dele. Um repositório pode ter mais de um project, e um diagram também.
+_Avoid_: Grupo, área, pasta, repositório, diagram
 
 **Kind**:
 O que um system ou componente é, nas palavras do autor, como api, worker ou dag. Não é o tipo do elemento, que diz se ele é um system, um endpoint, um componente ou outra parte do desenho.
