@@ -298,3 +298,93 @@ test("a change to a shape or a flow that the diagram does not accept is refused 
   }
   expect(text()).toBe(before);
 });
+
+test("projects are added, renamed, given to boxes and removed, and no box goes with them", async () => {
+  const folder = tempFolder();
+  const items = [{ id: "create", type: "endpoint", name: "POST /orders" }];
+  const elements = [{ id: "shop", type: "system", name: "shop", items }, { id: "rates", type: "database", name: "rates" }];
+  const diagram = { formatVersion: 1, name: "Test", elements, shapes: [{ id: "note", shape: "circle", text: "nota" }] };
+  writeDiagram(folder, diagram);
+  const { apply, text, post, read } = await serve(folder, "test.boxspec.json");
+  const now = () => JSON.parse(text());
+  const project = (id: string) => ({ kind: "project", id });
+  const put = (target: object, id: string) => ({ op: "set", target, field: "project", value: id });
+
+  expect(await apply({ op: "addProject", name: "Loja" })).toMatchObject({
+    status: 200,
+    selected: project("loja"),
+    summary: "Added project Loja.",
+  });
+  expect((await apply({ op: "addProject", name: "Loja" })).selected).toEqual(project("loja-2"));
+  expect((await apply({ op: "addProject", name: "Rates" })).selected).toEqual(project("rates-2"));
+  expect(now().projects).toEqual([
+    { id: "loja", name: "Loja" },
+    { id: "loja-2", name: "Loja" },
+    { id: "rates-2", name: "Rates" },
+  ]);
+  expect((await apply({ op: "set", target: project("loja-2"), field: "name", value: "Estoque" })).summary).toBe(
+    "Renamed project Loja to Estoque.",
+  );
+
+  expect((await apply(put(element("shop"), "loja"))).summary).toBe("Put system shop in project Loja.");
+  expect((await apply(put({ kind: "shape", id: "note" }, "loja"), put(element("rates"), "loja"))).summary).toBe(
+    "Put shape nota in project Loja. Put database rates in project Loja.",
+  );
+  expect((await apply({ op: "clear", target: element("rates"), field: "project" })).summary).toBe(
+    "Took database rates out of project Loja.",
+  );
+  // What comes after a box is in its project. After an item, in the one of its system.
+  await apply({ op: "addShape", shape: "rectangle", text: "passo", from: "create" });
+  await apply({ op: "addShape", shape: "rectangle", text: "outro", from: "passo" });
+  await apply({ op: "addShape", shape: "rectangle", text: "sem", from: "rates" });
+  await apply({ op: "addShape", shape: "rectangle", text: "estoque", project: "loja-2" });
+  expect(now().shapes.map(({ id, project }: any) => [id, project])).toEqual([
+    ["note", "loja"],
+    ["passo", "loja"],
+    ["outro", "loja"],
+    ["sem", undefined],
+    ["estoque", "loja-2"],
+  ]);
+
+  await apply({ op: "place", layout: { shop: { x: 1, y: 2 } } });
+  const frame = { x: -10, y: -20, width: 500, height: 300 };
+  expect((await apply({ op: "place", layout: { loja: frame } })).summary).toBe("Moved project Loja to -10, -20.");
+  expect(now().layout).toEqual({ shop: { x: 1, y: 2 }, loja: frame });
+
+  const before = text();
+  expect((await apply({ op: "remove", target: project("loja") })).summary).toBe(
+    "Removed project Loja. The 4 boxes that were in it stay, in no project.",
+  );
+  expect(now()).toMatchObject({ elements, layout: { shop: { x: 1, y: 2 } } });
+  expect(text()).not.toContain('"loja"');
+  expect(now().shapes).toHaveLength(5);
+  await post("/api/undo", { revision: (await read()).revision });
+  expect(text()).toBe(before);
+  expect((await apply({ op: "remove", target: project("rates-2") })).summary).toBe("Removed project Rates.");
+  expect((await apply({ op: "remove", target: project("loja-2") })).summary).toBe(
+    "Removed project Estoque. The box that was in it stays, in no project.",
+  );
+});
+
+test("a change to a project that the diagram does not accept is refused in plain words", async () => {
+  const folder = tempFolder();
+  const items = [{ id: "part", type: "component", name: "Part" }];
+  const elements = [{ id: "shop", type: "system", name: "shop", items }];
+  writeDiagram(folder, { formatVersion: 1, name: "Test", projects: [{ id: "loja", name: "Loja" }], elements });
+  const { apply, text } = await serve(folder, "test.boxspec.json");
+  const before = text();
+  const refusals: [object, string][] = [
+    [{ op: "set", target: element("shop"), field: "project", value: "gone" }, 'No project has the id "gone". It may have been removed.'],
+    [{ op: "set", target: element("part"), field: "project", value: "loja" }, "Part is in the project of its system, shop. Change it there."],
+    [{ op: "set", target: { kind: "project", id: "loja" }, field: "name", value: " " }, "name of this project: This is empty."],
+    [{ op: "set", target: { kind: "project", id: "gone" }, field: "name", value: "x" }, 'No project has the id "gone". It may have been removed.'],
+    [{ op: "set", target: { kind: "diagram" }, field: "projects", value: [] }, '"projects" cannot be changed here.'],
+    [{ op: "addProject", name: "" }, "name of this project: This is empty."],
+    [{ op: "connect", from: "shop", to: "loja" }, 'No element has the id "loja".'],
+    [{ op: "addShape", shape: "circle", text: "x", project: "gone" }, 'No project has the id "gone". It may have been removed.'],
+  ];
+  for (const [operation, reason] of refusals) {
+    expect(await apply(operation)).toMatchObject({ status: 422, messages: [expect.stringContaining(reason)] });
+  }
+  expect(text()).toBe(before);
+});

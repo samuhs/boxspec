@@ -114,8 +114,15 @@ export function isDatabaseOrQueue(item: Item): item is Database | Queue {
 }
 
 /** The one that a system, a shared resource or a shape says that it is in. */
-export function projectOf(diagram: Diagram, { project }: System | SharedResource | GenericShape): Project | undefined {
+export function projectOf(diagram: Diagram, { project }: { project?: unknown }): Project | undefined {
   return diagram.projects?.find(({ id }) => id === project);
+}
+
+/** The id of the project of anything that is drawn as a box. An item is in the one of its system. */
+export function projectIdOf(diagram: Diagram, id: string): string | undefined {
+  const isIt = (box: { id: string }) => box.id === id;
+  const element = diagram.elements.find((other) => isIt(other) || (isSystem(other) && other.items?.some(isIt)));
+  return (element ?? diagram.shapes?.find(isIt))?.project;
 }
 
 /** For itself and for the shared resources it owns. */
