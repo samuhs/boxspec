@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { isEmpty, listOpenDecisions, parseDiagram, renderOpenDecisions, type Diagram, type Problem } from "../core/index.js";
+import { isEmpty, listOpenDecisions, listStyleWarnings, parseDiagram, renderOpenDecisions, type Diagram, type Problem } from "../core/index.js";
 import { describeFileError } from "../file-error.js";
 import { CliError } from "./cli-error.js";
 import { InterruptedExport, writeExport } from "./export-files.js";
@@ -23,8 +23,10 @@ async function run(args: string[]): Promise<void> {
     throw new CliError(`${describeProblems(path, result.problems)}${outcome}`);
   }
 
-  if (command === "validate") console.log(describeValid(path, result.diagram));
-  else exportFiles(result.diagram, path);
+  if (command === "validate") {
+    console.log(describeValid(path, result.diagram));
+    for (const warning of listStyleWarnings(result.diagram)) console.error(`Warning: ${warning}`);
+  } else exportFiles(result.diagram, path);
 }
 
 function read(path: string): string {

@@ -74,12 +74,14 @@
       }
     },
     "layout": {
-      "description": "Visual positions, collapsed systems and the size of the frames of the projects, by the id of an element, shape or project. Never exported.",
+      "description": "Positions, colors and lines, by the id of an element, item, shape, project, relation or flow. Never exported.",
       "type": "object",
       "propertyNames": {
         "type": "string"
       },
-      "additionalProperties": {}
+      "additionalProperties": {
+        "$ref": "#/$defs/drawn"
+      }
     }
   },
   "required": [
@@ -1186,6 +1188,58 @@
       ],
       "additionalProperties": false,
       "description": "An arrow with a shape in at least one end. Between two elements, use a relation."
+    },
+    "drawn": {
+      "description": "How one thing is drawn. Whatever is missing or wrong is drawn as if it was not here.",
+      "properties": {
+        "x": {
+          "description": "Position, together with \"y\". Leave both out, and the page chooses a place."
+        },
+        "y": {
+          "description": "Position, together with \"x\"."
+        },
+        "width": {
+          "description": "Of the frame of a project."
+        },
+        "height": {
+          "description": "Of the frame of a project."
+        },
+        "collapsed": {
+          "description": "Whether a system hides its items."
+        },
+        "fillColor": {
+          "description": "As \"#rrggbb\". The inside of a box. An arrow has none.",
+          "examples": [
+            "#dbe7fd"
+          ]
+        },
+        "lineColor": {
+          "description": "As \"#rrggbb\". The border of a box, or the whole arrow.",
+          "examples": [
+            "#dbe7fd"
+          ]
+        },
+        "textColor": {
+          "description": "As \"#rrggbb\". The text. Without it, the page chooses one that can be read on the fill.",
+          "examples": [
+            "#dbe7fd"
+          ]
+        },
+        "lineType": {
+          "description": "How the border or the arrow is drawn.",
+          "examples": [
+            "solid",
+            "dashed",
+            "dotted"
+          ]
+        },
+        "lineWidth": {
+          "description": "In pixels, from 1 to 8.",
+          "examples": [
+            2
+          ]
+        }
+      }
     }
   }
 }

@@ -12,7 +12,7 @@ export {
   type Status,
   type System,
 } from "./diagram.js";
-export { applyOperations, readOperations, type EditResult, type Operation, type Places, type Target } from "./edit.js";
+export { applyOperations, readOperations, type EditResult, type Operation, type Places, type StyleChange, type Target } from "./edit.js";
 export { exportDiagram, OVERVIEW_FILE, SYSTEMS_FOLDER, type ExportFile } from "./export.js";
 export { fileName } from "./file-name.js";
 export { INTEGRATION_FILE } from "./integration.js";
@@ -42,3 +42,14 @@ export {
   type ResolvedFlow,
   type ResolvedRelation,
 } from "./resolved-diagram.js";
+export {
+  isStyleField,
+  LINE_TYPES,
+  listStyleWarnings,
+  readStyleValue,
+  STYLE_FIELDS,
+  styleOf,
+  type LineType,
+  type Style,
+  type StyleField,
+} from "./style.js";
