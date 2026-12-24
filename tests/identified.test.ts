@@ -44,6 +44,10 @@ const diagram: Diagram = {
   flows: [{ id: "starts", from: "create", to: "check" }],
 };
 
+/** A kind that is missing here does not compile. */
+const every = { element: true, relation: true, shape: true, flow: true, project: true } satisfies Record<CreatedTarget["kind"], true>;
+const kinds = Object.keys(every) as CreatedTarget["kind"][];
+
 /** Everything above: its id, its kind, its type, its name and the system that holds it. */
 const all = [
   ["loja", "project", "project", "Loja", undefined],
@@ -68,13 +72,13 @@ test.each(all)("%s is a thing of the diagram: %s, %s, %s", (id, kind, type, name
 });
 
 test("everything with an id is there once, and nothing else is", () => {
+  expect(new Set(all.map(([, kind]) => kind))).toEqual(new Set(kinds));
   expect(everythingIn(diagram).map(({ details }) => details.id).sort()).toEqual(all.map(([id]) => id).sort());
   for (const id of ["gone", "", "__proto__", "orders", "Loja"]) expect(findById(diagram, id)).toBeUndefined();
   expect(everythingIn({ formatVersion: 1, name: "Empty", elements: [] })).toEqual([]);
 });
 
 const source = JSON.stringify(diagram);
-const kinds = ["element", "relation", "shape", "flow", "project"] as const;
 const removing = (target: CreatedTarget) => applyOperations(source, [{ op: "remove", target }]);
 const typing = (target: CreatedTarget) => interpretQuickText(source, target, "->");
 
