@@ -440,7 +440,7 @@ function isChanged({ name, oldName }: Draft): boolean {
 }
 
 function describeDraft({ target, type, oldName, name }: Draft): string {
-  if (target.kind === "shape") return `Set text of ${type} ${oldName} to ${name.trim()}.`;
+  if (target.kind === "shape") return `Set text of ${type} ${oldName} to ${tidyText(name).trim()}.`;
   return `Renamed ${type} ${oldName} to ${name.trim()}.`;
 }
 
@@ -449,5 +449,11 @@ export function whatIsTyped({ target }: Draft): string {
 }
 
 function renaming({ target, name }: Draft): Operation {
-  return { op: "set", target, field: target.kind === "shape" ? "text" : "name", value: name.trim() };
+  if (target.kind === "shape") return { op: "set", target, field: "text", value: tidyText(name) };
+  return { op: "set", target, field: "name", value: name.trim() };
+}
+
+/** Without what is empty around it. The spaces before the first line are its indentation, as in the others. */
+function tidyText(text: string): string {
+  return text.replace(/^(?:[^\S\n]*\n)+/, "").trimEnd();
 }

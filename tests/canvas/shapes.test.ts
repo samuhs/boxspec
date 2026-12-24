@@ -493,3 +493,27 @@ test("drawing shapes goes against nothing in the security policy of the page", a
   await box(page, "Triangle cuidado").waitFor();
   expect(complaints).toEqual([]);
 });
+
+test.each([-30.7, -27.2, -16.7])("a shape without a position goes around one that is at %s", async (y) => {
+  const system = { id: "a", type: "system", name: "a", items: [{ id: "e", type: "endpoint", name: "GET /x" }] };
+  const { page } = await openProject({
+    formatVersion: 1,
+    name: "Test",
+    elements: [system],
+    shapes: [rectangle("one"), rectangle("two")],
+    flows: [flow("a", "two")],
+    layout: { a: { x: 0, y: 0 }, one: { x: 330, y } },
+  });
+  await box(page, "Rectangle two").waitFor();
+});
+
+test("the first line of a text keeps its indentation", async () => {
+  const { folder, page } = await openProject({ ...project, shapes: [rectangle("a")] });
+  await box(page, "Rectangle a").focus();
+  await page.keyboard.press("F2");
+  await page.keyboard.type("    if x");
+  await page.keyboard.press("Shift+Enter");
+  await page.keyboard.type("    y  ");
+  await page.keyboard.press("Enter");
+  await expect.poll(() => diagramIn(folder).shapes[0].text).toBe("    if x\n    y");
+});
