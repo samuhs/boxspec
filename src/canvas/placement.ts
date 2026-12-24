@@ -93,7 +93,7 @@ export function shownEnd<Any extends FlowEnd>(diagram: Diagram, end: Any): Any |
 
 const shown = new WeakMap<Diagram, ResolvedRelation[]>();
 
-/** The relations between what is drawn. Those that stay inside a collapsed system are not. */
+/** The relations that are drawn, between what stands for their ends. As in `placeAll`, asking again costs nothing. */
 export function shownRelations(diagram: Diagram): ResolvedRelation[] {
   const before = shown.get(diagram);
   if (before) return before;

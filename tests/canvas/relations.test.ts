@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Page } from "playwright";
 import { expect, test } from "vitest";
+import { pictureOf } from "../../src/canvas/picture.js";
 import { boxspec, filesIn, tempFolder, writeDiagram } from "../cli.js";
 import { openCanvas } from "./canvas.js";
 
@@ -638,4 +639,22 @@ test("two systems and their integration can be described with the keyboard only"
     await expect.poll(() => page.evaluate("navigator.clipboard.readText()"), { message: file }).toBe(files[file]);
   }
   expect(files["integration.md"]).toContain("  - stock-api fora do ar: pedido recusado\n");
+});
+
+test("a relation is drawn between the places where the picture says that it touches the boxes", async () => {
+  const relations = [["create", "stock"], ["stock", "service"], ["orders", "events"], ["create", "service"], ["counter", "create"]];
+  const layout = { orders: { x: 0, y: 0 }, stock: { x: 600, y: 40 }, events: { x: 20, y: 400 } };
+  const diagram = { ...project, relations: relations.map(([from, to], index) => ({ id: `r${index}`, from: from!, to: to! })), layout };
+  const { page } = await openProject(diagram);
+  const { arrows } = pictureOf(JSON.parse(JSON.stringify(diagram)));
+  const drawn = await page.locator(".arrow:not(.flow) .react-flow__edge-path").evaluateAll((paths: SVGPathElement[]) =>
+    paths.map((path) => [path.getPointAtLength(0), path.getPointAtLength(path.getTotalLength())].map(({ x, y }) => ({ x, y }))),
+  );
+  expect(drawn.length).toBe(5);
+  for (const [index, { from, to }] of arrows.entries()) {
+    for (const [end, place] of [from, to].entries()) {
+      const { x, y } = drawn[index]![end]!;
+      expect(Math.hypot(x - place.x, y - place.y)).toBeLessThan(1);
+    }
+  }
 });
