@@ -33,9 +33,7 @@ export type Intent =
   | ({ act: "move" } & Move)
   | { act: "collapse"; id: string; isCollapsed: boolean }
   /** Something new, with its middle at a point. */
-  | { act: "drop"; adding: Adding; middle: Point }
-  /** Two boxes that the author sees. */
-  | { act: "link"; from: string; to: string };
+  | { act: "drop"; adding: Adding; middle: Point };
 
 /**
  * All that has to be done for an intent, as one step to undo. What the author did not touch stays where it is, also
@@ -56,8 +54,6 @@ export function stepOf(source: string, intent: Intent): Operation[] {
       return collapsing(diagram, intent.id, intent.isCollapsed).map(placing);
     case "drop":
       return dropping(source, diagram, intent.adding, intent.middle);
-    case "link":
-      return [{ op: "connect", from: intent.from, to: intent.to }];
   }
 }
 

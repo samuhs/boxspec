@@ -186,13 +186,13 @@ test("a step is made of what the author did, what it takes and the places, in th
   });
 });
 
-test("a collapsed system opens for what is new inside it, but not for two boxes that the author links", () => {
+test("a collapsed system opens for what is new inside it, and for nothing else", () => {
   const items = ["one", "two"].map((id) => ({ id, type: "component", name: id }));
   const diagram = { elements: [{ ...system("a"), items }], layout: { a: { x: 5, y: 5, collapsed: true } } };
   const isCollapsed = (intent: Intent) => (after(diagram, intent).layout!.a as { collapsed?: boolean }).collapsed ?? false;
   expect(isCollapsed([{ op: "add", parent: "a", element: { type: "component", name: "three" } }])).toBe(false);
   expect(isCollapsed([{ op: "connect", from: "one", to: "two" }])).toBe(false);
-  expect(isCollapsed({ act: "link", from: "a", to: "one" })).toBe(true);
+  expect(isCollapsed([{ op: "connect", from: "one", to: "a" }])).toBe(false);
 
   // It stays where it is, also if the same lines put it in a project. The frame grows for it.
   const adding: Intent = [{ op: "add", parent: "a", element: { type: "component", name: "three" } }, ...inProject("a", "loja")];
