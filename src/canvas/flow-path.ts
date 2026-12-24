@@ -15,8 +15,8 @@ export interface FlowEndPlace {
 export interface FlowPath extends ArrowPath {
   from: Port;
   to: Port;
-  /** For the "d" of the head of the arrow. */
-  head: string;
+  /** For the "d" of the head of the arrow, which is bigger in a thick one. */
+  head(scale: number): string;
 }
 
 const WAYS_OUT: Record<Port["side"], Point> = {
@@ -88,7 +88,7 @@ function curve(start: Port, end: Port, stretch: number, bow: number): FlowPath {
     from: start,
     to: end,
     d: `M${a} C${b} ${c} ${d}`,
-    head: head(points[2], end),
+    head: (scale) => head(points[2], end, scale),
     pointAt: (progress) => {
       const rest = 1 - progress;
       const weights = [rest ** 3, 3 * rest ** 2 * progress, 3 * rest * progress ** 2, progress ** 3];
@@ -99,10 +99,11 @@ function curve(start: Port, end: Port, stretch: number, bow: number): FlowPath {
 }
 
 /** Two strokes that open backwards from the point of the arrow. */
-function head(before: Point, tip: Point): string {
+function head(before: Point, tip: Point, scale: number): string {
   const length = Math.hypot(tip.x - before.x, tip.y - before.y) || 1;
   const along = { x: (tip.x - before.x) / length, y: (tip.y - before.y) / length };
-  const stroke = (side: number) => ({ x: tip.x - along.x * 8 - along.y * side, y: tip.y - along.y * 8 + along.x * side });
-  const [one, other] = [stroke(5), stroke(-5)];
+  const back = 8 * scale;
+  const stroke = (side: number) => ({ x: tip.x - along.x * back - along.y * side, y: tip.y - along.y * back + along.x * side });
+  const [one, other] = [stroke(5 * scale), stroke(-5 * scale)];
   return `M${one.x},${one.y} L${tip.x},${tip.y} L${other.x},${other.y}`;
 }

@@ -1,0 +1,187 @@
+/* The style of what is selected: one row that is always there, and the rest when the author asks for it. */
+
+.style-bar {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 5px;
+  margin-top: 5px;
+}
+
+.style-bar .icon-button {
+  width: 28px;
+  height: 28px;
+}
+
+.swatches {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 4px;
+}
+
+.swatch {
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  height: 24px;
+  padding: 0;
+  background: var(--fill);
+  border: 2px solid var(--line);
+  border-radius: 6px;
+}
+
+.swatch:hover:enabled {
+  border-color: var(--ink);
+}
+
+.swatch svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 2;
+}
+
+.swatch .chosen {
+  display: none;
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.swatch[aria-pressed="true"] .chosen {
+  display: inline;
+}
+
+/* In the colours of the page: no style, and an arrow, which has only a line. */
+.swatch.none {
+  background: var(--surface);
+  border: 1px solid var(--control);
+}
+
+.swatch.none path:first-child {
+  stroke: var(--alarm);
+  stroke-width: 1.6;
+}
+
+.swatch.none[aria-pressed="true"] path:first-child,
+.swatches.lines .swatch[aria-pressed="true"] .line {
+  display: none;
+}
+
+.swatches.lines .swatch:not(.none) {
+  background: var(--raised);
+  border: 1px solid transparent;
+}
+
+.swatches.lines .swatch:not(.none):hover {
+  border-color: var(--control);
+}
+
+.swatches.lines .swatch:not(.none) path {
+  stroke: var(--line);
+  stroke-width: 3.5;
+}
+
+.style-details {
+  display: grid;
+  gap: 6px;
+  margin: 0 -16px 6px;
+  padding: 4px 16px 12px;
+  border-bottom: 1px solid var(--line);
+}
+
+/* Under the lighter ones of the same colours. */
+.style-details .swatches {
+  margin: 0 26px 4px 0;
+}
+
+.style-details .swatch:first-child {
+  grid-column: 2;
+}
+
+.color-field {
+  display: grid;
+  grid-template-columns: 34px 40px minmax(0, 1fr);
+  align-items: center;
+  gap: 0 6px;
+}
+
+.color-field > span:first-child {
+  color: var(--ink-soft);
+  font-size: 12.5px;
+}
+
+.well {
+  position: relative;
+  height: 29px;
+  overflow: hidden;
+  border: 1px solid var(--control);
+  border-radius: 7px;
+}
+
+/* No colour was chosen. */
+.well.none {
+  background: linear-gradient(to top right, transparent 47%, var(--alarm) 47% 53%, transparent 53%), var(--surface);
+}
+
+.panel .well input {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  padding: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.well:has(:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.color-field .refused {
+  padding-bottom: 4px;
+}
+
+.panel .color-field [aria-invalid="true"] {
+  border-color: var(--alarm);
+}
+
+.line-choices {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 6px;
+  margin-top: 2px;
+}
+
+.line-choices > div {
+  display: flex;
+  gap: 3px;
+}
+
+.line-type {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 29px;
+  padding: 0;
+  color: var(--ink-soft);
+}
+
+.line-type[aria-pressed="true"] {
+  color: var(--accent);
+  background: var(--accent-soft);
+  border-color: var(--accent);
+}
+
+.line-type svg {
+  width: 28px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+}
+
+.style-details .hint {
+  font-size: 12px;
+}

@@ -32,6 +32,10 @@
   cursor: crosshair;
 }
 
+.react-flow.paint :is(.react-flow__node, .react-flow__edge) {
+  cursor: copy;
+}
+
 .react-flow__node:is(.selected, :focus-visible, .link-origin) {
   outline: 2px solid var(--accent);
   outline-offset: 4px;
@@ -49,7 +53,18 @@
 }
 
 .react-flow__node.drop-target .outline .body {
-  fill: var(--accent-soft);
+  fill: var(--box-fill, var(--accent-soft));
+}
+
+/* Over a fill that the author chose, which can have the colour of that line, the line has the canvas at both sides. */
+.react-flow__node:is(.selected, :focus-visible, .link-origin, .drop-target, .can-drop:hover):has(> .over-fill)::after {
+  position: absolute;
+  inset: -7px;
+  border: 3px solid var(--accent);
+  border-radius: 9px;
+  box-shadow: 0 0 0 2px var(--canvas), inset 0 0 0 2px var(--canvas);
+  pointer-events: none;
+  content: "";
 }
 
 /* Over an empty drawing, which still takes a shape. */
@@ -69,7 +84,13 @@
   color: var(--ink);
 }
 
-/* Boxes */
+/*
+ * Boxes
+ *
+ * What the author chose for one of them comes in variables, always as a colour or a number that the page wrote:
+ * --box-fill, --box-line, --box-text, --box-soft for what matters less, --box-detail for what is drawn inside the
+ * border, --box-width, --box-dash, --box-cap, and --box-border for the type of a line that is not an SVG.
+ */
 
 .shape-icon {
   flex: none;
@@ -91,14 +112,20 @@
   inset: 0;
   overflow: visible;
   fill: none;
-  stroke: var(--outline);
-  stroke-width: 1.5;
+  stroke: var(--box-line, var(--outline));
+  stroke-width: var(--box-width, 1.5);
+  stroke-dasharray: var(--box-dash, none);
+  stroke-linecap: var(--box-cap, butt);
   stroke-linejoin: round;
   pointer-events: none;
 }
 
 .outline :is(.body, .message) {
-  fill: var(--surface);
+  fill: var(--box-fill, var(--surface));
+}
+
+.outline > :not(.body, .message) {
+  stroke: var(--box-detail, inherit);
 }
 
 .outline .body {
@@ -107,25 +134,23 @@
 
 .outline .dots {
   stroke-width: 3;
+  stroke-dasharray: none;
   stroke-linecap: round;
 }
 
 .outline .message {
-  stroke: var(--ink-soft);
+  stroke: var(--box-soft, var(--ink-soft));
   stroke-width: 1.2;
+  stroke-dasharray: none;
 }
 
 .change > .outline {
-  stroke: var(--change);
+  stroke: var(--box-line, var(--change));
 }
 
 .existing > .outline {
-  stroke: var(--existing);
-  stroke-dasharray: 6 4;
-}
-
-.existing > .outline :is(.dots, .message) {
-  stroke-dasharray: none;
+  stroke: var(--box-line, var(--existing));
+  stroke-dasharray: var(--box-dash, 6 4);
 }
 
 .frame,
@@ -136,6 +161,7 @@
   grid-template-columns: auto minmax(0, 1fr);
   align-content: start;
   height: 100%;
+  color: var(--box-text, inherit);
 }
 
 .frame > .shape-icon,
@@ -173,8 +199,8 @@
   column-gap: 8px;
   align-content: center;
   padding: 0 9px;
-  background: var(--raised);
-  border: 1px solid var(--line);
+  background: var(--box-fill, var(--raised));
+  border: var(--box-width, 1px) var(--box-border, solid) var(--box-line, var(--line));
   border-radius: 7px;
 }
 
@@ -182,16 +208,16 @@
   align-self: center;
   width: 20px;
   height: 20px;
-  color: var(--ink-soft);
+  color: var(--box-soft, var(--ink-soft));
 }
 
 .item.existing {
-  border-color: var(--control);
-  border-style: dashed;
+  border-color: var(--box-line, var(--control));
+  border-style: var(--box-border, dashed);
 }
 
 .item.change {
-  border-color: var(--change);
+  border-color: var(--box-line, var(--change));
 }
 
 .heading {
@@ -217,7 +243,7 @@
 
 .hidden-items {
   flex: none;
-  color: var(--ink-soft);
+  color: var(--box-soft, var(--ink-soft));
   font-size: 12px;
 }
 
@@ -235,6 +261,11 @@
   border-color: transparent;
 }
 
+/* It says the same in every box, so it keeps its colours, over a background of its own. */
+.styled .status:not(.build) {
+  background: var(--surface);
+}
+
 .status.change {
   color: var(--change);
 }
@@ -247,7 +278,7 @@
 .summary {
   min-width: 0;
   overflow: hidden;
-  color: var(--ink-soft);
+  color: var(--box-soft, var(--ink-soft));
   font-size: 12px;
   line-height: 18px;
   text-overflow: ellipsis;
@@ -256,7 +287,7 @@
 
 .kind {
   margin-right: 8px;
-  color: var(--ink);
+  color: var(--box-text, var(--ink));
 }
 
 /* Generic shapes */
@@ -265,14 +296,15 @@
   position: relative;
   z-index: 0;
   height: 100%;
+  color: var(--box-text, inherit);
 }
 
 .generic > .outline {
-  stroke: var(--ink-soft);
+  stroke: var(--box-line, var(--ink-soft));
 }
 
 .generic > .outline .body {
-  fill: var(--shape);
+  fill: var(--box-fill, var(--shape));
   pointer-events: all;
 }
 
@@ -303,11 +335,15 @@
   inset: 0;
   overflow: visible;
   fill: none;
-  stroke: var(--frame);
+  stroke: var(--box-line, var(--frame));
 }
 
+/* Only a tint of the fill, so that what is in the frame, such as an arrow, can be seen in both colour schemes. */
 .project-border .border {
-  stroke-width: 1.5;
+  fill: color-mix(in srgb, var(--box-fill, transparent) 12%, transparent);
+  stroke-width: var(--box-width, 1.5);
+  stroke-dasharray: var(--box-dash, none);
+  stroke-linecap: var(--box-cap, butt);
 }
 
 /* Easier to take than the line that shows. */
@@ -326,9 +362,9 @@
   gap: 7px;
   max-width: 100%;
   padding: 6px 13px 7px 11px;
-  color: var(--ink);
-  background: var(--surface);
-  border: 1.5px solid var(--frame);
+  color: var(--box-text, var(--ink));
+  background: var(--box-fill, var(--surface));
+  border: 1.5px solid var(--box-line, var(--frame));
   border-radius: 10px 0;
   font: 650 15px/20px var(--prose);
   pointer-events: all;
@@ -343,7 +379,7 @@
 .project-name > .shape-icon {
   width: 18px;
   height: 18px;
-  color: var(--ink-soft);
+  color: var(--box-soft, var(--ink-soft));
 }
 
 .react-flow.select .react-flow__node-project.draggable :is(.grip, .project-name) {
@@ -376,6 +412,21 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   pointer-events: none;
+}
+
+.over-fill > .project-tag {
+  padding: 0 4px;
+  background: var(--canvas);
+  border-radius: 4px;
+}
+
+/* The one of its frame. */
+.project-color {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 5px;
+  border-radius: 2px;
 }
 
 .project-tag.outside {
@@ -445,20 +496,36 @@
 }
 
 .arrow {
-  color: var(--arrow);
+  color: var(--box-line, var(--arrow));
 }
 
 .arrow.inside {
-  color: var(--arrow-soft);
+  color: var(--box-line, var(--arrow-soft));
 }
 
 .arrow .react-flow__edge-path {
   stroke: currentColor;
-  stroke-width: 1.75;
+  stroke-width: var(--box-width, 1.75);
+  stroke-dasharray: var(--box-dash, none);
+  stroke-linecap: var(--box-cap, butt);
 }
 
 .arrow.inside .react-flow__edge-path {
-  stroke-width: 1.25;
+  stroke-width: var(--box-width, 1.25);
+}
+
+.arrow-halo {
+  fill: none;
+  stroke: var(--canvas);
+  stroke-width: calc(var(--box-width, 1.75px) + 4px);
+}
+
+.arrow-halo.selected {
+  display: none;
+}
+
+.react-flow__edge:is(.selected, :hover, :focus-visible) .arrow-halo.selected {
+  display: inline;
 }
 
 .arrow-head {
@@ -466,13 +533,13 @@
 }
 
 .arrow.flow .react-flow__edge-path {
-  stroke-width: 1.5;
+  stroke-width: var(--box-width, 1.5);
 }
 
 .flow-head {
   fill: none;
   stroke: currentColor;
-  stroke-width: 1.75;
+  stroke-width: var(--box-width, 1.75);
   stroke-linecap: round;
   stroke-linejoin: round;
 }
@@ -490,12 +557,12 @@
 
 .react-flow__edge.selected .react-flow__edge-path {
   stroke: currentColor;
-  stroke-width: 3;
+  stroke-width: max(3px, var(--box-width, 1px));
 }
 
 .react-flow__edge:focus-visible .react-flow__edge-path {
   stroke: currentColor;
-  stroke-width: 4;
+  stroke-width: max(4px, var(--box-width, 1px));
 }
 
 .arrow-text {

@@ -9,11 +9,11 @@ import {
   type KeyboardEvent as ReactKeyboardEvent,
   type SyntheticEvent,
 } from "react";
-import { applyOperations, isEmpty, isSystem, listOpenDecisions, type Diagram, type OpenDecision, type Operation, type Target } from "../core/index.js";
+import { applyOperations, isEmpty, isStyleField, isSystem, listOpenDecisions, type Diagram, type OpenDecision, type Operation, type Target } from "../core/index.js";
 import { Decisions, DecisionsToggle } from "./decisions.js";
 import { Drawing, type Created } from "./drawing.js";
 import { changing } from "./frames.js";
-import { findPart, partOf, THE_DIAGRAM, type Part } from "./fields.js";
+import { findPart, isArrow, partOf, THE_DIAGRAM, type Part } from "./fields.js";
 import { IconButton } from "./icon-button.js";
 import { creating, type Place, type Shape } from "./new-box.js";
 import { Notice } from "./notice.js";
@@ -23,6 +23,7 @@ import { Panel, type Wanted } from "./panel.js";
 import { QuickLine } from "./quick-line.js";
 import { useRemembered } from "./remembered.js";
 import { Rename } from "./rename.js";
+import { copyingStyle, previewing, styleSource, type StyleSource } from "./restyle.js";
 import { whatIsTyped, type Session, type SessionState } from "./session.js";
 import { Toolbar, type BoxActions, type MouseMode } from "./toolbar.js";
 import { useView } from "./view.js";
@@ -75,9 +76,12 @@ function OpenSheet({ diagram, file, session }: Props) {
   const isHidden = selected?.system !== undefined && isCollapsed(diagram, selected.system);
   const shownId = isHidden ? selected.system!.id : selected && selection!.id;
   const [wanted, setWanted] = useState<Wanted>();
+  const [hasStyleDetails, setHasStyleDetails] = useState(false);
+  const previewed = useMemo(() => previewing(diagram, state.fields), [diagram, state.fields]);
   const open = (target: Target, path: string | undefined) => {
     setSelectedId(target.kind === "diagram" ? undefined : target.id);
     setHasPanel(true);
+    if (path !== undefined && isStyleField(path)) setHasStyleDetails(true);
     setWanted({ path });
   };
   const actions = selected && !state.trouble ? actionsOn(selected, diagram, session) : undefined;
@@ -86,9 +90,12 @@ function OpenSheet({ diagram, file, session }: Props) {
   /** While two boxes are being linked, the box where the new relation starts. */
   const [linkOriginId, setLinkOrigin] = useState<string>();
   const linkOrigin = findPart(diagram, linkOriginId);
-  const changeMode = useCallback((next: MouseMode) => {
+  /** While a style is being copied, what it is and where it came from. */
+  const [brush, setBrush] = useState<StyleSource>();
+  const changeMode = useCallback((next: MouseMode, source?: StyleSource) => {
     setMode(next);
     setLinkOrigin(undefined);
+    setBrush(source);
   }, []);
   const link = (from: string, to: string) => {
     changeMode("select");
@@ -112,6 +119,18 @@ function OpenSheet({ diagram, file, session }: Props) {
     if (linkOrigin && id !== undefined && id !== linkOriginId) link(linkOriginId!, id);
     else setLinkOrigin(id);
   };
+
+  /** The first box or arrow gives its style, and each one after it takes it. */
+  const paint = (id: string | undefined) => {
+    const part = findPart(diagram, id);
+    if (!part) return;
+    setSelectedId(id);
+    if (!brush) return setBrush(styleSource(diagram, part));
+    if (session.getState().trouble) return;
+    session.edit([copyingStyle(brush, part.target)]);
+  };
+  /** What a click on a box, on an arrow or on nothing does, if it does not only select it. */
+  const pick = { select: undefined, pan: undefined, link: pickEnd, paint }[mode];
 
   const [dropTarget, setDropTarget] = useState<string>();
   const add = (shape: Shape, place: Place = placeBy(selected)) => {
@@ -140,7 +159,7 @@ function OpenSheet({ diagram, file, session }: Props) {
     drawing.current?.querySelector<HTMLElement>(`:is(${SELECTABLE})[data-id="${CSS.escape(id)}"]`)?.focus();
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      const isInText = (event.target as HTMLElement).closest?.("input, textarea");
+      const isInText = (event.target as HTMLElement).closest?.('input:not([type="color"]), textarea');
       if (event.key === "Escape" && !isInText) changeMode("select");
       const key = event.key.toLowerCase();
       const isRedo = key === "y" || (key === "z" && event.shiftKey);
@@ -165,7 +184,7 @@ function OpenSheet({ diagram, file, session }: Props) {
         selected={selected?.type}
         actions={actions}
         mode={mode}
-        onMode={changeMode}
+        onMode={(next) => changeMode(next, next === "paint" && selected ? styleSource(diagram, selected) : undefined)}
         hasPalette={hasPalette}
         onPalette={setHasPalette}
         hasPanel={hasPanel}
@@ -201,11 +220,11 @@ function OpenSheet({ diagram, file, session }: Props) {
         onKeyDown={(event) => {
           const id = boxAt(event);
           if (id === undefined || hasModifier(event)) return;
-          if (event.key === "Enter" && mode === "link") {
+          if (event.key === "Enter" && pick) {
             event.preventDefault();
-            return pickEnd(id);
+            return pick(id);
           }
-          if (event.key === "Escape") return mode === "link" ? undefined : setSelectedId(undefined);
+          if (event.key === "Escape") return pick ? undefined : setSelectedId(undefined);
           const action = actions?.[KEYS[event.key]!];
           if (!action) return;
           event.preventDefault();
@@ -213,14 +232,14 @@ function OpenSheet({ diagram, file, session }: Props) {
         }}
       >
         <Drawing
-          diagram={diagram}
+          diagram={previewed}
           selected={shownId}
           created={created}
           canChange={!state.trouble}
           mode={mode}
           linkOrigin={linkOriginId}
           dropTarget={dropTarget}
-          onSelect={mode === "link" ? pickEnd : setSelectedId}
+          onSelect={pick ?? setSelectedId}
           onChange={(change) => session.edit(changing(diagram, change))}
           onLink={link}
         />
@@ -242,6 +261,14 @@ function OpenSheet({ diagram, file, session }: Props) {
           <kbd>Esc</kbd> stops.
         </p>
       )}
+      {mode === "paint" && (
+        <p className="mode-hint card" role="status">
+          {brush
+            ? `Style of ${brush.name}: choose each box or arrow that takes it.`
+            : "Choose the box or arrow that has the style to copy."}{" "}
+          <kbd>Esc</kbd> stops.
+        </p>
+      )}
       {state.draft && <Rename key={state.draft.target.id} session={session} draft={state.draft} onFocusBox={focusBox} />}
 
       <Panel
@@ -252,6 +279,8 @@ function OpenSheet({ diagram, file, session }: Props) {
         isOpen={hasPanel}
         onClose={() => setHasPanel(false)}
         wanted={wanted}
+        hasStyleDetails={hasStyleDetails}
+        onStyleDetails={setHasStyleDetails}
         onOpen={({ target, field }) => open(target, field)}
         onBack={() => shownId && focusBox(shownId)}
       />
@@ -345,10 +374,6 @@ function placeBy(selected: Part | undefined): Place {
     // One that is in a project stays there. A new project is empty then.
     wrapped: member!.project === undefined ? (member!.id as string) : undefined,
   };
-}
-
-function isArrow<Any extends Target>(target: Any | undefined): target is Extract<Any, { kind: "relation" | "flow" }> {
-  return target?.kind === "relation" || target?.kind === "flow";
 }
 
 /** Boxes, shapes and arrows. */
