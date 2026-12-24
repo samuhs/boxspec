@@ -16,6 +16,7 @@ import {
 } from "./diagram.js";
 import { fileName } from "./file-name.js";
 import { INTEGRATION_FILE, renderIntegration } from "./integration.js";
+import { Logic } from "./logic.js";
 import { belongsInOverview, involves, listOpenDecisions, renderOpenDecisions, type OpenDecision } from "./open-decisions.js";
 import { DEFAULT_PROTOCOL, hasDifferentProtocols, protocolConflicts } from "./protocol.js";
 import { isSameRequirement } from "./requirement-name.js";
@@ -56,54 +57,66 @@ const UNDECIDED = 'see "Open decisions"';
  * integrated, the integration text; nothing when the diagram is empty.
  */
 export function exportDiagram(diagram: Diagram): ExportFile[] {
-  if (diagram.elements.length === 0) return [];
+  if (diagram.elements.length === 0 && !diagram.shapes?.length) return [];
   const systems = diagram.elements.filter(isSystem);
   const relations = resolveRelations(diagram);
   const decisions = listOpenDecisions(diagram);
+  const logic = new Logic(diagram);
   const exported = systems.filter((system) => elementStatus(system) !== "existing");
   const integration = renderIntegration(diagram);
   return [
     ...exported.map((system) => ({
       path: `${SYSTEMS_FOLDER}/${fileName(system.name)}.md`,
-      content: renderSystem(system, diagram.elements, relations, decisions),
+      content: renderSystem(system, diagram.elements, relations, decisions, logic),
     })),
-    { path: OVERVIEW_FILE, content: renderOverview(diagram, relations, decisions) },
+    { path: OVERVIEW_FILE, content: renderOverview(diagram, relations, decisions, logic) },
     ...(integration === undefined ? [] : [{ path: INTEGRATION_FILE, content: integration }]),
   ];
 }
 
-function renderOverview(diagram: Diagram, relations: ResolvedRelation[], decisions: OpenDecision[]): string {
+function renderOverview(
+  diagram: Diagram,
+  relations: ResolvedRelation[],
+  decisions: OpenDecision[],
+  logic: Logic,
+): string {
   const contracts = relations.filter(isContract);
   const facts = [
     ...(diagram.objective ? [renderText("Objective", diagram.objective)] : []),
     ...renderAnnotations(diagram),
   ];
+  const notes = logic.elsewhere();
   const systems = diagram.elements.filter(isSystem);
   const resources = diagram.elements.filter((element) => !isSystem(element));
   const systemEntries = systems.map((system) =>
-    elementStatus(system) === "existing" ? renderExistingSystem(system, relations) : systemSummary(system),
+    elementStatus(system) === "existing" ? renderExistingSystem(system, relations, logic) : systemSummary(system),
   );
   return joinBlocks([
     `# ${diagram.name}\n${HEADER}`,
     joinLines(facts),
     renderSection("Systems", systemEntries),
-    renderSection("Shared resources", resources.map((resource) => renderSharedResource(resource, diagram.elements, relations))),
+    renderSection(
+      "Shared resources",
+      resources.map((resource) => renderSharedResource(resource, diagram.elements, relations, logic)),
+    ),
     joinLines(contracts.length ? ["## Relations", ...contracts.map((relation) => `- ${relationTitle(relation)}`)] : []),
     renderSection("Contracts", contracts.map((relation) => renderContract(relation, relations))),
+    joinLines(notes.length ? ["## Drawing notes", ...notes] : []),
     renderDecisions(decisions.filter(belongsInOverview)),
   ]);
 }
 
 /** All about an existing system, because it has no file of its own. */
-function renderExistingSystem(system: System, relations: ResolvedRelation[]): string {
+function renderExistingSystem(system: System, relations: ResolvedRelation[], logic: Logic): string {
   const summary = joinLines([
     `### ${system.name}`,
     systemFacts(system),
     ...renderRelations(relations.filter(({ from }) => from.element === system && !from.item)),
     ...renderAnnotations(system),
+    ...logic.of(system.id),
   ]);
   // One heading level below the system.
-  return [summary, ...(system.items ?? []).map((item) => `#${renderItem(item, relations)}`)].join("\n\n");
+  return [summary, ...(system.items ?? []).map((item) => `#${renderItem(item, relations, logic)}`)].join("\n\n");
 }
 
 /**
@@ -206,6 +219,7 @@ function renderSystem(
   elements: Diagram["elements"],
   relations: ResolvedRelation[],
   decisions: OpenDecision[],
+  logic: Logic,
 ): string {
   const contracts = relations
     .filter(isContract)
@@ -214,10 +228,10 @@ function renderSystem(
   const workWith = (status: Status) => [
     ...(system.items ?? [])
       .filter((item) => itemStatus(item, system) === status)
-      .map((item) => renderItem(item, relations)),
+      .map((item) => renderItem(item, relations, logic)),
     ...owned
       .filter((resource) => elementStatus(resource) === status)
-      .map((resource) => renderSharedResource(resource, elements, relations)),
+      .map((resource) => renderSharedResource(resource, elements, relations, logic)),
   ];
   return joinBlocks([
     `# ${system.name}\n${HEADER}`,
@@ -225,6 +239,7 @@ function renderSystem(
     joinLines([
       ...renderRelations(relations.filter(({ from }) => from.element === system && !from.item)),
       ...renderAnnotations(system),
+      ...logic.of(system.id),
     ]),
     renderSection("Build", workWith("build")),
     renderSection("Change", workWith("change")),
@@ -303,17 +318,22 @@ export function joinBlocks(blocks: string[]): string {
   return `${blocks.filter((block) => block !== "").join("\n\n")}\n`;
 }
 
-function renderItem(item: Item, relations: ResolvedRelation[]): string {
-  return joinLines([`### ${item.name}`, ...itemDetails(item, relations)]);
+function renderItem(item: Item, relations: ResolvedRelation[], logic: Logic): string {
+  return joinLines([`### ${item.name}`, ...itemDetails(item, relations), ...logic.of(item.id)]);
 }
 
-/** The same text wherever the shared resource is described in full. */
+/** The same text wherever the shared resource is described in full. Its logic is internal, so it is only there if given. */
 export function renderSharedResource(
   resource: SharedResource,
   elements: Diagram["elements"],
   relations: ResolvedRelation[],
+  logic?: Logic,
 ): string {
-  return joinLines([sharedResourceSummary(resource, elements), ...itemDetails(resource, relations)]);
+  return joinLines([
+    sharedResourceSummary(resource, elements),
+    ...itemDetails(resource, relations),
+    ...(logic?.of(resource.id) ?? []),
+  ]);
 }
 
 function sharedResourceSummary(resource: SharedResource, elements: Diagram["elements"]): string {

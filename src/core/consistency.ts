@@ -10,14 +10,17 @@ import { isSameRequirement } from "./requirement-name.js";
 export function checkConsistency(root: unknown): Finding[] {
   const elements = pathsIn(root, ["elements"]).flatMap((path) => [path, ...pathsIn(root, [...path, "items"])]);
   const relations = pathsIn(root, ["relations"]);
+  const shapes = pathsIn(root, ["shapes"]);
+  const flows = pathsIn(root, ["flows"]);
   return [
-    ...checkIds(root, [...elements, ...relations]),
+    ...checkIds(root, [...elements, ...relations, ...shapes, ...flows]),
     ...checkFileNames(root),
     ...checkExistingSystems(root),
     ...checkOwners(root),
     ...checkExistingOwners(root),
     ...checkRequirements(root, elements),
-    ...checkRelationEnds(root, elements, relations),
+    ...checkRelationEnds(root, elements, relations, shapes),
+    ...checkFlowEnds(root, elements, flows, shapes),
     ...checkRelationEndpoints(root, elements, relations),
     ...checkScenarios(root, elements, relations),
   ];
@@ -118,15 +121,45 @@ function checkRequirements(root: unknown, owners: Path[]): Finding[] {
   });
 }
 
-function checkRelationEnds(root: unknown, elements: Path[], relations: Path[]): Finding[] {
-  const ids = new Set(elements.map((path) => valueAt(root, [...path, "id"])));
-  return relations
+function checkRelationEnds(root: unknown, elements: Path[], relations: Path[], shapes: Path[]): Finding[] {
+  const shapeIds = idsAt(root, shapes);
+  return unknownEnds(root, relations, idsAt(root, elements)).map(({ path, id }) => ({
+    path,
+    message: shapeIds.has(id)
+      ? `${JSON.stringify(id)} is a shape, and a relation links only elements. Move this to "flows", or change the id.`
+      : `No element has the id ${JSON.stringify(id)}. Correct the id, or add the element.`,
+  }));
+}
+
+/** Between two elements, a flow would hide from the export how they communicate. */
+function checkFlowEnds(root: unknown, elements: Path[], flows: Path[], shapes: Path[]): Finding[] {
+  const elementIds = idsAt(root, elements);
+  const shapeIds = idsAt(root, shapes);
+  const unknown = unknownEnds(root, flows, new Set([...elementIds, ...shapeIds])).map(({ path, id }) => ({
+    path,
+    message: `No element or shape has the id ${JSON.stringify(id)}. Correct the id, or add what it should be.`,
+  }));
+  const isElement = (path: Path) => elementIds.has(valueAt(root, path)) && !shapeIds.has(valueAt(root, path));
+  const withoutShape = flows
+    .filter((path) => isElement([...path, "from"]) && isElement([...path, "to"]))
+    .map((path) => ({
+      path,
+      message: 'No end of this flow is a shape. Move it to "relations", or point one of its ends to a shape.',
+    }));
+  return [...unknown, ...withoutShape];
+}
+
+function idsAt(root: unknown, owners: Path[]): Set<unknown> {
+  return new Set(owners.map((path) => valueAt(root, [...path, "id"])));
+}
+
+/** The ends of relations or flows that have an id, and one that is not in `known`. */
+function unknownEnds(root: unknown, links: Path[], known: Set<unknown>): { path: Path; id: string }[] {
+  return links
     .flatMap((path) => [[...path, "from"], [...path, "to"]])
     .flatMap((path) => {
       const id = valueAt(root, path);
-      if (typeof id !== "string" || id.trim() === "" || ids.has(id)) return [];
-      const message = `No element has the id ${JSON.stringify(id)}. Correct the id, or add the element.`;
-      return [{ path, message }];
+      return typeof id !== "string" || id.trim() === "" || known.has(id) ? [] : [{ path, id }];
     });
 }
 

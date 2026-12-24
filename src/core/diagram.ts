@@ -54,7 +54,7 @@ const annotations = {
   questions: z.array(text).optional().describe("What the author has not decided yet, in their words."),
 };
 
-const id = line.describe("Unique in the whole diagram. Relations use it, so keep it when the name changes.");
+const id = line.describe("Unique in the whole diagram. Relations and flows use it, so keep it when the name changes.");
 
 const elementBase = {
   id,
@@ -187,6 +187,32 @@ const relation = object({
   ...annotations,
 }).meta({ id: "relation" });
 
+export const SHAPE_FORMS = ["rectangle", "circle", "triangle", "diamond"] as const;
+
+const shape = object({
+  id,
+  shape: z
+    .enum(SHAPE_FORMS, { error: `Unknown shape. Use one of: ${SHAPE_FORMS.join(", ")}.` })
+    .describe("Only how it is drawn. It is never exported."),
+  text: text.describe("What it says, such as a step of the logic, in one or more lines."),
+}).meta({
+  id: "shape",
+  description: "A generic shape with a free text. Those that flows link to an element are its logic, step by step.",
+});
+
+const flow = object({
+  id,
+  from: line.describe("Id of the shape, system, item or shared resource where it starts."),
+  to: line.describe("Id of the shape, system, item or shared resource it reaches."),
+  label: text
+    .regex(/^[^\r\n]*$/, { error: "This must be a single line. Remove the line breaks; longer text can go in a shape.", abort: true })
+    .optional()
+    .describe('What makes the logic go this way, such as "yes".'),
+}).meta({
+  id: "flow",
+  description: "An arrow with a shape in at least one end. Between two elements, use a relation.",
+});
+
 /** The single definition of the diagram format. */
 export const diagramSchema = object({
   formatVersion: z.literal(FORMAT_VERSION),
@@ -197,7 +223,9 @@ export const diagramSchema = object({
     .array(oneOf([system, sharedDatabase, sharedQueue]))
     .describe("Systems and shared resources. Everything else goes in the items of a system."),
   relations: z.array(relation).optional(),
-  layout: z.record(z.string(), z.unknown()).optional().describe("Visual positions and collapsed systems, by element id. Never exported."),
+  shapes: z.array(shape).optional(),
+  flows: z.array(flow).optional(),
+  layout: z.record(z.string(), z.unknown()).optional().describe("Visual positions and collapsed systems, by the id of an element or shape. Never exported."),
 }).meta({
   title: "boxspec diagram",
   description: "The format of a *.boxspec.json file. `boxspec validate` also checks ids, references and owners.",
@@ -229,6 +257,8 @@ export type Database = z.infer<typeof database>;
 export type Queue = z.infer<typeof queue>;
 export type SharedResource = z.infer<typeof sharedDatabase> | z.infer<typeof sharedQueue>;
 export type Relation = z.infer<typeof relation>;
+export type GenericShape = z.infer<typeof shape>;
+export type Flow = z.infer<typeof flow>;
 export type Annotations = Pick<Diagram, keyof typeof annotations>;
 export type Requirement = z.infer<typeof requirement>;
 export type Field = z.infer<typeof field>;

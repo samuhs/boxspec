@@ -55,8 +55,20 @@
         "$ref": "#/$defs/relation"
       }
     },
+    "shapes": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/shape"
+      }
+    },
+    "flows": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/flow"
+      }
+    },
     "layout": {
-      "description": "Visual positions and collapsed systems, by element id. Never exported.",
+      "description": "Visual positions and collapsed systems, by the id of an element or shape. Never exported.",
       "type": "object",
       "propertyNames": {
         "type": "string"
@@ -120,7 +132,7 @@
               "pattern": "^[^\\r\\n]*$"
             }
           ],
-          "description": "Unique in the whole diagram. Relations use it, so keep it when the name changes.",
+          "description": "Unique in the whole diagram. Relations and flows use it, so keep it when the name changes.",
           "$ref": "#/$defs/line"
         },
         "name": {
@@ -266,7 +278,7 @@
               "pattern": "^[^\\r\\n]*$"
             }
           ],
-          "description": "Unique in the whole diagram. Relations use it, so keep it when the name changes.",
+          "description": "Unique in the whole diagram. Relations and flows use it, so keep it when the name changes.",
           "$ref": "#/$defs/line"
         },
         "name": {
@@ -408,7 +420,7 @@
               "pattern": "^[^\\r\\n]*$"
             }
           ],
-          "description": "Unique in the whole diagram. Relations use it, so keep it when the name changes.",
+          "description": "Unique in the whole diagram. Relations and flows use it, so keep it when the name changes.",
           "$ref": "#/$defs/line"
         },
         "name": {
@@ -475,7 +487,7 @@
               "pattern": "^[^\\r\\n]*$"
             }
           ],
-          "description": "Unique in the whole diagram. Relations use it, so keep it when the name changes.",
+          "description": "Unique in the whole diagram. Relations and flows use it, so keep it when the name changes.",
           "$ref": "#/$defs/line"
         },
         "name": {
@@ -571,7 +583,7 @@
               "pattern": "^[^\\r\\n]*$"
             }
           ],
-          "description": "Unique in the whole diagram. Relations use it, so keep it when the name changes.",
+          "description": "Unique in the whole diagram. Relations and flows use it, so keep it when the name changes.",
           "$ref": "#/$defs/line"
         },
         "name": {
@@ -647,7 +659,7 @@
               "pattern": "^[^\\r\\n]*$"
             }
           ],
-          "description": "Unique in the whole diagram. Relations use it, so keep it when the name changes.",
+          "description": "Unique in the whole diagram. Relations and flows use it, so keep it when the name changes.",
           "$ref": "#/$defs/line"
         },
         "name": {
@@ -737,7 +749,7 @@
               "pattern": "^[^\\r\\n]*$"
             }
           ],
-          "description": "Unique in the whole diagram. Relations use it, so keep it when the name changes.",
+          "description": "Unique in the whole diagram. Relations and flows use it, so keep it when the name changes.",
           "$ref": "#/$defs/line"
         },
         "name": {
@@ -825,7 +837,7 @@
               "pattern": "^[^\\r\\n]*$"
             }
           ],
-          "description": "Unique in the whole diagram. Relations use it, so keep it when the name changes.",
+          "description": "Unique in the whole diagram. Relations and flows use it, so keep it when the name changes.",
           "$ref": "#/$defs/line"
         },
         "name": {
@@ -927,7 +939,7 @@
               "pattern": "^[^\\r\\n]*$"
             }
           ],
-          "description": "Unique in the whole diagram. Relations use it, so keep it when the name changes.",
+          "description": "Unique in the whole diagram. Relations and flows use it, so keep it when the name changes.",
           "$ref": "#/$defs/line"
         },
         "from": {
@@ -1020,6 +1032,104 @@
         "to"
       ],
       "additionalProperties": false
+    },
+    "shape": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "allOf": [
+            {
+              "pattern": "\\S"
+            },
+            {
+              "pattern": "^[^\\r\\n]*$"
+            }
+          ],
+          "description": "Unique in the whole diagram. Relations and flows use it, so keep it when the name changes.",
+          "$ref": "#/$defs/line"
+        },
+        "shape": {
+          "type": "string",
+          "enum": [
+            "rectangle",
+            "circle",
+            "triangle",
+            "diamond"
+          ],
+          "description": "Only how it is drawn. It is never exported."
+        },
+        "text": {
+          "description": "What it says, such as a step of the logic, in one or more lines.",
+          "$ref": "#/$defs/text"
+        }
+      },
+      "required": [
+        "id",
+        "shape",
+        "text"
+      ],
+      "additionalProperties": false,
+      "description": "A generic shape with a free text. Those that flows link to an element are its logic, step by step."
+    },
+    "flow": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "allOf": [
+            {
+              "pattern": "\\S"
+            },
+            {
+              "pattern": "^[^\\r\\n]*$"
+            }
+          ],
+          "description": "Unique in the whole diagram. Relations and flows use it, so keep it when the name changes.",
+          "$ref": "#/$defs/line"
+        },
+        "from": {
+          "allOf": [
+            {
+              "pattern": "\\S"
+            },
+            {
+              "pattern": "^[^\\r\\n]*$"
+            }
+          ],
+          "description": "Id of the shape, system, item or shared resource where it starts.",
+          "$ref": "#/$defs/line"
+        },
+        "to": {
+          "allOf": [
+            {
+              "pattern": "\\S"
+            },
+            {
+              "pattern": "^[^\\r\\n]*$"
+            }
+          ],
+          "description": "Id of the shape, system, item or shared resource it reaches.",
+          "$ref": "#/$defs/line"
+        },
+        "label": {
+          "description": "What makes the logic go this way, such as \"yes\".",
+          "allOf": [
+            {
+              "pattern": "\\S"
+            },
+            {
+              "pattern": "^[^\\r\\n]*$"
+            }
+          ],
+          "$ref": "#/$defs/text"
+        }
+      },
+      "required": [
+        "id",
+        "from",
+        "to"
+      ],
+      "additionalProperties": false,
+      "description": "An arrow with a shape in at least one end. Between two elements, use a relation."
     }
   }
 }
