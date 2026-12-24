@@ -1,10 +1,10 @@
 import { z } from "zod";
-import type { Diagram, Flow, GenericShape, Relation } from "./diagram.js";
+import type { Diagram, Flow, GenericShape, Project, Relation } from "./diagram.js";
 import { fileName } from "./file-name.js";
 import { isObject, rewriteJson } from "./json-text.js";
 import { parseDiagram, type Problem } from "./parse.js";
 import { valueAt, type Path } from "./path.js";
-import { flowTitle, isSystem, relationTitle, resolveFlows, resolveRelations, shapeName, type Item } from "./resolved-diagram.js";
+import { flowTitle, isSystem, projectIdOf, projectOf, relationTitle, resolveFlows, resolveRelations, shapeName, type Item } from "./resolved-diagram.js";
 import { shorten } from "./text.js";
 
 const target = z.discriminatedUnion("kind", [
@@ -13,6 +13,7 @@ const target = z.discriminatedUnion("kind", [
   z.strictObject({ kind: z.literal("relation"), id: z.string() }),
   z.strictObject({ kind: z.literal("shape"), id: z.string() }),
   z.strictObject({ kind: z.literal("flow"), id: z.string() }),
+  z.strictObject({ kind: z.literal("project"), id: z.string() }),
 ]);
 
 const operation = z.discriminatedUnion("op", [
@@ -35,7 +36,10 @@ const operation = z.discriminatedUnion("op", [
     text: z.string(),
     /** The id of the box or shape that it comes after, if a flow links them. */
     from: z.string().optional(),
+    /** The id of its project. Without it, a shape is in the one of what it comes after. */
+    project: z.string().optional(),
   }),
+  z.strictObject({ op: z.literal("addProject"), name: z.string() }),
   /** Creates a flow if one of the ends is a shape, and a relation if not. */
   z.strictObject({ op: z.literal("connect"), from: z.string(), to: z.string() }),
   z.strictObject({
@@ -48,11 +52,21 @@ const operation = z.discriminatedUnion("op", [
   z.strictObject({ op: z.literal("remove"), target }),
   z.strictObject({
     op: z.literal("place"),
-    layout: z.record(z.string(), z.strictObject({ x: z.number(), y: z.number(), collapsed: z.boolean().optional() })),
+    layout: z.record(
+      z.string(),
+      z.strictObject({
+        x: z.number(),
+        y: z.number(),
+        collapsed: z.boolean().optional(),
+        /** Only the frame of a project has a size of its own. */
+        width: z.number().optional(),
+        height: z.number().optional(),
+      }),
+    ),
   }),
 ]);
 
-/** What an operation changes: the diagram itself, an element with its items, a relation, a shape or a flow. */
+/** What an operation changes: the diagram itself, an element with its items, a relation, a shape, a flow or a project. */
 export type Target = z.infer<typeof target>;
 
 /** One change to a diagram. The canvas never writes JSON by itself. */
@@ -105,6 +119,8 @@ function apply(diagram: Diagram, operation: Operation): Done {
       return add(diagram, operation.element, operation.parent);
     case "addShape":
       return addShape(diagram, operation);
+    case "addProject":
+      return addProject(diagram, operation.name);
     case "connect":
       return connect(diagram, operation.from, operation.to);
     case "set":
@@ -136,12 +152,24 @@ function add(diagram: Diagram, { type, name, ...fields }: NewElement, parent: st
   return { selected: { kind: "element", id: element.id }, summary: `Added ${label(element)}${place}${values}.` };
 }
 
-function addShape(diagram: Diagram, { shape, text, from }: Extract<Operation, { op: "addShape" }>): Done {
+function addShape(diagram: Diagram, { shape, text, from, project }: Extract<Operation, { op: "addShape" }>): Done {
   const id = newId(diagram, startOf(text), shape);
-  (diagram.shapes ??= []).push({ id, shape: shape as GenericShape["shape"], text }); // The final check says if it is not one.
+  const inProject = project === undefined ? from && projectIdOf(diagram, from) : findProject(diagram, project).id;
+  (diagram.shapes ??= []).push({
+    id,
+    shape: shape as GenericShape["shape"], // The final check says if it is not one.
+    text,
+    ...(inProject && { project: inProject }),
+  });
   const after = from === undefined ? "" : ` after ${nameOf(findBox(diagram, from))}`;
   if (from !== undefined) connect(diagram, from, id);
   return { selected: { kind: "shape", id }, summary: `Added ${shape} "${text}"${after}.` };
+}
+
+function addProject(diagram: Diagram, name: string): Done {
+  const id = newId(diagram, name, "project");
+  (diagram.projects ??= []).push({ id, name });
+  return { selected: { kind: "project", id }, summary: `Added project ${name}.` };
 }
 
 /** Whole words, and enough of them to tell one id from another. */
@@ -169,11 +197,8 @@ function connect(diagram: Diagram, from: string, to: string): Done {
 
 /** It comes from the name, and stays the same when the name changes. */
 function newId(diagram: Diagram, name: string, type: string): string {
-  const used = new Set(
-    [...allElements(diagram), ...(diagram.relations ?? []), ...(diagram.shapes ?? []), ...(diagram.flows ?? [])].map(
-      ({ id }) => id,
-    ),
-  );
+  const { projects = [], relations = [], shapes = [], flows = [] } = diagram;
+  const used = new Set([...allElements(diagram), ...projects, ...relations, ...shapes, ...flows].map(({ id }) => id));
   const base = fileName(name) || type;
   let id = base;
   for (let count = 2; used.has(id); count++) id = `${base}-${count}`;
@@ -181,11 +206,16 @@ function newId(diagram: Diagram, name: string, type: string): string {
 }
 
 /** They hold the diagram together, so they only change through an operation of their own, or never. */
-const STRUCTURE = ["formatVersion", "id", "type", "elements", "items", "relations", "shapes", "flows", "layout", "__proto__"];
+const STRUCTURE = ["formatVersion", "id", "type", "elements", "items", "projects", "relations", "shapes", "flows", "layout", "__proto__"];
 
 function set(diagram: Diagram, target: Target, field: string, value: unknown): Done {
   const found = findToChange(diagram, target, field);
   const name = labelOf(diagram, target);
+  if (field === "project" && typeof value === "string") {
+    const project = projectFor(diagram, target, value);
+    found[field] = value;
+    return { selected: target, summary: `Put ${name} in project ${project.name}.` };
+  }
   found[field] = value;
   const shown = typeof value === "string" ? value : JSON.stringify(value);
   const summary = field === "name" ? `Renamed ${name} to ${shown}.` : `Set ${field} of ${name} to ${shown}.`;
@@ -194,9 +224,29 @@ function set(diagram: Diagram, target: Target, field: string, value: unknown): D
 
 function clear(diagram: Diagram, target: Target, field: string): Done {
   const found = findToChange(diagram, target, field);
-  const summary = `Cleared ${field} of ${labelOf(diagram, target)}.`;
+  const name = labelOf(diagram, target);
+  const old = field === "project" ? projectOf(diagram, found) : undefined;
+  const summary = old ? `Took ${name} out of project ${old.name}.` : `Cleared ${field} of ${name}.`;
   delete found[field];
   return { selected: target, summary };
+}
+
+/** The project that a box is going to. */
+function projectFor(diagram: Diagram, target: Target, id: string): Project {
+  const system = diagram.elements.filter(isSystem).find(({ items }) => items?.some((item) => target.kind === "element" && item.id === target.id));
+  if (system) throw new Refusal(`${nameOf(findBox(diagram, (target as { id: string }).id))} is in the project of its system, ${system.name}. Change it there.`);
+  return findProject(diagram, id);
+}
+
+/** Of the systems, shared resources and shapes that are in it, only the place and the project change. */
+function removeProject(diagram: Diagram, project: Project): string {
+  const members = [...diagram.elements, ...(diagram.shapes ?? [])].filter((box) => box.project === project.id);
+  for (const member of members) delete member.project;
+  removeWith(diagram, new Set([project.id]));
+  diagram.projects = diagram.projects!.filter((other) => other !== project);
+  if (members.length === 0) return "";
+  const stay = members.length === 1 ? "The box that was in it stays" : `The ${members.length} boxes that were in it stay`;
+  return ` ${stay}, in no project.`;
 }
 
 /** An element goes with all that would point to nothing without it. */
@@ -207,6 +257,10 @@ function remove(diagram: Diagram, target: Target): Done {
     findRelation(diagram, target.id);
     diagram.relations = diagram.relations!.filter(({ id }) => id !== target.id);
     return { summary: `Removed ${name}.` };
+  }
+  if (target.kind === "project") {
+    const left = removeProject(diagram, findProject(diagram, target.id));
+    return { summary: `Removed ${name}.${left}` };
   }
   if (target.kind === "flow") {
     findFlow(diagram, target.id);
@@ -266,16 +320,22 @@ function count(amount: number, name: string): string[] {
   return amount === 0 ? [] : [`${amount} ${name}${amount === 1 ? "" : "s"}`];
 }
 
-/** Positions to save, by the id of an element or shape. */
+/** Positions to save, by the id of an element, shape or project. */
 export type Places = Extract<Operation, { op: "place" }>["layout"];
 
 /** Without "collapsed", a system stays as it is. */
 function place(diagram: Diagram, places: Places): Done {
   const saved = new Map(Object.entries(diagram.layout ?? {}));
-  const summaries = Object.entries(places).map(([id, { x, y, collapsed }]) => {
-    const name = label(findBox(diagram, id));
+  const summaries = Object.entries(places).map(([id, { x, y, collapsed, width, height }]) => {
+    const name = label(diagram.projects?.find((project) => project.id === id) ?? findBox(diagram, id));
     const entry = saved.get(id);
-    const placed: Record<string, unknown> = { ...(isObject(entry) ? entry : {}), x, y };
+    const placed: Record<string, unknown> = {
+      ...(isObject(entry) ? entry : {}),
+      x,
+      y,
+      ...(width !== undefined && { width }),
+      ...(height !== undefined && { height }),
+    };
     const wasCollapsed = placed.collapsed === true;
     if (collapsed) placed.collapsed = true;
     if (collapsed === false) delete placed.collapsed;
@@ -316,6 +376,8 @@ function findToChange(diagram: Diagram, target: Target, field: string): Record<s
       return findShape(diagram, target.id);
     case "flow":
       return findFlow(diagram, target.id);
+    case "project":
+      return findProject(diagram, target.id);
   }
 }
 
@@ -331,6 +393,10 @@ function findFlow(diagram: Diagram, id: string): Flow {
   return findIn(diagram.flows, "flow", id);
 }
 
+function findProject(diagram: Diagram, id: string): Project {
+  return findIn(diagram.projects, "project", id);
+}
+
 function findIn<Entry extends { id: string }>(list: Entry[] = [], what: string, id: string): Entry {
   const found = list.find((entry) => entry.id === id);
   if (!found) throw new Refusal(`No ${what} has the id ${JSON.stringify(id)}. It may have been removed.`);
@@ -341,19 +407,20 @@ function labelOf(diagram: Diagram, target: Target): string {
   if (target.kind === "diagram") return "the diagram";
   if (target.kind === "element") return label(findElement(diagram, target.id));
   if (target.kind === "shape") return label(findShape(diagram, target.id));
+  if (target.kind === "project") return label(findProject(diagram, target.id));
   const { from, to } = target.kind === "flow" ? findFlow(diagram, target.id) : findRelation(diagram, target.id);
   return `${target.kind} ${nameOf(findBox(diagram, from))} -> ${nameOf(findBox(diagram, to))}`;
 }
 
-function label(box: { type: string; name: string } | GenericShape): string {
-  return `${"shape" in box ? "shape" : box.type} ${nameOf(box)}`;
+function label(box: { type: string; name: string } | GenericShape | Project): string {
+  return `${"shape" in box ? "shape" : "type" in box ? box.type : "project"} ${nameOf(box)}`;
 }
 
 function nameOf(box: { name: string } | GenericShape): string {
   return "shape" in box ? shapeName(box) : box.name;
 }
 
-const PLACE = /\b(elements\[(\d+)\](?:\.items\[(\d+)\])?|(?:relations|shapes|flows)\[\d+\])(?:\.(\w+(?:\[\d+\])*(?:\.\w+(?:\[\d+\])*)*))?/g;
+const PLACE = /\b(elements\[(\d+)\](?:\.items\[(\d+)\])?|(?:projects|relations|shapes|flows)\[\d+\])(?:\.(\w+(?:\[\d+\])*(?:\.\w+(?:\[\d+\])*)*))?/g;
 
 /** For whoever sees boxes and not the file: "name of orders-api" instead of "elements[0].name". */
 function describe(source: string, problems: Problem[]): string[] {
