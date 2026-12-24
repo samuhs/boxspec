@@ -343,7 +343,7 @@ function placeBy(selected: Part | undefined): Place {
     systemId: systemIdOf(selected),
     after: target.id,
     // One that is in a project stays there. A new project is empty then.
-    around: member!.project === undefined ? (member!.id as string) : undefined,
+    wrapped: member!.project === undefined ? (member!.id as string) : undefined,
   };
 }
 

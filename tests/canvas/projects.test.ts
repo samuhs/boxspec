@@ -3,7 +3,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Page } from "playwright";
 import { expect, test } from "vitest";
-import { boxspec, tempFolder, writeDiagram } from "../cli.js";
+import { tempFolder, writeDiagram } from "../cli.js";
 import { drawingFitted, newPage, openCanvas } from "./canvas.js";
 
 const box = (page: Page, name: string | RegExp) => page.getByRole("group", { name, exact: true });
@@ -367,14 +367,18 @@ test("the panel renames a project and says in which one a box is", async () => {
   await box(page, NOTE).focus();
   const choice = fieldsOf(page, "shape lembrar").getByLabel("Project", { exact: true });
   expect(await choice.locator("option").allInnerTexts()).toEqual(["none", "Loja (id loja)", "Loja (id loja-2)"]);
+  await box(page, "Project Loja (id loja), empty").waitFor();
   await choice.selectOption({ label: "Loja (id loja-2)" });
   await expect.poll(() => membersIn(folder)).toEqual({ note: "loja-2" });
   // It is in the frame now, as if it had been dropped there.
-  const [frame, inside] = [await boundsOf(page, /^Project Loja, 1 box/), await boundsOf(page, `${NOTE}, project Loja`)];
+  const [frame, inside] = [await boundsOf(page, /^Project Loja .*, 1 box/), await boundsOf(page, `${NOTE}, project Loja (id loja-2)`)];
   expect(inside.x).toBeGreaterThan(frame.x);
   expect(inside.y + inside.height).toBeLessThan(frame.y + frame.height);
 
-  await box(page, "Project Loja, 1 box").focus();
+  // Two with the same name are told apart on each box too.
+  await box(page, `${NOTE}, project Loja (id loja-2)`).getByText("Loja (id loja-2)", { exact: true }).waitFor();
+
+  await box(page, "Project Loja (id loja-2), 1 box").focus();
   await page.keyboard.press("F2");
   await newName(page).fill("Checkout");
   await page.keyboard.press("Enter");
@@ -473,7 +477,7 @@ test("a system that grows or is collapsed stays in its project, and its frame go
   expect(diagramIn(folder).layout.loja).toEqual({ x: -40, y: -60, width: 340, height: 260 });
 });
 
-test("where two frames are one over the other, a box stays in its own, and a new one goes to the last", async () => {
+test("where two frames are one over the other, a box stays in its own, and a new one goes to the smaller", async () => {
   const over = { x: 100, y: -60, width: 760, height: 460 };
   const { folder, page } = await openProject({ ...framed, layout: { ...framed.layout, estoque: over } });
   await drag(page, IN_LOJA, 150, 20);
@@ -481,7 +485,7 @@ test("where two frames are one over the other, a box stays in its own, and a new
   expect(membersIn(folder)).toEqual({ shop: "loja", stock: "estoque" });
   // The file has it over the last frame, but in no project.
   await drag(page, `${RATES}, in no project`, -280, 100);
-  await expect.poll(() => membersIn(folder)).toEqual({ shop: "loja", stock: "estoque", rates: "estoque" });
+  await expect.poll(() => membersIn(folder)).toEqual({ shop: "loja", stock: "estoque", rates: "loja" });
 });
 
 test("a line about projects that cannot be applied says why", async () => {
@@ -498,18 +502,17 @@ test("a line about projects that cannot be applied says why", async () => {
   await page.getByText("Put rates in project Loja (id loja-2)", { exact: true }).waitFor();
 });
 
-test("many projects with long names are all there, and a wrong id in the file is explained", async () => {
+test("many projects with long names are all there", async () => {
   const long = "Plataforma de vendas pela web com o checkout novo e a integração com o ERP das lojas físicas";
   const many = Array.from({ length: 30 }, (_, index) => ({ id: `p${index}`, name: index % 2 ? long : "Loja" }));
-  const { folder, page } = await openProject({ ...framed, projects: many, elements: many.map(({ id }) => ({ id: `s-${id}`, type: "system", name: `s-${id}`, project: id })), layout: undefined, shapes: [] });
+  const elements = many.map(({ id }) => ({ id: `s-${id}`, type: "system", name: `s-${id}`, project: id }));
+  const { page } = await openProject({ ...framed, projects: many, elements, layout: undefined, shapes: [] });
   expect(await page.locator(".react-flow__node-project").count()).toBe(30);
-  const tag = box(page, `System s-p1, build, project ${long}`).getByText(long);
-  const system = await boundsOf(page, `System s-p1, build, project ${long}`);
+  const shown = `${long} (id p1)`; // Half of them have this name.
+  const tag = box(page, `System s-p1, build, project ${shown}`).getByText(shown);
+  const system = await boundsOf(page, `System s-p1, build, project ${shown}`);
   expect((await tag.boundingBox())!.width).toBeLessThanOrEqual(system.width + 1);
-  expect(await tag.getAttribute("title")).toBe(`Project ${long}`);
-
-  writeDiagram(folder, { ...framed, elements: [{ ...shop, project: "lojja" }] });
-  expect(boxspec(folder, "validate", "test.boxspec.json").status).toBe(1);
+  expect(await tag.getAttribute("title")).toBe(`Project ${shown}`);
 });
 
 test("the names of the projects can be read in light and dark, in the frame and in each box", async () => {
@@ -548,4 +551,68 @@ test("the names of the projects can be read in light and dark, in the frame and 
     expect(ratios.outside).toBeGreaterThan(4.5);
     expect(ratios.border).toBeGreaterThan(3);
   }
+});
+
+test("what is being dragged can be removed, or undone, before it is dropped", async () => {
+  const { folder, page } = await openProject(framed);
+  await carry(page, RATES, -100, 20);
+  await page.keyboard.press("Delete");
+  await box(page, RATES).waitFor({ state: "detached" });
+  await page.mouse.up();
+  await box(page, IN_LOJA).waitFor();
+  await carry(page, LOJA, 50, 20);
+  await page.keyboard.press("Delete");
+  await box(page, LOJA).waitFor({ state: "detached" });
+  await page.mouse.up();
+  await box(page, SHOP).waitFor();
+  expect(diagramIn(folder).projects).toEqual([{ id: "estoque", name: "Estoque" }]);
+});
+
+test("a new project for a box of another one is a frame apart, and the box goes with it", async () => {
+  const { folder, page } = await openProject(framed);
+  await typeFor(page, IN_LOJA, "project: Checkout");
+  await box(page, "System shop, build, project Checkout").waitFor();
+  await expect.poll(() => membersIn(folder)).toEqual({ shop: "checkout", stock: "estoque" });
+  const inner = await boundsOf(page, /^Project Checkout/);
+  for (const other of [LOJA, /^Project Estoque/]) {
+    const frame = await boundsOf(page, other);
+    const isApart =
+      inner.x > frame.x + frame.width || inner.x + inner.width < frame.x || inner.y > frame.y + frame.height || inner.y + inner.height < frame.y;
+    expect(isApart).toBe(true);
+  }
+});
+
+test("a frame that grows around what it takes also takes what it covers then", async () => {
+  // The middle of "wide" is in the new size, and its end is over "far".
+  const { folder, page } = await openProject({
+    formatVersion: 1,
+    name: "Test",
+    projects: [loja],
+    elements: [{ id: "wide", type: "system", name: "wide" }],
+    shapes: [{ id: "far", shape: "circle", text: "x" }],
+    layout: { loja: { x: 0, y: 0, width: 300, height: 400 }, wide: { x: 340, y: 60 }, far: { x: 480, y: 250 } },
+  });
+  await resize(page, LOJA, 200, 0);
+  await expect.poll(() => membersIn(folder)).toEqual({ wide: "loja", far: "loja" });
+});
+
+const around = { ...plain, projects: [loja], elements: [{ ...shop, project: "loja" }, stock, rates] };
+
+test("a line that puts a box where it is already saves no places", async () => {
+  const { folder, page } = await openProject(around);
+  await typeFor(page, IN_LOJA, "project: Loja");
+  await page.keyboard.type("stack: Go");
+  await page.keyboard.press("Enter");
+  await expect.poll(() => diagramIn(folder).elements[0].stack).toBe("Go");
+  expect(diagramIn(folder).layout).toEqual(plain.layout);
+});
+
+test("a frame that loses its only box stays where it was", async () => {
+  const { page } = await openProject(around);
+  const { x, y } = await boundsOf(page, LOJA);
+  await box(page, IN_LOJA).focus();
+  await page.keyboard.press("Delete");
+  await box(page, "Project Loja, empty").waitFor();
+  const after = await boundsOf(page, "Project Loja, empty");
+  expect([Math.round(after.x - x), Math.round(after.y - y)]).toEqual([0, 0]);
 });

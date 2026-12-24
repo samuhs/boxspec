@@ -80,7 +80,7 @@ export interface Place {
   /** The project whose frame it goes in. */
   projectId?: string | undefined;
   /** The box that a new project is for. */
-  around?: string | undefined;
+  wrapped?: string | undefined;
   middle?: Point;
 }
 
@@ -198,7 +198,7 @@ function creatingGeneric(
 }
 
 /** Where it was dropped, around what is selected or, without a selection, empty. What it covers comes with it. */
-function creatingProject(source: string, diagram: Diagram, wanted: string, { around, middle }: Place): Creation {
+function creatingProject(source: string, diagram: Diagram, wanted: string, { wrapped, middle }: Place): Creation {
   const name = freeName(diagram, wanted);
   const adding: Operation = { op: "addProject", name };
   const added = applyOperations(source, [adding]);
@@ -209,9 +209,9 @@ function creatingProject(source: string, diagram: Diagram, wanted: string, { aro
     const { width, height } = NEW_FRAME;
     const frame = { x: middle.x - width / 2, y: middle.y - height / 2, width, height };
     operations.push({ op: "place", layout: { [target.id]: roundedFrame(frame) } });
-  } else if (around !== undefined) {
-    const kind = diagram.shapes?.some(({ id }) => id === around) ? "shape" : "element";
-    operations.push({ op: "set", target: { kind, id: around }, field: "project", value: target.id });
+  } else if (wrapped !== undefined) {
+    const kind = diagram.shapes?.some(({ id }) => id === wrapped) ? "shape" : "element";
+    operations.push({ op: "set", target: { kind, id: wrapped }, field: "project", value: target.id });
   }
   return { operations, target, type: "project", name };
 }

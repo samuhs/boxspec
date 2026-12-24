@@ -31,10 +31,31 @@ export function middleOf({ x, y, width, height }: Box): Point {
   return { x: x + width / 2, y: y + height / 2 };
 }
 
-/** The project whose frame has a point in it. Where two frames overlap, `own` if it is one of them, or the last one. */
+/** Whether the middle of a box is in a frame, which is what counts to be in its project. */
+export function holds(frame: Box, box: Box): boolean {
+  return hasPoint(frame, middleOf(box));
+}
+
+/** The project whose frame has a point in it. Where frames overlap, `own` if it is one of them, or the smallest one. */
 export function frameAt(frames: Map<string, Box>, point: Point, own?: string): string | undefined {
-  const found = [...frames].filter(([, frame]) => overlaps(frame, { ...point, width: 0, height: 0 })).map(([id]) => id);
-  return found.find((id) => id === own) ?? found.at(-1);
+  const found = [...frames].filter(([, frame]) => hasPoint(frame, point));
+  const [smallest] = found.toSorted(([, a], [, b]) => a.width * a.height - b.width * b.height);
+  return found.some(([id]) => id === own) ? own : smallest?.[0];
+}
+
+function hasPoint(frame: Box, point: Point): boolean {
+  return overlaps(frame, { ...point, width: 0, height: 0 });
+}
+
+/** The boxes that a frame holds, with those that it holds once it goes around the first ones. */
+export function heldBy(frame: Box, boxes: [id: string, box: Box][]): Set<string> {
+  let grown = frame;
+  for (let count = 0; ; ) {
+    const held = boxes.filter(([, box]) => holds(grown, box));
+    if (held.length === count) return new Set(held.map(([id]) => id));
+    count = held.length;
+    grown = union(frame, around(held.map(([, box]) => box))!);
+  }
 }
 
 /** What can be in a project, with the one that it is in. */
