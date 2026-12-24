@@ -121,7 +121,7 @@ function OpenSheet({ diagram, file, session }: Props) {
   };
 
   /** The first box or arrow gives its style, and each one after it takes it. */
-  const paint = (id: string | undefined) => {
+  const repeatStyle = (id: string | undefined) => {
     const part = findPart(diagram, id);
     if (!part) return;
     setSelectedId(id);
@@ -130,7 +130,7 @@ function OpenSheet({ diagram, file, session }: Props) {
     session.edit([copyingStyle(brush, part.target)]);
   };
   /** What a click on a box, on an arrow or on nothing does, if it does not only select it. */
-  const pick = { select: undefined, pan: undefined, link: pickEnd, paint }[mode];
+  const pick = { select: undefined, pan: undefined, link: pickEnd, paint: repeatStyle }[mode];
 
   const [dropTarget, setDropTarget] = useState<string>();
   const add = (shape: Shape, place: Place = placeBy(selected)) => {

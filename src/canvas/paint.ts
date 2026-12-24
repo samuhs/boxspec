@@ -117,23 +117,16 @@ export interface Swatch {
   line: string;
 }
 
-/**
- * Pairs that can be read in both color schemes: each line stands out from both backgrounds, from its fill and from
- * the dark one of the same hue.
- */
-export const PALE: Swatch[] = [
-  { name: "Blue", fill: "#dde8fc", line: "#487cd4" },
-  { name: "Green", fill: "#d2eedc", line: "#398d55" },
-  { name: "Yellow", fill: "#faecc0", line: "#9b780d" },
-  { name: "Orange", fill: "#fce3d1", line: "#c6601c" },
-  { name: "Red", fill: "#fce0e3", line: "#d64e5c" },
-  { name: "Purple", fill: "#eee3fb", line: "#9567ca" },
-  { name: "Grey", fill: "#e4e8ef", line: "#757e8e" },
+/** Each line stands out from the page in both color schemes, and from both fills of its hue. */
+const HUES = [
+  { name: "Blue", line: "#487cd4", pale: "#dde8fc", dark: "#17305a" },
+  { name: "Green", line: "#398d55", pale: "#d2eedc", dark: "#163721" },
+  { name: "Yellow", line: "#9b780d", pale: "#faecc0", dark: "#3a300f" },
+  { name: "Orange", line: "#c6601c", pale: "#fce3d1", dark: "#4a2812" },
+  { name: "Red", line: "#d64e5c", pale: "#fce0e3", dark: "#5d171e" },
+  { name: "Purple", line: "#9567ca", pale: "#eee3fb", dark: "#3e2260" },
+  { name: "Grey", line: "#757e8e", pale: "#e4e8ef", dark: "#2d3137" },
 ];
 
-const DARK_FILLS = ["#17305a", "#163721", "#3a300f", "#4a2812", "#5d171e", "#3e2260", "#2d3137"];
-export const DARK: Swatch[] = PALE.map(({ name, line }, index) => ({
-  name: `Dark ${name.toLowerCase()}`,
-  fill: DARK_FILLS[index]!,
-  line,
-}));
+export const PALE = HUES.map(({ name, line, pale }): Swatch => ({ name, fill: pale, line }));
+export const DARK = HUES.map(({ name, line, dark }): Swatch => ({ name: `Dark ${name.toLowerCase()}`, fill: dark, line }));

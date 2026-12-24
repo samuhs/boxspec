@@ -157,9 +157,9 @@
     "orders-api": { "x": 40, "y": 80 },
     "create-order": { "x": 60, "y": 120 },
     "check-stock": { "x": -260, "y": 140 },
-    "has-stock": { "x": -262, "y": 240 },
+    "has-stock": { "x": -262, "y": 240, "fillColor": "#faecc0", "lineColor": "#9b780d" },
     "save-order": { "x": -330, "y": 364 },
-    "refuse": { "x": -110, "y": 356 },
+    "refuse": { "x": -110, "y": 356, "fillColor": "#fce0e3", "lineColor": "#d64e5c" },
     "stock-api": { "x": 480, "y": 80 }
   }
 }

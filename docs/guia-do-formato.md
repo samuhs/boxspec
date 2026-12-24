@@ -95,7 +95,7 @@ Solte a forma `Project` no desenho, digite o nome do projeto e use `Enter`. É u
 Selecione qualquer caixa, shape, moldura, relation ou flow. No alto do painel há uma fileira de cores prontas, e **um clique em uma delas basta**: ela dá o fundo e a linha, e o texto fica legível nos modos claro e escuro. Em uma relation ou flow, dá a cor da linha.
 
 - **Voltar ao padrão:** o primeiro quadrado da fileira, `Default style`, desfaz todas as escolhas de uma vez.
-- **Repetir em várias caixas:** selecione a que já tem a aparência, clique em `Repeat a style on other boxes`, no alto, e depois em cada uma das outras. `Esc` termina. Com o teclado, `Enter` na caixa vale como o clique. Entre uma caixa e uma seta, só a linha é repetida. A partir de uma caixa sem escolhas, as outras voltam ao padrão.
+- **Repetir em várias caixas:** selecione a que já tem a aparência, clique em `Repeat a style on other boxes`, no alto, e depois em cada uma das outras. `Esc` termina. Com o teclado, `Enter` na caixa vale como o clique. Entre uma caixa e uma relation ou flow, só a linha é repetida. A partir de uma caixa sem escolhas, as outras voltam ao padrão.
 - **Outras opções:** `More styles`, ao lado da fileira, mostra as mesmas cores em versão escura, a cor do fundo, da linha e do texto, o tipo de linha (contínua, tracejada ou pontilhada) e a espessura.
 - **Qualquer cor:** escolha no seletor ou digite em hex, como `#dde8fc` ou `abc`, ou em RGB, como `10, 20, 30` ou `rgb(10, 20, 30)`. Não há transparência. Apagar o texto do campo volta só essa cor ao padrão.
 - **O texto** é escolhido pela tela para ser lido sobre o fundo. Se você escolher a cor dele, ela é respeitada, com um aviso se a leitura ficar difícil.
@@ -320,7 +320,7 @@ No export, o nome fica na linha de dados de cada system e shared resource, como 
 | Campo | O que é |
 |---|---|
 | `fillColor` | Cor do fundo de uma caixa. Uma relation ou flow não tem |
-| `lineColor` | Cor da borda ou da seta |
+| `lineColor` | Cor da borda ou da linha de uma relation ou flow |
 | `textColor` | Cor do texto. Sem ela, a tela escolhe uma legível sobre o fundo |
 | `lineType` | `solid`, `dashed` ou `dotted` |
 | `lineWidth` | Espessura em pixels, de 1 a 8 |
