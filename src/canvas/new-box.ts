@@ -5,7 +5,7 @@ import { SHAPE_NAMES, type ShapeId } from "./shapes.js";
 
 /** What the author can take from the palette. */
 export interface Shape {
-  id: Exclude<ShapeId, "system">;
+  id: ShapeId;
   /** What else an author may call it, to find it. */
   words: string;
   /** Until the author types another one. */
@@ -21,6 +21,7 @@ export const SHAPE_GROUPS: { title: string; shapes: Shape[] }[] = [
       { id: "dag", words: "airflow pipeline workflow etl", name: "dag" },
       { id: "frontend", words: "web app ui page site react", name: "frontend" },
       { id: "agent", words: "ai llm assistant bot", name: "agent" },
+      { id: "system", words: "external third party vendor saas service other", name: "system" },
     ],
   },
   {
@@ -52,6 +53,8 @@ type NewElement = Adding["element"];
 /** What a shape is in a system or, without one, in the drawing. Undefined if it does not go there. */
 function elementOf({ id }: Shape, name: string, system: System | undefined): NewElement | undefined {
   switch (id) {
+    case "system":
+      return system ? undefined : { type: id, name };
     case "database":
     case "queue":
       return { type: id, name };
@@ -70,11 +73,13 @@ export function foresee(diagram: Diagram, shape: Shape, systemId: string | undef
   const element = elementOf(shape, shape.name, system);
   const label = SHAPE_NAMES[shape.id];
   if (!element) {
+    if (system) return { reason: "A system does not go inside another one. Drop it outside, or select nothing first." };
     const article = /^[AEIO]/.test(label) ? "An" : "A";
     return { reason: `${article} ${label.toLowerCase()} goes inside a system. Drop it on one, or select one first.` };
   }
   if (system) return { result: `${element.kind ? `${label} component` : label} of ${system.name}` };
-  return { result: element.type === "system" ? `New ${label} system` : `New shared ${element.type}` };
+  if (element.type !== "system") return { result: `New shared ${element.type}` };
+  return { result: element.kind ? `New ${label} system` : "New system" };
 }
 
 /** The size of what a shape creates in the drawing. */

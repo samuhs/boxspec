@@ -45,6 +45,7 @@ Arraste uma forma da paleta `Shapes`, à esquerda, para o desenho. Onde ela é s
 | Forma | No fundo do desenho | Dentro de um system |
 |---|---|---|
 | API, Worker, DAG, Frontend, Agent | System com esse `kind` | Componente com esse `kind` |
+| System, para um serviço de terceiros ou outro sem `kind` | System sem `kind` | Recusado, com o motivo |
 | Database, Queue | Shared resource | Banco ou fila do system |
 | Endpoint, Tool, Component | Recusado, com o motivo | Item do system |
 
@@ -52,9 +53,9 @@ Arraste uma forma da paleta `Shapes`, à esquerda, para o desenho. Onde ela é s
 - **Um clique na forma**, ou `Enter` nela, cria a caixa no system selecionado, ou no system do item selecionado. Sem nenhum dos dois, cria no desenho.
 - **A caixa nasce com um nome provisório**, como `api` ou `GET /path`, já selecionado: digite o nome e use `Enter`. `Esc` mantém o provisório. Para desistir da caixa, use `Undo`.
 - **O `id` vem do nome provisório** e não muda depois.
-- **Cada tipo de caixa tem um desenho próprio.** Um `kind` que não é um dos cinco conhecidos usa o desenho comum, com o texto do `kind` na caixa.
+- **Cada tipo de caixa tem um desenho próprio.** Um system ou componente sem `kind`, ou com um que não é um dos cinco conhecidos, usa o desenho comum. O texto do `kind`, se houver, aparece na caixa.
 
-Para mover um system ou shared resource, arraste-o pelo título. Para ligar duas caixas com o mouse, passe sobre a primeira e arraste o ponto da borda direita até a segunda, ou use `Link two boxes`, no alto, e clique nas duas. Soltar a linha fora de uma caixa não cria nada, nem soltar um item no fundo do seu próprio system: para isso, use `Link two boxes` ou o texto rápido. `Move the view` faz o mouse mover só a vista.
+Para mover um system ou shared resource, arraste-o pelo título. Para ligar duas caixas com o mouse, passe sobre a primeira e arraste o ponto da borda direita até a segunda, ou use `Link two boxes`, no alto, e clique nas duas. Soltar a linha fora de uma caixa não cria nada, nem soltar um item no fundo do seu próprio system: para isso, use `Link two boxes` ou o texto rápido. A vista fica parada enquanto você arrasta a linha: para chegar a uma caixa que não aparece, use a roda do mouse sem soltar, ou `Link two boxes`. `Move the view` faz o mouse mover só a vista.
 
 A paleta e o painel de campos podem ser fechados e abertos pelos botões do alto. A escolha vale ao recarregar a página, mas não quando o comando é iniciado de novo, porque o endereço muda.
 

@@ -62,12 +62,13 @@ async function emptyPlace(page: Page): Promise<Place> {
 }
 
 /** What the design says that each shape creates. */
-const TABLE: [shape: string, outside: object | undefined, inside: object][] = [
+const TABLE: [shape: string, outside: object | undefined, inside: object | undefined][] = [
   ["API", { type: "system", name: "api", kind: "api" }, { type: "component", name: "api", kind: "api" }],
   ["Worker", { type: "system", name: "worker", kind: "worker" }, { type: "component", name: "worker", kind: "worker" }],
   ["DAG", { type: "system", name: "dag", kind: "dag" }, { type: "component", name: "dag", kind: "dag" }],
   ["Frontend", { type: "system", name: "frontend", kind: "frontend" }, { type: "component", name: "frontend", kind: "frontend" }],
   ["Agent", { type: "system", name: "agent", kind: "agent" }, { type: "component", name: "agent", kind: "agent" }],
+  ["System", { type: "system", name: "system" }, undefined],
   ["Database", { type: "database", name: "database" }, { type: "database", name: "database" }],
   ["Queue", { type: "queue", name: "queue" }, { type: "queue", name: "queue" }],
   ["Endpoint", undefined, { type: "endpoint", name: "GET /path" }],
@@ -75,7 +76,7 @@ const TABLE: [shape: string, outside: object | undefined, inside: object][] = [
   ["Component", undefined, { type: "component", name: "component" }],
 ];
 const outside = TABLE.flatMap(([name, created]) => (created ? [[name, created] as const] : []));
-const inside = TABLE.map(([name, , created]) => [name, created] as const);
+const inside = TABLE.flatMap(([name, , created]) => (created ? [[name, created] as const] : []));
 
 test.each(outside)("dropping each shape creates what the table says: %s in the drawing", async (name, created) => {
   const { folder, page } = await openShop();
@@ -130,6 +131,33 @@ test.each([
   await refusal(page, reason);
   await page.waitForLoadState("networkidle");
   expect(textIn(folder)).toBe(JSON.stringify(shop, null, 2));
+});
+
+test("a system is refused inside another one, with the reason", async () => {
+  const { folder, page } = await openShop();
+  const reason = "A system does not go inside another one. Drop it outside, or select nothing first.";
+  await dragShape(page, "System", await emptyPlace(page));
+  await page.getByText("New system", { exact: true }).waitFor();
+  const { x, y } = await placeIn(page, SHOP);
+  await page.mouse.move(x, y);
+  await page.getByText(reason).waitFor();
+  expect(await box(page, SHOP).getAttribute("class")).not.toContain("drop-target");
+  await page.mouse.up();
+  await refusal(page, reason);
+  await page.getByRole("button", { name: "Close message" }).click();
+
+  // The same for a click with a system selected, or one of its items.
+  for (const name of [SHOP, "Component Part of shop, build"]) {
+    await box(page, name).focus();
+    await shape(page, "System").click();
+    await refusal(page, reason);
+  }
+  await page.waitForLoadState("networkidle");
+  expect(textIn(folder)).toBe(JSON.stringify(shop, null, 2));
+  await box(page, SHOP).focus();
+  await page.keyboard.press("Escape");
+  await shape(page, "System").click();
+  await expect.poll(() => elementsIn(folder)[2]).toEqual({ id: "system", type: "system", name: "system" });
 });
 
 test("while a shape is dragged, the page shows what a drop would do", async () => {
