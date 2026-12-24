@@ -1,7 +1,8 @@
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
-import { basename } from "node:path";
-import { applyOperations, type Operation, type Target } from "../core/index.js";
+import { basename, resolve } from "node:path";
+import { exportFolder, writeExport, type ExportResult } from "../cli/export-files.js";
+import { applyOperations, parseDiagram, type Operation, type Target } from "../core/index.js";
 import { replaceFile } from "./replace-file.js";
 
 /** What the diagram file had at one moment. */
@@ -19,6 +20,11 @@ export type SaveResult =
   /** The file is not the one that the change was made for. Nothing was written. */
   | { outcome: "conflict"; current: Snapshot }
   | { outcome: "refused"; messages: string[] };
+
+export type ExportOutcome =
+  /** `folder` is the full path of where the files are. */
+  | ({ outcome: "exported"; folder: string } & ExportResult)
+  | Exclude<SaveResult, { outcome: "saved" }>;
 
 const BYTE_ORDER_MARK = Buffer.from([0xef, 0xbb, 0xbf]);
 
@@ -72,6 +78,15 @@ export class DiagramFile {
 
   redo(revision: string): SaveResult {
     return this.#change(revision, (_, bytes) => this.#travel(bytes, this.#redo, this.#undo, "redo"));
+  }
+
+  /** Reads and writes without a pause too, so it never has half of a change. Throws what `writeExport` does. */
+  export(revision: string): ExportOutcome {
+    const current = readSnapshot(this.#path);
+    if (current.revision !== revision) return { outcome: "conflict", current };
+    const parsed = parseDiagram(current.source);
+    if (!parsed.ok) return { outcome: "refused", messages: parsed.problems.map(({ line, message }) => `Line ${line}: ${message}`) };
+    return { outcome: "exported", folder: resolve(exportFolder(this.#path)), ...writeExport(parsed.diagram, this.#path) };
   }
 
   #change(revision: string, change: (current: Snapshot, bytes: Buffer) => SaveResult): SaveResult {

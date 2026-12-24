@@ -1,6 +1,7 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import type { Diagram } from "../core/index.js";
 import { CopyButtons } from "./copy-buttons.js";
+import { ExportButton } from "./export-button.js";
 import { IconButton } from "./icon-button.js";
 import type { Session, SessionState } from "./session.js";
 
@@ -41,7 +42,9 @@ export function Toolbar(props: Props) {
   const { session, state, diagram, about, selected, actions, mode, onMode } = props;
   const undo = useRef<HTMLButtonElement>(null);
   const isStopped = state.trouble !== undefined;
-  const status = isStopped ? "" : state.pending.length > 0 ? "Saving…" : state.done?.summary;
+  const working =
+    state.pending.length > 0 ? "Saving…" : state.exported?.outcome === "working" ? "Exporting…" : undefined;
+  const status = isStopped ? "" : (working ?? state.done?.summary);
   return (
     <header className="toolbar">
       <div className="toolbar-start">
@@ -128,6 +131,7 @@ export function Toolbar(props: Props) {
           aria-pressed={props.hasPanel}
           onClick={() => props.onPanel(!props.hasPanel)}
         />
+        <ExportButton session={session} exported={state.exported} />
         <CopyButtons diagram={diagram} />
       </div>
     </header>
