@@ -1,8 +1,13 @@
 import { spawn, type ChildProcess } from "node:child_process";
+import { mkdir } from "node:fs/promises";
 import { request } from "node:http";
+import { join } from "node:path";
 import { afterAll, expect, onTestFinished, vi } from "vitest";
 import { chromium, type Browser, type BrowserContextOptions, type Page } from "playwright";
 import { main } from "../cli.js";
+
+/** Where CI writes a Playwright trace when a canvas test fails. */
+const TRACE_DIR = "test-results";
 
 /** How long to wait for something to happen, on the page or in a file. */
 const WAIT = 5_000;
@@ -68,7 +73,23 @@ function addressIn(child: ChildProcess, output: { stdout: string; stderr: string
 /** A page of its own, closed with the test. */
 export async function newPage(options?: BrowserContextOptions): Promise<Page> {
   const context = await (await (browser ??= launch())).newContext(options);
-  onTestFinished(() => context.close());
+  const tracing = Boolean(process.env.CI);
+  if (tracing) await context.tracing.start({ screenshots: true, snapshots: true, sources: true });
+  onTestFinished(async ({ task }) => {
+    try {
+      if (tracing) {
+        if (task.result?.state === "fail") {
+          await mkdir(TRACE_DIR, { recursive: true });
+          const name = task.name.replace(/[^\w.-]+/g, "_").slice(0, 80);
+          await context.tracing.stop({ path: join(TRACE_DIR, `${name}-${Date.now()}.zip`) });
+        } else {
+          await context.tracing.stop();
+        }
+      }
+    } finally {
+      await context.close();
+    }
+  });
   context.setDefaultTimeout(WAIT);
   return context.newPage();
 }

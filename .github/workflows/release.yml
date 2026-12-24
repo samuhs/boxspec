@@ -1,0 +1,56 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  github-release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Create GitHub Release from CHANGELOG
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+
+          if [[ ! -f CHANGELOG.md ]]; then
+            echo "CHANGELOG.md is missing; cannot create release notes."
+            exit 1
+          fi
+
+          version="${TAG#v}"
+          notes_file="$(mktemp)"
+
+          awk -v ver="$version" '
+            BEGIN { found = 0 }
+            $0 ~ "^## \\[?" ver "\\]?" {
+              found = 1
+              next
+            }
+            found && /^## / { exit }
+            found { print }
+          ' CHANGELOG.md > "$notes_file"
+
+          if [[ ! -s "$notes_file" ]]; then
+            echo "No CHANGELOG.md section found for version ${version}."
+            exit 1
+          fi
+
+          extra_args=()
+          if [[ "$TAG" == *-* ]]; then
+            extra_args+=(--prerelease)
+          fi
+
+          gh release create "$TAG" \
+            --title "$TAG" \
+            --notes-file "$notes_file" \
+            "${extra_args[@]}"
