@@ -365,6 +365,23 @@ test("a relation with an item of a collapsed system is shown, and one that stays
   await expect.poll(() => JSON.parse(textIn(folder)).layout.orders).toEqual({ x: 0, y: 0 });
 });
 
+test("a system that was collapsed while an item of it was being linked opens to show the relation", async () => {
+  const { folder, page } = await openProject();
+  await page.getByRole("button", { name: "Link two boxes" }).click();
+  await box(page, BOXES.service).click();
+  await page.getByText("From OrderService: choose the box where it goes.").waitFor();
+  await box(page, BOXES.orders).focus();
+  await page.keyboard.press("Space");
+  const collapsed = box(page, "System orders-api, build, collapsed");
+  await collapsed.click();
+  await page.getByRole("group", { name: "Relation from orders-api OrderService to orders-api", exact: true }).waitFor();
+  await box(page, BOXES.service).waitFor();
+  await expect.poll(() => relationsIn(folder)).toEqual([{ id: "service-orders", from: "service", to: "orders" }]);
+  await page.keyboard.press("ControlOrMeta+z");
+  await collapsed.waitFor();
+  await expect.poll(() => relationsIn(folder) ?? []).toEqual([]);
+});
+
 test("a new relation is brought into view", async () => {
   const layout = { orders: { x: 0, y: 0 }, stock: { x: 4000, y: 3000 }, events: { x: 0, y: 400 } };
   const { page } = await openProject({ ...project, layout });

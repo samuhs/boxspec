@@ -1,5 +1,6 @@
 import {
   entryOf,
+  isArrow,
   isStyleField,
   readStyleValue,
   STYLE_FIELDS,
@@ -12,7 +13,7 @@ import {
   type StyleField,
   type Target,
 } from "../core/index.js";
-import { isArrow, type Part } from "./fields.js";
+import type { Part } from "./fields.js";
 import type { FieldDraft } from "./session.js";
 
 /** What can have a style: everything but the diagram itself. */

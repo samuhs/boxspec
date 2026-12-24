@@ -1,9 +1,10 @@
 import { useEffect, useId, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
 import {
+  isArrow,
   isContract,
   LINE_TYPES,
   readStyleValue,
-  resolveRelations,
+  resolveRelation,
   styleOf,
   valueOf,
   type Diagram,
@@ -12,7 +13,7 @@ import {
   type StyleChange,
   type StyleField,
 } from "../core/index.js";
-import { isArrow, labelOf, type Part } from "./fields.js";
+import { labelOf, type Part } from "./fields.js";
 import { IconButton } from "./icon-button.js";
 import { DARK, inkOn, PALE, warningsOf, type Swatch } from "./paint.js";
 import { Refused } from "./refused.js";
@@ -178,7 +179,7 @@ function LineSample({ type }: { type: LineType }) {
 /** An arrow only has a color for its text if the drawing writes one on it. */
 function isTextShown(diagram: Diagram, { target, values }: Part): boolean {
   if (target.kind === "flow") return Boolean(values.label);
-  const relation = resolveRelations(diagram).find(({ details }) => details === values || details.id === values.id);
+  const relation = target.kind === "relation" ? resolveRelation(diagram, target.id) : undefined;
   if (!relation || !isContract(relation)) return false;
   return valueOf(relation.details.protocol) !== undefined || relation.details.sync !== undefined;
 }

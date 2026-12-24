@@ -1,21 +1,21 @@
 import {
   BOX_KINDS,
   elementStatus,
-  endName,
+  endAt,
+  findById,
   flowEndName,
-  flowTitle,
+  isArrow,
   isContract,
   isSystem,
   nameAmong,
-  relationTitle,
-  resolveFlows,
-  resolveRelations,
+  nameOf,
+  resolveRelation,
   SHAPE_FORMS,
   shapeName,
+  typeOf,
   type Diagram,
-  type Item,
+  type Identified,
   type Operation,
-  type SharedResource,
   type System,
   type Target,
 } from "../core/index.js";
@@ -38,51 +38,35 @@ export interface Part {
 
 export const THE_DIAGRAM: Target = { kind: "diagram" };
 
-/** The element, relation, shape, flow or project with the id. An id is unique among all of them. */
+/** The element, relation, shape, flow or project with the id. */
 export function findPart(diagram: Diagram, id: string | undefined): Part | undefined {
-  if (id === undefined) return undefined;
-  for (const element of diagram.elements) {
-    if (element.id === id) return elementPart(element);
-    const item = isSystem(element) ? element.items?.find((other) => other.id === id) : undefined;
-    if (item) return { ...elementPart(item), system: element as System };
-  }
-  const shape = diagram.shapes?.find((other) => other.id === id);
-  if (shape) {
-    const name = shapeName(shape);
-    const origin = originOf(diagram, id);
-    return { target: { kind: "shape", id }, type: "shape", name, title: `shape ${name}`, values: shape, ...(origin && { origin }) };
-  }
-  const project = diagram.projects?.find((other) => other.id === id);
-  if (project) {
-    const { name } = project;
-    return { target: { kind: "project", id }, type: "project", name, title: `project ${name}`, values: project };
-  }
-  const flow = diagram.flows && resolveFlows(diagram).find(({ details }) => details.id === id);
-  if (flow) {
-    const name = flowTitle(flow);
-    const origin = { id: flow.details.from, name: flowEndName(flow.from) };
-    return { target: { kind: "flow", id }, type: "flow", name, title: `flow ${name}`, values: flow.details, origin };
-  }
-  const relation = resolveRelations(diagram).find(({ details }) => details.id === id);
-  if (!relation) return undefined;
-  const name = relationTitle(relation);
-  const origin = { id: relation.details.from, name: endName(relation.from) };
-  return { target: { kind: "relation", id }, type: "relation", name, title: `relation ${name}`, values: relation.details, origin };
+  const found = id === undefined ? undefined : findById(diagram, id);
+  if (!found) return undefined;
+  const { kind, details, system } = found;
+  const type = typeOf(found);
+  const name = nameOf(diagram, found);
+  const origin = originOf(diagram, found);
+  return {
+    target: { kind, id: details.id },
+    type,
+    name,
+    title: `${type} ${name}`,
+    values: details,
+    ...(system && { system }),
+    ...(origin && { origin }),
+  };
 }
 
 /**
- * What a shape comes after: an element or a shape that is before it in the file. Going back from one
- * to the other always ends, also in a loop.
+ * Where an arrow starts, or what a shape comes after: an element or a shape that is before it in the file. Going
+ * back from one to the other always ends, also in a loop.
  */
-function originOf(diagram: Diagram, id: string): Part["origin"] {
-  const place = (shape: string) => diagram.shapes!.findIndex((other) => other.id === shape);
-  const flow = resolveFlows(diagram).find(({ details: { from, to } }) => to === id && place(from) < place(id));
-  return flow && { id: flow.details.from, name: flowEndName(flow.from) };
-}
-
-function elementPart(element: System | SharedResource | Item): Part {
-  const { id, type, name } = element;
-  return { target: { kind: "element", id }, type, name, title: `${type} ${name}`, values: element };
+function originOf(diagram: Diagram, found: Identified): Part["origin"] {
+  const place = (id: string) => diagram.shapes!.findIndex((other) => other.id === id);
+  const { id } = found.details;
+  const into = found.kind === "shape" ? diagram.flows?.find(({ from, to }) => to === id && place(from) < place(id)) : undefined;
+  const arrow = isArrow(found) ? found.details : into;
+  return arrow && { id: arrow.from, name: flowEndName(endAt(diagram, arrow.from)!) };
 }
 
 export function partOf(diagram: Diagram, target: Target): Part | undefined {
@@ -224,7 +208,7 @@ export function fieldsOf(diagram: Diagram, part: Part): FieldSpec[] {
 }
 
 function relationFields(diagram: Diagram, { values }: Part): FieldSpec[] {
-  const relation = resolveRelations(diagram).find(({ details }) => details.id === values.id)!;
+  const relation = resolveRelation(diagram, values.id as string)!;
   const end: Control = { kind: "choice", options: endsIn(diagram) };
   return [
     { field: "protocol", kind: "line", hint: "such as HTTP/JSON", canBeNotApplicable: true },
@@ -375,10 +359,6 @@ function pathsOf(spec: FieldSpec, path: string, shown: unknown): string[] {
   return ((shown ?? []) as Row[]).flatMap((row, index) =>
     spec.columns.flatMap((column) => pathsOf(column, `${path}[${index}].${column.field}`, row[column.field])),
   );
-}
-
-export function isArrow<Any extends Target>(target: Any | undefined): target is Extract<Any, { kind: "relation" | "flow" }> {
-  return target?.kind === "relation" || target?.kind === "flow";
 }
 
 export function isSameTarget(one: Target, other: Target): boolean {

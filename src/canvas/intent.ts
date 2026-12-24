@@ -1,7 +1,10 @@
 import {
   applyOperations,
   drawnOf,
+  endAt,
+  findById,
   idOfNew,
+  isShape,
   isSystem,
   withEntries,
   type Adding,
@@ -30,9 +33,7 @@ export type Intent =
   | ({ act: "move" } & Move)
   | { act: "collapse"; id: string; isCollapsed: boolean }
   /** Something new, with its middle at a point. */
-  | { act: "drop"; adding: Adding; middle: Point }
-  /** Two boxes that the author sees. */
-  | { act: "link"; from: string; to: string };
+  | { act: "drop"; adding: Adding; middle: Point };
 
 /**
  * All that has to be done for an intent, as one step to undo. What the author did not touch stays where it is, also
@@ -53,8 +54,6 @@ export function stepOf(source: string, intent: Intent): Operation[] {
       return collapsing(diagram, intent.id, intent.isCollapsed).map(placing);
     case "drop":
       return dropping(source, diagram, intent.adding, intent.middle);
-    case "link":
-      return [{ op: "connect", from: intent.from, to: intent.to }];
   }
 }
 
@@ -247,7 +246,10 @@ function withProjects(source: string, before: Diagram, operations: Operation[], 
 
 /** The collapsed system that would hide what the operations create: an item, or a relation that stays inside it. */
 function systemToOpen(diagram: Diagram, operations: Operation[]): System | undefined {
-  const has = ({ id, items = [] }: System, wanted: string) => id === wanted || items.some((item) => item.id === wanted);
+  const has = (system: System, id: string) => {
+    const end = endAt(diagram, id);
+    return end !== undefined && !isShape(end) && end.element === system;
+  };
   return diagram.elements.filter(isSystem).find(
     (system) =>
       isCollapsed(diagram, system) &&
@@ -265,7 +267,7 @@ function placing(layout: SavedPlaces): Operation {
 
 /** Puts a box or a shape in a project, or in none. */
 export function joining(diagram: Diagram, id: string, project: string | undefined): Operation {
-  const kind = diagram.shapes?.some((shape) => shape.id === id) ? "shape" : "element";
+  const kind = findById(diagram, id)?.kind === "shape" ? "shape" : "element";
   const target = { kind, id } as const;
   if (project === undefined) return { op: "clear", target, field: "project" };
   return { op: "set", target, field: "project", value: project };

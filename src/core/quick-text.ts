@@ -1,22 +1,17 @@
 import { BOX_KINDS, isNotApplicable, type Diagram, type Field, type NotApplicable, type Requirement } from "./diagram.js";
 import { applyOperations, idOfNew, type Operation, type Target } from "./edit.js";
+import { findById, nameOf, resolveRelation, typeOf, type Identified } from "./identified.js";
 import { parseDiagram } from "./parse.js";
 import { isSameRequirement } from "./requirement-name.js";
 import {
   endId,
   endName,
   endsIn,
-  flowTitle,
   hasTwin,
   isContract,
   isSystem,
   nameAmong,
-  relationTitle,
-  resolveFlows,
-  resolveRelations,
   shapeName,
-  type End,
-  type Item,
 } from "./resolved-diagram.js";
 
 export type QuickText =
@@ -158,38 +153,15 @@ function findSubject(source: string, target: Target): Subject {
   const parsed = parseDiagram(source);
   if (!parsed.ok) throw new Refusal("The diagram has errors. Correct them in the file first.");
   const { diagram } = parsed;
-  if (target.kind === "relation") {
-    const relation = resolveRelations(diagram).find(({ details }) => details.id === target.id);
-    if (!relation) throw new Refusal(GONE);
-    return { target, kind: "relation", name: relationTitle(relation), fields: relation.details, diagram };
-  }
-  if (target.kind === "flow") {
-    const flow = resolveFlows(diagram).find(({ details }) => details.id === target.id);
-    if (!flow) throw new Refusal(GONE);
-    return { target, kind: "flow", name: flowTitle(flow), fields: flow.details, diagram };
-  }
-  if (target.kind === "shape") {
-    const shape = diagram.shapes?.find(({ id }) => id === target.id);
-    if (!shape) throw new Refusal(GONE);
-    return { target, kind: "shape", name: shapeName(shape), fields: shape, diagram };
-  }
-  if (target.kind === "project") {
-    const project = diagram.projects?.find(({ id }) => id === target.id);
-    if (!project) throw new Refusal(GONE);
-    return { target, kind: "project", name: project.name, fields: project, diagram };
-  }
-  if (target.kind === "diagram") {
-    return { target, kind: "drawing", name: "the diagram", fields: diagram, diagram };
-  }
-  for (const element of diagram.elements) {
-    if (element.id === target.id) {
-      const kind = isSystem(element) ? element.type : (`shared ${element.type}` as const);
-      return { target, kind, name: element.name, fields: element, diagram };
-    }
-    const item: Item | undefined = isSystem(element) ? element.items?.find(({ id }) => id === target.id) : undefined;
-    if (item) return { target, kind: item.type, name: item.name, fields: item, diagram };
-  }
-  throw new Refusal(GONE);
+  if (target.kind === "diagram") return { target, kind: "drawing", name: "the diagram", fields: diagram, diagram };
+  const found = findById(diagram, target.id);
+  if (found?.kind !== target.kind) throw new Refusal(GONE);
+  return { target, kind: kindOf(found), name: nameOf(diagram, found), fields: found.details, diagram };
+}
+
+function kindOf(found: Identified): Kind {
+  if (found.kind !== "element" || found.system || isSystem(found.details)) return typeOf(found);
+  return `shared ${found.details.type}`;
 }
 
 const GONE = "What this line is about is no longer in the diagram.";
@@ -268,7 +240,7 @@ function readName(subject: Subject, line: string): Change {
 
 /** Only the integration text shows it, and that leaves out what happens inside one system. */
 function refuseCase({ target, diagram }: Subject): string | undefined {
-  const relation = resolveRelations(diagram).find(({ details }) => target.kind === "relation" && details.id === target.id);
+  const relation = target.kind === "relation" ? resolveRelation(diagram, target.id) : undefined;
   if (!relation || isContract(relation)) return undefined;
   return "A case is for a relation between systems or with a shared resource, and this one stays inside one system.";
 }
