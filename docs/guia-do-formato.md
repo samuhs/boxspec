@@ -83,8 +83,8 @@ Solte a forma `Project` no desenho, digite o nome do projeto e use `Enter`. É u
 **Uma caixa é do projeto da moldura onde você a deixa: vale o meio da caixa.** Uma moldura nova, ou que muda de tamanho, também pega as caixas sem projeto que cobrir; mover uma moldura leva só o que já é dela.
 
 - **Pegue a moldura** pela borda ou pelo nome. O meio é do desenho, como se ela não estivesse ali. Selecionada, ela tem um ponto em cada canto para mudar de tamanho.
-- **Mudar o tamanho** tira do projeto as caixas que ficarem com o meio de fora. Elas continuam no lugar.
-- **Uma moldura nunca pega caixas de outro projeto**, nem quando fica por cima delas. Com duas molduras uma sobre a outra, uma caixa solta nas duas continua no projeto que tinha ou, sem nenhum, vai para o último dos dois no arquivo.
+- **Mudar o tamanho** tira do projeto as caixas que ficarem com o meio de fora. Elas continuam no lugar. O tamanho só muda com o mouse.
+- **Uma moldura nunca pega caixas de outro projeto**, nem quando fica por cima delas. Com duas molduras uma sobre a outra, uma caixa solta nas duas continua no projeto que tinha ou, se ele não for um dos dois, vai para o da moldura menor.
 - **A moldura cresce** para caber tudo o que é do projeto. Uma caixa que aparece dentro dela sem ser dela mostra `no project` ou o nome do seu próprio projeto.
 - **Apagar a moldura** mantém as caixas, sem projeto. **Um clique em `Project`** cria a moldura em volta da caixa selecionada, se ela não tiver projeto.
 - **Um item** é do projeto do seu system. Um passo criado a partir de uma caixa nasce no projeto dela.
@@ -282,7 +282,7 @@ No export, o que sai de um elemento vira uma lista `Logic` na seção dele:
 - **A falta dele** não gera uma open decision.
 - **Para colocar uma caixa em um projeto**, basta o campo `project`. Não mexa em `layout`: a tela desenha a moldura em volta do que é dela.
 
-No export, o nome fica na linha de dados de cada system e shared resource, como `Status: build | Project: Loja`, e depois do texto dos shapes que ficam no overview.
+No export, o nome fica na linha de dados de cada system e shared resource, como `Status: build | Project: Loja`, e depois do texto dos shapes que ficam no overview ou que são de outro projeto. Se dois projetos têm o mesmo nome, o `id` vem junto: `Project: Loja (id loja-2)`.
 
 ### Status
 

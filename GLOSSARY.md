@@ -31,7 +31,7 @@ Uma ligação com direção entre dois systems ou entre itens dentro deles.
 _Avoid_: Seta, edge, conexão
 
 **Shape**:
-Uma forma genérica com um texto livre, como um passo da lógica de um endpoint ou um lembrete. Pode ficar em qualquer lugar e não é parte de nenhum system. No export, os que partem de um elemento são a **Logic** dele, em passos, e os outros são **drawing notes**. Na tela, a paleta `Shapes` tem também as formas que criam systems e itens.
+Uma forma genérica com um texto livre, como um passo da lógica de um endpoint ou um lembrete. Pode ficar em qualquer lugar e não é parte de nenhum system. No export, os que partem de um elemento são a **Logic** dele, em passos, e os outros são **drawing notes**. Na tela, a paleta `Shapes` tem também as formas que criam systems, itens e projects.
 _Avoid_: Caixa neutra, business note, item, componente
 
 **Flow**:
