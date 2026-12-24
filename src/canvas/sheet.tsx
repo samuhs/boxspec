@@ -13,6 +13,8 @@ import { isArrow, isEmpty, isStyleField, isSystem, listOpenDecisions, type Diagr
 import { Decisions, DecisionsToggle } from "./decisions.js";
 import { Drawing, type Created } from "./drawing.js";
 import { findPart, partOf, THE_DIAGRAM, type Part } from "./fields.js";
+import type { Help } from "./header-menus.js";
+import { HowToBegin } from "./how-to-begin.js";
 import { IconButton } from "./icon-button.js";
 import type { Intent } from "./intent.js";
 import { creating, type Place, type Shape } from "./new-box.js";
@@ -21,10 +23,12 @@ import { Palette } from "./palette.js";
 import { isCollapsed } from "./placement.js";
 import { Panel, type Wanted } from "./panel.js";
 import { QuickLine } from "./quick-line.js";
-import { useRemembered } from "./remembered.js";
 import { Rename } from "./rename.js";
 import { copyingStyle, previewing, styleSource, type StyleSource } from "./restyle.js";
 import { whatIsTyped, type Session, type SessionState } from "./session.js";
+import { changeSettings, getSettings, useSettings } from "./settings.js";
+import { ShapeIcon } from "./shapes.js";
+import { Shortcuts } from "./shortcuts.js";
 import { Toolbar, type BoxActions, type MouseMode } from "./toolbar.js";
 import { useView } from "./view.js";
 import { Zoom } from "./zoom.js";
@@ -47,13 +51,27 @@ export function Sheet(props: Props) {
 /** Both panels fit beside the drawing. */
 const isWide = () => innerWidth >= 1000;
 
+/** Whether a panel at the side is open, which the next page that opens may start from. */
+function useSidePanel(name: "palette" | "panel"): [boolean, (isOpen: boolean) => void] {
+  const [isOpen, setIsOpen] = useState(() => {
+    const { start, [name]: last } = getSettings();
+    const wanted = start === "last" ? last : start;
+    return wanted === "unknown" ? isWide() : wanted === "open";
+  });
+  const change = (next: boolean) => {
+    setIsOpen(next);
+    changeSettings({ [name]: next ? "open" : "closed" });
+  };
+  return [isOpen, change];
+}
+
 /** The drawing, and what floats over it: the shapes, the fields, and what is typed and still open. */
 function OpenSheet({ diagram, file, session }: Props) {
   const state = useSyncExternalStore(session.subscribe, session.getState);
   const decisions = useMemo(() => listOpenDecisions(diagram), [diagram]);
   const [showsDecisions, setShowsDecisions] = useState(false);
-  const [hasPalette, setHasPalette] = useRemembered("palette", isWide);
-  const [hasPanel, setHasPanel] = useRemembered("panel", isWide);
+  const [hasPalette, setHasPalette] = useSidePanel("palette");
+  const [hasPanel, setHasPanel] = useSidePanel("panel");
   // With its system, because a file changed outside can give the same id to an item of another one.
   const [selection, setSelection] = useState<{ id: string; systemId: string | undefined }>();
   const [created, setCreated] = useState<Created>();
@@ -76,6 +94,9 @@ function OpenSheet({ diagram, file, session }: Props) {
   const isHidden = selected?.system !== undefined && isCollapsed(diagram, selected.system);
   const shownId = isHidden ? selected.system!.id : selected && selection!.id;
   const [wanted, setWanted] = useState<Wanted>();
+  const settings = useSettings();
+  const [isNaming, setIsNaming] = useState(false);
+  const [help, setHelp] = useState<Help>();
   const [hasStyleDetails, setHasStyleDetails] = useState(false);
   const previewed = useMemo(() => previewing(diagram, state.fields), [diagram, state.fields]);
   const open = (target: Target, path: string | undefined) => {
@@ -188,6 +209,13 @@ function OpenSheet({ diagram, file, session }: Props) {
         onPalette={setHasPalette}
         hasPanel={hasPanel}
         onPanel={setHasPanel}
+        settings={settings}
+        onDetails={() => open(THE_DIAGRAM, undefined)}
+        isNaming={isNaming}
+        onNaming={setIsNaming}
+        hasDecisions={decisions.length > 0 ? showsDecisions : undefined}
+        onDecisions={setShowsDecisions}
+        onHelp={setHelp}
       />
 
       {hasPalette && (
@@ -237,6 +265,7 @@ function OpenSheet({ diagram, file, session }: Props) {
           canChange={!state.trouble}
           mode={mode}
           linkOrigin={linkOriginId}
+          hasGrid={settings.grid === "on"}
           dropTarget={dropTarget}
           onSelect={pick ?? setSelectedId}
           onMove={(move) => session.edit({ act: "move", ...move })}
@@ -244,7 +273,14 @@ function OpenSheet({ diagram, file, session }: Props) {
         />
         {isEmpty(diagram) && !diagram.projects?.length && (
           <Notice title="This diagram is empty.">
-            <p>
+            <div className="sample" aria-hidden="true">
+              <ShapeIcon shape="frontend" />
+              <SampleArrow />
+              <ShapeIcon shape="api" />
+              <SampleArrow />
+              <ShapeIcon shape="database" />
+            </div>
+            <p className="first-steps">
               Drag a shape here, or type a system and its stack below, such as <code>orders-api: Python, FastAPI</code>,
               and press Enter.
             </p>
@@ -275,6 +311,8 @@ function OpenSheet({ diagram, file, session }: Props) {
         state={state}
         diagram={diagram}
         part={part}
+        decisions={decisions}
+        isNaming={isNaming}
         isOpen={hasPanel}
         onClose={() => setHasPanel(false)}
         wanted={wanted}
@@ -306,13 +344,25 @@ function OpenSheet({ diagram, file, session }: Props) {
           isGone={selection !== undefined && !selected}
           onSelect={setSelectedId}
           onEdit={edit}
+          onShortcuts={() => setHelp("shortcuts")}
         />
         <div className="dock-end">
           <DecisionsToggle decisions={decisions} isOpen={showsDecisions} onToggle={setShowsDecisions} />
           <Zoom />
         </div>
       </div>
+
+      {help === "shortcuts" && <Shortcuts onClose={() => setHelp(undefined)} />}
+      {help === "begin" && <HowToBegin onClose={() => setHelp(undefined)} />}
     </div>
+  );
+}
+
+function SampleArrow() {
+  return (
+    <svg className="sample-arrow" viewBox="0 0 52 16">
+      <path d="M2 8h46M42 2l6 6-6 6" />
+    </svg>
   );
 }
 

@@ -1,0 +1,137 @@
+/* The menus of the header. */
+
+.menu-bar {
+  display: flex;
+  margin-left: calc(-1 * var(--s3));
+}
+
+.menu-place {
+  position: relative;
+}
+
+.menu-bar .menu-name {
+  min-height: 24px;
+  padding: 0 var(--s3);
+  color: var(--on-bar);
+  background: none;
+  border-color: transparent;
+  border-radius: var(--round-xs);
+  box-shadow: none;
+  font-size: var(--text-m);
+  font-weight: 500;
+}
+
+.menu-bar .menu-name:active:enabled {
+  translate: none;
+}
+
+.menu-name:is(:hover, [aria-expanded="true"]):enabled {
+  color: var(--on-bar);
+  background: var(--bar-hover);
+}
+
+.menu {
+  z-index: 30;
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  width: max-content;
+  min-width: 216px;
+  max-width: min(330px, calc(100vw - 16px));
+  padding: var(--s2);
+  overflow-y: auto;
+  color: var(--ink);
+  border-radius: var(--round);
+}
+
+.menu-group + .menu-group {
+  margin-top: var(--s2);
+  padding-top: var(--s2);
+  border-top: 1px solid var(--line);
+}
+
+.menu-group > p {
+  padding: var(--s1) var(--s3) 2px 32px;
+  color: var(--ink-soft);
+  font-size: var(--text-xs);
+}
+
+.menu-entry {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0 var(--s2);
+  width: 100%;
+  min-height: 30px;
+  padding: 0 var(--s4) 0 var(--s2);
+  background: none;
+  border: 0;
+  border-radius: var(--round-xs);
+  box-shadow: none;
+  font-size: var(--text-m);
+  font-weight: 500;
+  text-align: left;
+}
+
+/* The mouse brings the keyboard with it, so there is only one that is ready to be chosen. */
+.menu-entry:is(:focus, :focus:hover):enabled {
+  color: var(--on-accent);
+  background: var(--accent);
+  outline: none;
+}
+
+.menu-entry:active:enabled {
+  translate: none;
+}
+
+.menu-entry[aria-disabled="true"] {
+  color: var(--ink-soft);
+  cursor: default;
+  opacity: 0.65;
+}
+
+.menu-entry[aria-disabled="true"]:is(:focus, :focus:hover):enabled {
+  color: var(--ink);
+  background: var(--raised);
+}
+
+.menu-mark {
+  display: grid;
+  height: 20px;
+}
+
+.menu-mark > .icon {
+  width: 18px;
+  height: 18px;
+  margin: auto;
+  stroke-width: 2.2;
+}
+
+.menu-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.menu-entry kbd {
+  padding: 0 0 0 var(--s5);
+  color: inherit;
+  background: none;
+  border: 0;
+  font: 500 var(--text-s)/1 var(--prose);
+  opacity: 0.75;
+}
+
+/* A finger needs more than the mouse. */
+@media (pointer: coarse) {
+  .menu-entry {
+    min-height: 42px;
+  }
+}
+
+@media (forced-colors: active) {
+  .menu-entry:focus {
+    outline: 2px solid;
+    outline-offset: -2px;
+  }
+}

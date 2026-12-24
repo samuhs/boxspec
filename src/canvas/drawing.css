@@ -1,12 +1,9 @@
 .react-flow {
+  color-scheme: inherit; /* Its own style asks the computer, and the author may have chosen another theme. */
   --xy-background-color: transparent;
-  --xy-background-pattern-color: var(--grid-wide);
+  --xy-background-pattern-color: var(--dots);
   --xy-attribution-background-color: transparent;
   background: var(--canvas);
-}
-
-.react-flow__background.fine {
-  --xy-background-pattern-color: var(--grid-fine);
 }
 
 .react-flow__attribution {
@@ -37,19 +34,19 @@
 }
 
 .react-flow__node:is(.selected, :focus-visible, .link-origin) {
-  outline: 2px solid var(--accent);
+  outline: 3px solid var(--accent);
   outline-offset: 4px;
-  border-radius: 6px;
+  border-radius: var(--round);
 }
 
 .react-flow__node:focus-visible {
-  outline-width: 3px;
+  outline-width: 4px;
 }
 
 .react-flow__node.drop-target {
-  outline: 3px solid var(--accent);
+  outline: 4px solid var(--accent);
   outline-offset: 4px;
-  border-radius: 6px;
+  border-radius: var(--round);
 }
 
 .react-flow__node.drop-target .outline .body {
@@ -61,27 +58,73 @@
   position: absolute;
   inset: -7px;
   border: 3px solid var(--accent);
-  border-radius: 9px;
+  border-radius: 16px;
   box-shadow: 0 0 0 2px var(--canvas), inset 0 0 0 2px var(--canvas);
   pointer-events: none;
   content: "";
 }
 
-/* Over an empty drawing, which still takes a shape. */
+/* Over an empty drawing, which still takes a shape: what comes out of it, and how to begin. */
 .sheet > main > .notice {
   position: absolute;
   inset: 0 0 110px;
   align-content: center;
   justify-items: center;
-  max-width: 400px;
+  gap: var(--s5);
+  max-width: 440px;
   margin: 0 auto;
-  color: var(--ink-soft);
+  padding: 0 var(--s5);
   text-align: center;
   pointer-events: none;
 }
 
-.sheet > main > .notice h2 {
+.has-palette > main > .notice {
+  translate: calc((var(--palette) + var(--gap)) / 2);
+}
+
+.has-panel > main > .notice {
+  translate: calc((var(--panel) + var(--gap)) / -2);
+}
+
+.has-palette.has-panel > main > .notice {
+  max-width: clamp(260px, calc(100% - var(--palette) - var(--panel) - 4 * var(--gap)), 440px);
+  translate: calc((var(--palette) - var(--panel)) / 2);
+}
+
+.first-steps {
+  color: var(--ink-soft);
+  font-size: var(--text);
+}
+
+.first-steps code {
+  padding: 2px var(--s2);
   color: var(--ink);
+  background: var(--surface);
+  border-radius: var(--round-xs);
+  white-space: nowrap;
+}
+
+/* Two boxes and what goes between them, such as the author will draw. */
+.sample {
+  order: -1;
+  display: flex;
+  align-items: center;
+  margin-bottom: var(--s3);
+}
+
+.sample > .shape-icon {
+  --size: 60px;
+}
+
+.sample-arrow {
+  width: 52px;
+  height: 16px;
+  margin: 0 var(--s2);
+  fill: none;
+  stroke: var(--arrow);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 /*
@@ -92,28 +135,14 @@
  * border, --box-width, --box-dash, --box-cap, and --box-border for the type of a line that is not an SVG.
  */
 
-.shape-icon {
-  flex: none;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.4;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-.shape-icon .thick {
-  stroke-width: 2.6;
-  stroke-linecap: butt;
-}
-
 .outline {
   z-index: -1;
   position: absolute;
   inset: 0;
   overflow: visible;
   fill: none;
-  stroke: var(--box-line, var(--outline));
-  stroke-width: var(--box-width, 1.5);
+  stroke: var(--box-line, var(--look));
+  stroke-width: var(--box-width, 2);
   stroke-dasharray: var(--box-dash, none);
   stroke-linecap: var(--box-cap, butt);
   stroke-linejoin: round;
@@ -121,7 +150,7 @@
 }
 
 .outline :is(.body, .message) {
-  fill: var(--box-fill, var(--surface));
+  fill: var(--box-fill, var(--look-soft));
 }
 
 .outline > :not(.body, .message) {
@@ -129,7 +158,7 @@
 }
 
 .outline .body {
-  filter: drop-shadow(0 1px 1px light-dark(#1b1e261f, #00000059));
+  filter: drop-shadow(0 2px 2px light-dark(#4b3f2a1f, #00000059));
 }
 
 .outline .dots {
@@ -139,18 +168,18 @@
 }
 
 .outline .message {
-  stroke: var(--box-soft, var(--ink-soft));
-  stroke-width: 1.2;
+  stroke: var(--box-soft, var(--look));
+  stroke-width: 1.4;
   stroke-dasharray: none;
 }
 
-.change > .outline {
-  stroke: var(--box-line, var(--change));
+/* What exists already is there, but the work is not in it: a thin color and a broken line. */
+.existing > .outline {
+  stroke-dasharray: var(--box-dash, 6 4);
 }
 
-.existing > .outline {
-  stroke: var(--box-line, var(--existing));
-  stroke-dasharray: var(--box-dash, 6 4);
+.existing > .outline .body {
+  fill: var(--box-fill, color-mix(in srgb, var(--look-soft) 40%, var(--surface)));
 }
 
 .frame,
@@ -173,22 +202,21 @@
 .frame,
 .resource {
   z-index: 0;
-  column-gap: 10px;
-  padding: 15px 14px 0;
+  column-gap: var(--s4);
+  padding: 14px 14px 0 13px;
 }
 
 .resource.database {
-  padding-top: 23px;
+  padding-top: var(--s7);
 }
 
 .resource.queue {
-  padding: 13px 30px 0 20px;
+  padding: var(--s5) var(--s7) 0 17px;
 }
 
 :is(.frame, .resource) > .shape-icon {
-  width: 26px;
-  height: 26px;
-  margin-top: 6px;
+  --size: 34px;
+  margin-top: var(--s1);
 }
 
 .resource > .summary {
@@ -196,19 +224,17 @@
 }
 
 .item {
-  column-gap: 8px;
+  column-gap: var(--s3);
   align-content: center;
-  padding: 0 9px;
-  background: var(--box-fill, var(--raised));
-  border: var(--box-width, 1px) var(--box-border, solid) var(--box-line, var(--line));
-  border-radius: 7px;
+  padding: 0 9px 0 7px;
+  background: var(--box-fill, var(--surface));
+  border: var(--box-width, 1px) var(--box-border, solid) var(--box-line, color-mix(in srgb, var(--look) 35%, var(--surface)));
+  border-radius: var(--round);
 }
 
 .item > .shape-icon {
   align-self: center;
-  width: 20px;
-  height: 20px;
-  color: var(--box-soft, var(--ink-soft));
+  --size: 30px;
 }
 
 .item.existing {
@@ -216,14 +242,17 @@
   border-style: var(--box-border, dashed);
 }
 
-.item.change {
-  border-color: var(--box-line, var(--change));
+/* On a fill of the author, the drawing has only lines, in the color that can be read there. */
+.filled > .shape-icon {
+  padding: 1px;
+  color: var(--box-soft);
+  background: none;
 }
 
 .heading {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--s3);
   min-width: 0;
 }
 
@@ -231,47 +260,55 @@
   flex: 1;
   min-width: 0;
   overflow: hidden;
-  font: 600 13px/20px var(--names);
+  font: 600 var(--text-m)/20px var(--prose);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 :is(.frame, .resource) .name {
-  font-size: 15px;
-  line-height: 21px;
+  font-size: var(--text-l);
+  font-weight: 700;
+  line-height: 22px;
 }
 
 .hidden-items {
   flex: none;
   color: var(--box-soft, var(--ink-soft));
-  font-size: 12px;
+  font-size: var(--text-s);
 }
 
+/* A word and a mark, in ink: the colors of a box are for its kind. Over any fill, it has a background of its own. */
 .status {
+  display: flex;
   flex: none;
-  padding: 0 6px;
-  border: 1px solid currentColor;
-  border-radius: 5px;
-  font: 600 11px/16px var(--prose);
-}
-
-.status.build {
-  color: var(--accent);
-  background: var(--accent-soft);
-  border-color: transparent;
-}
-
-/* It says the same in every box, so it keeps its colours, over a background of its own. */
-.styled .status:not(.build) {
+  align-items: center;
+  gap: 3px;
+  padding: 0 var(--s2) 0 5px;
+  color: var(--ink);
   background: var(--surface);
+  border: 1px solid var(--control);
+  border-radius: var(--round-full);
+  font: 600 var(--text-xs)/17px var(--prose);
+}
+
+.status > svg {
+  width: 10px;
+  height: 10px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 .status.change {
-  color: var(--change);
+  color: var(--on-ink);
+  background: var(--ink);
+  border-color: var(--ink);
 }
 
 .status.existing {
-  color: var(--existing);
+  color: var(--ink-soft);
   border-style: dashed;
 }
 
@@ -279,15 +316,16 @@
   min-width: 0;
   overflow: hidden;
   color: var(--box-soft, var(--ink-soft));
-  font-size: 12px;
+  font-size: var(--text-xs);
   line-height: 18px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .kind {
-  margin-right: 8px;
+  margin-right: 7px;
   color: var(--box-text, var(--ink));
+  font-weight: 600;
 }
 
 /* Generic shapes */
@@ -300,7 +338,8 @@
 }
 
 .generic > .outline {
-  stroke: var(--box-line, var(--ink-soft));
+  stroke: var(--box-line, var(--outline));
+  stroke-width: var(--box-width, 1.75);
 }
 
 .generic > .outline .body {
@@ -311,10 +350,15 @@
 .shape-text {
   position: absolute;
   inset-inline: 0;
-  font: 13px/18px var(--names);
+  font: 500 var(--text-m)/18px var(--prose);
   text-align: center;
   white-space: pre;
   pointer-events: none;
+}
+
+/* Its size is measured with letters as wide as these, and capitals in the other font are wider. */
+.shape-text.wide {
+  font-family: var(--code);
 }
 
 .shape-text.in-lines {
@@ -340,10 +384,14 @@
 
 /* Only a tint of the fill, so that what is in the frame, such as an arrow, can be seen in both colour schemes. */
 .project-border .border {
-  fill: color-mix(in srgb, var(--box-fill, transparent) 12%, transparent);
+  fill: var(--tray);
   stroke-width: var(--box-width, 1.5);
   stroke-dasharray: var(--box-dash, none);
   stroke-linecap: var(--box-cap, butt);
+}
+
+.project-frame.filled .border {
+  fill: color-mix(in srgb, var(--box-fill) 12%, transparent);
 }
 
 /* Easier to take than the line that shows. */
@@ -361,12 +409,12 @@
   align-items: center;
   gap: 7px;
   max-width: 100%;
-  padding: 6px 13px 7px 11px;
+  padding: var(--s2) 13px 7px 11px;
   color: var(--box-text, var(--ink));
   background: var(--box-fill, var(--surface));
   border: 1.5px solid var(--box-line, var(--frame));
-  border-radius: 10px 0;
-  font: 650 15px/20px var(--prose);
+  border-radius: 16px 0;
+  font: 700 var(--text)/20px var(--prose);
   pointer-events: all;
 }
 
@@ -377,8 +425,7 @@
 }
 
 .project-name > .shape-icon {
-  width: 18px;
-  height: 18px;
+  --size: 18px;
   color: var(--box-soft, var(--ink-soft));
 }
 
@@ -392,11 +439,11 @@
 }
 
 .react-flow__resize-control.corner {
-  width: 11px;
-  height: 11px;
+  width: 13px;
+  height: 13px;
   background: var(--surface);
   border: 2px solid var(--accent);
-  border-radius: 3px;
+  border-radius: 5px;
   pointer-events: all;
 }
 
@@ -408,15 +455,15 @@
   max-width: 100%;
   overflow: hidden;
   color: var(--ink-soft);
-  font: 600 11px/14px var(--prose);
+  font: 600 var(--text-xs)/14px var(--prose);
   text-overflow: ellipsis;
   white-space: nowrap;
   pointer-events: none;
 }
 
 .generic.over-fill > .project-tag {
-  padding: 0 4px;
-  background: var(--canvas);
+  padding: 0 var(--s1);
+  background: var(--tray);
   border-radius: 4px;
 }
 
@@ -426,11 +473,10 @@
   width: 8px;
   height: 8px;
   margin-right: 5px;
-  border-radius: 2px;
+  border-radius: 3px;
 }
 
 .project-tag.outside {
-  color: var(--change);
   font-style: italic;
   font-weight: 400;
 }
@@ -465,7 +511,7 @@
   width: 100%;
   height: 100%;
   border: 0;
-  border-radius: 6px;
+  border-radius: var(--round);
   opacity: 0 !important;
   cursor: crosshair;
   transform: none;
@@ -505,19 +551,19 @@
 
 .arrow .react-flow__edge-path {
   stroke: currentColor;
-  stroke-width: var(--box-width, 1.75);
+  stroke-width: var(--box-width, 2);
   stroke-dasharray: var(--box-dash, none);
   stroke-linecap: var(--box-cap, butt);
 }
 
 .arrow.inside .react-flow__edge-path {
-  stroke-width: var(--box-width, 1.25);
+  stroke-width: var(--box-width, 1.5);
 }
 
 .arrow-halo {
   fill: none;
   stroke: var(--canvas);
-  stroke-width: calc(var(--box-width, 1.75px) + 4px);
+  stroke-width: calc(var(--box-width, 2px) + 4px);
 }
 
 .arrow-halo.selected {
@@ -533,7 +579,7 @@
   display: none;
   fill: none;
   stroke: var(--accent);
-  stroke-width: calc(var(--box-width, 1.75px) + 9px);
+  stroke-width: calc(var(--box-width, 2px) + 9px);
   stroke-linecap: round;
   opacity: 0.35;
 }
@@ -582,16 +628,16 @@
 .arrow-text {
   z-index: 1;
   position: absolute;
-  padding: 0 6px;
+  padding: 0 7px;
   color: var(--arrow);
-  background: var(--canvas);
-  border-radius: 5px;
-  font: 11.5px/18px var(--names);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--round-full);
+  font: 600 var(--text-xs)/17px var(--prose);
   white-space: nowrap;
 }
 
 /* Over the systems and the shapes, because between two close ones there is no other place for it. */
 .flow-text {
   z-index: 21;
-  border: 1px solid var(--line);
 }

@@ -1,4 +1,4 @@
-import type { ButtonHTMLAttributes, Ref } from "react";
+import type { ButtonHTMLAttributes, ReactNode, Ref } from "react";
 
 /** Lines on a square of 20, for what the page can do. The drawings of the boxes are apart. */
 const ICONS = {
@@ -25,10 +25,35 @@ const ICONS = {
   search: <path d="M13 13l3.500 3.500M9 14A5 5 0 1 0 9 4a5 5 0 0 0 0 10z" />,
   copy: <path d="M7 7h9v9.500H7zM13 7V3.500H4V13h3" />,
   export: <path d="M10 3v9M6.500 8.500 10 12l3.500-3.500M3.500 12.500V16h13v-3.500" />,
+  done: <path d="M4 10.500l4 4 8-9" />,
   arrow: <path d="M6 8l4 4 4-4" />,
+  dot: <circle cx="10" cy="10" r="3.500" fill="currentColor" stroke="none" />,
+  light: (
+    <path d="M10 13.500a3.500 3.500 0 1 0 0-7 3.500 3.500 0 0 0 0 7zM10 2.500v1M10 16.500v1M2.500 10h1M16.500 10h1M4.700 4.700l.7.7M14.600 14.600l.7.7M4.700 15.300l.7-.7M14.600 5.400l.7-.7" />
+  ),
+  dark: <path d="M16.300 12A6.800 6.800 0 0 1 8 3.700a6.800 6.800 0 1 0 8.300 8.300z" />,
+  system: <path d="M3 4.500h14v9H3zM7.500 16.500h5M10 13.500v3" />,
+  // The parts of the fields.
+  contract: <path d="M3.500 7H16M12.500 3.500 16 7l-3.500 3.500M16.500 13.500H4M7.500 10.500l-3.500 3 3.500 3.500" />,
+  behavior: <path d="M10 6v4.300l2.800 1.700M10 16.800a6.800 6.800 0 1 0 0-13.600 6.800 6.800 0 0 0 0 13.600z" />,
+  requirements: <path d="M3.500 5.500 5 7l2.500-3M3.500 13.500 5 15l2.500-3M10.500 6h6M10.500 14h6" />,
+  notes: <path d="M3.500 4h13v9.500H9L5.500 16.500v-3h-2zM6.500 7.300h7M6.500 10.200h4.500" />,
+  general: <path d="M3.500 4v5.500l7.200 7.200 5.800-5.800L9.300 3.700zM6.800 7.200h.01" />,
+  technology: <path d="M10 3.200 17 7l-7 3.800L3 7zM3.500 10.300 10 13.800l6.500-3.500M3.500 13.300 10 16.800l6.500-3.500" />,
+  noteOf: <path d="M4 4.500h12v8.500H9.500L6 16v-3H4z" />,
 };
 
-export function Icon({ name }: { name: keyof typeof ICONS }) {
+export type IconName = keyof typeof ICONS;
+
+const isMac = /Mac|iPhone|iPad/.test(navigator.platform);
+
+/** Keys such as "Mod+Shift+Z", as they are on the keyboard of the author. */
+export function shownKeys(keys: string): string {
+  if (!isMac) return keys.replace("Mod", "Ctrl");
+  return keys.replace(/^Mod\+(Shift\+)?/, (_, shift) => (shift ? "⇧⌘" : "⌘"));
+}
+
+export function Icon({ name }: { name: IconName }) {
   return (
     <svg className="icon" viewBox="0 0 20 20" aria-hidden="true">
       {ICONS[name]}
@@ -37,24 +62,40 @@ export function Icon({ name }: { name: keyof typeof ICONS }) {
 }
 
 interface Props extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, "children" | "className"> {
-  icon: keyof typeof ICONS;
+  icon: IconName;
   /** Its name, which is also what shows when the mouse or the keyboard is at it. */
   label: string;
-  /** The key that does the same, as the author sees it on the keyboard. */
+  /** The key that does the same, such as "Mod+Z". */
   shortcut?: string;
+  /** A word of the name, shown beside the icon in a wide window. */
+  text?: string;
   /** Where the name shows, if below would be outside the window. */
   tip?: "below" | "above" | "left" | "corner";
   ref?: Ref<HTMLButtonElement>;
 }
 
-export function IconButton({ icon, label, shortcut, tip = "below", ...rest }: Props) {
+export function IconButton({ icon, label, shortcut, text, tip = "below", ...rest }: Props) {
   return (
     <button type="button" className="icon-button" aria-label={label} {...rest}>
       <Icon name={icon} />
-      <span className={`tip ${tip}`} aria-hidden="true">
+      {text && (
+        <span className="icon-text" aria-hidden="true">
+          {text}
+        </span>
+      )}
+      <Tip at={tip}>
         {label}
-        {shortcut && <kbd>{shortcut}</kbd>}
-      </span>
+        {shortcut && <kbd>{shownKeys(shortcut)}</kbd>}
+      </Tip>
     </button>
+  );
+}
+
+/** The name of a button that has only an icon, for the eyes. */
+export function Tip({ at = "below", children }: { at?: Props["tip"]; children: ReactNode }) {
+  return (
+    <span className={`tip ${at}`} aria-hidden="true">
+      {children}
+    </span>
   );
 }

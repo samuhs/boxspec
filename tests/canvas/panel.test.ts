@@ -94,6 +94,9 @@ test("the panel can edit every field of the format", async () => {
       if (options.some(isNotApplicable)) await fields.getByRole("checkbox", { name: `${name} n/a`, exact: true }).waitFor();
       const value = options.find((option: any) => !isNotApplicable(option));
       if (!value) continue;
+      // A note of an entry only takes room when the author asks for it.
+      const [, list, inner] = /^(.+) (note)$/.exec(name) ?? [];
+      if (inner) await fields.getByRole("button", { name: `Add note to ${list}`, exact: true }).click();
       const entry = value.type === "array" ? resolve(value.items) : undefined;
       if (!entry || value.items.$ref?.endsWith("/line")) {
         // One control, such as one line of text for each entity.
@@ -157,7 +160,11 @@ test("each kind of field is saved as the format expects", async () => {
   await page.keyboard.type(" coupon ");
   await page.keyboard.press("Tab");
   await page.keyboard.type("string");
-  await choose(fields.getByLabel("Input 2 required", { exact: true }), "optional");
+  // Not said, required, and then optional.
+  const mark = fields.getByRole("button", { name: "Input 2 required", exact: true });
+  await mark.click();
+  await mark.click();
+  expect(await mark.innerText()).toBe("optional");
   await fields.getByRole("button", { name: "Add to Input", exact: true }).click();
   expect(saved()).toEqual(diagram);
   await fields.getByLabel("Errors", { exact: true }).fill("404: unknown\n\n 409: sold out ");

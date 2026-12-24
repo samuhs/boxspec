@@ -77,20 +77,24 @@ Status: change | Stack: Go | Repo: stock-api
 - Um servidor abre um diagram.
 
 ## Parte 3: a tela
-Layout inspirado no draw.io, pedido pelo autor depois de usar a primeira versão da tela.
+Layout inspirado no draw.io, pedido pelo autor depois de usar a primeira versão da tela. O nome visível do produto é **Open BoxSpec**; o comando, o pacote, a extensão dos arquivos e o export continuam com `boxspec`.
 ```
-┌ boxspec  Pedidos ─ [▤] ↶ ↷ ──── [▸ select] [✋ pan] [↗ link] ──── Copy ▾  [▥] ┐
-│┌ Shapes ────────┐                                         ┌ orders-api ─── x ┐│
-││ Search…        │   ╭─ ⇄ orders-api ────╮      ╭───────╮  │ Stack            ││
-││ Systems        │   │ Python, FastAPI   │      │ banco │  │ [Python, FastAPI]││
-││  ⇄API ⚙Worker  │   │ ▸ POST /orders    │─────▶╰───────╯  │ Repository       ││
-││  ⤳DAG ▭Frontend│   │ ⚙ envia-email     │                 │ [orders-api]     ││
-││  ✦Agent ◇System│   ╰────────┬──────────╯                 │ Requirements  +  ││
-││ Data           │            ▼                            │ Notes         +  ││
-││  ⛁Database ≡Queue       [≡ fila ≡]                       └──────────────────┘│
-││ Inside a system│                                                             │
-││  Endpoint Tool │  > quick text: POST /orders                                 │
-│└────────────────┘  ⚠ 3 open decisions                        − 100% +  ⛶      │
+┌──────────────────────────────────────────────────────────────────────────────┐
+│ ◧▶≡ Open BoxSpec │ Pedidos  ✓ Saved              ◐ Theme  [Export]  [Copy ▾] │
+│                  │ File  Edit  View  Settings  Help                          │
+├──────────────────────────────────────────────────────────────────────────────┤
+│ [▤] ↶ ↷ [▸ Select] [✋ Move] [↗ Link] [Style]              pedidos.boxspec [▥]│
+│┌ Shapes ────────┐                                    ┌ POST /orders ─── F4 x┐│
+││ Search…        │   ╭─ ⇄ orders-api ────╮            │ ● ● ● ● ● ● ●       ⚙││
+││ Systems        │   │ Python, FastAPI   │            │ ⇄ Contract  ? 1 open ⌄│
+││  ⇄API ⚙Worker  │   │ ▸ POST /orders    │            │  Input               ││
+││  ⤳DAG ▭Frontend│   │ ⚙ envia-email     │            │  sku  string required││
+││  ✦Agent ◇System│   ╰────────┬──────────╯            │  Errors              ││
+││ Data           │            ▼                       │  409  sem estoque    ││
+││  ⛁Database ≡Queue       [≡ fila ≡]                  │ ☑ Requirements      ⌄││
+││ Inside a system│                                    │ ▭ Notes and questions││
+││  Endpoint Tool │  > quick text: POST /orders        │ ◇ General           ⌄││
+│└────────────────┘  ? 3 open decisions   − 100% +  ⛶  └──────────────────────┘│
 └──────────────────────────────────────────────────────────────────────────────┘
 ```
 - **Paleta à esquerda**, com busca: arrastar uma forma para o desenho ou clicar nela cria a caixa, já selecionada e com o nome pronto para digitar.
@@ -105,9 +109,36 @@ Layout inspirado no draw.io, pedido pelo autor depois de usar a primeira versão
 
 - Clicar em uma forma, ou `Enter` nela, vale como soltar no system selecionado ou, sem system selecionado, no fundo.
 - **Cada entidade tem desenho próprio**, que a distingue sem depender de cor: banco em cilindro, fila com mensagens, DAG com nós ligados. Dentro de um system, os itens ficam em lista, cada um com seu ícone.
-- Paleta e painel flutuam sobre o desenho e podem ser fechados. A tela lembra a escolha ao recarregar, mas não quando o comando é iniciado de novo, porque o endereço muda.
-- Barra do alto: mostrar painéis, desfazer, refazer, selecionar, mover a vista, ligar, exportar e copiar. Embaixo: texto rápido, open decisions e zoom.
+- Paleta e painel flutuam sobre o desenho e podem ser fechados. A tela lembra a escolha, também quando o comando é iniciado de novo.
+- **Cabeçalho**: marca, nome do diagram, que se muda ali mesmo, estado da gravação, menus, tema, exportar e copiar. Abaixo, em uma linha fina, as ferramentas do desenho: mostrar painéis, desfazer, refazer, selecionar, mover a vista, ligar e repetir um estilo. Embaixo do desenho: texto rápido, open decisions e zoom.
+- **Menus** `File`, `Edit`, `View`, `Settings` e `Help`, só com o que funciona, cada entrada com o seu atalho. Seguem o padrão de teclado de uma barra de menus: setas, `Enter`, `Esc`, e o foco volta para onde estava.
 - Ficam de fora: desenho livre, várias páginas e compartilhar. Formas genéricas, molduras de projeto, cores e linhas entraram depois, a pedido do autor: `2026-12-24-free-shapes-design.md`.
+
+### Painel de campos
+O painel é lido muito mais do que alterado. Um valor parece texto e só ganha contorno sob o mouse ou com o foco.
+
+- Os campos ficam em **seções** com título e ícone, que podem ser fechadas. Uma seção fechada continua assim nas outras caixas, até a página ser recarregada. Ir a um campo por uma open decision abre a seção dele.
+
+| O quê | Seções, em ordem |
+|---|---|
+| Diagram | General, Notes and questions |
+| System | Technology, Requirements, Notes and questions, General |
+| Endpoint | Contract, Requirements, Notes and questions, General |
+| Tool | Contract, Notes and questions, General |
+| Componente | What it does, Notes and questions, General |
+| Banco, fila | Data, Notes and questions, General |
+| Relation | Contract, Behavior, Ends, Notes and questions, General |
+| Forma, flow, project | Uma só |
+
+- O nome fica em General, porque o alto do painel já o mostra e `F2` o altera.
+- Entrada e saída são uma tabela: nome, tipo e uma marca que alterna entre `required`, `optional` e `required?`, quando ninguém disse. A nota ocupa uma segunda linha só quando existe ou é pedida.
+- Em `errors` e `scenarios`, o código ou o caso aparece separado do resto. É só apresentação: o texto digitado e o formato são os mesmos.
+- Uma open decision tem a marca `? to decide` no campo, e o título da seção diz quantas há. Um campo vazio que não é uma decisão fica apenas claro.
+
+### Tema e preferências
+- `Theme`, no cabeçalho e em `Settings`: `System`, `Light` ou `Dark`. A página já abre no tema escolhido, sem mostrar o outro antes.
+- `Settings` tem só mais duas escolhas: a grade do desenho e como os painéis ficam ao abrir a página (como foram deixados, abertos ou fechados). Nenhuma altera o diagram ou o export.
+- As preferências ficam em um cookie de `127.0.0.1`, `boxspec-settings`. Cada execução usa outra porta, e o `localStorage` de uma não existe na outra; o cookie vale para todas. Outra aba o lê ao receber o foco.
 
 ### `kind`
 - Systems e componentes aceitam `kind`, opcional: um texto de uma linha que diz o que a caixa é. `api`, `worker`, `dag`, `frontend` e `agent` têm desenho próprio; qualquer outro valor, como `cron`, é aceito e usa o desenho comum **(proposta)**.
@@ -178,6 +209,7 @@ Uma linha fica sempre visível embaixo do desenho, e `Enter` leva o cursor até 
 - O servidor escuta só em `127.0.0.1`, em uma porta livre, e confere `Host` e `Origin`.
 - O endereço leva um token da sessão, exigido em todas as chamadas que leem ou alteram o diagram.
 - A tela só lê e grava o diagram aberto e o export dele. Nenhum caminho vem do navegador.
+- O cookie de preferências tem só tema, grade e painéis, com `SameSite=Strict`. O token e qualquer dado do diagram nunca entram nele, porque outros servidores locais também o recebem. O que se lê dele é comparado com os valores conhecidos, e o resto é ignorado. Com cookies bloqueados a tela funciona com os valores padrão.
 - Textos do diagram são mostrados como texto, nunca como HTML. Nada é buscado na internet.
 
 ## Arquitetura

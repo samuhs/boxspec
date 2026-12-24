@@ -292,7 +292,7 @@ test("when the server stops, the page says so and keeps the unsaved change", asy
   await stop();
   await rename(page, STOCK, "inventory-api");
   const alert = page.getByRole("alert", { name: "This change is not saved." });
-  await alert.getByText("boxspec is not running. Start it again in the terminal and open its new address.").waitFor();
+  await alert.getByText("Open BoxSpec is not running. Start it again in the terminal and open its new address.").waitFor();
   await alert.getByText("Renamed system stock-api to inventory-api.").waitFor();
   await box(page, "System inventory-api, change, project Estoque").waitFor();
   expect(await page.getByRole("button", { name: "Undo" }).isDisabled()).toBe(true);
@@ -320,7 +320,7 @@ test("boxes can be selected, renamed, collapsed and removed with the keyboard on
   const press = (...keys: string[]) => keys.reduce((before, key) => before.then(() => page.keyboard.press(key)), Promise.resolve());
   /** Goes on with Tab until the keyboard is at the box. */
   const goTo = async (name: string) => {
-    for (let count = 0; count < 40; count++) {
+    for (let count = 0; count < 60; count++) {
       if ((await page.evaluate("document.activeElement.getAttribute('aria-label')")) === name) return;
       await press("Tab");
     }

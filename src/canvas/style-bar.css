@@ -5,47 +5,45 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  gap: 5px;
-  margin-top: 5px;
-}
-
-.style-bar .icon-button {
-  width: 28px;
-  height: 28px;
+  gap: var(--s1);
+  margin-top: var(--s3);
 }
 
 .swatches {
   display: grid;
   grid-template-columns: repeat(8, minmax(0, 1fr));
-  gap: 4px;
+  gap: 2px;
 }
 
+/* A pot of paint in the middle of what a hand takes, so that the row is there and does not call. */
 .swatch {
   display: grid;
   place-items: center;
   min-width: 0;
-  height: 24px;
+  min-height: 26px;
   padding: 0;
-  background: var(--fill);
-  border: 2px solid var(--line);
-  border-radius: 6px;
-}
-
-.swatch:hover:enabled {
-  border-color: var(--ink);
+  border-radius: var(--round-xs);
 }
 
 .swatch svg {
-  width: 20px;
-  height: 20px;
+  width: 18px;
+  height: 18px;
+  padding: 1px;
   fill: none;
   stroke: var(--ink);
-  stroke-width: 2;
+  stroke-width: 2.4;
+  background: var(--fill);
+  border: 1.5px solid var(--line);
+  border-radius: 50%;
+}
+
+.swatch:hover:enabled {
+  background: var(--sunk);
 }
 
 .swatch .chosen {
   display: none;
-  stroke-width: 2.6;
+  stroke-width: 4;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
@@ -54,15 +52,20 @@
   display: inline;
 }
 
+.swatch[aria-pressed="true"] svg {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
 /* In the colours of the page: no style, and an arrow, which has only a line. */
-.swatch.none {
+.swatch.none svg {
   background: var(--surface);
-  border: 1px solid var(--control);
+  border-color: var(--control);
 }
 
 .swatch.none path:first-child {
-  stroke: var(--alarm);
-  stroke-width: 1.6;
+  stroke: var(--ink-soft);
+  stroke-width: 2;
 }
 
 .swatch.none[aria-pressed="true"] path:first-child,
@@ -70,13 +73,11 @@
   display: none;
 }
 
-.swatches.lines .swatch:not(.none) {
-  background: var(--raised);
-  border: 1px solid transparent;
-}
-
-.swatches.lines .swatch:not(.none):hover {
-  border-color: var(--control);
+.swatches.lines .swatch:not(.none) svg {
+  width: 24px;
+  height: 24px;
+  background: none;
+  border-color: transparent;
 }
 
 .swatches.lines .swatch:not(.none) path {
@@ -86,15 +87,14 @@
 
 .style-details {
   display: grid;
-  gap: 6px;
-  margin: 0 -16px 6px;
-  padding: 4px 16px 12px;
+  gap: var(--s3);
+  padding: var(--s3) var(--s6) var(--s6);
   border-bottom: 1px solid var(--line);
 }
 
 /* Under the lighter ones of the same colours. */
 .style-details .swatches {
-  margin: 0 26px 4px 0;
+  margin: 0 32px var(--s1) 0;
 }
 
 .style-details .swatch:first-child {
@@ -105,20 +105,20 @@
   display: grid;
   grid-template-columns: 34px 40px minmax(0, 1fr);
   align-items: center;
-  gap: 0 6px;
+  gap: 0 var(--s3);
 }
 
 .color-field > span:first-child {
-  color: var(--ink-soft);
-  font-size: 12.5px;
+  font-size: var(--text-m);
+  font-weight: 600;
 }
 
 .well {
   position: relative;
-  height: 29px;
+  height: 34px;
   overflow: hidden;
   border: 1px solid var(--control);
-  border-radius: 7px;
+  border-radius: var(--round);
 }
 
 /* No colour was chosen. */
@@ -140,48 +140,39 @@
   outline-offset: 1px;
 }
 
-.color-field .refused {
-  padding-bottom: 4px;
-}
-
-.panel .color-field [aria-invalid="true"] {
-  border-color: var(--alarm);
-}
-
 .line-choices {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
-  gap: 6px;
-  margin-top: 2px;
+  gap: var(--s3);
 }
 
 .line-choices > div {
   display: flex;
-  gap: 3px;
+  gap: var(--s1);
 }
 
 .line-type {
   display: grid;
   place-items: center;
   width: 38px;
-  height: 29px;
+  height: 32px;
   padding: 0;
-  color: var(--ink-soft);
 }
 
 .line-type[aria-pressed="true"] {
   color: var(--accent);
   background: var(--accent-soft);
   border-color: var(--accent);
+  box-shadow: var(--edge) var(--accent);
 }
 
 .line-type svg {
-  width: 28px;
+  width: 26px;
   fill: none;
   stroke: currentColor;
   stroke-width: 2.2;
 }
 
 .style-details .hint {
-  font-size: 12px;
+  font-size: var(--text-s);
 }

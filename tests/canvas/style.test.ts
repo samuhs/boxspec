@@ -292,7 +292,8 @@ test("the style of a box goes to others with one click for each", async () => {
 test("with the keyboard only, a box gets a color, any other one, and none", async () => {
   const { folder, page } = await openStyle();
   await box(page, "System stock, change").focus();
-  await page.keyboard.press("F4"); // To the first field. The style is right before it.
+  await page.keyboard.press("F4"); // To the first field. The style is right before its part.
+  await page.keyboard.press("Shift+Tab");
   await page.keyboard.press("Shift+Tab");
   await expect.poll(() => page.evaluate("document.activeElement.getAttribute('aria-label')")).toBe("More styles");
   await page.keyboard.press("Shift+Tab");
@@ -426,7 +427,7 @@ test("a color that did not get to the file, because it changed outside, can be c
 });
 
 test("what is selected can be seen over a fill of the color of the selection", async () => {
-  const accent = "#2b5bd7";
+  const accent = "#17664c";
   const { page } = await openStyle({ shop: { fillColor: accent }, create: { fillColor: accent } });
   await select(page, "create");
   // The line around it has the canvas at both sides.
@@ -435,7 +436,7 @@ test("what is selected can be seen over a fill of the color of the selection", a
     return { borderTopColor, borderTopWidth, boxShadow };
   });
   expect(around).toMatchObject({ borderTopColor: rgb(accent), borderTopWidth: "3px" });
-  expect(around.boxShadow).toBe("rgb(246, 247, 249) 0px 0px 0px 2px, rgb(246, 247, 249) 0px 0px 0px 2px inset");
+  expect(around.boxShadow).toBe("rgb(243, 240, 234) 0px 0px 0px 2px, rgb(243, 240, 234) 0px 0px 0px 2px inset");
   // An arrow, which may be as blue and as thick as a selected one, has a wide line behind it.
   await select(page, "reads");
   await swatch(page, "Blue").click();
@@ -444,7 +445,7 @@ test("what is selected can be seen over a fill of the color of the selection", a
   await select(page, "calls");
   await expect.poll(() => look(page, "reads", ".arrow-glow", "display")).toBe("none");
   expect(await look(page, "calls", ".arrow-halo", "display")).toBe("inline");
-  expect(await look(page, "calls", ".arrow-halo", "stroke")).toBe("rgb(246, 247, 249)");
+  expect(await look(page, "calls", ".arrow-halo", "stroke")).toBe("rgb(243, 240, 234)");
 });
 
 test("undo in the middle of a choice takes back that choice, and one that was given up leaves nothing", async () => {
@@ -534,7 +535,7 @@ test("a shape over another one with a color can be seen when it is selected", as
   const { page } = await openStyle({ area: { fillColor: "#2b5bd7" } }, { shapes });
   await select(page, "check");
   const ring = await drawn(page, "check").evaluate((node) => getComputedStyle(node, "::after").boxShadow);
-  expect(ring).toContain("rgb(246, 247, 249) 0px 0px 0px 2px");
+  expect(ring).toContain("rgb(243, 240, 234) 0px 0px 0px 2px");
   expect(await drawn(page, "starts").locator(".arrow-halo").count()).toBe(1);
 });
 

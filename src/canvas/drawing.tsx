@@ -29,7 +29,7 @@ import type { ArrowLook } from "./arrow-line.js";
 import type { Box, Point } from "./box.js";
 import { boxesUnder } from "./box-under.js";
 import { FlowArrow, type FlowData } from "./flow-arrow.js";
-import { arrowPaint, boxPaint, lineOver } from "./paint.js";
+import { arrowPaint, boxPaint, isFilled, lineOver } from "./paint.js";
 import { layoutOf, portsOf } from "./generic-shape.js";
 import type { Move } from "./intent.js";
 import {
@@ -45,7 +45,7 @@ import {
 import { HEADING_MIDDLE } from "./placement.js";
 import { ProjectFrame, Resizing, type ProjectNode } from "./project-frame.js";
 import { RelationArrow, type Arrow } from "./relation-arrow.js";
-import { Outline, SHAPE_NAMES, ShapeIcon, shapeOf, type ShapeId } from "./shapes.js";
+import { lookClass, Outline, SHAPE_NAMES, ShapeIcon, shapeOf, type IconLook, type ShapeId } from "./shapes.js";
 import type { MouseMode } from "./toolbar.js";
 import { fitOptions, isInFreeArea, useView } from "./view.js";
 import { ZOOM } from "./zoom.js";
@@ -88,6 +88,8 @@ interface Props {
   mode: MouseMode;
   /** While two boxes are being linked, the box where the new relation starts. */
   linkOrigin: string | undefined;
+  /** Whether there are dots behind the boxes. */
+  hasGrid: boolean;
   /** The system or project that a shape from the palette is over. */
   dropTarget: string | undefined;
   /** A click on a box, on an arrow or on nothing. */
@@ -99,7 +101,7 @@ interface Props {
 }
 
 export function Drawing(props: Props) {
-  const { diagram, selected, created, canChange, mode, linkOrigin, dropTarget, onSelect, onMove, onLink } = props;
+  const { diagram, selected, created, canChange, mode, linkOrigin, hasGrid, dropTarget, onSelect, onMove, onLink } = props;
   const [move, setMove] = useState<Move>();
   const { nodes, edges, joined } = useMemo(() => draw(diagram, move), [diagram, move]);
   /** The box where the line that is being dragged starts. */
@@ -184,8 +186,7 @@ export function Drawing(props: Props) {
           "edge.a11yDescription.default": "F4 goes to the fields, and Delete removes the relation or flow.",
         }}
       >
-        <Background id="fine" className="fine" variant={BackgroundVariant.Lines} gap={20} />
-        <Background id="wide" variant={BackgroundVariant.Lines} gap={100} />
+        {hasGrid && <Background variant={BackgroundVariant.Dots} gap={25} size={2} />}
         <KeepInView created={created} />
       </ReactFlow>
     </Resizing>
@@ -308,7 +309,7 @@ function edgeOf(arrow: PictureArrow, style: Style, hasFill: boolean): Edge<Arrow
 }
 
 function lookProps({ paint, isOverFill }: Look, classes: string) {
-  return { className: `${classes}${paint ? " styled" : ""}${isOverFill ? " over-fill" : ""}`, style: paint };
+  return { className: `${classes}${isFilled(paint) ? " filled" : ""}${isOverFill ? " over-fill" : ""}`, style: paint };
 }
 
 function SystemFrame({ data: { system, isClosed, tag, look }, width = 0, height = 0 }: NodeProps<SystemNode>) {
@@ -327,9 +328,10 @@ function SystemFrame({ data: { system, isClosed, tag, look }, width = 0, height 
 
 function ItemBox({ data: { item, system, role, look } }: NodeProps<ItemNode>) {
   const status = itemStatus(item, system);
+  const shape = shapeOf(item);
   return (
-    <div {...lookProps(look, `item ${status}`)}>
-      <BoxIcon shape={shapeOf(item)} />
+    <div {...lookProps(look, `item ${status} ${lookClass(shape)}`)}>
+      <BoxIcon shape={shape} look="soft" />
       <Heading name={item.name} status={status === elementStatus(system) ? undefined : status} />
       <Summary label={role} text={itemSummary(item)} />
       <Ends />
@@ -354,11 +356,12 @@ function ResourceBox({ data: { resource, owner, tag, role, look }, width = 0, he
 /** The text is in lines that fit in the shape, and only those: the browser breaks none. */
 function ShapeBox({ data: { shape, tag, look }, width = 0, height = 0 }: NodeProps<ShapeNode>) {
   const { lines, isInLines, textTop } = layoutOf(shape);
+  const isWide = isInLines || shape.text === shape.text.toUpperCase();
   const dot = portsOf(shape.shape, { width, height }).find(({ side }) => side === "right")!;
   return (
     <div {...lookProps(look, `generic ${shape.shape}`)}>
       <Outline shape={shape.shape} width={width} height={height} />
-      <p className={`shape-text ${isInLines ? "in-lines" : ""}`} style={{ top: textTop }}>
+      <p className={`shape-text ${isInLines ? "in-lines" : ""} ${isWide ? "wide" : ""}`} style={{ top: textTop }}>
         {lines.join("\n")}
       </p>
       <ProjectTag tag={tag} />
@@ -369,9 +372,16 @@ function ShapeBox({ data: { shape, tag, look }, width = 0, height = 0 }: NodePro
   );
 }
 
-function BoxIcon({ shape }: { shape: ShapeId }) {
-  return <ShapeIcon shape={shape} label={SHAPE_NAMES[shape]} />;
+function BoxIcon({ shape, look }: { shape: ShapeId; look?: IconLook }) {
+  return <ShapeIcon shape={shape} label={SHAPE_NAMES[shape]} {...(look && { look })} />;
 }
+
+/** To add, to edit and done. */
+const STATUS_MARKS: Record<Status, string> = {
+  build: "M5 1.500v7M1.500 5h7",
+  change: "M1.500 8.500l.6-2.200L6.800 1.600l1.600 1.600-4.700 4.700z",
+  existing: "M1.500 5.300l2.400 2.400L8.500 2.600",
+};
 
 /** `hidden` is how many items a collapsed system has. */
 function Heading({ name, status, hidden = 0 }: { name: string; status: Status | undefined; hidden?: number }) {
@@ -381,7 +391,14 @@ function Heading({ name, status, hidden = 0 }: { name: string; status: Status | 
         {name}
       </span>
       {hidden > 0 && <span className="hidden-items">{hidden === 1 ? "1 item" : `${hidden} items`}</span>}
-      {status && <span className={`status ${status}`}>{status}</span>}
+      {status && (
+        <span className={`status ${status}`}>
+          <svg viewBox="0 0 10 10" aria-hidden="true">
+            <path d={STATUS_MARKS[status]} />
+          </svg>
+          {status}
+        </span>
+      )}
     </p>
   );
 }

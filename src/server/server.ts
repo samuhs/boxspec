@@ -29,6 +29,7 @@ const SECURITY_HEADERS = {
     "script-src 'self'",
     "style-src 'self'",
     "img-src 'self'",
+    "font-src 'self'",
     "connect-src 'self'",
     "base-uri 'none'",
     "form-action 'none'",
@@ -47,6 +48,7 @@ const CONTENT_TYPES: Record<string, string> = {
   ".js": "text/javascript; charset=utf-8",
   ".css": "text/css; charset=utf-8",
   ".svg": "image/svg+xml",
+  ".woff2": "font/woff2",
 };
 
 export interface CanvasServer {
@@ -68,7 +70,7 @@ export async function startServer(diagramPath: string): Promise<CanvasServer> {
     const isCall = path.startsWith("/api/");
     if (!isFromCanvas(request, origin) || (isCall && !hasToken(request, token))) {
       return sendJson(response, 403, {
-        message: "boxspec does not accept this address. Open the one that it shows in the terminal.",
+        message: "Open BoxSpec does not accept this address. Open the one that it shows in the terminal.",
       });
     }
     const file = files.get(path);
@@ -152,7 +154,7 @@ async function readBody(request: IncomingMessage): Promise<unknown> {
 
 function saveChange(response: ServerResponse, diagram: DiagramFile, path: string, call: string, body: unknown): void {
   const change = readChange(diagram, call, body);
-  if (!change) return sendJson(response, 400, { message: "This is not a change that boxspec knows." });
+  if (!change) return sendJson(response, 400, { message: "This is not a change that Open BoxSpec knows." });
   let result: SaveResult;
   try {
     result = change();

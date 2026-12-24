@@ -192,7 +192,7 @@ test("while a shape is dragged, the page shows what a drop would do", async () =
 
 /** Goes on with Tab until the keyboard is at something. */
 async function tabTo(page: Page, name: string) {
-  for (let count = 0; count < 60; count++) {
+  for (let count = 0; count < 80; count++) {
     const label = "(document.activeElement.getAttribute('aria-label') ?? document.activeElement.textContent)";
     if ((await page.evaluate(label)) === name) return;
     await page.keyboard.press("Tab");
@@ -442,11 +442,10 @@ test("the palette and the panel can be closed and opened", async () => {
 test("a browser that keeps nothing still lets the panels close", async () => {
   const { page } = await openShop();
   await page.addInitScript(() => {
-    Object.defineProperty(globalThis, "localStorage", {
-      get() {
-        throw new Error("denied");
-      },
-    });
+    const deny = () => {
+      throw new Error("denied");
+    };
+    Object.defineProperty(document, "cookie", { get: deny, set: deny });
   });
   await page.reload();
   await box(page, SHOP).waitFor();

@@ -1,5 +1,5 @@
 import type { OpenDecision } from "../core/index.js";
-import { IconButton } from "./icon-button.js";
+import { Icon, IconButton } from "./icon-button.js";
 
 interface Props {
   decisions: OpenDecision[];
@@ -10,7 +10,14 @@ interface Props {
 /** How many there are, in one line. It opens the list. */
 export function DecisionsToggle({ decisions, isOpen, onToggle }: Props) {
   const { length } = decisions;
-  if (length === 0) return <p className="all-decided">No open decisions</p>;
+  if (length === 0) {
+    return (
+      <p className="all-decided">
+        <Icon name="done" />
+        No open decisions
+      </p>
+    );
+  }
   return (
     <button
       type="button"
