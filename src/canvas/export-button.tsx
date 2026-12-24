@@ -38,7 +38,8 @@ export function ExportButton({ session, exported }: { session: Session; exported
 function Result({ exported, onClose }: { exported: Exclude<Exported, { outcome: "working" }>; onClose: () => void }) {
   const id = useId();
   return (
-    <section className="export-result card" aria-label="Export" aria-describedby={id}>
+    // A click on it, such as to copy the folder, keeps the keyboard here, where Escape closes it.
+    <section className="export-result card" aria-label="Export" aria-describedby={id} tabIndex={-1}>
       <div id={id}>
         {exported.outcome === "refused" ? (
           <p className="refusal">{exported.reason}</p>
@@ -49,8 +50,8 @@ function Result({ exported, onClose }: { exported: Exclude<Exported, { outcome: 
             {exported.isBehind && <p>What changed after that is not in these files. Export again to include it.</p>}
             {exported.isLineLeft && (
               <p>
-                The quick text that is typed was not applied, so it is not in these files. To include it, press Enter in it
-                and export again.
+                The quick text that is typed was not applied, so it is not in these files. Apply it and export again to
+                include it.
               </p>
             )}
             {exported.warnings.length > 0 && (

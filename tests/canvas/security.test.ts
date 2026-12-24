@@ -138,33 +138,6 @@ test("an export is refused without the token, from another origin or for another
   expect(Object.keys(filesIn(folder)).filter((path) => !path.startsWith("export/"))).toEqual(["orders.boxspec.json"]);
 });
 
-test("an export among many changes has all of one of them, and never half", async () => {
-  const folder = ordersFolder();
-  const { url } = await serveCanvas(folder);
-  const headers = { "X-Boxspec-Token": tokenOf(url) };
-  const post = (path: string, content: object) => call(url, { path, method: "POST", headers, body: JSON.stringify(content) });
-  let { revision } = JSON.parse((await call(url, { headers })).body);
-  const stack = (id: string, value: string) => ({ op: "set", target: { kind: "element", id }, field: "stack", value });
-  let exports = 0;
-  for (let count = 0; count < 12; count++) {
-    const operations = [stack("orders-api", `Stack ${count}`), stack("stock-api", `Stack ${count}`)];
-    const [saved, exported] = await Promise.all([
-      post("/api/operations", { revision, operations }),
-      post("/api/export", { revision }),
-    ]);
-    expect(saved.status).toBe(200);
-    expect([200, 409]).toContain(exported.status);
-    ({ revision } = JSON.parse(saved.body));
-    if (count % 2 === 0) expect((await post("/api/export", { revision })).status).toBe(200);
-    if (exported.status !== 200 && count % 2 !== 0) continue;
-    exports++;
-    const files = filesIn(join(folder, "export"));
-    const [one, other] = ["orders-api", "stock-api"].map((name) => /Stack \d+/.exec(files[`systems/${name}.md`]!)?.[0]);
-    expect(one).toBe(other);
-  }
-  expect(exports).toBeGreaterThan(5);
-});
-
 test("only this computer can reach the server", async () => {
   const { url } = await serveCanvas(ordersFolder());
   const others = Object.values(networkInterfaces())

@@ -116,7 +116,7 @@ test("a line typed and not applied stays out of the export, and the page says so
   await line.fill("billing-api: Go");
   await exportButton(page).click();
   await result(page).getByText("5 files written.").waitFor();
-  await result(page).getByText("The quick text that is typed was not applied, so it is not in these files. To include it, press Enter in it and export again.").waitFor();
+  await result(page).getByText("The quick text that is typed was not applied, so it is not in these files. Apply it and export again to include it.").waitFor();
   expect(await line.inputValue()).toBe("billing-api: Go");
   expect(exportIn(folder)).toEqual(exportIn(ordersExample));
 
@@ -249,6 +249,28 @@ test("the result is announced, and is reached and closed with the keyboard", asy
   await page.keyboard.press("Escape");
   await result(page).waitFor({ state: "detached" });
   expect(await active()).toBe("Export");
+  // Also after a click on what it says, to copy the folder.
+  await page.keyboard.press("Enter");
+  await result(page).getByText("written.").click();
+  await page.keyboard.press("Escape");
+  await result(page).waitFor({ state: "detached" });
+});
+
+test("what is being typed when the export ends is said to be out of it", async () => {
+  const folder = ordersFolder();
+  const { page } = await openCanvas(folder);
+  let finish = () => {};
+  const isAllowed = new Promise<void>((resolve) => (finish = resolve));
+  await page.route("**/api/export", async (route) => {
+    await isAllowed;
+    await route.continue();
+  });
+  await box(page, ORDERS).focus();
+  await exportButton(page).click();
+  await page.getByRole("complementary").getByRole("textbox", { name: "Stack" }).fill("Python, Litestar");
+  finish();
+  await result(page).getByText("What changed after that is not in these files. Export again to include it.").waitFor();
+  expect(exportIn(folder)).toEqual(exportIn(ordersExample));
 });
 
 test("an empty diagram has nothing to export, and a stopped server is said", async () => {

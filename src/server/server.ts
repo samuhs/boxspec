@@ -186,13 +186,10 @@ function exportFiles(response: ServerResponse, diagram: DiagramFile, path: strin
 function describeInterrupted({ step, cause, written }: InterruptedExport): string {
   const code = errorCode(cause);
   const move = "Move it or give it another name, and export again.";
-  const reason =
-    code === "EEXIST" || code === "ENOTDIR"
-      ? `there is a file where a folder is needed. ${move}`
-      : code === "EISDIR"
-        ? `there is a folder with the name of this file. ${move}`
-        : (describeRefusedWrite(cause, "the disk does not allow it. Check the permissions of the export folder.") ??
-          describeFileError(cause));
+  const notAllowed = "the disk does not allow it. Check the permissions of the export folder.";
+  let reason = describeRefusedWrite(cause, notAllowed) ?? describeFileError(cause);
+  if (code === "EEXIST" || code === "ENOTDIR") reason = `there is a file where a folder is needed. ${move}`;
+  if (code === "EISDIR") reason = `there is a folder with the name of this file. ${move}`;
   const count = written.length === 1 ? "1 file was" : `${written.length} files were`;
   return `${step}: ${reason}${written.length > 0 ? `\n\n${count} written before that.` : ""}`;
 }
