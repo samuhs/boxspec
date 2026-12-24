@@ -80,8 +80,8 @@ function Swatches({ session, diagram, part, isStopped, swatches, hasDefault }: P
           style={swatch && ({ "--fill": swatch.fill, "--line": swatch.line, "--ink": inkOn(swatch.fill) } as CSSProperties)}
           onFocus={() => setCurrent(index)}
           onClick={() => {
+            if (!session.edit([restyling(target, change)]).ok) return;
             for (const field of Object.keys(change)) session.discardField(target, field); // This takes its place.
-            session.edit([restyling(target, change)]);
           }}
         >
           <svg viewBox="0 0 24 24" aria-hidden="true">
