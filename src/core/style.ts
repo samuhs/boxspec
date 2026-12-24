@@ -47,7 +47,7 @@ export function readColor(written: unknown): Read<string> {
   }
   const shown = text.length > 60 ? `${text.slice(0, 60)}…` : text;
   const what = text ? `${JSON.stringify(shown)} is not a color.` : "This is not a color.";
-  return { ok: false, reason: `${what} Use hex, such as #dbe7fd, or RGB, such as 10, 20, 30.` };
+  return { ok: false, reason: `${what} Use hex, such as #dde8fc, or RGB, such as 10, 20, 30.` };
 }
 
 function readLineType(written: unknown): Read<LineType> {

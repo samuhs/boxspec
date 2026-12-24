@@ -451,7 +451,7 @@ test("a style that cannot be drawn is refused in plain words, and nothing else r
   const { apply, text } = await serve(folder, "test.boxspec.json");
   const before = text();
   const style = (target: object, change: object) => ({ op: "style", target, style: change });
-  const notColor = (written: string) => `"${written}" is not a color. Use hex, such as #dbe7fd, or RGB, such as 10, 20, 30.`;
+  const notColor = (written: string) => `"${written}" is not a color. Use hex, such as #dde8fc, or RGB, such as 10, 20, 30.`;
   const refusals: [object, string][] = [
     [style(element("a"), { fillColor: "red" }), notColor("red")],
     [style(element("a"), { fillColor: "#12" }), notColor("#12")],

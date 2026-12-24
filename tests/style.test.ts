@@ -14,7 +14,7 @@ const drawn = {
   shapes: [{ id: "check", shape: "diamond", text: "tem estoque?" }],
   flows: [{ id: "starts", from: "create", to: "check" }],
 };
-const style = { fillColor: "#dbe7fd", lineColor: "#4a78c8", textColor: "#102030", lineType: "dotted", lineWidth: 3 };
+const style = { fillColor: "#dde8fc", lineColor: "#4a78c8", textColor: "#102030", lineType: "dotted", lineWidth: 3 };
 const arrowStyle = { lineColor: "#4a78c8", textColor: "#102030", lineType: "dashed", lineWidth: 2 };
 
 function validate(layout: object) {
@@ -45,8 +45,8 @@ test("a style written wrong is a warning, and the diagram stays valid", () => {
   expect(status).toBe(0);
   expect(stdout).toContain("test.boxspec.json is valid.\n");
   expect(stderr.trimEnd().split("\n")).toEqual([
-    'Warning: layout.shop.fillColor: "blue" is not a color. Use hex, such as #dbe7fd, or RGB, such as 10, 20, 30. The drawing ignores it.',
-    'Warning: layout.shop.lineColor: "url(https://example.com)" is not a color. Use hex, such as #dbe7fd, or RGB, such as 10, 20, 30. The drawing ignores it.',
+    'Warning: layout.shop.fillColor: "blue" is not a color. Use hex, such as #dde8fc, or RGB, such as 10, 20, 30. The drawing ignores it.',
+    'Warning: layout.shop.lineColor: "url(https://example.com)" is not a color. Use hex, such as #dde8fc, or RGB, such as 10, 20, 30. The drawing ignores it.',
     "Warning: layout.shop.textColor: A color cannot be transparent. Use hex with 3 or 6 digits, or RGB with 3 numbers. The drawing ignores it.",
     "Warning: layout.create.fillColor: Each number of an RGB color goes from 0 to 255. The drawing ignores it.",
     "Warning: layout.create.lineType: Use one of: solid, dashed, dotted. The drawing ignores it.",
