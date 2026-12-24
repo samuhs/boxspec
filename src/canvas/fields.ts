@@ -43,7 +43,9 @@ export function findPart(diagram: Diagram, id: string | undefined): Part | undef
   const found = id === undefined ? undefined : findById(diagram, id);
   if (!found) return undefined;
   const { kind, details, system } = found;
-  const [type, name, origin] = [typeOf(found), nameOf(diagram, found), originOf(diagram, found)];
+  const type = typeOf(found);
+  const name = nameOf(diagram, found);
+  const origin = originOf(diagram, found);
   return {
     target: { kind, id: details.id },
     type,

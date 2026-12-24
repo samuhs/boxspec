@@ -189,7 +189,9 @@ function findSystem(diagram: Diagram, id: string | undefined): System | undefine
 /** Two systems cannot have the same name, and two boxes with the same one are hard to tell apart. */
 function freeName(diagram: Diagram, name: string): string {
   const used = new Set<string>();
-  for (const { kind, details } of everythingIn(diagram)) if (kind === "element" || kind === "project") used.add(fileName(details.name));
+  for (const { kind, details } of everythingIn(diagram)) {
+    if (kind === "element" || kind === "project") used.add(fileName(details.name));
+  }
   let free = name;
   for (let count = 2; used.has(fileName(free)); count++) free = `${name}-${count}`;
   return free;

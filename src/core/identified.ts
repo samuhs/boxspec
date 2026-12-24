@@ -10,8 +10,8 @@ import {
   type ResolvedRelation,
 } from "./resolved-diagram.js";
 
-// What an id is: the only place that knows where to look for one. The check of a file that may be wrong does not use
-// it, because it reads the file as it is (consistency.ts).
+// What an id is, when it can be of anything: its kind, its name, its fields and the system that holds it. The check of
+// a file does not use this, because it reads the file as it is, right or wrong (consistency.ts).
 
 type Entry<List> = List extends readonly (infer One extends { id: string })[] ? One : never;
 /** The lists of a diagram whose entries have an id. */
@@ -100,8 +100,9 @@ export function endAt(diagram: Diagram, id: string): FlowEnd | undefined {
 export function resolveRelation(diagram: Diagram, id: string): ResolvedRelation | undefined {
   const found = findById(diagram, id);
   if (found?.kind !== "relation") return undefined;
-  const [from, to] = [found.details.from, found.details.to].map((end) => endAt(diagram, end) as End);
-  return { details: found.details, from: from!, to: to! };
+  const { details } = found;
+  // The validation has already rejected any other end.
+  return { details, from: endAt(diagram, details.from) as End, to: endAt(diagram, details.to) as End };
 }
 
 export function isArrow<Any extends { kind: string }>(one: Any | undefined): one is Extract<Any, { kind: "relation" | "flow" }> {
