@@ -82,7 +82,20 @@ export async function openCanvas(
   const page = await newPage();
   await page.goto(url);
   await page.getByRole("main").waitFor();
+  await drawingFitted(page);
   return { page, url, stop };
+}
+
+/**
+ * The boxes are on the page a moment before the drawing is moved to fit the window, which takes longer
+ * on a busy computer. A place measured before that is of nothing.
+ */
+export async function drawingFitted(page: Page): Promise<void> {
+  await page.waitForFunction(`(() => {
+    const view = document.querySelector(".react-flow__viewport");
+    const isStill = !view || document.querySelector("main .notice") !== null; // Without boxes, nothing is fitted.
+    return isStill || view.style.transform !== "translate(0px, 0px) scale(1)";
+  })()`);
 }
 
 /** The button of each text is in a list that opens. */

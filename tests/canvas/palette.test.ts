@@ -3,7 +3,7 @@ import { join } from "node:path";
 import type { Page } from "playwright";
 import { expect, test } from "vitest";
 import { tempFolder, writeDiagram } from "../cli.js";
-import { newPage, openCanvas, openDecisions, serveCanvas } from "./canvas.js";
+import { drawingFitted, newPage, openCanvas, openDecisions, serveCanvas } from "./canvas.js";
 
 const box = (page: Page, name: string) => page.getByRole("group", { name, exact: true });
 const palette = (page: Page) => page.getByRole("region", { name: "Shapes" });
@@ -581,7 +581,7 @@ test("a finger can drag a shape", async () => {
   const { url } = await serveCanvas(folder, "test.boxspec.json");
   const page = await newPage({ hasTouch: true });
   await page.goto(url);
-  await box(page, SHOP).waitFor();
+  await drawingFitted(page);
   const { x, y } = (await shape(page, "DAG").boundingBox())!;
   const to = await placeIn(page, SHOP);
   const touch = await page.context().newCDPSession(page);
