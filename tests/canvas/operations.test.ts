@@ -1,7 +1,7 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test } from "vitest";
-import { ordersExample, ordersFolder, tempFolder, writeDiagram } from "../cli.js";
+import { filesIn, ordersExample, ordersFolder, tempFolder, writeDiagram } from "../cli.js";
 import { call, serveCanvas, tokenOf } from "./canvas.js";
 
 // Operations that the canvas does not offer yet, or that need two requests at once, by the calls that it uses.
@@ -181,4 +181,31 @@ test("a file with bytes that are not text is not changed", async () => {
     messages: ["The file is not saved as UTF-8, so changing it here would damage some letters. Save it as UTF-8 first."],
   });
   expect(readFileSync(path).equals(bytes)).toBe(true);
+});
+
+test("an export among many changes has all of one of them, and never half", async () => {
+  const folder = ordersFolder();
+  const { url } = await serveCanvas(folder);
+  const headers = { "X-Boxspec-Token": tokenOf(url) };
+  const post = (path: string, content: object) => call(url, { path, method: "POST", headers, body: JSON.stringify(content) });
+  let { revision } = JSON.parse((await call(url, { headers })).body);
+  const stack = (id: string, value: string) => ({ op: "set", target: { kind: "element", id }, field: "stack", value });
+  let exports = 0;
+  for (let count = 0; count < 12; count++) {
+    const operations = [stack("orders-api", `Stack ${count}`), stack("stock-api", `Stack ${count}`)];
+    const [saved, exported] = await Promise.all([
+      post("/api/operations", { revision, operations }),
+      post("/api/export", { revision }),
+    ]);
+    expect(saved.status).toBe(200);
+    expect([200, 409]).toContain(exported.status);
+    ({ revision } = JSON.parse(saved.body));
+    if (count % 2 === 0) expect((await post("/api/export", { revision })).status).toBe(200);
+    if (exported.status !== 200 && count % 2 !== 0) continue;
+    exports++;
+    const files = filesIn(join(folder, "export"));
+    const [one, other] = ["orders-api", "stock-api"].map((name) => /Stack \d+/.exec(files[`systems/${name}.md`]!)?.[0]);
+    expect(one).toBe(other);
+  }
+  expect(exports).toBeGreaterThan(5);
 });

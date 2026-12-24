@@ -85,8 +85,11 @@ export class DiagramFile {
     const current = readSnapshot(this.#path);
     if (current.revision !== revision) return { outcome: "conflict", current };
     const parsed = parseDiagram(current.source);
-    if (!parsed.ok) return { outcome: "refused", messages: parsed.problems.map(({ line, message }) => `Line ${line}: ${message}`) };
-    return { outcome: "exported", folder: resolve(exportFolder(this.#path)), ...writeExport(parsed.diagram, this.#path) };
+    if (!parsed.ok) {
+      return { outcome: "refused", messages: parsed.problems.map(({ line, message }) => `Line ${line}: ${message}`) };
+    }
+    const folder = resolve(exportFolder(this.#path));
+    return { outcome: "exported", folder, ...writeExport(parsed.diagram, this.#path) };
   }
 
   #change(revision: string, change: (current: Snapshot, bytes: Buffer) => SaveResult): SaveResult {

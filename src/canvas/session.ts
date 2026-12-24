@@ -63,7 +63,7 @@ export type Exported =
   /**
    * `folder` is where the files are, and `count` how many were written. `isLineLeft` says that there was a
    * line of quick text not applied, which is not part of the diagram. `isBehind` says that the diagram
-   * changed while the files were being written.
+   * changed, or the author was typing a value, while the files were being written.
    */
   | { outcome: "done"; folder: string; count: number; warnings: string[]; isLineLeft: boolean; isBehind: boolean }
   | { outcome: "refused"; reason: string };
@@ -211,7 +211,9 @@ export class Session {
     switch (answer.outcome) {
       case "exported": {
         const { folder, written, warnings } = answer;
-        const isBehind = this.#state.pending.length > 0;
+        const { pending, draft, fields, source } = this.#state;
+        const isTyping = (draft && isChanged(draft)) || fields.some((field) => isTyped(field, source));
+        const isBehind = pending.length > 0 || isTyping;
         return this.#set({
           exported: { outcome: "done", folder, count: written.length, warnings, isLineLeft, isBehind },
         });

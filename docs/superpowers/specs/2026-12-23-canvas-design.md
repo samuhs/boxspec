@@ -106,7 +106,7 @@ Layout inspirado no draw.io, pedido pelo autor depois de usar a primeira versão
 - Clicar em uma forma, ou `Enter` nela, vale como soltar no system selecionado ou, sem system selecionado, no fundo.
 - **Cada entidade tem desenho próprio**, que a distingue sem depender de cor: banco em cilindro, fila com mensagens, DAG com nós ligados. Dentro de um system, os itens ficam em lista, cada um com seu ícone.
 - Paleta e painel flutuam sobre o desenho e podem ser fechados. A tela lembra a escolha ao recarregar, mas não quando o comando é iniciado de novo, porque o endereço muda.
-- Barra do alto: mostrar painéis, desfazer, refazer, selecionar, mover a vista, ligar e copiar. Embaixo: texto rápido, open decisions e zoom.
+- Barra do alto: mostrar painéis, desfazer, refazer, selecionar, mover a vista, ligar, exportar e copiar. Embaixo: texto rápido, open decisions e zoom.
 - Ficam de fora, porque não viram texto para o agente: cores escolhidas pelo autor, texto solto, desenho livre, várias páginas e compartilhar.
 
 ### `kind`

@@ -10,8 +10,9 @@ export async function loadDiagram(): Promise<Snapshot> {
   return body;
 }
 
-export type Answer =
-  | { outcome: "saved"; snapshot: Snapshot }
+export type Answer = { outcome: "saved"; snapshot: Snapshot } | NotDone;
+
+type NotDone =
   /** The file changed outside this page, and nothing was written. */
   | { outcome: "conflict"; current: Snapshot }
   /** The diagram does not accept the change. */
@@ -23,28 +24,29 @@ export type Request = { call: "operations"; operations: Operation[] } | { call: 
 
 /** Asks for a change to the file, if it is still at `revision`. */
 export async function save(revision: string, { call: name, ...content }: Request): Promise<Answer> {
-  try {
-    const { status, body } = await call(`/api/${name}`, { revision, ...content });
-    if (status === 200) {
-      return { outcome: "saved", snapshot: { name: body.name, source: body.source, revision: body.revision } };
-    }
-    if (status === 409) return { outcome: "conflict", current: body.current };
-    if (status === 422) return { outcome: "refused", messages: body.messages };
-    return { outcome: "failed", message: body.message };
-  } catch (error) {
-    return { outcome: "failed", message: (error as Error).message };
-  }
+  return ask(`/api/${name}`, { revision, ...content }, ({ name, source, revision }) => ({
+    outcome: "saved",
+    snapshot: { name, source, revision },
+  }));
 }
 
-export type ExportAnswer =
-  | { outcome: "exported"; folder: string; written: string[]; warnings: string[] }
-  | Exclude<Answer, { outcome: "saved" }>;
+interface ExportDone {
+  outcome: "exported";
+  folder: string;
+  written: string[];
+  warnings: string[];
+}
 
 /** Asks for the files of the export, if the diagram is still at `revision`. */
-export async function exportFiles(revision: string): Promise<ExportAnswer> {
+export async function exportFiles(revision: string): Promise<ExportDone | NotDone> {
+  return ask("/api/export", { revision }, (body) => ({ outcome: "exported", ...body }));
+}
+
+/** `read` says what the answer has when it was done. */
+async function ask<Done>(path: string, content: object, read: (body: any) => Done): Promise<Done | NotDone> {
   try {
-    const { status, body } = await call("/api/export", { revision });
-    if (status === 200) return { outcome: "exported", ...body };
+    const { status, body } = await call(path, content);
+    if (status === 200) return read(body);
     if (status === 409) return { outcome: "conflict", current: body.current };
     if (status === 422) return { outcome: "refused", messages: body.messages };
     return { outcome: "failed", message: body.message };
