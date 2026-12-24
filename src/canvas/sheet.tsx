@@ -96,10 +96,10 @@ function OpenSheet({ diagram, file, session }: Props) {
     // What is new must be seen.
     const closed = takesFocus ? undefined : systemToOpen(before, operations);
     const result = session.edit([...(closed ? placing(before, closed.id, { collapsed: false }) : []), ...operations]);
-    const created = result.ok && !staysHere ? result.created[0] : undefined;
-    if (!created) return result;
-    setSelectedId(created.id, read());
-    if (!isInSight) setCreated({ id: created.id, takesFocus });
+    const next = result.ok && !staysHere ? result.created[0] : undefined;
+    if (!next) return result;
+    setSelectedId(next.id, read());
+    if (!isInSight) setCreated({ id: next.id, takesFocus });
     return result;
   };
 
@@ -157,8 +157,8 @@ function OpenSheet({ diagram, file, session }: Props) {
     // In the drawing, the author has just chosen where it is.
     const result = edit(operations, { isInSight: place.systemId === undefined && place.middle !== undefined });
     if (!result.ok) return setRefusal(result.messages.join(" "));
-    const [created] = result.created;
-    if (created && !isArrow(created)) session.startRename(created, type, name);
+    const [box] = result.created;
+    if (box && !isArrow(box)) session.startRename(box, type, name);
   };
 
   const drawing = useRef<HTMLElement>(null);

@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { basename, resolve } from "node:path";
 import { exportFolder, writeExport, type ExportResult } from "../cli/export-files.js";
-import { applyOperations, parseDiagram, type Created, type Operation, type Target } from "../core/index.js";
+import { applyOperations, parseDiagram, type CreatedTarget, type Operation, type Target } from "../core/index.js";
 import { replaceFile } from "./replace-file.js";
 
 /** What the diagram file had at one moment. */
@@ -16,7 +16,7 @@ export interface Snapshot {
 }
 
 export type SaveResult =
-  | { outcome: "saved"; snapshot: Snapshot; created?: Created[]; selected?: Target; summary?: string }
+  | { outcome: "saved"; snapshot: Snapshot; created?: CreatedTarget[]; selected?: Target; summary?: string }
   /** The file is not the one that the change was made for. Nothing was written. */
   | { outcome: "conflict"; current: Snapshot }
   | { outcome: "refused"; messages: string[] };
