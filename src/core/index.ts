@@ -23,7 +23,9 @@ export { parseDiagram, type ParseResult, type Problem } from "./parse.js";
 export { interpretQuickText, type QuickText } from "./quick-text.js";
 export {
   elementStatus,
+  endId,
   endName,
+  endsIn,
   flowEndName,
   flowTitle,
   isContract,
