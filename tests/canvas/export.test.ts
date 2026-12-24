@@ -82,7 +82,7 @@ test("a file changed outside is not exported before reloading", async () => {
 });
 
 const box = (page: Page, name: string) => page.getByRole("group", { name, exact: true });
-const ORDERS = "System orders-api, build";
+const ORDERS = "System orders-api, build, project Loja";
 
 test("what was just typed is saved before the export, wherever the keyboard is", async () => {
   const folder = ordersFolder();
@@ -196,7 +196,7 @@ test("an export that the disk does not allow says why, and the page goes on work
   await page.keyboard.press("F2");
   await page.keyboard.type("sales-api");
   await page.keyboard.press("Enter");
-  await box(page, "System sales-api, build").waitFor();
+  await box(page, "System sales-api, build, project Loja").waitFor();
   await exportButton(page).click();
   await result(page).getByText("5 files written.").waitFor();
 });
@@ -219,7 +219,7 @@ test("two clicks in a row export once, and a change made meanwhile waits for its
   await page.keyboard.press("F2");
   await page.keyboard.type("sales-api");
   await page.keyboard.press("Enter");
-  await box(page, "System sales-api, build").waitFor();
+  await box(page, "System sales-api, build, project Loja").waitFor();
   expect(calls).toEqual(["/api/export"]);
   finish();
   await expect.poll(() => readFileSync(join(folder, "orders.boxspec.json"), "utf8")).toContain('"sales-api"');

@@ -5,20 +5,21 @@ import { IconButton } from "./icon-button.js";
 const KEYS: [keys: string[], result: string][] = [
   [["Enter"], "In the drawing or in a box: goes to the line. In the line, or in the text of a shape: applies it"],
   [["Shift+Enter"], "In the line: starts another one. They are applied together. In the text of a shape: breaks the line"],
-  [["Esc"], "In the line: goes from an arrow or a step to where it starts, from an item to its system, and from there to the drawing"],
-  [["Tab"], "Goes to the next box, shape or arrow. In the line: goes to the suggestions"],
+  [["Esc"], "In the line: goes from an arrow or a step to where it starts, from an item to its system, from there to its project, and then to the drawing"],
+  [["Tab"], "Goes to the next box, project, shape or arrow. In the line: goes to the suggestions"],
   [["F4"], "Goes to the fields of what is selected and, from there, to its box"],
   [["F2"], "Renames the box, or edits the text of the shape. Esc keeps what it had"],
   [["←", "↑", "→", "↓"], "In the shapes: go from one to another. Enter adds it to the selected system or, without one, to the drawing. A generic one goes after the selected box"],
   [["Space"], "Collapses or expands a system"],
-  [["Delete", "Backspace"], "Removes the box, shape or arrow"],
+  [["Delete", "Backspace"], "Removes the box, shape or arrow. Of a project, only the frame"],
   [["Ctrl+Z", "Ctrl+Shift+Z"], "Undoes and redoes (Cmd on a Mac)"],
 ];
 
 /** The guide has the same lines. */
 const LINES: [place: string, lines: string[], result: string][] = [
-  ["Drawing", ["orders-api: Python, FastAPI"], "System with its stack"],
-  ["Drawing", ["db rates: PostgreSQL", "queue events: RabbitMQ"], "Shared resource with its technology"],
+  ["Drawing or project", ["orders-api: Python, FastAPI"], "System with its stack"],
+  ["Drawing or project", ["db rates: PostgreSQL", "queue events: RabbitMQ"], "Shared resource with its technology"],
+  ["Drawing", ["project: Loja"], "Project, with an empty frame"],
   ["System", ["POST /orders"], "Endpoint: an HTTP method and a route"],
   ["System", ["endpoint Quote: gRPC"], "Endpoint with its protocol"],
   ["System", ["OrderService: valida estoque"], "Component with its responsibility"],
@@ -37,6 +38,7 @@ const LINES: [place: string, lines: string[], result: string][] = [
   ["Any box", ["-> stock-api GET /stock/{sku}"], "Relation to another box, by its name"],
   ["Any box or shape", ["step valida estoque"], "Rectangle after it, linked by a flow, to describe the logic"],
   ["Any box or shape", ["-> valida estoque"], "Flow to a shape, by its text"],
+  ["System, shared resource or shape", ["project: Loja"], "Puts it in the project, which is created if there is none"],
   ["Flow", ["label: sim"], "What is written on it"],
   ["Relation", ["protocol: gRPC", "sync", "async", "timeout: 1 s", "fail: recusa com 503"], "Data of the relation"],
   ["Relation between systems", ["case: sku sem estoque: pedido recusado"], "Adds a case to verify, with its result"],
@@ -83,7 +85,7 @@ export function Shortcuts() {
           </thead>
           <tbody>
             {LINES.map(([place, lines, result]) => (
-              <tr key={lines[0]}>
+              <tr key={`${place} ${lines[0]}`}>
                 <td>{place}</td>
                 <td>
                   {lines.map((line) => (

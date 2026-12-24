@@ -18,6 +18,8 @@
   /* What can be typed in or chosen must stand out from what is around it. */
   --control: light-dark(#868e9c, #737a87);
   --outline: light-dark(#4a5263, #b3bac7);
+  /* Of a project, which is behind everything and must still be seen. */
+  --frame: light-dark(#76808f, #8b93a1);
   --arrow: light-dark(#3f4b63, #b9c3d6);
   --arrow-soft: light-dark(#7b8494, #7f8898);
   --accent: light-dark(#2b5bd7, #82a6ff);

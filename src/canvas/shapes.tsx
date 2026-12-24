@@ -4,7 +4,7 @@ import { BOX_KINDS, type GenericShape, type Item, type SharedResource, type Syst
 type KnownKind = (typeof BOX_KINDS)[number];
 
 /** Everything that has a drawing of its own. A system is drawn as its kind, if boxspec knows it. */
-export type ShapeId = KnownKind | (System | SharedResource | Item)["type"] | GenericShape["shape"];
+export type ShapeId = KnownKind | (System | SharedResource | Item)["type"] | GenericShape["shape"] | "project";
 
 export function shapeOf(element: System | SharedResource | Item): ShapeId {
   const kind = "kind" in element ? element.kind?.trim().toLowerCase() : undefined;
@@ -28,6 +28,7 @@ export const SHAPE_NAMES: Record<ShapeId, string> = {
   circle: "Circle",
   triangle: "Triangle",
   diamond: "Diamond",
+  project: "Project",
 };
 
 /** Lines on a square of 24, without colours of their own. */
@@ -106,6 +107,8 @@ const ICONS: Record<ShapeId, ReactNode> = {
   circle: <circle cx="12" cy="12" r="8.500" />,
   triangle: <path d="M12 3.800 21 19.500H3z" />,
   diamond: <path d="M12 3.300 21.200 12 12 20.700 2.800 12z" />,
+  // A frame with a name, and nothing in it.
+  project: <path d="M2.800 7.800h18.400v11.700H2.800zM2.800 7.800V4.500h8.500v3.300" />,
 };
 
 /** Without a label, what is around it already says what it is. */

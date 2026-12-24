@@ -37,7 +37,7 @@ export interface Part {
 
 export const THE_DIAGRAM: Target = { kind: "diagram" };
 
-/** The element, relation, shape or flow with the id. An id is unique among all of them. */
+/** The element, relation, shape, flow or project with the id. An id is unique among all of them. */
 export function findPart(diagram: Diagram, id: string | undefined): Part | undefined {
   if (id === undefined) return undefined;
   for (const element of diagram.elements) {
@@ -50,6 +50,11 @@ export function findPart(diagram: Diagram, id: string | undefined): Part | undef
     const name = shapeName(shape);
     const origin = originOf(diagram, id);
     return { target: { kind: "shape", id }, type: "shape", name, title: `shape ${name}`, values: shape, ...(origin && { origin }) };
+  }
+  const project = diagram.projects?.find((other) => other.id === id);
+  if (project) {
+    const { name } = project;
+    return { target: { kind: "project", id }, type: "project", name, title: `project ${name}`, values: project };
   }
   const flow = diagram.flows && resolveFlows(diagram).find(({ details }) => details.id === id);
   if (flow) {
@@ -155,6 +160,8 @@ export function fieldsOf(diagram: Diagram, part: Part): FieldSpec[] {
   const status = statusOf(part);
   // Only a shared resource has one.
   const owner = part.system ? [] : [ownerIn(diagram)];
+  // An item is in the one of its system.
+  const project = part.system ? [] : projectIn(diagram);
   switch (part.type) {
     case "diagram":
       return [{ field: "objective", kind: "text" }, ...rest];
@@ -163,6 +170,7 @@ export function fieldsOf(diagram: Diagram, part: Part): FieldSpec[] {
         { field: "stack", kind: "line", hint: "such as Python, FastAPI", canBeNotApplicable: true },
         BOX_KIND,
         status,
+        ...project,
         { field: "repository", kind: "line" },
         REQUIREMENTS,
         ...rest,
@@ -183,20 +191,23 @@ export function fieldsOf(diagram: Diagram, part: Part): FieldSpec[] {
     case "tool":
       return [{ field: "description", kind: "text", canBeNotApplicable: true }, INPUT, OUTPUT, status, ...rest];
     case "database":
-      return [technology("PostgreSQL"), { field: "entities", kind: "lines", hint: "such as orders" }, ...owner, status, ...rest];
+      return [technology("PostgreSQL"), { field: "entities", kind: "lines", hint: "such as orders" }, ...owner, status, ...project, ...rest];
     case "queue": {
       const topics: FieldSpec = {
         field: "topics",
         kind: "rows",
         columns: [NAME, { field: "fields", kind: "rows", columns: DATA_FIELDS }],
       };
-      return [technology("RabbitMQ"), topics, ...owner, status, ...rest];
+      return [technology("RabbitMQ"), topics, ...owner, status, ...project, ...rest];
     }
     case "shape":
       return [
         { field: "text", kind: "text", isRequired: true },
         { field: "shape", kind: "choice", isRequired: true, options: SHAPE_FORMS.map((form) => ({ value: form, label: form })) },
+        ...project,
       ];
+    case "project":
+      return [NAME];
     case "flow": {
       const shapes = (diagram.shapes ?? []).map((shape): Option => ({ value: shape.id, label: shapeName(shape), group: "Shapes" }));
       const end: Control = { kind: "choice", options: [...shapes, ...endsIn(diagram)] };
@@ -256,6 +267,15 @@ function ownerIn(diagram: Diagram): FieldSpec {
     options: [{ value: undefined, label: "not defined" }, ...systems],
     canBeNotApplicable: true,
   };
+}
+
+/** Nothing to choose while there is no project. */
+function projectIn({ projects = [] }: Diagram): FieldSpec[] {
+  const options = projects.map(({ id, name }): Option => {
+    const hasTwin = projects.some((other) => other.id !== id && other.name === name);
+    return { value: id, label: hasTwin ? `${name} (id ${id})` : name };
+  });
+  return options.length > 0 ? [{ field: "project", kind: "choice", options: [{ value: undefined, label: "none" }, ...options] }] : [];
 }
 
 /** Everything that a relation can link. */

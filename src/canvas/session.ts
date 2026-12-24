@@ -2,6 +2,7 @@ import { applyOperations, parseDiagram, type Diagram, type Operation, type Targe
 import { isSameTarget, partOf, wordsOf } from "./fields.js";
 import type { Snapshot } from "../server/diagram-file.js";
 import { exportFiles, loadDiagram, save, type Request } from "./api.js";
+import { withFrames } from "./frames.js";
 
 /** A change that the author made and that is not in the file yet. */
 interface Change {
@@ -12,7 +13,7 @@ interface Change {
 
 /** A name, or the text of a shape, being typed. It is kept here so that no reload can lose it. */
 export interface Draft {
-  target: Extract<Target, { kind: "element" | "shape" }>;
+  target: Extract<Target, { kind: "element" | "shape" | "project" }>;
   /** What the box is, such as "system". */
   type: string;
   oldName: string;
@@ -179,7 +180,8 @@ export class Session {
   readonly discardUnsaved = () => this.#set({ unsaved: [] });
 
   /** Shows the change at once and saves it. Gives the reasons if the diagram does not accept it. */
-  edit(operations: Operation[]): string[] {
+  edit(wanted: Operation[]): string[] {
+    const operations = withFrames(this.#state.source, wanted);
     const result = applyOperations(this.#state.source, operations);
     if (!result.ok) return result.messages;
     if (result.source === this.#state.source) return [];

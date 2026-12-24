@@ -9,8 +9,8 @@ const box = (page: Page, name: string) => page.getByRole("group", { name, exact:
 /** What the page says about the last change. */
 const status = (page: Page, text: string | RegExp) => page.getByRole("status").getByText(text).waitFor();
 
-const ORDERS = "System orders-api, build";
-const STOCK = "System stock-api, change";
+const ORDERS = "System orders-api, build, project Loja";
+const STOCK = "System stock-api, change, project Estoque";
 const ordersText = readFileSync(join(ordersExample, "orders.boxspec.json"), "utf8");
 const ordersIn = (folder: string) => readFileSync(join(folder, "orders.boxspec.json"), "utf8");
 
@@ -62,7 +62,7 @@ test("an edit changes only its own lines", async () => {
   const { page } = await openCanvas(folder);
   await rename(page, ORDERS, 'Pedidos "web"');
   await status(page, 'Renamed system orders-api to Pedidos "web".');
-  await box(page, 'System Pedidos "web", build').waitFor();
+  await box(page, 'System Pedidos "web", build, project Loja').waitFor();
   // Only the name: the id is the same, and so are the tabs, the line breaks and the mark at the start.
   const name = '"type": "system",\r\n\t\t\t"name": ';
   expect(text).toContain(`${name}"orders-api"`);
@@ -87,6 +87,7 @@ test("removing a system also removes its items and relations and clears its owne
   await box(page, STOCK).waitFor();
 
   const [, stock, { owner, ...events }] = diagram.elements;
+  const { loja, estoque } = diagram.layout; // The frames of the projects stay.
   expect(readFileSync(path, "utf8")).toBe(
     JSON.stringify(
       {
@@ -95,7 +96,7 @@ test("removing a system also removes its items and relations and clears its owne
         relations: diagram.relations.filter(({ id }: { id: string }) =>
           ["get-uses-counter", "counter-reads-stock", "events-link"].includes(id),
         ),
-        layout: { "stock-api": diagram.layout["stock-api"] },
+        layout: { loja, estoque, "stock-api": diagram.layout["stock-api"] },
       },
       null,
       2,
@@ -147,7 +148,7 @@ test("a file changed outside is never overwritten", async () => {
   await alert.getByText("Renamed system orders-api to sales-api.").waitFor();
   expect(readFileSync(path, "utf8")).toBe(outside);
   // The change is still in the drawing, but nothing else can be changed.
-  await box(page, "System sales-api, build").waitFor();
+  await box(page, "System sales-api, build, project Loja").waitFor();
   expect(await page.getByRole("button", { name: "Undo" }).isDisabled()).toBe(true);
   expect(await page.getByRole("button", { name: "Rename" }).isDisabled()).toBe(true);
 
@@ -209,7 +210,7 @@ test("a change made outside while another one is being saved is noticed", async 
   answer();
   await page.getByRole("alert", { name: "The file was changed outside this page." }).waitFor();
   await page.getByRole("button", { name: "Reload" }).click();
-  await box(page, "System inventory-api, change").getByText("Rust").waitFor();
+  await box(page, "System inventory-api, change, project Estoque").getByText("Rust").waitFor();
   expect(ordersIn(folder)).toBe(outside);
 });
 
@@ -230,7 +231,7 @@ test("a second tab gets the conflict instead of overwriting", async () => {
 
   // Undoing in this tab does not take back what the other one did either.
   await alert.getByRole("button", { name: "Reload" }).click();
-  await box(other, "System inventory-api, change").waitFor();
+  await box(other, "System inventory-api, change, project Estoque").waitFor();
   await rename(other, ORDERS, "sales-api");
   await status(other, /^Renamed/);
   const newer = ordersIn(folder);
@@ -293,13 +294,13 @@ test("when the server stops, the page says so and keeps the unsaved change", asy
   const alert = page.getByRole("alert", { name: "This change is not saved." });
   await alert.getByText("boxspec is not running. Start it again in the terminal and open its new address.").waitFor();
   await alert.getByText("Renamed system stock-api to inventory-api.").waitFor();
-  await box(page, "System inventory-api, change").waitFor();
+  await box(page, "System inventory-api, change, project Estoque").waitFor();
   expect(await page.getByRole("button", { name: "Undo" }).isDisabled()).toBe(true);
 
   // A reload that fails does not take the change away.
   await alert.getByRole("button", { name: "Reload" }).click();
   await alert.getByText("Renamed system stock-api to inventory-api.").waitFor();
-  await box(page, "System inventory-api, change").waitFor();
+  await box(page, "System inventory-api, change, project Estoque").waitFor();
   expect(ordersIn(folder)).toBe(ordersText);
 
   // Neither does closing the page by mistake.
@@ -342,7 +343,7 @@ test("boxes can be selected, renamed, collapsed and removed with the keyboard on
   await status(page, "Collapsed system inventory-api.");
   const collapsed = renamed.replace('{ "x": 480, "y": 80 }', '{ "x": 480, "y": 80, "collapsed": true }');
   expect(ordersIn(folder)).toBe(collapsed);
-  await box(page, "System inventory-api, change, collapsed").getByText("3 items").waitFor();
+  await box(page, "System inventory-api, change, collapsed, project Estoque").getByText("3 items").waitFor();
   await box(page, "Component StockCounter of inventory-api, change").waitFor({ state: "hidden" });
   // Relations with what is inside go to the system; those that stay inside are not seen.
   expect(await page.getByRole("group", { name: /^Relation from / }).count()).toBe(5);
@@ -379,9 +380,9 @@ test("moving one box keeps the others where they were", async () => {
   const places = async () => [await box(page, ORDERS).boundingBox(), await box(page, queue).boundingBox()];
   const before = await places();
   await drag(page, STOCK, 40, 120);
-  await status(page, /^Moved system stock-api to \d+, \d+\. Saved the place of 3 boxes\.$/);
+  await status(page, /^Moved system stock-api to \d+, \d+\. Saved the place of 3 boxes and 2 projects\.$/);
   expect(await places()).toEqual(before);
-  expect(Object.keys(JSON.parse(ordersIn(folder)).layout).sort()).toEqual(["2024", "orders-api", "stock-api"]);
+  expect(Object.keys(JSON.parse(ordersIn(folder)).layout).sort()).toEqual(["2024", "estoque", "loja", "orders-api", "stock-api"]);
   // Only its heading moves a system, and a click moves nothing.
   const saved = ordersIn(folder);
   await box(page, ORDERS).click({ position: { x: 20, y: 12 } });
@@ -399,10 +400,10 @@ test("changes made while another one is being saved are saved after it", async (
     await route.continue();
   });
   await rename(page, STOCK, "inventory-api");
-  await rename(page, "System inventory-api, change", "warehouse-api");
+  await rename(page, "System inventory-api, change, project Estoque", "warehouse-api");
   await rename(page, ORDERS, "sales-api");
   await status(page, "Saving…");
-  await box(page, "System warehouse-api, change").waitFor();
+  await box(page, "System warehouse-api, change, project Estoque").waitFor();
   expect(ordersIn(folder)).toBe(ordersText);
   release();
   await status(page, "Renamed system orders-api to sales-api.");
@@ -417,7 +418,7 @@ test("a name being typed is not lost when the file changes outside", async () =>
   const { page } = await openCanvas(folder);
   await rename(page, STOCK, "Orders API"); // Refused, so it is still being typed.
   await page.getByRole("alert").getByText("Rename one of them.").waitFor();
-  const { layout, shapes, flows, ...outside } = JSON.parse(ordersText);
+  const { layout, shapes, flows, projects, ...outside } = JSON.parse(ordersText);
   writeDiagram(folder, { ...outside, elements: [], relations: [] }, "orders.boxspec.json");
   await page.evaluate("dispatchEvent(new Event('focus'))");
   await page.getByRole("button", { name: "Reload" }).click();

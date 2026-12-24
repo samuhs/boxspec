@@ -9,8 +9,8 @@ test("open shows the systems, items, relations, statuses and open decisions of t
   await page.getByRole("heading", { name: "Orders and stock" }).waitFor();
 
   const box = (name: string) => page.getByRole("group", { name, exact: true });
-  expect(await box("System orders-api, build").innerText()).toMatch(/^orders-api\s+build\s+api\s*FastAPI$/);
-  expect(await box("System stock-api, change").innerText()).toMatch(/^stock-api\s+change\s+api\s*Go$/);
+  expect(await box("System orders-api, build, project Loja").innerText()).toMatch(/^orders-api\s+build\s+api\s*FastAPI\s+Loja$/);
+  expect(await box("System stock-api, change, project Estoque").innerText()).toMatch(/^stock-api\s+change\s+api\s*Go\s+Estoque$/);
   // An item shows its status only when it is not the one of its system.
   expect(await box("Endpoint POST /orders of orders-api, build").innerText()).toMatch(/^POST \/orders\s+endpoint/);
   expect(await box("Endpoint POST /orders of orders-api, build").innerText()).not.toContain("build");
@@ -161,7 +161,7 @@ test("opening does not change the file", async () => {
   writeDiagram(folder, withoutPositions, "orders.boxspec.json");
   const before = { content: readFileSync(path), modified: statSync(path).mtimeMs };
   const { page, stop } = await openCanvas(folder);
-  await page.getByRole("group", { name: "System orders-api, build" }).waitFor();
+  await page.getByRole("group", { name: "System orders-api, build, project Loja" }).waitFor();
   await stop();
   expect({ content: readFileSync(path), modified: statSync(path).mtimeMs }).toEqual(before);
   expect(readdirSync(folder)).toEqual(["orders.boxspec.json"]);
