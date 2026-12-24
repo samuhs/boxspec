@@ -1,4 +1,4 @@
-import { BOX_KINDS, isNotApplicable, type Diagram, type Field, type NotApplicable, type Requirement, type System } from "./diagram.js";
+import { BOX_KINDS, isNotApplicable, type Diagram, type Field, type NotApplicable, type Requirement } from "./diagram.js";
 import { applyOperations, type Operation, type Target } from "./edit.js";
 import { parseDiagram } from "./parse.js";
 import { isSameRequirement } from "./requirement-name.js";
@@ -40,11 +40,13 @@ const KINDS = {
   relation: "a relation",
   shape: "a shape",
   flow: "a flow",
+  project: "a project",
 };
 type Kind = keyof typeof KINDS;
 const ALL_KINDS = Object.keys(KINDS) as Kind[];
 /** The author describes them. The others are only drawn. */
-const WITH_NOTES: Kind[] = ALL_KINDS.filter((kind) => kind !== "shape" && kind !== "flow");
+const WITH_NOTES: Kind[] = ALL_KINDS.filter((kind) => !["shape", "flow", "project"].includes(kind));
+const ITEMS: Kind[] = ["endpoint", "component", "tool", "database", "queue"];
 
 /** What a line is about. */
 interface Subject {
@@ -83,8 +85,8 @@ type Value = string | NotApplicable | undefined;
 const WORDS: Record<string, Word> = {
   endpoint: adding("endpoint", "protocol", ["system"]),
   tool: { ...adding("tool", "description", ["system"]), acceptsNotApplicable: true },
-  db: { ...adding("database", "technology", ["drawing", "system"]), acceptsNotApplicable: true },
-  queue: { ...adding("queue", "technology", ["drawing", "system"]), acceptsNotApplicable: true },
+  db: { ...adding("database", "technology", ["drawing", "system", "project"]), acceptsNotApplicable: true },
+  queue: { ...adding("queue", "technology", ["drawing", "system", "project"]), acceptsNotApplicable: true },
   stack: { ...replacing("stack", textIn), acceptsNotApplicable: true, on: ["system"] },
   repo: { ...replacing("repository", textIn), on: ["system"] },
   kind: { ...replacing("kind", textIn), on: ["system", "component"], options: () => [...BOX_KINDS] },
@@ -111,6 +113,14 @@ const WORDS: Record<string, Word> = {
   async: { standsAlone: true, on: ["relation"], read: (subject) => set(subject, "sync", false) },
   timeout: { ...replacing("timeout", textIn), on: ["relation"] },
   fail: { ...replacing("onFailure", textIn), acceptsNotApplicable: true, on: ["relation"] },
+  project: {
+    on: ["drawing", "system", "shared database", "shared queue", "shape", ...ITEMS],
+    refusal: ({ kind, name }) =>
+      ITEMS.includes(kind) ? `${name} is in the project of its system. Select the system to change it.` : undefined,
+    options: ({ kind, diagram: { projects = [] } }) =>
+      kind === "drawing" ? [] : projects.map((project) => (hasTwin(projects, project) ? project.id : project.name)),
+    read: readProject,
+  },
   case: {
     on: ["relation"],
     refusal: refuseCase,
@@ -158,6 +168,11 @@ function findSubject(source: string, target: Target): Subject {
     if (!shape) throw new Refusal(GONE);
     return { target, kind: "shape", name: shapeName(shape), fields: shape, diagram };
   }
+  if (target.kind === "project") {
+    const project = diagram.projects?.find(({ id }) => id === target.id);
+    if (!project) throw new Refusal(GONE);
+    return { target, kind: "project", name: project.name, fields: project, diagram };
+  }
   if (target.kind === "diagram") {
     return { target, kind: "drawing", name: "the diagram", fields: diagram, diagram };
   }
@@ -202,7 +217,7 @@ function read(subject: Subject, line: string): Change {
     }
     return known.read(subject, isNotApplicable ? { notApplicable: true } : value || undefined, rest);
   }
-  if (subject.kind !== "drawing" && subject.kind !== "system") {
+  if (!["drawing", "system", "project"].includes(subject.kind)) {
     const words = startsIn(subject).map((start) => start.trim());
     const last = words.pop()!;
     const starts = words.length > 0 ? `${words.join(", ")} or ${last}` : last;
@@ -229,7 +244,7 @@ function readName(subject: Subject, line: string): Change {
   // "PATCH manager: ..." is a name, but "POST orders" is more likely a route without its "/".
   const isUnfinished = isMethod && !line.includes(":");
   if (METHODS.includes(method.toUpperCase()) && (route.startsWith("/") || isUnfinished)) {
-    if (subject.kind === "drawing") throw new Refusal("An endpoint goes in a system. Select the system first.");
+    if (subject.kind !== "system") throw new Refusal("An endpoint goes in a system. Select the system first.");
     if (!isMethod) throw new Refusal(`Write the method in capital letters: ${method.toUpperCase()} ${route}`);
     if (!route.startsWith("/")) throw new Refusal(`Write the route after ${method}, starting with "/".`);
     if (more.length > 0) throw new Refusal("Write only the method and the route. The rest goes in the endpoint.");
@@ -239,7 +254,7 @@ function readName(subject: Subject, line: string): Change {
   const { head, value } = split(line);
   if (!head) throw new Refusal('Write a name before ":".');
   const isNotApplicable = value.toLowerCase() === "n/a";
-  if (subject.kind === "drawing") {
+  if (subject.kind !== "system") {
     return add(subject, "system", head, "stack", isNotApplicable ? { notApplicable: true } : value);
   }
   if (isNotApplicable) throw new Refusal('The responsibility of a component cannot be "n/a". Write it, or leave it out.');
@@ -281,7 +296,7 @@ function addStep(subject: Subject, text: string): Change {
   };
 }
 
-const BOXES = ALL_KINDS.filter((kind) => kind !== "drawing" && kind !== "relation" && kind !== "flow");
+const BOXES = ALL_KINDS.filter((kind) => !["drawing", "relation", "flow", "project"].includes(kind));
 
 /** Whether an arrow can leave it, whatever is at the other end. */
 function canStartFlow(target: Target): target is Extract<Target, { kind: "element" | "shape" }> {
@@ -394,14 +409,15 @@ function adding(type: string, field: string, on: Kind[]): Word {
   return { takesName: true, on, read: (subject, value, name) => add(subject, type, name, field, value) };
 }
 
-function add({ target, kind }: Subject, type: string, name: string, field?: string, value?: Value): Change {
-  const details = field && value ? { [field]: value } : {};
-  const isShared = kind === "drawing" && type !== "system";
+function add({ target, kind, name: holder }: Subject, type: string, name: string, field?: string, value?: Value): Change {
+  const isInProject = target.kind === "project";
+  const details = { ...(field && value && { [field]: value }), ...(isInProject && { project: target.id }) };
+  const isShared = kind !== "system" && type !== "system";
   return {
     operations: [
       { op: "add", ...(target.kind === "element" && { parent: target.id }), element: { type, name, ...details } },
     ],
-    summary: `Add ${isShared ? "shared " : ""}${type} ${name}${value ? `, with ${field} ${shown(value)}` : ""}`,
+    summary: `Add ${isShared ? "shared " : ""}${type} ${name}${isInProject ? ` to project ${holder}` : ""}${value ? `, with ${field} ${shown(value)}` : ""}`,
   };
 }
 
@@ -420,9 +436,7 @@ function set(subject: Subject, field: string, value: string | boolean | string[]
   const old = fields[field];
   const inWords = (content: unknown) => {
     const owner = field === "owner" && diagram.elements.find(({ id }) => id === content);
-    if (!owner) return shown(content);
-    const hasTwin = diagram.elements.some((other) => isSystem(other) && other !== owner && other.name === owner.name);
-    return hasTwin ? `${owner.name} (id ${owner.id})` : owner.name;
+    return owner ? nameAmong(diagram.elements.filter(isSystem), owner) : shown(content);
   };
   const what = IN_WORDS[field] ?? field;
   const hasOld = old !== undefined && !(Array.isArray(old) && old.length === 0);
@@ -459,6 +473,29 @@ function readRequirement(subject: Subject, value: Value, name: string): Change {
   return putNamed(subject, "requirements", { name, value }, "requirement", (other) => isSameRequirement(other.name, name));
 }
 
+/** On the drawing, a new project. On a box, its project, which is created if there is none with the name. */
+function readProject({ target, kind, name, fields, diagram }: Subject, value: Value): Change {
+  const wanted = shown(value);
+  const { projects = [] } = diagram;
+  const adding: Operation = { op: "addProject", name: wanted };
+  if (kind === "drawing") {
+    const isRepeated = projects.some((other) => other.name === wanted);
+    return { operations: [adding], summary: `Add ${isRepeated ? "another " : ""}project ${wanted}` };
+  }
+  const putIn = (id: string): Operation => ({ op: "set", target, field: "project", value: id });
+  const old = projects.find(({ id }) => id === fields.project);
+  const chosen = findNamed(projects, wanted, "projects");
+  const from = old && old !== chosen ? `, out of ${nameAmong(projects, old)}` : "";
+  if (chosen) {
+    return { operations: [putIn(chosen.id)], summary: `Put ${name} in project ${nameAmong(projects, chosen)}${from}` };
+  }
+  // Only the operation knows the id of what it creates.
+  const added = applyOperations(JSON.stringify(diagram), [adding]);
+  if (!added.ok) throw new Refusal(added.messages.join(" "));
+  const { id } = added.selected as { id: string };
+  return { operations: [adding, putIn(id)], summary: `Put ${name} in new project ${wanted}${from}` };
+}
+
 type Named = Requirement | { name: string; fields?: Field[] };
 
 /** Takes the place of the entry with the same name, or goes to the end. */
@@ -485,20 +522,38 @@ function textIn(value: string): string {
   return value;
 }
 
-/** By name, as the author sees it. The id tells apart two systems with the same name. */
 function ownerIn(wanted: string, { diagram }: Subject): string {
   const systems = diagram.elements.filter(isSystem);
-  const isAlike = ({ name }: System) => name.toLowerCase() === wanted.toLowerCase();
-  const exact = systems.filter(({ name }) => name === wanted);
-  const found = exact.length > 0 ? exact : systems.filter(isAlike);
-  if (found.length === 1) return found[0]!.id;
-  if (systems.some(({ id }) => id === wanted)) return wanted;
-  if (found.length > 1) {
-    const ids = found.map(({ id }) => id).join(", ");
-    throw new Refusal(`${found.length} systems are named ${wanted}. Write the id of one of them: ${ids}.`);
-  }
+  const found = findNamed(systems, wanted, "systems");
+  if (found) return found.id;
   if (systems.length === 0) throw new Refusal("There is no system yet to be the owner.");
   throw new Refusal(`No system is named ${wanted}. There is: ${systems.map(({ name }) => name).join(", ")}.`);
+}
+
+/** What can have the same name as another one, and then only the id tells them apart. */
+interface Known {
+  id: string;
+  name: string;
+}
+
+/** By name, as the author sees it, or by id. `what` says what they are, for when the name is not enough. */
+function findNamed<Any extends Known>(all: Any[], wanted: string, what: string): Any | undefined {
+  const exact = all.filter(({ name }) => name === wanted);
+  const found = exact.length > 0 ? exact : all.filter(({ name }) => isSameText(name, wanted));
+  if (found.length === 1) return found[0];
+  const byId = all.find(({ id }) => id === wanted);
+  if (byId || found.length === 0) return byId;
+  const ids = found.map(({ id }) => id).join(", ");
+  throw new Refusal(`${found.length} ${what} are named ${wanted}. Write the id of one of them: ${ids}.`);
+}
+
+/** The name and, if another one has the same, the id. */
+function nameAmong(all: Known[], one: Known): string {
+  return hasTwin(all, one) ? `${one.name} (id ${one.id})` : one.name;
+}
+
+function hasTwin(all: Known[], one: Known): boolean {
+  return all.some((other) => other !== one && other.name === one.name);
 }
 
 /** Such as "sku string*, coupon string?, note": "*" is required, "?" is optional, and without them it is not decided. */
