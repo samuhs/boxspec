@@ -291,6 +291,99 @@
   text-align: start;
 }
 
+/* The frame of a project. What is inside it is of the drawing, and not of the frame. */
+
+.project-frame {
+  position: relative;
+  height: 100%;
+}
+
+.project-border {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+  fill: none;
+  stroke: var(--frame);
+}
+
+.project-border .border {
+  stroke-width: 1.5;
+}
+
+/* Easier to take than the line that shows. */
+.project-border .grip {
+  stroke: transparent;
+  stroke-width: 14;
+  pointer-events: stroke;
+}
+
+.project-name {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  max-width: 100%;
+  padding: 6px 13px 7px 11px;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1.5px solid var(--frame);
+  border-radius: 10px 0;
+  font: 650 15px/20px var(--prose);
+  pointer-events: all;
+}
+
+.project-name > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.project-name > .shape-icon {
+  width: 18px;
+  height: 18px;
+  color: var(--ink-soft);
+}
+
+.react-flow.select .react-flow__node-project.draggable :is(.grip, .project-name) {
+  cursor: move;
+}
+
+.react-flow__node.drop-target .project-border .border {
+  stroke: var(--accent);
+  fill: color-mix(in srgb, var(--accent) 7%, transparent);
+}
+
+.react-flow__resize-control.corner {
+  width: 11px;
+  height: 11px;
+  background: var(--surface);
+  border: 2px solid var(--accent);
+  border-radius: 3px;
+  pointer-events: all;
+}
+
+/* Clear of the line around a selected box. */
+.project-tag {
+  position: absolute;
+  top: calc(100% + 7px);
+  left: 0;
+  max-width: 100%;
+  overflow: hidden;
+  color: var(--ink-soft);
+  font: 600 11px/14px var(--prose);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.project-tag.outside {
+  color: var(--change);
+  font-style: italic;
+  font-weight: 400;
+}
+
 /* Relations and flows */
 
 .react-flow__handle {

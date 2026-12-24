@@ -12,6 +12,7 @@ import {
 import { applyOperations, isEmpty, isSystem, listOpenDecisions, type Diagram, type OpenDecision, type Operation, type Target } from "../core/index.js";
 import { Decisions, DecisionsToggle } from "./decisions.js";
 import { Drawing, type Created } from "./drawing.js";
+import { changing } from "./frames.js";
 import { findPart, partOf, THE_DIAGRAM, type Part } from "./fields.js";
 import { IconButton } from "./icon-button.js";
 import { creating, type Place, type Shape } from "./new-box.js";
@@ -106,13 +107,14 @@ function OpenSheet({ diagram, file, session }: Props) {
   /** A click on a box or on nothing, or Enter in a box. */
   const pickEnd = (id: string | undefined) => {
     setSelectedId(id);
-    if (isArrow(findPart(diagram, id)?.target)) return;
+    const { target } = findPart(diagram, id) ?? {};
+    if (isArrow(target) || target?.kind === "project") return;
     if (linkOrigin && id !== undefined && id !== linkOriginId) link(linkOriginId!, id);
     else setLinkOrigin(id);
   };
 
   const [dropTarget, setDropTarget] = useState<string>();
-  const add = (shape: Shape, place: Place = { systemId: systemIdOf(selected), after: boxIdOf(selected) }) => {
+  const add = (shape: Shape, place: Place = placeBy(selected)) => {
     setRefusal(undefined);
     const now = session.getState();
     const stopped = whyStopped(now);
@@ -126,7 +128,7 @@ function OpenSheet({ diagram, file, session }: Props) {
     const { operations, target, type, name } = creation;
     const { id } = target;
     session.edit(operations);
-    setSelectedId(id, target.kind === "shape" ? undefined : place.systemId);
+    setSelectedId(id, target.kind === "element" ? place.systemId : undefined);
     // In the drawing, the author has just chosen where it is.
     if (place.systemId !== undefined || !place.middle) setCreated({ id });
     session.startRename(target, type, name);
@@ -219,10 +221,10 @@ function OpenSheet({ diagram, file, session }: Props) {
           linkOrigin={linkOriginId}
           dropTarget={dropTarget}
           onSelect={mode === "link" ? pickEnd : setSelectedId}
-          onMove={(id, position) => session.edit(placing(diagram, id, { position }))}
+          onChange={(change) => session.edit(changing(diagram, change))}
           onLink={link}
         />
-        {isEmpty(diagram) && (
+        {isEmpty(diagram) && !diagram.projects?.length && (
           <Notice title="This diagram is empty.">
             <p>
               Drag a shape here, or type a system and its stack below, such as <code>orders-api: Python, FastAPI</code>,
@@ -310,6 +312,7 @@ function actionsOn({ target, type, name, values }: Part, diagram: Diagram, sessi
     session.edit([{ op: "remove", target }]);
   };
   if (target.kind === "shape") return { rename: () => session.startRename(target, values.shape as string, values.text as string), remove };
+  if (target.kind === "project") return { rename: () => session.startRename(target, type, name), remove };
   if (target.kind !== "element") return { remove }; // An arrow has no name.
   const { id } = target;
   const system = diagram.elements.filter(isSystem).find((element) => element === values);
@@ -330,9 +333,18 @@ function systemIdOf(selected: Part | undefined): string | undefined {
   return selected?.system?.id;
 }
 
-/** What a generic shape goes after when the author does not say it: the selected box or shape. */
-function boxIdOf(selected: Part | undefined): string | undefined {
-  return isArrow(selected?.target) ? undefined : (selected?.values.id as string | undefined);
+/** Where a shape goes when the author does not say it: with what is selected. */
+function placeBy(selected: Part | undefined): Place {
+  const { target, system, values } = selected ?? {};
+  if (!target || target.kind === "diagram" || isArrow(target)) return {};
+  if (target.kind === "project") return { projectId: target.id };
+  const member = system ?? values;
+  return {
+    systemId: systemIdOf(selected),
+    after: target.id,
+    // One that is in a project stays there. A new project is empty then.
+    around: member!.project === undefined ? (member!.id as string) : undefined,
+  };
 }
 
 function isArrow<Any extends Target>(target: Any | undefined): target is Extract<Any, { kind: "relation" | "flow" }> {
@@ -362,6 +374,7 @@ function describeSize(diagram: Diagram): string {
   return [
     count(systems, "system"),
     ...(resources ? [count(resources, "shared resource")] : []),
+    ...(diagram.projects?.length ? [count(diagram.projects.length, "project")] : []),
     count(diagram.relations?.length ?? 0, "relation"),
     ...(diagram.shapes?.length ? [count(diagram.shapes.length, "shape")] : []),
     ...(diagram.flows?.length ? [count(diagram.flows.length, "flow")] : []),

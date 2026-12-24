@@ -23,6 +23,7 @@ import {
   isShape,
   isSystem,
   itemStatus,
+  projectOf,
   resolveFlows,
   resolveRelations,
   valueOf,
@@ -39,9 +40,12 @@ import {
 } from "../core/index.js";
 import { arrowPath, clearBow, overlaps, textPlace, type Point, type Route } from "./arrow-path.js";
 import { boxesUnder } from "./box-under.js";
+import { frameAt, membersIn, middleOf } from "./frame-box.js";
+import { outcomeOf, type Change, type Outcome } from "./frames.js";
 import { FlowArrow, type FlowData } from "./flow-arrow.js";
 import { flowPath, type FlowEndPlace } from "./flow-path.js";
 import { layoutOf, portsOf, type Port } from "./generic-shape.js";
+import { ProjectFrame, Resizing, type ProjectNode } from "./project-frame.js";
 import { RelationArrow, type Arrow } from "./relation-arrow.js";
 import {
   HEADING_MIDDLE,
@@ -49,34 +53,39 @@ import {
   itemBox,
   laneOffset,
   lanesIn,
-  placeElements,
-  placeShapes,
+  placeAll,
   shownRelations,
   type Box,
   type ElementBox,
+  type Places,
 } from "./placement.js";
 import { Outline, SHAPE_NAMES, ShapeIcon, shapeOf, type ShapeId } from "./shapes.js";
 import type { MouseMode } from "./toolbar.js";
 import { fitOptions, isInFreeArea, useView } from "./view.js";
 import { ZOOM } from "./zoom.js";
 
-type SystemNode = Node<{ system: System; isClosed: boolean }, "system">;
+type SystemNode = Node<{ system: System; isClosed: boolean; tag: Tag | undefined }, "system">;
 type ItemNode = Node<{ item: Item; system: System }, "item">;
-type ResourceNode = Node<{ resource: SharedResource; owner: string | undefined }, "resource">;
-type ShapeNode = Node<{ shape: GenericShape }, "shape">;
+type ResourceNode = Node<{ resource: SharedResource; owner: string | undefined; tag: Tag | undefined }, "resource">;
+type ShapeNode = Node<{ shape: GenericShape; tag: Tag | undefined }, "shape">;
 
-const nodeTypes: NodeTypes = { system: SystemFrame, item: ItemBox, resource: ResourceBox, shape: ShapeBox };
+/** What a box says about its project. */
+interface Tag {
+  text: string;
+  /** It is over a frame, but in no project, and must not look as if it was. */
+  isOutside: boolean;
+}
+
+
+const nodeTypes: NodeTypes = { system: SystemFrame, item: ItemBox, resource: ResourceBox, shape: ShapeBox, project: ProjectFrame };
 /** Arrows leave a little below where they arrive, so that two opposite ones stay apart. */
 const ENDS = { arrive: -6, leave: 6 };
 /** Generic shapes and their arrows are drawn over the systems, because they can be anywhere. */
 const OVER = { flow: 10, shape: 20 };
+/** The frames of the projects are under everything, the arrows too. */
+const UNDER = -1;
 
 const edgeTypes: EdgeTypes = { relation: RelationArrow, flow: FlowArrow };
-
-/** A box on its way to another place. */
-interface Moved extends Point {
-  id: string;
-}
 
 export interface Created {
   id: string;
@@ -94,19 +103,25 @@ interface Props {
   mode: MouseMode;
   /** While two boxes are being linked, the box where the new relation starts. */
   linkOrigin: string | undefined;
-  /** The system that a shape from the palette is over. */
+  /** The system or project that a shape from the palette is over. */
   dropTarget: string | undefined;
   /** A click on a box, on an arrow or on nothing. */
   onSelect: (id: string | undefined) => void;
-  onMove: (id: string, position: Point) => void;
+  /** A box or a frame got another place or, a frame, another size. */
+  onChange: (change: Change) => void;
   /** A line was dragged from one box to another. */
   onLink: (from: string, to: string) => void;
 }
 
 export function Drawing(props: Props) {
-  const { diagram, selected, created, canChange, mode, linkOrigin, dropTarget, onSelect, onMove, onLink } = props;
-  const [moved, setMoved] = useState<Moved>();
-  const { nodes, edges } = useMemo(() => draw(diagram, moved), [diagram, moved]);
+  const { diagram, selected, created, canChange, mode, linkOrigin, dropTarget, onSelect, onChange, onLink } = props;
+  const [change, setChange] = useState<Change>();
+  const relations = useMemo(() => shownRelations(diagram), [diagram]);
+  const places = useMemo(() => placeAll(diagram, relations), [diagram, relations]);
+  const { nodes, edges, joined } = useMemo(
+    () => draw(diagram, relations, places, change),
+    [diagram, relations, places, change],
+  );
   /** The box where the line that is being dragged starts. */
   const [origin, setOrigin] = useState<string>();
   const shown = useMemo(
@@ -116,15 +131,30 @@ export function Drawing(props: Props) {
         selected: node.id === selected,
         className: [
           origin && canDrop(diagram, origin, node.id) && "can-drop",
-          node.id === dropTarget && "drop-target",
+          (node.id === dropTarget || node.id === joined) && "drop-target",
           node.id === linkOrigin && "link-origin",
         ]
           .filter(Boolean)
           .join(" "),
       })),
-    [diagram, nodes, selected, origin, dropTarget, linkOrigin],
+    [diagram, nodes, selected, origin, dropTarget, linkOrigin, joined],
   );
   const shownEdges = useMemo(() => edges.map((edge) => ({ ...edge, selected: edge.id === selected })), [edges, selected]);
+
+  const end = (last: Change) => {
+    setChange(undefined);
+    onChange(last);
+  };
+  // Always the same, because React Flow starts a drag with a finger again when it gets another one.
+  const lastEnd = useRef(end);
+  useEffect(() => void (lastEnd.current = end));
+  const resizing = useMemo(
+    () => ({
+      onResize: (id: string, { x, y, ...size }: Box) => setChange({ id, position: { x, y }, size }),
+      onEnd: (id: string, { x, y, ...size }: Box) => lastEnd.current({ id, position: { x, y }, size }),
+    }),
+    [],
+  );
 
   // The panels are on the page only after this is drawn, and they say how much is left for it.
   const [firstFit, setFirstFit] = useState<FitViewOptions>();
@@ -132,64 +162,63 @@ export function Drawing(props: Props) {
   const [wasEmpty] = useState(nodes.length === 0);
   if (!firstFit) return null;
 
-  const drop = ({ id, position }: Node) => {
-    setMoved(undefined);
-    onMove(id, position);
-  };
+  const canMove = canChange && mode === "select";
   return (
-    <ReactFlow
-      nodes={shown}
-      edges={shownEdges}
-      nodeTypes={nodeTypes}
-      edgeTypes={edgeTypes}
-      className={mode}
-      nodesDraggable={canChange && mode === "select"}
-      onNodeDrag={(_, { id, position }) => setMoved({ id, ...position })}
-      onNodeDragStop={(_, node) => drop(node)}
-      nodesConnectable={canChange && mode !== "pan"}
-      connectOnClick={false}
-      connectionRadius={0} // The line can be dropped anywhere in a box, and not only near its border.
-      onConnectStart={(_, { nodeId }) => setOrigin(nodeId ?? undefined)}
-      onConnectEnd={(event, { fromNode }) => {
-        setOrigin(undefined);
-        const target = boxesUnder(pointOf(event))?.[0];
-        if (fromNode && target && canDrop(diagram, fromNode.id, target)) onLink(fromNode.id, target);
-      }}
-      onNodeClick={(_, { id }) => mode !== "pan" && onSelect(id)}
-      onEdgeClick={(_, { id }) => mode !== "pan" && onSelect(id)}
-      onPaneClick={() => mode !== "pan" && onSelect(undefined)}
-      autoPanOnConnect={false} // Another box would come under the mouse, and the line would end there.
-      autoPanOnNodeFocus={false} // The page does it, because only it knows what the panels cover.
-      elevateNodesOnSelect={false} // It would also raise the arrows of the box, over what is written on them.
-      elevateEdgesOnSelect={false} // It would cover what is written on them.
-      deleteKeyCode={null}
-      selectionKeyCode={null}
-      panActivationKeyCode={null}
-      panOnScroll
-      minZoom={ZOOM.min}
-      maxZoom={ZOOM.max}
-      fitView={!wasEmpty} // Otherwise the first box would jump away from where it was dropped.
-      fitViewOptions={firstFit}
-      attributionPosition="bottom-center"
-      ariaLabelConfig={{
-        "node.a11yDescription.default": "Enter goes to the quick text, where -> links it to another box, F4 goes to the fields, F2 renames, Delete removes, and Space collapses or expands a system.",
-        "edge.a11yDescription.default": "F4 goes to the fields, and Delete removes the relation or flow.",
-      }}
-    >
-      <Background id="fine" className="fine" variant={BackgroundVariant.Lines} gap={20} />
-      <Background id="wide" variant={BackgroundVariant.Lines} gap={100} />
-      <KeepInView created={created} />
-    </ReactFlow>
+    <Resizing value={canMove ? resizing : undefined}>
+      <ReactFlow
+        nodes={shown}
+        edges={shownEdges}
+        nodeTypes={nodeTypes}
+        edgeTypes={edgeTypes}
+        className={mode}
+        nodesDraggable={canMove}
+        onNodeDrag={(_, { id, position }) => setChange({ id, position })}
+        onNodeDragStop={(_, { id, position }) => end({ id, position })}
+        nodesConnectable={canChange && mode !== "pan"}
+        connectOnClick={false}
+        connectionRadius={0} // The line can be dropped anywhere in a box, and not only near its border.
+        onConnectStart={(_, { nodeId }) => setOrigin(nodeId ?? undefined)}
+        onConnectEnd={(event, { fromNode }) => {
+          setOrigin(undefined);
+          const target = boxesUnder(pointOf(event))?.[0];
+          if (fromNode && target && canDrop(diagram, fromNode.id, target)) onLink(fromNode.id, target);
+        }}
+        onNodeClick={(_, { id }) => mode !== "pan" && onSelect(id)}
+        onEdgeClick={(_, { id }) => mode !== "pan" && onSelect(id)}
+        onPaneClick={() => mode !== "pan" && onSelect(undefined)}
+        autoPanOnConnect={false} // Another box would come under the mouse, and the line would end there.
+        autoPanOnNodeFocus={false} // The page does it, because only it knows what the panels cover.
+        elevateNodesOnSelect={false} // It would also raise the arrows of the box, over what is written on them.
+        elevateEdgesOnSelect={false} // It would cover what is written on them.
+        deleteKeyCode={null}
+        selectionKeyCode={null}
+        panActivationKeyCode={null}
+        panOnScroll
+        minZoom={ZOOM.min}
+        maxZoom={ZOOM.max}
+        fitView={!wasEmpty} // Otherwise the first box would jump away from where it was dropped.
+        fitViewOptions={firstFit}
+        attributionPosition="bottom-center"
+        ariaLabelConfig={{
+          "node.a11yDescription.default": "Enter goes to the quick text, where -> links it to another box, F4 goes to the fields, F2 renames, Delete removes, and Space collapses or expands a system.",
+          "edge.a11yDescription.default": "F4 goes to the fields, and Delete removes the relation or flow.",
+        }}
+      >
+        <Background id="fine" className="fine" variant={BackgroundVariant.Lines} gap={20} />
+        <Background id="wide" variant={BackgroundVariant.Lines} gap={100} />
+        <KeepInView created={created} />
+      </ReactFlow>
+    </Resizing>
   );
 }
 
 /**
  * An item is not linked to its own system this way, because that is where the line passes on its way out.
- * The quick text can do it.
+ * The quick text can do it. A project is not an end of an arrow.
  */
 function canDrop(diagram: Diagram, from: string, to: string): boolean {
   const system = diagram.elements.filter(isSystem).find(({ items }) => items?.some(({ id }) => id === from));
-  return to !== from && to !== system?.id;
+  return to !== from && to !== system?.id && !diagram.projects?.some(({ id }) => id === to);
 }
 
 /** Where the mouse, or a finger, was released. */
@@ -224,43 +253,89 @@ function KeepInView({ created }: Pick<Props, "created">) {
   return null;
 }
 
-function draw(diagram: Diagram, moved: Moved | undefined): { nodes: Node[]; edges: Edge[] } {
-  const relations = shownRelations(diagram);
-  const boxes = placeElements(diagram, relations);
-  const shapeBoxes = placeShapes(diagram, boxes);
-  const movedBox = moved && boxes.get(moved.id);
-  if (movedBox) boxes.set(moved.id, { ...movedBox, x: moved.x, y: moved.y });
-  const movedShape = moved && shapeBoxes.get(moved.id);
-  if (movedShape) shapeBoxes.set(moved.id, { ...movedShape, x: moved.x, y: moved.y });
+/** `joined` is the project that the box being moved would go to. */
+function draw(
+  diagram: Diagram,
+  relations: ResolvedRelation[],
+  saved: Places,
+  change: Change | undefined,
+): { nodes: Node[]; edges: Edge[]; joined: string | undefined } {
+  const still: Outcome = { places: saved, moves: new Map() };
+  const { places, moves } = change ? outcomeOf(diagram, saved, change) : still;
+  const { elements: boxes, shapes: shapeBoxes, frames } = places;
+  const members = membersIn(diagram).map(({ id, project }) => ({ id, project: moves.has(id) ? moves.get(id) : project }));
+  const tags = new Map(
+    members.map(({ id, project }): [string, Tag | undefined] => {
+      const name = projectOf(diagram, { project })?.name;
+      if (name !== undefined) return [id, { text: name, isOutside: false }];
+      const isOver = frameAt(frames, middleOf((boxes.get(id) ?? shapeBoxes.get(id))!)) !== undefined;
+      return [id, isOver ? { text: "no project", isOutside: true } : undefined];
+    }),
+  );
+  const inWords = (id: string) => {
+    const tag = tags.get(id);
+    return tag ? `, ${tag.isOutside ? "in no project" : `project ${tag.text}`}` : "";
+  };
   const nodes = diagram.elements.flatMap((element): Node[] => {
     const box = boxes.get(element.id)!;
-    if (isSystem(element)) return systemNodes(element, box, isCollapsed(diagram, element));
+    const tag = tags.get(element.id);
+    if (isSystem(element)) return systemNodes(element, box, isCollapsed(diagram, element), tag, inWords(element.id));
     const owner = diagram.elements.find(({ id }) => id === element.owner)?.name;
-    const label = `Shared ${element.type} ${element.name}, ${elementStatus(element)}`;
+    const label = `Shared ${element.type} ${element.name}, ${elementStatus(element)}${inWords(element.id)}`;
     return [
       {
         id: element.id,
         type: "resource",
-        data: { resource: element, owner },
+        data: { resource: element, owner, tag },
         ariaLabel: label,
         ...spoken(`shared ${element.type}`),
         ...place(box),
       },
     ];
   });
-  nodes.push(...(diagram.shapes ?? []).map((shape) => shapeNode(shape, shapeBoxes.get(shape.id)!)));
-  const taken: Box[] = [...boxes.values(), ...shapeBoxes.values()];
+  nodes.push(
+    ...(diagram.shapes ?? []).map((shape) =>
+      shapeNode(shape, shapeBoxes.get(shape.id)!, tags.get(shape.id), inWords(shape.id)),
+    ),
+  );
+  const projects = (diagram.projects ?? []).map((project): ProjectNode => {
+    const amount = members.filter((member) => member.project === project.id).length;
+    return {
+      id: project.id,
+      type: "project",
+      data: { project },
+      ariaLabel: `Project ${project.name}, ${amount === 0 ? "empty" : amount === 1 ? "1 box" : `${amount} boxes`}`,
+      ...spoken("project"),
+      ...place(frames.get(project.id)!),
+      zIndex: UNDER,
+      style: { pointerEvents: "none" },
+    };
+  });
+  const names = (diagram.projects ?? []).map(({ id, name }) => {
+    const { x, y, width } = frames.get(id)!;
+    return { x, y, width: Math.min(width, name.length * 9 + 60), height: 40 };
+  });
+  const tagged = [...boxes, ...shapeBoxes].flatMap(([id, { x, y, width, height }]) => {
+    const text = tags.get(id)?.text;
+    return text === undefined ? [] : [{ x, y: y + height, width: Math.min(width, text.length * 7), height: 24 }];
+  });
+  const taken: Box[] = [...boxes.values(), ...shapeBoxes.values(), ...names, ...tagged];
   const relationArrows = arrows(diagram, relations, boxes, taken);
-  return { nodes, edges: [...relationArrows, ...flowArrows(diagram, boxes, shapeBoxes, taken)] };
+  return {
+    // First, so that Tab goes to a project before what is in it.
+    nodes: [...projects, ...nodes],
+    edges: [...relationArrows, ...flowArrows(diagram, boxes, shapeBoxes, taken)],
+    joined: change && moves.get(change.id),
+  };
 }
 
-function shapeNode(shape: GenericShape, box: Box): ShapeNode {
+function shapeNode(shape: GenericShape, box: Box, tag: Tag | undefined, inProject: string): ShapeNode {
   const name = SHAPE_NAMES[shape.shape];
   return {
     id: shape.id,
     type: "shape",
-    data: { shape },
-    ariaLabel: `${name} ${inOneLine(shape.text)}`,
+    data: { shape, tag },
+    ariaLabel: `${name} ${inOneLine(shape.text)}${inProject}`,
     ...spoken(name.toLowerCase()),
     ...place(box),
     zIndex: OVER.shape,
@@ -273,13 +348,19 @@ function inOneLine(text: string): string {
   return text.trim().replace(/\s+/g, " ");
 }
 
-function systemNodes(system: System, box: ElementBox, isClosed: boolean): (SystemNode | ItemNode)[] {
+function systemNodes(
+  system: System,
+  box: ElementBox,
+  isClosed: boolean,
+  tag: Tag | undefined,
+  inProject: string,
+): (SystemNode | ItemNode)[] {
   return [
     {
       id: system.id,
       type: "system",
-      data: { system, isClosed },
-      ariaLabel: `System ${system.name}, ${elementStatus(system)}${isClosed ? ", collapsed" : ""}`,
+      data: { system, isClosed, tag },
+      ariaLabel: `System ${system.name}, ${elementStatus(system)}${isClosed ? ", collapsed" : ""}${inProject}`,
       ...spoken(system.kind ? `${system.kind} system` : "system"),
       ...place(box),
     },
@@ -463,7 +544,7 @@ function describe({ details }: ResolvedRelation): string {
   return [valueOf(details.protocol), mode].filter(Boolean).join(", ");
 }
 
-function SystemFrame({ data: { system, isClosed }, width = 0, height = 0 }: NodeProps<SystemNode>) {
+function SystemFrame({ data: { system, isClosed, tag }, width = 0, height = 0 }: NodeProps<SystemNode>) {
   const shape = shapeOf(system);
   return (
     <div className={`frame ${shape} ${elementStatus(system)}`}>
@@ -471,6 +552,7 @@ function SystemFrame({ data: { system, isClosed }, width = 0, height = 0 }: Node
       <BoxIcon shape={shape} />
       <Heading name={system.name} status={elementStatus(system)} hidden={isClosed ? system.items!.length : 0} />
       <Summary label={system.kind} text={valueOf(system.stack)} />
+      <ProjectTag tag={tag} />
       <Ends middle={`${HEADING_MIDDLE}px`} />
     </div>
   );
@@ -488,7 +570,7 @@ function ItemBox({ data: { item, system } }: NodeProps<ItemNode>) {
   );
 }
 
-function ResourceBox({ data: { resource, owner }, width = 0, height = 0 }: NodeProps<ResourceNode>) {
+function ResourceBox({ data: { resource, owner, tag }, width = 0, height = 0 }: NodeProps<ResourceNode>) {
   return (
     <div className={`resource ${resource.type} ${elementStatus(resource)}`}>
       <Outline shape={resource.type} width={width} height={height} />
@@ -496,13 +578,14 @@ function ResourceBox({ data: { resource, owner }, width = 0, height = 0 }: NodeP
       <Heading name={resource.name} status={elementStatus(resource)} />
       <Summary label={`shared ${resource.type}`} text={valueOf(resource.technology)} />
       <Summary text={owner && `Owner: ${owner}`} />
+      <ProjectTag tag={tag} />
       <Ends />
     </div>
   );
 }
 
 /** The text is in lines that fit in the shape, and only those: the browser breaks none. */
-function ShapeBox({ data: { shape }, width = 0, height = 0 }: NodeProps<ShapeNode>) {
+function ShapeBox({ data: { shape, tag }, width = 0, height = 0 }: NodeProps<ShapeNode>) {
   const { lines, isInLines, textTop } = layoutOf(shape);
   const dot = portsOf(shape.shape, { width, height }).find(({ side }) => side === "right")!;
   return (
@@ -511,6 +594,7 @@ function ShapeBox({ data: { shape }, width = 0, height = 0 }: NodeProps<ShapeNod
       <p className={`shape-text ${isInLines ? "in-lines" : ""}`} style={{ top: textTop }}>
         {lines.join("\n")}
       </p>
+      <ProjectTag tag={tag} />
       <Handle id="in" type="target" isConnectable={false} position={Position.Left} />
       <Handle id="out" type="source" isConnectable={false} position={Position.Right} />
       <LinkDot style={{ left: dot.x, right: "auto", top: dot.y, translate: "-100%" }} />
@@ -531,6 +615,16 @@ function Heading({ name, status, hidden = 0 }: { name: string; status: Status | 
       </span>
       {hidden > 0 && <span className="hidden-items">{hidden === 1 ? "1 item" : `${hidden} items`}</span>}
       {status && <span className={`status ${status}`}>{status}</span>}
+    </p>
+  );
+}
+
+/** Below the box, where it covers nothing of what the box says. */
+function ProjectTag({ tag }: { tag: Tag | undefined }) {
+  if (!tag) return null;
+  return (
+    <p className={`project-tag ${tag.isOutside ? "outside" : ""}`} title={tag.isOutside ? undefined : `Project ${tag.text}`}>
+      {tag.text}
     </p>
   );
 }

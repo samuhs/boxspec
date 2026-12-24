@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, type MouseEvent, type PointerEvent } from 
 import { isSystem, type Diagram } from "../core/index.js";
 import type { Point } from "./arrow-path.js";
 import { boxesUnder } from "./box-under.js";
-import { foresee, isGeneric, sizeInDrawing, type Place, type Shape } from "./new-box.js";
+import { foresee, isGeneric, isProject, projectAt, sizeInDrawing, type Place, type Shape } from "./new-box.js";
 import { Outline, ShapeIcon } from "./shapes.js";
 
 /** Less than this is a click with a hand that is not still. */
@@ -23,7 +23,8 @@ interface Options {
   stopped: string | undefined;
   /** The place is undefined for a click or a key. */
   onDrop: (shape: Shape, place?: Place) => void;
-  onTarget: (systemId: string | undefined) => void;
+  /** The system or the project that it would go in. */
+  onTarget: (id: string | undefined) => void;
 }
 
 /** Follows the pointer from the palette to the drawing. It is the same for a mouse, a pen and a finger. */
@@ -52,10 +53,11 @@ export function useShapeDrag({ diagram, stopped, onDrop, onTarget }: Options) {
     return () => removeEventListener("keydown", onKey, { capture: true });
   }, [isDragging]);
 
-  /** A generic shape stays in the drawing, also over a system. */
-  const placeFor = (shape: Shape, point: Point): Pick<Place, "systemId"> | undefined => {
+  /** A generic shape stays in the drawing, also over a system, and so does a project. */
+  const placeFor = (shape: Shape, point: Point): Place | undefined => {
     const under = placeUnder(diagram, point);
-    return under && isGeneric(shape) ? {} : under;
+    if (!under || (under.systemId !== undefined && !isGeneric(shape) && !isProject(shape))) return under;
+    return { projectId: projectAt(diagram, screenToFlowPosition(point)) };
   };
   const handlersOf = (shape: Shape) => ({
     onPointerDown: (event: PointerEvent<HTMLElement>) => {
@@ -69,9 +71,9 @@ export function useShapeDrag({ diagram, stopped, onDrop, onTarget }: Options) {
       if (!isDragging && Math.hypot(x - start.current.x, y - start.current.y) < THRESHOLD) return;
       wasDragged.current = true;
       const under = placeFor(shape, { x, y });
-      const outcome = under && (stopped ? { reason: stopped } : foresee(diagram, shape, under.systemId));
+      const outcome = under && (stopped ? { reason: stopped } : foresee(diagram, shape, under));
       setDrag({ shape, at: { x, y }, outcome, systemId: under?.systemId });
-      onTarget(outcome && "result" in outcome ? under?.systemId : undefined);
+      onTarget(outcome && "result" in outcome ? (under?.systemId ?? under?.projectId) : undefined);
     },
     onPointerUp: ({ clientX: x, clientY: y }: PointerEvent) => {
       const under = isDragging && start.current ? placeFor(shape, { x, y }) : undefined;

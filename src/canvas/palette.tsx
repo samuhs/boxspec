@@ -13,8 +13,8 @@ interface Props {
   stopped: string | undefined;
   /** The place is undefined for a click or a key, which go to what is selected. */
   onAdd: (shape: Shape, place?: Place) => void;
-  /** The system that a shape is over, if it can go there. */
-  onTarget: (systemId: string | undefined) => void;
+  /** The system or project that a shape is over, if it can go there. */
+  onTarget: (id: string | undefined) => void;
   onClose: () => void;
 }
 

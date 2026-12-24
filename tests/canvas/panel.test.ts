@@ -19,8 +19,8 @@ const choose = async (list: Locator, option: string) => {
   await list.selectOption(option);
 };
 
-const ORDERS = "System orders-api, build";
-const STOCK = "System stock-api, change";
+const ORDERS = "System orders-api, build, project Loja";
+const STOCK = "System stock-api, change, project Estoque";
 const ordersText = readFileSync(join(ordersExample, "orders.boxspec.json"), "utf8");
 const ordersIn = (folder: string) => readFileSync(join(folder, "orders.boxspec.json"), "utf8");
 
@@ -50,11 +50,12 @@ test("a field is saved when the author leaves it, as one step to undo", async ()
 });
 
 /** What the panel leaves to other parts of the page. */
-const NOT_IN_PANEL = ["id", "type", "formatVersion", "items", "elements", "relations", "shapes", "flows", "layout"];
+const NOT_IN_PANEL = ["id", "type", "formatVersion", "items", "elements", "relations", "shapes", "flows", "projects", "layout"];
 
 const everyType = {
   formatVersion: 1,
   name: "Test",
+  projects: [{ id: "loja", name: "Loja" }],
   elements: [
     {
       id: "api",
@@ -129,9 +130,10 @@ test("the panel can edit every field of the format", async () => {
     ["relation", "Relation from api GET /x to rates", "relation api GET /x -> rates"],
     ["shape", "Rectangle check", "shape check"],
     ["flow", "Flow from api GET /x to check", "flow api GET /x -> check"],
+    ["project", "Project Loja, empty", "project Loja"],
   ];
   for (const [definition, boxName, title] of types) {
-    if (["relation", "shape", "flow"].includes(definition)) await box(page, boxName).focus();
+    if (["relation", "shape", "flow", "project"].includes(definition)) await box(page, boxName).focus();
     else await select(page, boxName);
     await check(panel(page, title), schema.$defs[definition].properties, label);
     await checkMarks(panel(page, title), schema.$defs[definition].properties);

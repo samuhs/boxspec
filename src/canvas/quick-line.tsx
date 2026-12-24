@@ -3,6 +3,7 @@ import {
   applyOperations,
   interpretQuickText,
   isEmpty,
+  projectOf,
   type Diagram,
   type Operation,
   type QuickText,
@@ -37,8 +38,8 @@ export function QuickLine({ session, state, diagram, selected, isGone, onSelect,
     () => (text.includes("\n") ? [] : interpretQuickText(source, target, text).suggestions),
     [source, target, text],
   );
-  /** What Escape goes to: the system of an item, or where a relation or flow starts, to type another one. */
-  const parent = selected?.system ?? selected?.origin;
+  /** What Escape goes to: the system of an item, where a relation or flow starts, or the project of a box, to type another one. */
+  const parent = selected?.system ?? selected?.origin ?? (selected && projectOf(diagram, selected.values));
   const about = selected ? `${selected.title}${selected.system ? ` of ${selected.system.name}` : ""}` : "the drawing";
   // What was typed for one box must not go to another place without the author saying so.
   const isLost = isGone && text.trim() !== "";
@@ -52,7 +53,7 @@ export function QuickLine({ session, state, diagram, selected, isGone, onSelect,
   }, [session, isLost, about]);
 
   // There is nothing else to do in an empty drawing.
-  const hasNothing = isEmpty(diagram);
+  const hasNothing = isEmpty(diagram) && !diagram.projects?.length;
   useEffect(() => {
     if (hasNothing && document.activeElement === document.body) input.current?.focus();
   }, [hasNothing]);
@@ -78,7 +79,7 @@ export function QuickLine({ session, state, diagram, selected, isGone, onSelect,
 
   const apply = () => {
     if (!text.trim()) return;
-    const isAdding = plan.operations.some(({ op }) => op === "add" || op === "addShape" || op === "connect");
+    const isAdding = plan.operations.some(({ op }) => op === "add" || op === "addShape" || op === "connect" || op === "addProject");
     // What is new must be seen.
     const system = systemToOpen(diagram, plan.operations);
     const opening = system ? placing(diagram, system.id, { collapsed: false }) : [];
@@ -86,7 +87,7 @@ export function QuickLine({ session, state, diagram, selected, isGone, onSelect,
       !trouble && !isLost && plan.operations.length > 0 && session.edit([...opening, ...plan.operations]).length === 0;
     session.typeLine({ text: isDone ? plan.rest : text, about: isLost ? state.line.about : about, isRefused: cannot !== undefined });
     const { created } = plan;
-    if (!isDone || !isAdding || !created) return;
+    if (!isDone || !isAdding || !created || (target.kind !== "diagram" && created.id === target.id)) return;
     onCreate(created.id, created.kind === "element" && target.kind === "element" ? target.id : undefined);
   };
 
@@ -167,6 +168,7 @@ const PLACEHOLDERS: Record<string, string> = {
   relation: "timeout: 1 s",
   shape: "step grava pedido",
   flow: "label: sim",
+  project: "orders-api: Python, FastAPI",
 };
 
 interface Plan {

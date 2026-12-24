@@ -516,7 +516,7 @@ test("a new box is all in view when the list of open decisions grows with it", a
   const folder = ordersFolder();
   const { page } = await openCanvas(folder);
   await openDecisions(page);
-  await box(page, "System orders-api, build").click({ position: { x: 20, y: 12 } });
+  await box(page, "System orders-api, build, project Loja").click({ position: { x: 20, y: 12 } });
   await page.keyboard.press("Enter");
   await page.keyboard.type("POST /refunds");
   await page.keyboard.press("Enter");
@@ -528,7 +528,7 @@ test("suggestions complete the line, with the owners by name", async () => {
   const { folder, page } = await openShop();
   await startLine(page, "rates");
   const suggestions = page.getByRole("group", { name: "Suggestions" }).getByRole("button");
-  await expect.poll(() => suggestions.allInnerTexts()).toEqual(["entities:", "owner:", "status:", "note:", "step", "->", "?"]);
+  await expect.poll(() => suggestions.allInnerTexts()).toEqual(["entities:", "owner:", "status:", "project:", "note:", "step", "->", "?"]);
   await page.keyboard.type("ow");
   await page.keyboard.press("Tab");
   await page.keyboard.press("Enter");
@@ -617,7 +617,7 @@ test("the list of shortcuts is one click away and has the same lines as the guid
   const rows = section.split("\n").filter((row) => row.startsWith("|")).slice(2);
   // The second column has what is typed.
   expect(rows.flatMap((row) => [...row.split(" | ")[1]!.matchAll(/`([^`]+)`/g)].map(([, code]) => code))).toEqual(examples);
-  expect(examples).toHaveLength(34);
+  expect(examples).toHaveLength(36);
 
   await page.keyboard.press("Escape");
   await dialog.waitFor({ state: "hidden" });

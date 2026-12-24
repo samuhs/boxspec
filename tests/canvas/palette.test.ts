@@ -347,7 +347,7 @@ test("searching shows only the shapes that match", async () => {
   const { folder, page } = await openShop();
   const search = palette(page).getByRole("searchbox", { name: "Search shapes" });
   const names = () => palette(page).locator(".shape").allInnerTexts();
-  expect(await names()).toEqual([...TABLE.map(([name]) => name), "Rectangle", "Circle", "Triangle", "Diamond"]);
+  expect(await names()).toEqual([...TABLE.map(([name]) => name), "Rectangle", "Circle", "Triangle", "Diamond", "Project"]);
   await search.fill("que");
   expect(await names()).toEqual(["Queue"]);
   await search.fill("post"); // By what else the author may call it.
