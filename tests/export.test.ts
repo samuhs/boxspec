@@ -153,3 +153,14 @@ test("the file of a system that is no longer exported is kept, with a warning", 
   });
   expect(filesIn(join(folder, "export"))).toEqual(after);
 });
+
+test("an export that stops halfway says what it wrote before the problem", () => {
+  const folder = tempFolder();
+  writeDiagram(folder, { formatVersion: 1, name: "Test", elements: [{ id: "a", type: "system", name: "orders" }] });
+  mkdirSync(join(folder, "export", "overview.md"), { recursive: true });
+  expect(boxspec(folder, "export", "test.boxspec.json")).toEqual({
+    status: 1,
+    stdout: "Wrote export/boxspec-source.json\nWrote export/systems/orders.md\n",
+    stderr: "Cannot write export/overview.md: it is a folder. Pass the path of a file.\n",
+  });
+});
