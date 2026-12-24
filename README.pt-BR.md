@@ -3,6 +3,7 @@
 # Open BoxSpec
 
 [![License](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
+[![CI](https://github.com/samuhs/boxspec/actions/workflows/ci.yml/badge.svg)](https://github.com/samuhs/boxspec/actions/workflows/ci.yml)
 
 Desenhe seus sistemas em caixas e setas e entregue a cada agente de desenvolvimento um texto pronto, com tudo o que você já decidiu.
 
@@ -10,6 +11,8 @@ Desenhe seus sistemas em caixas e setas e entregue a cada agente de desenvolvime
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/open-boxspec-dark.png">
   <img src="docs/images/open-boxspec-light.png" alt="Tela do Open BoxSpec com duas APIs ligadas, a lógica de um endpoint em formas e, à direita, os campos do endpoint POST /orders">
 </picture>
+
+![Demo do Open BoxSpec: desenhar, exportar, Markdown para o agente](docs/images/demo.gif)
 
 Quem projeta um sistema costuma descrever o desenho várias vezes: uma para cada projeto e outra para testar a integração entre eles. No Open BoxSpec, você registra cada decisão uma vez, no desenho, e gera todos esses textos a partir dele.
 
