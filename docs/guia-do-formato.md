@@ -90,6 +90,19 @@ Solte a forma `Project` no desenho, digite o nome do projeto e use `Enter`. É u
 - **Um item** é do projeto do seu system. Um passo criado a partir de uma caixa nasce no projeto dela.
 - **Com o teclado:** `project: Loja` em uma caixa a coloca no projeto, que é criado se ainda não existir. No desenho, cria uma moldura vazia. Com a moldura selecionada, `orders-api: Python` cria o system dentro dela. Para tirar uma caixa do projeto, escolha `none` no campo `Project`.
 
+### Escolher cores e linhas
+
+Selecione qualquer caixa, shape, moldura, relation ou flow. No alto do painel há uma fileira de cores prontas, e **um clique em uma delas basta**: ela dá o fundo e a linha, e o texto fica legível nos modos claro e escuro. Em uma relation ou flow, dá a cor da linha.
+
+- **Voltar ao padrão:** o primeiro quadrado da fileira, `Default style`, desfaz todas as escolhas de uma vez.
+- **Repetir em várias caixas:** selecione a que já tem a aparência, clique em `Repeat a style on other boxes`, no alto, e depois em cada uma das outras. `Esc` termina. Com o teclado, `Enter` na caixa vale como o clique. Entre uma caixa e uma seta, só a linha é repetida. A partir de uma caixa sem escolhas, as outras voltam ao padrão.
+- **Outras opções:** `More styles`, ao lado da fileira, mostra as mesmas cores em versão escura, a cor do fundo, da linha e do texto, o tipo de linha (contínua, tracejada ou pontilhada) e a espessura.
+- **Qualquer cor:** escolha no seletor ou digite em hex, como `#dde8fc` ou `abc`, ou em RGB, como `10, 20, 30` ou `rgb(10, 20, 30)`. Não há transparência. Apagar o texto do campo volta só essa cor ao padrão.
+- **O texto** é escolhido pela tela para ser lido sobre o fundo. Se você escolher a cor dele, ela é respeitada, com um aviso se a leitura ficar difícil.
+- **O status** continua escrito na caixa, com as cores de sempre. A linha tracejada é só o padrão de `existing`.
+- **Os itens** de um system colorido mantêm a aparência deles. Em uma moldura, o fundo cobre o nome e tinge de leve o interior.
+- **A cor é a mesma** nos modos claro e escuro, não move nada e nunca vai para o export.
+
 ### Mover e ligar
 
 Para mover um system, shared resource ou shape, arraste-o. Um system é arrastado pelo título. Para ligar duas caixas com o mouse, passe sobre a primeira e arraste o ponto da borda direita até a segunda, ou use `Link two boxes`, no alto, e clique nas duas. Soltar a linha fora de uma caixa não cria nada, nem soltar um item no fundo do seu próprio system: para isso, use `Link two boxes` ou o texto rápido. A vista fica parada enquanto você arrasta a linha: para chegar a uma caixa que não aparece, use a roda do mouse sem soltar, ou `Link two boxes`. `Move the view` faz o mouse mover só a vista.
@@ -180,7 +193,7 @@ Quem desenvolve o boxspec precisa do Chromium dos testes, instalado uma vez com 
 
 ## Estrutura
 
-O diagram tem `formatVersion` (sempre `1`), `name`, `objective`, `elements`, `relations`, `shapes`, `flows` e `projects`. Em `layout` ficam as posições visuais, o tamanho das molduras e os systems recolhidos, que não entram no export: não mexa neles.
+O diagram tem `formatVersion` (sempre `1`), `name`, `objective`, `elements`, `relations`, `shapes`, `flows` e `projects`. Em `layout` ficam as posições visuais, o tamanho das molduras, os systems recolhidos e a [aparência](#aparência), que não entram no export. Mexa só na aparência, se o autor pedir.
 
 Todo elemento tem `id`, `type` e `name`. O resto é opcional, então um desenho incompleto é válido.
 
@@ -283,6 +296,42 @@ No export, o que sai de um elemento vira uma lista `Logic` na seção dele:
 - **Para colocar uma caixa em um projeto**, basta o campo `project`. Não mexa em `layout`: a tela desenha a moldura em volta do que é dela.
 
 No export, o nome fica na linha de dados de cada system e shared resource, como `Status: build | Project: Loja`, e depois do texto dos shapes que ficam no overview ou que são de outro projeto. Se dois projetos têm o mesmo nome, o `id` vem junto: `Project: Loja (id loja-2)`.
+
+### Aparência
+
+`layout` é opcional e guarda, pelo `id` de um elemento, item, shape, projeto, relation ou flow, como ele é desenhado:
+
+```json
+{
+  "formatVersion": 1,
+  "name": "Pedidos",
+  "elements": [
+    { "id": "orders", "type": "system", "name": "orders-api" },
+    { "id": "stock", "type": "system", "name": "stock-api" }
+  ],
+  "relations": [{ "id": "orders-stock", "from": "orders", "to": "stock" }],
+  "layout": {
+    "orders": { "x": 0, "y": 0, "fillColor": "#dde8fc", "lineColor": "#487cd4" },
+    "orders-stock": { "lineColor": "#c6601c", "lineType": "dashed", "lineWidth": 2 }
+  }
+}
+```
+
+| Campo | O que é |
+|---|---|
+| `fillColor` | Cor do fundo de uma caixa. Uma relation ou flow não tem |
+| `lineColor` | Cor da borda ou da seta |
+| `textColor` | Cor do texto. Sem ela, a tela escolhe uma legível sobre o fundo |
+| `lineType` | `solid`, `dashed` ou `dotted` |
+| `lineWidth` | Espessura em pixels, de 1 a 8 |
+| `x` e `y` | Posição, gravada pela tela |
+| `width` e `height` | Tamanho da moldura de um projeto, gravado pela tela |
+| `collapsed` | Se o system esconde os itens, gravado pela tela |
+
+- **Escreva cores como `#rrggbb`**, que é como a tela as grava.
+- **Não é preciso ter posição** para ter aparência. Não invente `x` e `y`: sem eles, a tela escolhe o lugar.
+- **Um valor errado** não invalida o diagram: o desenho o ignora, e `validate` mostra um `Warning` com o motivo.
+- **Apagar os campos** volta à aparência padrão.
 
 ### Status
 
