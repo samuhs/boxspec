@@ -119,6 +119,12 @@ export interface SessionState {
   line: TypedLine;
 }
 
+// Only the server knows what the file had, so the page waits for it.
+const TRAVELS = {
+  undo: { request: { call: "undo" }, summary: "Undid the last change." },
+  redo: { request: { call: "redo" }, summary: "Redid the last undone change." },
+} satisfies Record<string, Change>;
+
 const EMPTY_LINE: TypedLine = { text: "", about: "", isRefused: false };
 
 /** The diagram open in this page, and the changes on their way to its file, one at a time. */
@@ -230,16 +236,21 @@ export class Session {
     return result;
   }
 
-  // Only the server knows what the file had, so the page waits for it.
-  readonly undo = () => this.#travel({ call: "undo" }, "Undid the last change.");
-  readonly redo = () => this.#travel({ call: "redo" }, "Redid the last undone change.");
+  /** Takes back the last thing that the author did, which may be still in a field. Says if it is accepted. */
+  readonly undo = () => this.#travel("undo");
+  readonly redo = () => this.#travel("redo");
 
-  /** Says if it is accepted. */
-  #travel(request: SaveRequest, summary: string): boolean {
+  #travel(call: keyof typeof TRAVELS): boolean {
     if (this.#state.trouble) return false;
-    this.#add({ request, summary });
+    this.closeFields(); // A color still in the picker is the last thing that the author did.
+    this.#add(TRAVELS[call]);
     return true;
   }
+
+  /** Takes back a removal that is the last change in the file. What the author types since then stays. */
+  readonly undoRemoval = () => {
+    if (!this.#state.trouble) this.#add(TRAVELS.undo);
+  };
 
   /** Writes the export, after everything that the author did is in the file. */
   readonly exportFiles = () => {

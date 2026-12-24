@@ -78,6 +78,20 @@ test("while saving has stopped, there is nothing to undo or redo", async () => {
 const typing = (session: Session, target: Target, field: string, value: string) =>
   session.typeField({ target, title: "a system", field, shown: value, operation: setting(target, field, value) });
 
+test("undo takes back what is still being typed in a field, and redo brings it back", async () => {
+  const { session, calls, element, settled } = await openSession();
+  session.edit([setting(shop, "stack", "Go")]);
+  typing(session, stock, "stack", "Rust");
+  session.undo();
+  await settled();
+  expect(calls).toEqual(["operations", "operations", "undo"]);
+  expect([element("shop"), element("stock")]).toEqual([{ ...system("shop"), stack: "Go" }, system("stock")]);
+  expect(session.getState().fields).toEqual([]);
+  session.redo();
+  await settled();
+  expect(element("stock")).toMatchObject({ stack: "Rust" });
+});
+
 test("while saving has stopped, nothing new can be typed in a field or as a name", async () => {
   const { session, changeOutside } = await openSession();
   changeOutside();
@@ -197,4 +211,16 @@ test("changes made while another one is on its way wait for it, and stop with it
     "Set stack of system shop to Go.",
     "Set stack of system shop to Rust.",
   ]);
+});
+
+test("undoing a removal takes back only that, and what is typed since then stays", async () => {
+  const { session, calls, diagram, settled } = await openSession();
+  session.edit([{ op: "remove", target: shop }]);
+  await settled();
+  typing(session, stock, "stack", "Go");
+  session.undoRemoval();
+  await settled();
+  expect(calls).toEqual(["operations", "undo"]);
+  expect(diagram()).toEqual(START);
+  expect(session.getState().fields).toMatchObject([{ shown: "Go", messages: [] }]);
 });
