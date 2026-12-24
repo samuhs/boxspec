@@ -84,7 +84,7 @@ export type Target = z.infer<typeof target>;
 export type Operation = z.infer<typeof operation>;
 
 /** An element, a relation, a shape, a flow or a project that an operation creates. */
-export type Created = Exclude<Target, { kind: "diagram" }>;
+export type CreatedTarget = Exclude<Target, { kind: "diagram" }>;
 
 export type EditResult =
   /**
@@ -92,7 +92,7 @@ export type EditResult =
    * part of the shape. `selected` is what the last operation was about, if that is still there and is not a place.
    * `summary` says what was done, with all the values that were written.
    */
-  | { ok: true; source: string; created: Created[]; selected?: Target; summary: string }
+  | { ok: true; source: string; created: CreatedTarget[]; selected?: Target; summary: string }
   /** Why nothing was done. */
   | { ok: false; messages: string[] };
 
@@ -110,7 +110,7 @@ export function applyOperations(source: string, operations: Operation[]): EditRe
   if (!before.ok) return { ok: false, messages: describe(source, before.problems) };
 
   let changed = source;
-  const created: Created[] = [];
+  const created: CreatedTarget[] = [];
   let selected: Target | undefined;
   const summaries: string[] = [];
   try {
@@ -157,7 +157,7 @@ function apply(diagram: Diagram, operation: Operation): Done {
 }
 
 type Adding<Op extends Operation["op"]> = Extract<Operation, { op: Op }>;
-type Done = { created?: Created; selected?: Target; summary: string };
+type Done = { created?: CreatedTarget; selected?: Target; summary: string };
 
 /**
  * The id that `adding` gives to what it creates in `diagram`, so that the operations after it in the same edit can
