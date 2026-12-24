@@ -1,4 +1,4 @@
-import type { ArrowPath } from "./arrow-path.js";
+import { bezier, type ArrowPath } from "./arrow-path.js";
 import { overlaps, type Box, type Point } from "./box.js";
 import type { Port } from "./generic-shape.js";
 
@@ -82,20 +82,8 @@ function curve(start: Port, end: Port, stretch: number, bow: number): FlowPath {
     x: port.x + WAYS_OUT[port.side].x * reach + aside.x,
     y: port.y + WAYS_OUT[port.side].y * reach + aside.y,
   });
-  const points = [start, out(start), out(end), end] as const;
-  const [a, b, c, d] = points.map(({ x, y }) => `${x},${y}`);
-  return {
-    from: start,
-    to: end,
-    d: `M${a} C${b} ${c} ${d}`,
-    head: (scale) => head(points[2], end, scale),
-    pointAt: (progress) => {
-      const rest = 1 - progress;
-      const weights = [rest ** 3, 3 * rest ** 2 * progress, 3 * rest * progress ** 2, progress ** 3];
-      const sum = (axis: "x" | "y") => points.reduce((total, point, index) => total + point[axis] * weights[index]!, 0);
-      return { x: sum("x"), y: sum("y") };
-    },
-  };
+  const last = out(end);
+  return { from: start, to: end, ...bezier([start, out(start), last, end]), head: (scale) => head(last, end, scale) };
 }
 
 /** Two strokes that open backwards from the point of the arrow. */

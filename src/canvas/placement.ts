@@ -2,13 +2,17 @@ import {
   append,
   drawnOf,
   elementStatus,
+  endId,
+  endsIn,
   isContract,
+  isShape,
   isSystem,
   itemStatus,
   resolveRelations,
   type Adding,
   type Diagram,
   type End,
+  type FlowEnd,
   type GenericShape,
   type ResolvedRelation,
   type SharedResource,
@@ -82,16 +86,34 @@ export function isCollapsed(diagram: Diagram, element: System | SharedResource):
   return isSystem(element) && Boolean(element.items?.length) && drawnOf(diagram, element.id).isCollapsed;
 }
 
-/** The relations as the drawing shows them: those with an item of a collapsed system end at the system. */
+/** Where an end is in the drawing. A collapsed system stands for its items. */
+export function shownEnd<Any extends FlowEnd>(diagram: Diagram, end: Any): Any | End {
+  return !isShape(end) && isCollapsed(diagram, end.element) ? { element: end.element } : end;
+}
+
+const shown = new WeakMap<Diagram, ResolvedRelation[]>();
+
+/** The relations that are drawn, between what stands for their ends. As in `placeAll`, asking again costs nothing. */
 export function shownRelations(diagram: Diagram): ResolvedRelation[] {
-  const atBox = (end: End): End => (isCollapsed(diagram, end.element) ? { element: end.element } : end);
-  return resolveRelations(diagram)
+  const before = shown.get(diagram);
+  if (before) return before;
+  const relations = resolveRelations(diagram)
     .filter((relation) => {
       const { from, to } = relation;
       const hasItem = from.item !== undefined || to.item !== undefined;
       return isContract(relation) || !hasItem || !isCollapsed(diagram, from.element);
     })
-    .map((relation) => ({ ...relation, from: atBox(relation.from), to: atBox(relation.to) }));
+    .map((relation) => ({ ...relation, from: shownEnd(diagram, relation.from), to: shownEnd(diagram, relation.to) }));
+  shown.set(diagram, relations);
+  return relations;
+}
+
+/** What arrows touch, from the corner of the box of its element, and how far down in it they do. */
+export function touchOf({ element, item }: End, { width, height, itemWidth }: ElementBox): Box & { middle: number } {
+  if (!isSystem(element)) return { x: 0, y: 0, width, height, middle: height / 2 };
+  if (!item) return { x: 0, y: 0, width, height, middle: HEADING_MIDDLE };
+  const row = itemBox(element.items!.indexOf(item), itemWidth);
+  return { ...row, middle: row.height / 2 };
 }
 
 /** Of a system or shared resource. */
@@ -294,18 +316,14 @@ function placeShapes(diagram: Diagram, elements: Map<string, ElementBox>): Map<s
   const { shapes = [], flows = [] } = diagram;
   if (places.size === shapes.length) return places;
   const byId = new Map(shapes.map((shape) => [shape.id, shape]));
-  /** The box of each system and of each of its items, where they are shown. */
-  const anchors = new Map<string, { box: Box; middle: number }>();
-  for (const element of diagram.elements) {
-    const box = elements.get(element.id)!;
-    anchors.set(element.id, { box, middle: isSystem(element) ? HEADING_MIDDLE : box.height / 2 });
-    if (!isSystem(element)) continue;
-    const isClosed = isCollapsed(diagram, element);
-    (element.items ?? []).forEach(({ id }, index) => {
-      const item = itemBox(index, box.itemWidth);
-      anchors.set(id, { box, middle: isClosed ? HEADING_MIDDLE : item.y + item.height / 2 });
-    });
-  }
+  /** The box of each element, also for its items, and how far down in it their arrows are. */
+  const anchors = new Map(
+    endsIn(diagram).map((end) => {
+      const box = elements.get(end.element.id)!;
+      const { y, middle } = touchOf(shownEnd(diagram, end), box);
+      return [endId(end), { box, middle: y + middle }];
+    }),
+  );
 
   const room = roomFor(diagram, new Map<string, Box>([...elements, ...places]));
   /** On which side of its element a row of steps is. The branches open to that side. */
