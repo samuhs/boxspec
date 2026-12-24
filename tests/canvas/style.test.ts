@@ -429,7 +429,13 @@ test("what is selected can be seen over a fill of the color of the selection", a
   });
   expect(around).toMatchObject({ borderTopColor: rgb(accent), borderTopWidth: "3px" });
   expect(around.boxShadow).toBe("rgb(246, 247, 249) 0px 0px 0px 2px, rgb(246, 247, 249) 0px 0px 0px 2px inset");
+  // An arrow, which may be as blue and as thick as a selected one, has a wide line behind it.
+  await select(page, "reads");
+  await swatch(page, "Blue").click();
+  expect(await look(page, "reads", ".arrow-glow", "stroke")).toBe(rgb(accent));
+  expect(await look(page, "reads", ".arrow-glow", "display")).toBe("inline");
   await select(page, "calls");
+  expect(await look(page, "reads", ".arrow-glow", "display")).toBe("none");
   expect(await look(page, "calls", ".arrow-halo", "display")).toBe("inline");
   expect(await look(page, "calls", ".arrow-halo", "stroke")).toBe("rgb(246, 247, 249)");
 });

@@ -124,7 +124,7 @@ export function StyleDetails({ drafts, ...props }: Props & { drafts: FieldDraft[
       {!isLine && <Swatches {...props} swatches={DARK} />}
       {!isLine && color("Fill", "fillColor", fill, "none")}
       {color("Line", "lineColor", PALE[0]!.line, "default")}
-      {hasText && color("Text", "textColor", inkOn(fill), "automatic")}
+      {hasText && color("Text", "textColor", inkOn(fill), isLine ? "default" : "automatic")}
       <div className="line-choices">
         <div role="group" aria-label="Line type">
           {LINE_TYPES.map((type) => (
