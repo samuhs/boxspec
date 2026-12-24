@@ -161,7 +161,12 @@ function saveChange(response: ServerResponse, diagram: DiagramFile, path: string
   }
   switch (result.outcome) {
     case "saved":
-      return sendJson(response, 200, { ...result.snapshot, selected: result.selected, summary: result.summary });
+      return sendJson(response, 200, {
+        ...result.snapshot,
+        created: result.created,
+        selected: result.selected,
+        summary: result.summary,
+      });
     case "conflict":
       return sendJson(response, 409, { current: result.current });
     case "refused":

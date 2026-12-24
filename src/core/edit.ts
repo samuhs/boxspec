@@ -83,9 +83,16 @@ export type Target = z.infer<typeof target>;
 /** One change to a diagram. The canvas never writes JSON by itself. */
 export type Operation = z.infer<typeof operation>;
 
+/** An element, a relation, a shape, a flow or a project that an operation creates. */
+export type Created = Exclude<Target, { kind: "diagram" }>;
+
 export type EditResult =
-  /** `summary` says what was done, with all the values that were written. */
-  | { ok: true; source: string; selected?: Target; summary: string }
+  /**
+   * `created` has one entry for each operation that creates, in their order. The flow that comes with a shape is
+   * part of the shape. `selected` is what the last operation was about, if that is still there and is not a place.
+   * `summary` says what was done, with all the values that were written.
+   */
+  | { ok: true; source: string; created: Created[]; selected?: Target; summary: string }
   /** Why nothing was done. */
   | { ok: false; messages: string[] };
 
@@ -103,6 +110,7 @@ export function applyOperations(source: string, operations: Operation[]): EditRe
   if (!before.ok) return { ok: false, messages: describe(source, before.problems) };
 
   let changed = source;
+  const created: Created[] = [];
   let selected: Target | undefined;
   const summaries: string[] = [];
   try {
@@ -111,7 +119,8 @@ export function applyOperations(source: string, operations: Operation[]): EditRe
       const diagram: Diagram = JSON.parse(changed);
       const done = apply(diagram, next);
       changed = rewriteJson(changed, diagram);
-      selected = done.selected;
+      if (done.created) created.push(done.created);
+      selected = done.created ?? done.selected;
       summaries.push(done.summary);
     }
   } catch (error) {
@@ -121,17 +130,17 @@ export function applyOperations(source: string, operations: Operation[]): EditRe
 
   const after = parseDiagram(changed);
   if (!after.ok) return { ok: false, messages: describe(changed, after.problems) };
-  return { ok: true, source: changed, ...(selected && { selected }), summary: summaries.join(" ") };
+  return { ok: true, source: changed, created, ...(selected && { selected }), summary: summaries.join(" ") };
 }
 
 function apply(diagram: Diagram, operation: Operation): Done {
   switch (operation.op) {
     case "add":
-      return add(diagram, operation.element, operation.parent);
+      return add(diagram, operation);
     case "addShape":
       return addShape(diagram, operation);
     case "addProject":
-      return addProject(diagram, operation.name);
+      return addProject(diagram, operation);
     case "connect":
       return connect(diagram, operation.from, operation.to);
     case "set":
@@ -147,11 +156,27 @@ function apply(diagram: Diagram, operation: Operation): Done {
   }
 }
 
-type NewElement = Extract<Operation, { op: "add" }>["element"];
-type Done = { selected?: Target; summary: string };
+type Adding<Op extends Operation["op"]> = Extract<Operation, { op: Op }>;
+type Done = { created?: Created; selected?: Target; summary: string };
 
-function add(diagram: Diagram, { type, name, ...fields }: NewElement, parent: string | undefined): Done {
-  const element = { id: newId(diagram, name, type), type, name, ...fields };
+/**
+ * The id that `adding` gives to what it creates in `diagram`, so that the operations after it in the same edit can
+ * be about that. An operation before it that creates or removes something could change it.
+ */
+export function idOfNew(diagram: Diagram, adding: Adding<"add" | "addShape" | "addProject">): string {
+  switch (adding.op) {
+    case "add":
+      return newId(diagram, adding.element.name, adding.element.type);
+    case "addShape":
+      return newId(diagram, startOf(adding.text), adding.shape);
+    case "addProject":
+      return newId(diagram, adding.name, "project");
+  }
+}
+
+function add(diagram: Diagram, adding: Adding<"add">): Done {
+  const { parent, element: { type, name, ...fields } } = adding;
+  const element = { id: idOfNew(diagram, adding), type, name, ...fields };
   const values = Object.keys(fields).length > 0 ? ` with ${JSON.stringify(fields)}` : "";
   let place = "";
   let list: unknown[] = diagram.elements;
@@ -162,11 +187,12 @@ function add(diagram: Diagram, { type, name, ...fields }: NewElement, parent: st
     place = ` to ${system.name}`;
   }
   list.push(element); // If the format does not accept it, the final check says why.
-  return { selected: { kind: "element", id: element.id }, summary: `Added ${label(element)}${place}${values}.` };
+  return { created: { kind: "element", id: element.id }, summary: `Added ${label(element)}${place}${values}.` };
 }
 
-function addShape(diagram: Diagram, { shape, text, from, project }: Extract<Operation, { op: "addShape" }>): Done {
-  const id = newId(diagram, startOf(text), shape);
+function addShape(diagram: Diagram, adding: Adding<"addShape">): Done {
+  const { shape, text, from, project } = adding;
+  const id = idOfNew(diagram, adding);
   const inProject = project === undefined ? from && projectIdOf(diagram, from) : findProject(diagram, project).id;
   (diagram.shapes ??= []).push({
     id,
@@ -176,13 +202,14 @@ function addShape(diagram: Diagram, { shape, text, from, project }: Extract<Oper
   });
   const after = from === undefined ? "" : ` after ${nameOf(findBox(diagram, from))}`;
   if (from !== undefined) connect(diagram, from, id);
-  return { selected: { kind: "shape", id }, summary: `Added ${shape} "${text}"${after}.` };
+  return { created: { kind: "shape", id }, summary: `Added ${shape} "${text}"${after}.` };
 }
 
-function addProject(diagram: Diagram, name: string): Done {
-  const id = newId(diagram, name, "project");
+function addProject(diagram: Diagram, adding: Adding<"addProject">): Done {
+  const { name } = adding;
+  const id = idOfNew(diagram, adding);
   (diagram.projects ??= []).push({ id, name });
-  return { selected: { kind: "project", id }, summary: `Added project ${name}.` };
+  return { created: { kind: "project", id }, summary: `Added project ${name}.` };
 }
 
 /** Whole words, and enough of them to tell one id from another. */
@@ -199,13 +226,13 @@ function connect(diagram: Diagram, from: string, to: string): Done {
   if (ends.some((end) => "shape" in end)) {
     const id = newId(diagram, `${from}-${to}`, "flow");
     (diagram.flows ??= []).push({ id, from, to });
-    return { selected: { kind: "flow", id }, summary: `Added flow ${flowTitle(resolveFlows(diagram).at(-1)!)}.` };
+    return { created: { kind: "flow", id }, summary: `Added flow ${flowTitle(resolveFlows(diagram).at(-1)!)}.` };
   }
   const id = newId(diagram, `${from}-${to}`, "relation");
   (diagram.relations ??= []).push({ id, from, to });
   // With the systems, because this may be all that is left to do it again.
   const title = relationTitle(resolveRelations(diagram).at(-1)!);
-  return { selected: { kind: "relation", id }, summary: `Added relation ${title}.` };
+  return { created: { kind: "relation", id }, summary: `Added relation ${title}.` };
 }
 
 /** It comes from the name, and stays the same when the name changes. */
