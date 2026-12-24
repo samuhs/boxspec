@@ -1,6 +1,6 @@
 import { useReactFlow } from "@xyflow/react";
 import { useEffect, useRef, useState, type MouseEvent, type PointerEvent } from "react";
-import { isSystem, type Diagram } from "../core/index.js";
+import { endAt, isShape, isSystem, type Diagram } from "../core/index.js";
 import type { Point } from "./box.js";
 import { boxesUnder } from "./box-under.js";
 import { projectAt } from "./intent.js";
@@ -99,10 +99,12 @@ export function useShapeDrag({ diagram, stopped, onDrop, onTarget }: Options) {
 function placeUnder(diagram: Diagram, point: Point): Pick<Place, "systemId"> | undefined {
   const under = boxesUnder(point);
   if (!under) return undefined;
-  const box = under.find((id) => !diagram.shapes?.some((shape) => shape.id === id));
-  const holds = ({ id, items = [] }: { id: string; items?: { id: string }[] | undefined }) =>
-    id === box || items.some((item) => item.id === box);
-  return { systemId: diagram.elements.filter(isSystem).find(holds)?.id };
+  for (const id of under) {
+    const end = endAt(diagram, id);
+    if (end && isShape(end)) continue;
+    return { systemId: end && isSystem(end.element) ? end.element.id : undefined };
+  }
+  return { systemId: undefined };
 }
 
 /** The shape in the hand of the author: the size that it will have in the drawing, and what a drop would do. */

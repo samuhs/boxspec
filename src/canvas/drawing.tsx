@@ -16,7 +16,7 @@ import {
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import {
   elementStatus,
-  isSystem,
+  findById,
   itemStatus,
   styleOf,
   valueOf,
@@ -197,8 +197,7 @@ export function Drawing(props: Props) {
  * The quick text can do it. A project is not an end of an arrow.
  */
 function canDrop(diagram: Diagram, from: string, to: string): boolean {
-  const system = diagram.elements.filter(isSystem).find(({ items }) => items?.some(({ id }) => id === from));
-  return to !== from && to !== system?.id && !diagram.projects?.some(({ id }) => id === to);
+  return to !== from && to !== findById(diagram, from)?.system?.id && findById(diagram, to)?.kind !== "project";
 }
 
 /** Where the mouse, or a finger, was released. */
