@@ -9,10 +9,10 @@ import {
   type KeyboardEvent as ReactKeyboardEvent,
   type SyntheticEvent,
 } from "react";
-import { isEmpty, isStyleField, isSystem, listOpenDecisions, type Diagram, type EditResult, type OpenDecision, type Target } from "../core/index.js";
+import { isArrow, isEmpty, isStyleField, isSystem, listOpenDecisions, type Diagram, type EditResult, type OpenDecision, type Target } from "../core/index.js";
 import { Decisions, DecisionsToggle } from "./decisions.js";
 import { Drawing, type Created } from "./drawing.js";
-import { findPart, isArrow, partOf, THE_DIAGRAM, type Part } from "./fields.js";
+import { findPart, partOf, THE_DIAGRAM, type Part } from "./fields.js";
 import { IconButton } from "./icon-button.js";
 import type { Intent } from "./intent.js";
 import { creating, type Place, type Shape } from "./new-box.js";
