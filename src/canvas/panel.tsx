@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState, type FocusEvent, type KeyboardEvent, type ReactNode } from "react";
-import type { Diagram, Target } from "../core/index.js";
+import { isStyleField, type Diagram, type Target } from "../core/index.js";
 import {
   fieldsOf,
   keyOf,
@@ -65,7 +65,9 @@ export function Panel({ session, state, diagram, part, isOpen, onClose, wanted, 
     addEventListener("keydown", onKey);
     return () => removeEventListener("keydown", onKey);
   }, [onBack, onOpen, key]);
-  const elsewhere = state.fields.filter((draft) => !draft.isSaved && (!isOpen || keyOf(draft.target) !== key));
+  const isShown = (draft: FieldDraft) =>
+    isOpen && keyOf(draft.target) === key && (props.hasStyleDetails || !isStyleField(draft.field));
+  const elsewhere = state.fields.filter((draft) => !draft.isSaved && !isShown(draft));
   const typedElsewhere = elsewhere.length > 0 && (
     <div className="elsewhere" role="group" aria-label="Typed and not saved">
       <p>Typed and not saved:</p>

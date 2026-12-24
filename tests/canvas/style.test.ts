@@ -150,6 +150,11 @@ test("a wrong color stays in its field with the reason, and nothing changes", as
   expect(await line.getAttribute("aria-invalid")).toBe("true");
   expect(textIn(folder)).toBe(original);
 
+  // It can still be found when the other styles are closed.
+  await button(page, "More styles").click();
+  await button(page, "line color of system shop").click();
+  await expect.poll(() => line.inputValue()).toBe("red");
+
   // It waits for the author, as any other field.
   await select(page, "stock");
   await button(page, "More styles").click();
