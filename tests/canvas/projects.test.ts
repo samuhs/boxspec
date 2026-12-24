@@ -93,6 +93,29 @@ test("with the keyboard only, a project is created, takes boxes and gets new one
   expect(diagramIn(folder).projects).toEqual([loja, { id: "estoque", name: "Estoque" }]);
 });
 
+test("after one new box the line is for it, and after several, or a project for a box, it is for what it was", async () => {
+  const { folder, page } = await openProject();
+  // The id of a new project is not the one of a box with the same name.
+  await typeFor(page, SHOP, "project: rates");
+  await expect.poll(() => membersIn(folder)).toEqual({ shop: "rates-2" });
+  await line(page, "Quick text for system shop").waitFor();
+
+  await line(page).fill("PATCH /orders\nPUT /orders");
+  await line(page).press("Enter");
+  await box(page, /^Endpoint PUT \/orders of shop/).waitFor();
+  await line(page, "Quick text for system shop").waitFor();
+
+  // The one with a problem waits there for the same box.
+  await line(page).fill("tool find\ndelete /orders");
+  await line(page).press("Enter");
+  await box(page, /^Tool find of shop/).waitFor();
+  expect(await line(page, "Quick text for system shop").inputValue()).toBe("delete /orders");
+
+  await line(page).fill("tool list");
+  await line(page).press("Enter");
+  await line(page, "Quick text for tool list").waitFor();
+});
+
 /** Two projects side by side, with a frame that the author sized, a queue between them and a box of nobody. */
 const framed = {
   ...plain,
