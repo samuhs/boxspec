@@ -23,7 +23,8 @@ import {
   isShape,
   isSystem,
   itemStatus,
-  projectOf,
+  nameAmong,
+  projectName,
   resolveFlows,
   resolveRelations,
   valueOf,
@@ -75,7 +76,6 @@ interface Tag {
   /** It is over a frame, but in no project, and must not look as if it was. */
   isOutside: boolean;
 }
-
 
 const nodeTypes: NodeTypes = { system: SystemFrame, item: ItemBox, resource: ResourceBox, shape: ShapeBox, project: ProjectFrame };
 /** Arrows leave a little below where they arrive, so that two opposite ones stay apart. */
@@ -200,7 +200,7 @@ export function Drawing(props: Props) {
         fitViewOptions={firstFit}
         attributionPosition="bottom-center"
         ariaLabelConfig={{
-          "node.a11yDescription.default": "Enter goes to the quick text, where -> links it to another box, F4 goes to the fields, F2 renames, Delete removes, and Space collapses or expands a system.",
+          "node.a11yDescription.default": "Enter goes to the quick text, where -> links a box to another one, F4 goes to the fields, F2 renames, Delete removes, and Space collapses or expands a system.",
           "edge.a11yDescription.default": "F4 goes to the fields, and Delete removes the relation or flow.",
         }}
       >
@@ -266,7 +266,7 @@ function draw(
   const members = membersIn(diagram).map(({ id, project }) => ({ id, project: moves.has(id) ? moves.get(id) : project }));
   const tags = new Map(
     members.map(({ id, project }): [string, Tag | undefined] => {
-      const name = projectOf(diagram, { project })?.name;
+      const name = projectName(diagram, { project });
       if (name !== undefined) return [id, { text: name, isOutside: false }];
       const isOver = frameAt(frames, middleOf((boxes.get(id) ?? shapeBoxes.get(id))!)) !== undefined;
       return [id, isOver ? { text: "no project", isOutside: true } : undefined];
@@ -299,12 +299,13 @@ function draw(
     ),
   );
   const projects = (diagram.projects ?? []).map((project): ProjectNode => {
+    const name = nameAmong(diagram.projects!, project);
     const amount = members.filter((member) => member.project === project.id).length;
     return {
       id: project.id,
       type: "project",
-      data: { project },
-      ariaLabel: `Project ${project.name}, ${amount === 0 ? "empty" : amount === 1 ? "1 box" : `${amount} boxes`}`,
+      data: { name },
+      ariaLabel: `Project ${name}, ${amount === 0 ? "empty" : amount === 1 ? "1 box" : `${amount} boxes`}`,
       ...spoken("project"),
       ...place(frames.get(project.id)!),
       zIndex: UNDER,

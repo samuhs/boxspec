@@ -1,6 +1,6 @@
 import { applyOperations, type Diagram, type Operation, type Places as SavedPlaces } from "../core/index.js";
-import type { Point } from "./arrow-path.js";
-import { frameAt, membersIn, middleOf } from "./frame-box.js";
+import { overlaps, type Point } from "./arrow-path.js";
+import { around, frameAt, heldBy, holds, membersIn, middleOf } from "./frame-box.js";
 import {
   keepingOthers,
   placeAll,
@@ -39,11 +39,11 @@ export function outcomeOf(diagram: Diagram, places: Places, { id, position, size
   const frame = frames.get(id);
   if (frame && size) {
     const resized = { ...position, ...size };
-    for (const member of membersIn(diagram)) {
-      const box = boxOf(places, member.id);
-      const isInside = frameAt(new Map([[id, resized]]), middleOf(box)) === id;
-      if (isInside && member.project === undefined) moves.set(member.id, id);
-      if (!isInside && member.project === id) moves.set(member.id, undefined);
+    const candidates = membersIn(diagram).filter(({ project }) => project === undefined || project === id);
+    const held = heldBy(resized, candidates.map((member) => [member.id, boxOf(places, member.id)]));
+    for (const member of candidates) {
+      const project = held.has(member.id) ? id : undefined;
+      if (project !== member.project) moves.set(member.id, project);
     }
     return { places: { elements, shapes, frames: new Map([...frames, [id, resized]]) }, moves };
   }
@@ -55,13 +55,16 @@ export function outcomeOf(diagram: Diagram, places: Places, { id, position, size
       new Map([...all].map(([key, box]) => [key, own.has(key) ? { ...box, x: box.x + right, y: box.y + down } : box]));
     return { places: { elements: shift(elements), shapes: shift(shapes), frames: shift(frames) }, moves };
   }
+  // It may be gone, with a key or in another window, while it is still in the hand.
+  const box = elements.get(id) ?? shapes.get(id);
+  if (!box) return { places, moves };
   const move = <Any extends Box>(all: Map<string, Any>) => {
     const box = all.get(id);
     return box ? new Map([...all, [id, { ...box, ...position }]]) : all;
   };
   const moved = { elements: move(elements), shapes: move(shapes), frames };
   const current = membersIn(diagram).find((member) => member.id === id)?.project;
-  const next = frameAt(frames, middleOf(boxOf(moved, id)), current);
+  const next = frameAt(frames, middleOf({ ...box, ...position }), current);
   if (next !== current) moves.set(id, next);
   return { places: moved, moves };
 }
@@ -70,6 +73,7 @@ export function outcomeOf(diagram: Diagram, places: Places, { id, position, size
 export function changing(diagram: Diagram, change: Change): Operation[] {
   const { id, position, size } = change;
   const places = placeAll(diagram);
+  if (![places.elements, places.shapes, places.frames].some((all) => all.has(id))) return [];
   const { places: after, moves } = outcomeOf(diagram, places, change);
   const joins = [...moves].map(([box, project]) => joining(diagram, box, project));
   const frame = places.frames.get(id);
@@ -112,10 +116,12 @@ export function withFrames(source: string, operations: Operation[]): Operation[]
       ((operation.op === "set" || operation.op === "clear") && operation.field === "project") ||
       (operation.op === "remove" && operation.target.kind === "project"),
   );
-  if (!isAboutProjects) return operations;
+  const isRemoval = operations.some(({ op }) => op === "remove");
+  if (!isAboutProjects && !isRemoval) return operations;
   const done = applyOperations(source, operations);
-  if (!done.ok) return operations;
+  if (!done.ok || done.source === source) return operations;
   const before: Diagram = JSON.parse(source);
+  if (!isAboutProjects) return [...operations, ...keepingEmptied(before, JSON.parse(done.source))];
   const after: Diagram = JSON.parse(done.source);
   const places = placeAll(before);
   const old = new Map(membersIn(before).map(({ id, project }) => [id, project]));
@@ -130,7 +136,7 @@ export function withFrames(source: string, operations: Operation[]): Operation[]
     // With the mouse, the author has just chosen where the box or the frame is.
     if (!frame || !old.has(id) || project === old.get(id) || isPlaced(id) || isPlaced(project!)) continue;
     const box = boxOf(places, id);
-    if (frameAt(new Map([[project!, frame]]), middleOf(box))) continue;
+    if (holds(frame, box)) continue;
     const { elements, shapes } = placeAll(now());
     const others = new Map<string, Box>([...elements, ...shapes].filter(([other]) => other !== id));
     own[id] = rounded(roomFor(now(), others).inside(project!, box));
@@ -139,12 +145,33 @@ export function withFrames(source: string, operations: Operation[]): Operation[]
   const joins: Operation[] = [];
   for (const { id } of after.projects ?? []) {
     if (before.projects?.some((project) => project.id === id)) continue;
-    const { elements, shapes, frames } = placeAll(now());
-    const frame = roundedFrame(savedFrame(after, id) ?? frames.get(id)!);
+    // Around a box that is over the frame of another project, it would be inside that one. The box goes out first.
+    for (const member of membersIn(after)) {
+      if (member.project !== id || !old.has(member.id) || isPlaced(id) || isPlaced(member.id)) continue;
+      const { elements, shapes, frames } = placeAll(now());
+      const box = boxOf({ elements, shapes, frames }, member.id);
+      const isApart = ![...frames].some(([other, frame]) => other !== id && overlaps(frame, around([box])!));
+      if (isApart) continue;
+      const others = new Map<string, Box>([...elements, ...shapes].filter(([other]) => other !== member.id));
+      own[member.id] = rounded(roomFor(now(), others).clear(box, "right", id));
+    }
+    const all = placeAll(now());
+    const frame = roundedFrame(savedFrame(after, id) ?? all.frames.get(id)!);
     if (!isPlaced(id)) own[id] = frame;
-    const covered = [...elements, ...shapes].filter(([, box]) => frameAt(new Map([[id, frame]]), middleOf(box)) === id);
-    const free = membersIn(after).filter((box) => box.project === undefined && covered.some(([other]) => other === box.id));
-    joins.push(...free.map((box) => joining(after, box.id, id)));
+    const candidates = membersIn(after).filter(({ project }) => project === undefined || project === id);
+    const held = heldBy(frame, candidates.map((member) => [member.id, boxOf(all, member.id)]));
+    const free = candidates.filter((member) => member.project === undefined && held.has(member.id));
+    joins.push(...free.map((member) => joining(after, member.id, id)));
   }
   return [...operations, ...joins, ...(Object.keys(own).length > 0 ? [{ op: "place", layout: own } as const] : [])];
+}
+
+/** The frame of a project that loses all its boxes stays where it was around them. */
+function keepingEmptied(before: Diagram, after: Diagram): Operation[] {
+  const hasBoxes = (diagram: Diagram, id: string) => membersIn(diagram).some(({ project }) => project === id);
+  const emptied = (after.projects ?? []).filter(({ id }) => hasBoxes(before, id) && !hasBoxes(after, id));
+  const left = emptied.filter(({ id }) => !savedFrame(after, id));
+  if (left.length === 0) return [];
+  const { frames } = placeAll(before);
+  return [{ op: "place", layout: Object.fromEntries(left.map(({ id }) => [id, roundedFrame(frames.get(id)!)])) }];
 }

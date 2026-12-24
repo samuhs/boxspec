@@ -6,6 +6,7 @@ import {
   flowTitle,
   isContract,
   isSystem,
+  nameAmong,
   relationTitle,
   resolveFlows,
   resolveRelations,
@@ -271,10 +272,7 @@ function ownerIn(diagram: Diagram): FieldSpec {
 
 /** Nothing to choose while there is no project. */
 function projectIn({ projects = [] }: Diagram): FieldSpec[] {
-  const options = projects.map(({ id, name }): Option => {
-    const hasTwin = projects.some((other) => other.id !== id && other.name === name);
-    return { value: id, label: hasTwin ? `${name} (id ${id})` : name };
-  });
+  const options = projects.map((project): Option => ({ value: project.id, label: nameAmong(projects, project) }));
   return options.length > 0 ? [{ field: "project", kind: "choice", options: [{ value: undefined, label: "none" }, ...options] }] : [];
 }
 

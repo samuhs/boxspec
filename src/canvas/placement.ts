@@ -341,6 +341,7 @@ function savedShapes({ shapes = [], layout }: Diagram): Map<string, Box> {
 /** From a box to the first shape beside it, and between two shapes that have an arrow between them. */
 const BESIDE = 80;
 const STEP_GAP = 52;
+
 /**
  * Where each generic shape is. Those that the author did not place follow the arrows: beside the element
  * that they start at, and one below the other. They go around everything that has a place already, so that
