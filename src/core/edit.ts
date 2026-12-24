@@ -58,7 +58,7 @@ const operation = z.discriminatedUnion("op", [
         x: z.number(),
         y: z.number(),
         collapsed: z.boolean().optional(),
-        /** Only the frame of a project has a size of its own. */
+        /** For the frame of a project. The page gives the other boxes the size of what is in them. */
         width: z.number().optional(),
         height: z.number().optional(),
       }),
@@ -238,7 +238,7 @@ function projectFor(diagram: Diagram, target: Target, id: string): Project {
   return findProject(diagram, id);
 }
 
-/** Of the systems, shared resources and shapes that are in it, only the place and the project change. */
+/** The systems, shared resources and shapes that are in it stay, in no project. */
 function removeProject(diagram: Diagram, project: Project): string {
   const members = [...diagram.elements, ...(diagram.shapes ?? [])].filter((box) => box.project === project.id);
   for (const member of members) delete member.project;

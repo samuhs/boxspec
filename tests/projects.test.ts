@@ -148,3 +148,30 @@ test("a diagram with only projects is valid and has nothing to export", () => {
     stdout: "The diagram has no systems. Nothing was exported.\n",
   });
 });
+
+test("two projects with the same name are told apart by their ids in the export", () => {
+  const projects = [loja, { id: "loja-2", name: "Loja" }, { id: "b2b", name: "B2B" }];
+  const files = exportedFiles({
+    projects,
+    elements: [shop, { ...rates, project: "loja-2" }, { id: "erp", type: "system", name: "erp", project: "b2b" }],
+  });
+  expect(factsOf(files["overview.md"], "shop")).toBe("Status: build | Project: Loja (id loja)");
+  expect(factsOf(files["overview.md"], "rates")).toBe("Status: build | Project: Loja (id loja-2)");
+  expect(factsOf(files["overview.md"], "erp")).toBe("Status: build | Project: B2B");
+});
+
+test("a step of another project says so in the logic of an element", () => {
+  const files = exportedFiles({
+    projects: [loja, { id: "estoque", name: "Estoque" }],
+    elements: [shop],
+    shapes: [
+      { id: "own", shape: "rectangle", text: "valida", project: "loja" },
+      { id: "other", shape: "rectangle", text: "baixa o estoque", project: "estoque" },
+    ],
+    flows: [
+      { id: "a", from: "create", to: "own" },
+      { id: "b", from: "own", to: "other" },
+    ],
+  });
+  expect(files["systems/shop.md"]).toContain("- Logic:\n  1. valida\n  2. baixa o estoque (Project: Estoque)\n");
+});

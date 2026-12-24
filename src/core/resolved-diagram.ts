@@ -118,6 +118,27 @@ export function projectOf(diagram: Diagram, { project }: { project?: unknown }):
   return diagram.projects?.find(({ id }) => id === project);
 }
 
+/** What can have the same name as another one, and then only the id tells them apart. */
+export interface Named {
+  id: string;
+  name: string;
+}
+
+export function hasTwin(all: Named[], one: Named): boolean {
+  return all.some((other) => other.id !== one.id && other.name === one.name);
+}
+
+/** The name and, if another one has the same, the id. */
+export function nameAmong(all: Named[], one: Named): string {
+  return hasTwin(all, one) ? `${one.name} (id ${one.id})` : one.name;
+}
+
+/** The project of a system, shared resource or shape, as it is shown. */
+export function projectName(diagram: Diagram, box: { project?: unknown }): string | undefined {
+  const project = projectOf(diagram, box);
+  return project && nameAmong(diagram.projects!, project);
+}
+
 /** The id of the project of anything that is drawn as a box. An item is in the one of its system. */
 export function projectIdOf(diagram: Diagram, id: string): string | undefined {
   const isIt = (box: { id: string }) => box.id === id;

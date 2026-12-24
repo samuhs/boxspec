@@ -137,11 +137,14 @@ function checkRequirements(root: unknown, owners: Path[]): Finding[] {
 function checkRelationEnds(root: unknown, elements: Path[], relations: Path[], shapes: Path[]): Finding[] {
   const shapeIds = idsAt(root, shapes);
   const projectIds = idsAt(root, pathsIn(root, ["projects"]));
+  const messageFor = (id: string) => {
+    if (projectIds.has(id)) return endsAtProject(id);
+    if (!shapeIds.has(id)) return `No element has the id ${JSON.stringify(id)}. Correct the id, or add the element.`;
+    return `${JSON.stringify(id)} is a shape, and a relation links only elements. Move this to "flows", or change the id.`;
+  };
   return unknownEnds(root, relations, idsAt(root, elements)).map(({ path, id }) => ({
     path,
-    message: projectIds.has(id) ? endsAtProject(id) : shapeIds.has(id)
-      ? `${JSON.stringify(id)} is a shape, and a relation links only elements. Move this to "flows", or change the id.`
-      : `No element has the id ${JSON.stringify(id)}. Correct the id, or add the element.`,
+    message: messageFor(id),
   }));
 }
 

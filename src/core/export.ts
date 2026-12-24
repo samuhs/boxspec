@@ -30,7 +30,7 @@ import {
   isSystem,
   itemStatus,
   partAt,
-  projectOf,
+  projectName,
   relationTitle,
   resolveRelations,
   type End,
@@ -292,8 +292,8 @@ function systemFacts(system: System, diagram: Diagram): string {
 }
 
 function statusAndProject(element: System | SharedResource, diagram: Diagram): string[] {
-  const project = projectOf(diagram, element);
-  return [`Status: ${elementStatus(element)}`, ...(project ? [`Project: ${project.name}`] : [])];
+  const project = projectName(diagram, element);
+  return [`Status: ${elementStatus(element)}`, ...(project === undefined ? [] : [`Project: ${project}`])];
 }
 
 /** Everything that applies to one end: its own requirements prevail over the system's. */
