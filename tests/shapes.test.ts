@@ -32,7 +32,7 @@ test("problems in shapes and flows say how to correct them", () => {
     "shapes[1].shape: Unknown shape. Use one of: rectangle, circle, triangle, diamond.",
     'shapes[2].shape: Required field is missing. Add "shape" as rectangle or circle or triangle or diamond.',
     "shapes[2].text: This is empty. Write a value.",
-    "shapes[3].name: Unknown field. Remove it or use one of: id, shape, text.",
+    "shapes[3].name: Unknown field. Remove it or use one of: id, shape, text, project.",
     "flows[0].label: This must be a single line. Remove the line breaks; longer text can go in a shape.",
     "flows[0].protocol: Unknown field. Remove it or use one of: id, from, to, label.",
     'flows[1].to: Required field is missing. Add "to" as text.',

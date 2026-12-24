@@ -18,6 +18,11 @@ const line = text.regex(/^[^\r\n]*$/, {
   abort: true,
 }).meta({ id: "line", description: "Text that is not blank, in a single line." });
 
+/** A line of something that has no notes. */
+function lineSaying(fix: string) {
+  return text.regex(/^[^\r\n]*$/, { error: `This must be a single line. ${fix}`, abort: true });
+}
+
 /** An object that names its allowed fields when it finds an unknown one. */
 function object<Shape extends z.ZodRawShape>(shape: Shape) {
   return z.strictObject(shape, {
@@ -55,6 +60,11 @@ const annotations = {
 };
 
 const id = line.describe("Unique in the whole diagram. Relations and flows use it, so keep it when the name changes.");
+
+/** Not in an item, which is in the project of its system. */
+const inProject = {
+  project: line.optional().describe('Id of the project it belongs to, from "projects".'),
+};
 
 const elementBase = {
   id,
@@ -148,6 +158,7 @@ const system = object({
   name: line.refine((name) => fileName(name) !== "", {
     error: "The export file is named after this. Use at least one letter or digit.",
   }).describe("The export file is named after this, so it needs a letter or digit."),
+  ...inProject,
   ...boxKind,
   stack: orNotApplicable(line),
   repository: line.optional(),
@@ -160,11 +171,11 @@ const system = object({
 
 /** A database or queue outside any system can say which one is responsible for it. */
 const owner = { owner: orNotApplicable(line).describe("Id of the system responsible for creating and changing it.") };
-const sharedDatabase = object({ ...database.shape, ...owner }).meta({
+const sharedDatabase = object({ ...database.shape, ...inProject, ...owner }).meta({
   id: "sharedDatabase",
   description: "A database that does not belong to a single system.",
 });
-const sharedQueue = object({ ...queue.shape, ...owner }).meta({
+const sharedQueue = object({ ...queue.shape, ...inProject, ...owner }).meta({
   id: "sharedQueue",
   description: "A queue that does not belong to a single system.",
 });
@@ -195,6 +206,7 @@ const shape = object({
     .enum(SHAPE_FORMS, { error: `Unknown shape. Use one of: ${SHAPE_FORMS.join(", ")}.` })
     .describe("Only how it is drawn. It is never exported."),
   text: text.describe("What it says, such as a step of the logic, in one or more lines."),
+  ...inProject,
 }).meta({
   id: "shape",
   description: "A generic shape with a free text. Those that flows link to an element are its logic, step by step.",
@@ -204,13 +216,20 @@ const flow = object({
   id,
   from: line.describe("Id of the shape, system, item or shared resource where it starts."),
   to: line.describe("Id of the shape, system, item or shared resource it reaches."),
-  label: text
-    .regex(/^[^\r\n]*$/, { error: "This must be a single line. Remove the line breaks; longer text can go in a shape.", abort: true })
+  label: lineSaying("Remove the line breaks; longer text can go in a shape.")
     .optional()
     .describe('What makes the logic go this way, such as "yes".'),
 }).meta({
   id: "flow",
   description: "An arrow with a shape in at least one end. Between two elements, use a relation.",
+});
+
+const project = object({
+  id: line.describe('Unique in the whole diagram. "project" uses it, so keep it when the name changes.'),
+  name: lineSaying("Remove the line breaks."),
+}).meta({
+  id: "project",
+  description: "What the author builds as one thing. It can have several systems, and one repository can have several projects.",
 });
 
 /** The single definition of the diagram format. */
@@ -219,13 +238,14 @@ export const diagramSchema = object({
   name: line,
   objective: text.optional(),
   ...annotations,
+  projects: z.array(project).optional(),
   elements: z
     .array(oneOf([system, sharedDatabase, sharedQueue]))
     .describe("Systems and shared resources. Everything else goes in the items of a system."),
   relations: z.array(relation).optional(),
   shapes: z.array(shape).optional(),
   flows: z.array(flow).optional(),
-  layout: z.record(z.string(), z.unknown()).optional().describe("Visual positions and collapsed systems, by the id of an element or shape. Never exported."),
+  layout: z.record(z.string(), z.unknown()).optional().describe("Visual positions, collapsed systems and the size of the frames of the projects, by the id of an element, shape or project. Never exported."),
 }).meta({
   title: "boxspec diagram",
   description: "The format of a *.boxspec.json file. `boxspec validate` also checks ids, references and owners.",
@@ -264,6 +284,7 @@ export type SharedResource = z.infer<typeof sharedDatabase> | z.infer<typeof sha
 export type Relation = z.infer<typeof relation>;
 export type GenericShape = z.infer<typeof shape>;
 export type Flow = z.infer<typeof flow>;
+export type Project = z.infer<typeof project>;
 export type Annotations = Pick<Diagram, keyof typeof annotations>;
 export type Requirement = z.infer<typeof requirement>;
 export type Field = z.infer<typeof field>;
