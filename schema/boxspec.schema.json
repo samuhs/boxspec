@@ -32,6 +32,12 @@
         "$ref": "#/$defs/text"
       }
     },
+    "projects": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/project"
+      }
+    },
     "elements": {
       "type": "array",
       "items": {
@@ -68,7 +74,7 @@
       }
     },
     "layout": {
-      "description": "Visual positions and collapsed systems, by the id of an element or shape. Never exported.",
+      "description": "Visual positions, collapsed systems and the size of the frames of the projects, by the id of an element, shape or project. Never exported.",
       "type": "object",
       "propertyNames": {
         "type": "string"
@@ -119,6 +125,40 @@
       ],
       "additionalProperties": false,
       "description": "Something the format does not foresee, in the author's words."
+    },
+    "project": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "allOf": [
+            {
+              "pattern": "\\S"
+            },
+            {
+              "pattern": "^[^\\r\\n]*$"
+            }
+          ],
+          "description": "Unique in the whole diagram. \"project\" uses it, so keep it when the name changes.",
+          "$ref": "#/$defs/line"
+        },
+        "name": {
+          "allOf": [
+            {
+              "pattern": "\\S"
+            },
+            {
+              "pattern": "^[^\\r\\n]*$"
+            }
+          ],
+          "$ref": "#/$defs/text"
+        }
+      },
+      "required": [
+        "id",
+        "name"
+      ],
+      "additionalProperties": false,
+      "description": "What the author builds as one thing. It can have several systems, and one repository can have several projects."
     },
     "system": {
       "type": "object",
@@ -180,6 +220,10 @@
         "type": {
           "type": "string",
           "const": "system"
+        },
+        "project": {
+          "description": "Id of the project it belongs to, from \"projects\".",
+          "$ref": "#/$defs/line"
         },
         "kind": {
           "description": "What it is, such as api, worker, dag, frontend, agent, or any other word of the author.",
@@ -805,6 +849,10 @@
             "$ref": "#/$defs/line"
           }
         },
+        "project": {
+          "description": "Id of the project it belongs to, from \"projects\".",
+          "$ref": "#/$defs/line"
+        },
         "owner": {
           "description": "Id of the system responsible for creating and changing it.",
           "anyOf": [
@@ -906,6 +954,10 @@
             ],
             "additionalProperties": false
           }
+        },
+        "project": {
+          "description": "Id of the project it belongs to, from \"projects\".",
+          "$ref": "#/$defs/line"
         },
         "owner": {
           "description": "Id of the system responsible for creating and changing it.",
@@ -1061,6 +1113,10 @@
         "text": {
           "description": "What it says, such as a step of the logic, in one or more lines.",
           "$ref": "#/$defs/text"
+        },
+        "project": {
+          "description": "Id of the project it belongs to, from \"projects\".",
+          "$ref": "#/$defs/line"
         }
       },
       "required": [

@@ -12,13 +12,15 @@ export function checkConsistency(root: unknown): Finding[] {
   const relations = pathsIn(root, ["relations"]);
   const shapes = pathsIn(root, ["shapes"]);
   const flows = pathsIn(root, ["flows"]);
+  const projects = pathsIn(root, ["projects"]);
   return [
-    ...checkIds(root, [...elements, ...relations, ...shapes, ...flows]),
+    ...checkIds(root, [...projects, ...elements, ...relations, ...shapes, ...flows]),
     ...checkFileNames(root),
     ...checkExistingSystems(root),
     ...checkOwners(root),
     ...checkExistingOwners(root),
     ...checkRequirements(root, elements),
+    ...checkProjects(root, projects, [...pathsIn(root, ["elements"]), ...shapes]),
     ...checkRelationEnds(root, elements, relations, shapes),
     ...checkFlowEnds(root, elements, flows, shapes),
     ...checkRelationEndpoints(root, elements, relations),
@@ -50,6 +52,17 @@ function checkExistingSystems(root: unknown): Finding[] {
         .filter((path) => ["build", "change"].includes(valueAt(root, path) as string))
         .map((path) => ({ path, message }));
     });
+}
+
+function checkProjects(root: unknown, projects: Path[], members: Path[]): Finding[] {
+  const known = idsAt(root, projects);
+  return members.flatMap((member) => {
+    const path = [...member, "project"];
+    const id = valueAt(root, path);
+    if (typeof id !== "string" || id.trim() === "" || known.has(id)) return [];
+    const message = `No project has the id ${JSON.stringify(id)}. Correct the id, or add the project to "projects".`;
+    return [{ path, message }];
+  });
 }
 
 function checkOwners(root: unknown): Finding[] {
@@ -123,9 +136,10 @@ function checkRequirements(root: unknown, owners: Path[]): Finding[] {
 
 function checkRelationEnds(root: unknown, elements: Path[], relations: Path[], shapes: Path[]): Finding[] {
   const shapeIds = idsAt(root, shapes);
+  const projectIds = idsAt(root, pathsIn(root, ["projects"]));
   return unknownEnds(root, relations, idsAt(root, elements)).map(({ path, id }) => ({
     path,
-    message: shapeIds.has(id)
+    message: projectIds.has(id) ? endsAtProject(id) : shapeIds.has(id)
       ? `${JSON.stringify(id)} is a shape, and a relation links only elements. Move this to "flows", or change the id.`
       : `No element has the id ${JSON.stringify(id)}. Correct the id, or add the element.`,
   }));
@@ -135,9 +149,12 @@ function checkRelationEnds(root: unknown, elements: Path[], relations: Path[], s
 function checkFlowEnds(root: unknown, elements: Path[], flows: Path[], shapes: Path[]): Finding[] {
   const elementIds = idsAt(root, elements);
   const shapeIds = idsAt(root, shapes);
+  const projectIds = idsAt(root, pathsIn(root, ["projects"]));
   const unknown = unknownEnds(root, flows, new Set([...elementIds, ...shapeIds])).map(({ path, id }) => ({
     path,
-    message: `No element or shape has the id ${JSON.stringify(id)}. Correct the id, or add what it should be.`,
+    message: projectIds.has(id)
+      ? endsAtProject(id)
+      : `No element or shape has the id ${JSON.stringify(id)}. Correct the id, or add what it should be.`,
   }));
   const isElement = (path: Path) => elementIds.has(valueAt(root, path)) && !shapeIds.has(valueAt(root, path));
   const withoutShape = flows
@@ -147,6 +164,10 @@ function checkFlowEnds(root: unknown, elements: Path[], flows: Path[], shapes: P
       message: 'No end of this flow is a shape. Move it to "relations", or point one of its ends to a shape.',
     }));
   return [...unknown, ...withoutShape];
+}
+
+function endsAtProject(id: string): string {
+  return `${JSON.stringify(id)} is a project, and an arrow links only what is in it. Use the id of one of its parts.`;
 }
 
 function idsAt(root: unknown, owners: Path[]): Set<unknown> {
