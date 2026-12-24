@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type FocusEvent, type KeyboardEvent, type ReactNode } from "react";
+import { Fragment, useEffect, useId, useRef, useState, type FocusEvent, type KeyboardEvent, type ReactNode } from "react";
 import { isStyleField, type Diagram, type Target } from "../core/index.js";
 import {
   fieldsOf,
@@ -17,6 +17,7 @@ import {
 import { IconButton } from "./icon-button.js";
 import "./panel.css";
 import { Refused } from "./refused.js";
+import { ShapeIcon, shapeOfPart } from "./shapes.js";
 import { StyleBar, StyleDetails } from "./style-bar.js";
 import { isDraftOf, type FieldDraft, type Session, type SessionState } from "./session.js";
 
@@ -80,10 +81,12 @@ export function Panel({ session, state, diagram, part, isOpen, onClose, wanted, 
   );
   if (!isOpen) return typedElsewhere && <div className="closed-panel card">{typedElsewhere}</div>;
   const isDiagram = type === "diagram";
+  const shape = shapeOfPart(part);
   const isStopped = state.trouble !== undefined;
   return (
     <aside ref={panel} className="panel card" aria-label={`Fields of ${title}`}>
       <header>
+        {shape && <ShapeIcon shape={shape} />}
         <h2>{isDiagram ? "Diagram" : name}</h2>
         <kbd title="F4 goes to these fields and back">F4</kbd>
         <IconButton icon="close" label="Close fields" tip="left" onClick={onClose} />
@@ -109,23 +112,33 @@ export function Panel({ session, state, diagram, part, isOpen, onClose, wanted, 
         </p>
       )}
       {typedElsewhere}
-      {fieldsOf(diagram, part).map((spec) => {
+      {fieldsOf(diagram, part).map((spec, index, all) => {
+        const heading = index > 0 && headingBefore(spec.field, all);
         const draft = state.fields.find((other) => isDraftOf(other, target, spec.field));
         return (
-          <Field
-            // The controls of another part are other controls.
-            key={`${key} ${spec.field}`}
-            spec={spec}
-            part={part}
-            draft={draft}
-            session={session}
-            // What was being typed can still be finished.
-            isStopped={isStopped && (!draft || draft.isSaved === true)}
-          />
+          // The controls of another part are other controls.
+          <Fragment key={`${key} ${spec.field}`}>
+            {heading && <h3>{heading}</h3>}
+            <Field
+              spec={spec}
+              part={part}
+              draft={draft}
+              session={session}
+              // What was being typed can still be finished.
+              isStopped={isStopped && (!draft || draft.isSaved === true)}
+            />
+          </Fragment>
         );
       })}
     </aside>
   );
+}
+
+/** What is decided about a part comes first, and then what it links or what it is called, and what is said about it. */
+function headingBefore(field: string, all: FieldSpec[]): string | undefined {
+  if (field === "from") return "Ends";
+  if (field === "name") return "Name and notes";
+  return field === "notes" && !all.some((other) => other.field === "name") ? "Notes" : undefined;
 }
 
 const CONTROLS = "input:enabled, textarea:enabled, select:enabled, button:enabled";

@@ -10,6 +10,7 @@ import {
 } from "../core/index.js";
 import { THE_DIAGRAM, type Part } from "./fields.js";
 import type { Session, SessionState } from "./session.js";
+import { kindClass, ShapeIcon, shapeOfPart } from "./shapes.js";
 import { Shortcuts } from "./shortcuts.js";
 
 interface Props {
@@ -42,6 +43,7 @@ export function QuickLine({ session, state, diagram, selected, isGone, onSelect,
   // What was typed for one box must not go to another place without the author saying so.
   const isLost = isGone && text.trim() !== "";
   const cannot = trouble ? STOPPED : isLost ? LOST : plan.problem;
+  const shape = selected && shapeOfPart(selected);
   const isRefused = state.line.isRefused && cannot !== undefined;
 
   // The line goes along with the selection, unless the box is gone.
@@ -98,7 +100,8 @@ export function QuickLine({ session, state, diagram, selected, isGone, onSelect,
 
   return (
     <div className={`quick-line card ${text.trim() ? "has-text" : ""}`}>
-      <label htmlFor="quick-text" title={`What is typed here is for ${about}`}>
+      <label htmlFor="quick-text" className={shape && kindClass(shape)} title={`What is typed here is for ${about}`}>
+        {shape && <ShapeIcon shape={shape} />}
         <span className="for-screen-readers">Quick text for</span> <b>{isLost ? "a box that is not there" : about}</b>
       </label>
       <textarea

@@ -47,7 +47,14 @@ export function CopyButtons({ diagram }: { diagram: Diagram }) {
           <div key={group.label} role="group" aria-label={group.label} className="copy-group">
             <p aria-hidden="true">{group.label}</p>
             {group.files.map((file) => (
-              <button key={file.path} type="button" title={file.path} onClick={() => copy(file)}>
+              <button
+                key={file.path}
+                type="button"
+                className={copied?.path === file.path ? "copied" : undefined}
+                title={file.path}
+                onClick={() => copy(file)}
+              >
+                <Icon name={copied?.path === file.path ? "done" : "copy"} />
                 Copy {nameOf(file)}
               </button>
             ))}

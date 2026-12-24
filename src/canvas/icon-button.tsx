@@ -25,6 +25,7 @@ const ICONS = {
   search: <path d="M13 13l3.500 3.500M9 14A5 5 0 1 0 9 4a5 5 0 0 0 0 10z" />,
   copy: <path d="M7 7h9v9.500H7zM13 7V3.500H4V13h3" />,
   export: <path d="M10 3v9M6.500 8.500 10 12l3.500-3.500M3.500 12.500V16h13v-3.500" />,
+  done: <path d="M4 10.500l4 4 8-9" />,
   arrow: <path d="M6 8l4 4 4-4" />,
 };
 
@@ -42,15 +43,22 @@ interface Props extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, "children"
   label: string;
   /** The key that does the same, as the author sees it on the keyboard. */
   shortcut?: string;
+  /** A word of the name, shown beside the icon in a wide window. */
+  text?: string;
   /** Where the name shows, if below would be outside the window. */
   tip?: "below" | "above" | "left" | "corner";
   ref?: Ref<HTMLButtonElement>;
 }
 
-export function IconButton({ icon, label, shortcut, tip = "below", ...rest }: Props) {
+export function IconButton({ icon, label, shortcut, text, tip = "below", ...rest }: Props) {
   return (
     <button type="button" className="icon-button" aria-label={label} {...rest}>
       <Icon name={icon} />
+      {text && (
+        <span className="icon-text" aria-hidden="true">
+          {text}
+        </span>
+      )}
       <span className={`tip ${tip}`} aria-hidden="true">
         {label}
         {shortcut && <kbd>{shortcut}</kbd>}

@@ -101,11 +101,12 @@ export function Toolbar(props: Props) {
       </div>
 
       <div className="tools modes" role="group" aria-label="What the mouse does">
-        <IconButton icon="select" label="Select and move" aria-pressed={mode === "select"} onClick={() => onMode("select")} />
-        <IconButton icon="pan" label="Move the view" aria-pressed={mode === "pan"} onClick={() => onMode("pan")} />
+        <IconButton icon="select" label="Select and move" text="Select" aria-pressed={mode === "select"} onClick={() => onMode("select")} />
+        <IconButton icon="pan" label="Move the view" text="Move" aria-pressed={mode === "pan"} onClick={() => onMode("pan")} />
         <IconButton
           icon="link"
           label="Link two boxes"
+          text="Link"
           aria-pressed={mode === "link"}
           disabled={isStopped}
           onClick={() => onMode("link")}
@@ -113,6 +114,7 @@ export function Toolbar(props: Props) {
         <IconButton
           icon="paint"
           label="Repeat a style on other boxes"
+          text="Style"
           aria-pressed={mode === "paint"}
           disabled={isStopped}
           onClick={() => onMode("paint")}

@@ -25,6 +25,7 @@ import { useRemembered } from "./remembered.js";
 import { Rename } from "./rename.js";
 import { copyingStyle, previewing, styleSource, type StyleSource } from "./restyle.js";
 import { whatIsTyped, type Session, type SessionState } from "./session.js";
+import { ShapeIcon } from "./shapes.js";
 import { Toolbar, type BoxActions, type MouseMode } from "./toolbar.js";
 import { useView } from "./view.js";
 import { Zoom } from "./zoom.js";
@@ -244,7 +245,14 @@ function OpenSheet({ diagram, file, session }: Props) {
         />
         {isEmpty(diagram) && !diagram.projects?.length && (
           <Notice title="This diagram is empty.">
-            <p>
+            <div className="sample" aria-hidden="true">
+              <ShapeIcon shape="frontend" />
+              <SampleArrow />
+              <ShapeIcon shape="api" />
+              <SampleArrow />
+              <ShapeIcon shape="database" />
+            </div>
+            <p className="first-steps">
               Drag a shape here, or type a system and its stack below, such as <code>orders-api: Python, FastAPI</code>,
               and press Enter.
             </p>
@@ -313,6 +321,14 @@ function OpenSheet({ diagram, file, session }: Props) {
         </div>
       </div>
     </div>
+  );
+}
+
+function SampleArrow() {
+  return (
+    <svg className="sample-arrow" viewBox="0 0 52 16">
+      <path d="M2 8h46M42 2l6 6-6 6" />
+    </svg>
   );
 }
 
