@@ -232,6 +232,29 @@ const project = object({
   description: "What the author builds as one thing. It can have several systems, and one repository can have several projects.",
 });
 
+const color = (what: string) => ({ description: `As "#rrggbb". ${what}`, examples: ["#dbe7fd"] });
+
+/**
+ * What the page writes about each thing that it draws. It is only described, and never checked: a file can have
+ * anything here and stay valid, and the drawing ignores what it cannot use.
+ */
+const drawn = z.unknown().meta({
+  id: "drawn",
+  description: "How one thing is drawn. Whatever is missing or wrong is drawn as if it was not here.",
+  properties: {
+    x: { description: "Position, together with \"y\". Leave both out, and the page chooses a place." },
+    y: { description: "Position, together with \"x\"." },
+    width: { description: "Of the frame of a project." },
+    height: { description: "Of the frame of a project." },
+    collapsed: { description: "Whether a system hides its items." },
+    fillColor: color("The inside of a box. An arrow has none."),
+    lineColor: color("The border of a box, or the whole arrow."),
+    textColor: color("The text. Without it, the page chooses one that can be read on the fill."),
+    lineType: { description: "How the border or the arrow is drawn.", examples: ["solid", "dashed", "dotted"] },
+    lineWidth: { description: "In pixels, from 1 to 8.", examples: [2] },
+  },
+});
+
 /** The single definition of the diagram format. */
 export const diagramSchema = object({
   formatVersion: z.literal(FORMAT_VERSION),
@@ -245,7 +268,10 @@ export const diagramSchema = object({
   relations: z.array(relation).optional(),
   shapes: z.array(shape).optional(),
   flows: z.array(flow).optional(),
-  layout: z.record(z.string(), z.unknown()).optional().describe("Visual positions, collapsed systems and the size of the frames of the projects, by the id of an element, shape or project. Never exported."),
+  layout: z
+    .record(z.string(), drawn)
+    .optional()
+    .describe("Positions, colors and lines, by the id of an element, item, shape, project, relation or flow. Never exported."),
 }).meta({
   title: "boxspec diagram",
   description: "The format of a *.boxspec.json file. `boxspec validate` also checks ids, references and owners.",

@@ -4,6 +4,7 @@ import { fileName } from "./file-name.js";
 import { isObject, rewriteJson } from "./json-text.js";
 import { parseDiagram, type Problem } from "./parse.js";
 import { valueAt, type Path } from "./path.js";
+import { isArrowId, NO_FILL, readStyleValue, STYLE_FIELDS, type StyleField } from "./style.js";
 import { flowTitle, isSystem, projectIdOf, projectOf, relationTitle, resolveFlows, resolveRelations, shapeName, type Item } from "./resolved-diagram.js";
 import { shorten } from "./text.js";
 
@@ -15,6 +16,15 @@ const target = z.discriminatedUnion("kind", [
   z.strictObject({ kind: z.literal("flow"), id: z.string() }),
   z.strictObject({ kind: z.literal("project"), id: z.string() }),
 ]);
+
+/** A color can be written as the author does it. Null takes the value out, back to how it is drawn without one. */
+const styleChange = z.strictObject({
+  fillColor: z.string().nullable().optional(),
+  lineColor: z.string().nullable().optional(),
+  textColor: z.string().nullable().optional(),
+  lineType: z.string().nullable().optional(),
+  lineWidth: z.number().nullable().optional(),
+} satisfies Record<StyleField, z.ZodType>);
 
 const operation = z.discriminatedUnion("op", [
   z.strictObject({
@@ -64,6 +74,7 @@ const operation = z.discriminatedUnion("op", [
       }),
     ),
   }),
+  z.strictObject({ op: z.literal("style"), target, style: styleChange }),
 ]);
 
 /** What an operation changes: the diagram itself, an element with its items, a relation, a shape, a flow or a project. */
@@ -131,6 +142,8 @@ function apply(diagram: Diagram, operation: Operation): Done {
       return remove(diagram, operation.target);
     case "place":
       return place(diagram, operation.layout);
+    case "style":
+      return restyle(diagram, operation.target, operation.style);
   }
 }
 
@@ -256,6 +269,7 @@ function remove(diagram: Diagram, target: Target): Done {
   if (target.kind === "relation") {
     findRelation(diagram, target.id);
     diagram.relations = diagram.relations!.filter(({ id }) => id !== target.id);
+    forget(diagram, new Set([target.id]));
     return { summary: `Removed ${name}.` };
   }
   if (target.kind === "project") {
@@ -265,6 +279,7 @@ function remove(diagram: Diagram, target: Target): Done {
   if (target.kind === "flow") {
     findFlow(diagram, target.id);
     diagram.flows = diagram.flows!.filter(({ id }) => id !== target.id);
+    forget(diagram, new Set([target.id]));
     return { summary: `Removed ${name}.` };
   }
   if (target.kind === "shape") {
@@ -298,13 +313,20 @@ function remove(diagram: Diagram, target: Target): Done {
   return { summary: `Removed ${removed}.${cleared}` };
 }
 
+/** Takes out what is saved about how each of these is drawn. */
+function forget(diagram: Diagram, gone: Set<string>): void {
+  const { layout } = diagram;
+  if (layout) diagram.layout = Object.fromEntries(Object.entries(layout).filter(([id]) => !gone.has(id)));
+}
+
 /** Takes out the places of what is gone and all that is linked to it, and says how much that was. */
 function removeWith(diagram: Diagram, gone: Set<string>): { relations: number; flows: number } {
   const isLeft = ({ from, to }: { from: string; to: string }) => !gone.has(from) && !gone.has(to);
-  const { relations = [], flows = [], layout } = diagram;
+  const { relations = [], flows = [] } = diagram;
   if (diagram.relations) diagram.relations = relations.filter(isLeft);
   if (diagram.flows) diagram.flows = flows.filter(isLeft);
-  if (layout) diagram.layout = Object.fromEntries(Object.entries(layout).filter(([id]) => !gone.has(id)));
+  const arrows = [...relations, ...flows].filter((arrow) => !isLeft(arrow)).map(({ id }) => id);
+  forget(diagram, new Set([...gone, ...arrows]));
   return {
     relations: relations.length - (diagram.relations?.length ?? 0),
     flows: flows.length - (diagram.flows?.length ?? 0),
@@ -319,6 +341,9 @@ function inWords(parts: string[]): string {
 function count(amount: number, name: string): string[] {
   return amount === 0 ? [] : [`${amount} ${name}${amount === 1 ? "" : "s"}`];
 }
+
+/** What to change in the style of something. */
+export type StyleChange = Extract<Operation, { op: "style" }>["style"];
 
 /** Positions to save, by the id of an element, shape or project. */
 export type Places = Extract<Operation, { op: "place" }>["layout"];
@@ -351,6 +376,39 @@ function place(diagram: Diagram, places: Places): Done {
     ...count(summaries.length - boxes, "project"),
   ];
   return { summary: `Saved the place of ${inWords(parts)}.` };
+}
+
+/** Changes only how something is drawn, and never where: what has no position still has none. */
+function restyle(diagram: Diagram, target: Target, style: StyleChange): Done {
+  if (target.kind === "diagram") throw new Refusal("The diagram itself has no style.");
+  const name = labelOf(diagram, target);
+  const saved = new Map(Object.entries(diagram.layout ?? {}));
+  const old = saved.get(target.id);
+  const entry: Record<string, unknown> = isObject(old) ? { ...old } : {};
+  const written: string[] = [];
+  const cleared: string[] = [];
+  for (const field of STYLE_FIELDS) {
+    const value = style[field];
+    if (value === undefined) continue;
+    if (value === null) {
+      if (Object.hasOwn(entry, field)) cleared.push(field);
+      delete entry[field];
+      continue;
+    }
+    if (field === "fillColor" && isArrowId(diagram, target.id)) throw new Refusal(NO_FILL);
+    const read = readStyleValue(field, value);
+    if (!read.ok) throw new Refusal(read.reason);
+    entry[field] = read.value;
+    written.push(`${field} ${read.value}`);
+  }
+  if (Object.keys(entry).length > 0) saved.set(target.id, entry);
+  else if (cleared.length > 0) saved.delete(target.id);
+  if (saved.size > 0) diagram.layout = Object.fromEntries(saved);
+  else if (cleared.length > 0) delete diagram.layout;
+  const isDefault = written.length === 0 && STYLE_FIELDS.every((field) => !Object.hasOwn(entry, field));
+  if (isDefault) return { selected: target, summary: `Put ${name} back to the default style.` };
+  const changes = [...written, ...cleared.map((field) => `no ${field}`)];
+  return { selected: target, summary: `Changed the style of ${name}: ${changes.join(", ")}.` };
 }
 
 type Element = Diagram["elements"][number] | Item;

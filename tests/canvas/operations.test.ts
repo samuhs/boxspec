@@ -388,3 +388,87 @@ test("a change to a project that the diagram does not accept is refused in plain
   }
   expect(text()).toBe(before);
 });
+
+test("a style is written beside the place, in one form, and goes away with what it is of", async () => {
+  const folder = tempFolder();
+  const items = [{ id: "create", type: "endpoint", name: "POST /orders" }];
+  const elements = [{ id: "shop", type: "system", name: "shop", items }, { id: "rates", type: "database", name: "rates" }];
+  const diagram = {
+    formatVersion: 1,
+    name: "Test",
+    elements,
+    relations: [{ id: "reads", from: "create", to: "rates" }],
+    shapes: [{ id: "note", shape: "circle", text: "nota" }],
+    flows: [{ id: "starts", from: "create", to: "note" }],
+  };
+  writeDiagram(folder, { ...diagram, layout: { shop: { x: 1, y: 2, mine: true } } });
+  const { apply, text, post, read } = await serve(folder, "test.boxspec.json");
+  const now = () => JSON.parse(text());
+  const style = (kind: string, id: string, change: object) => ({ op: "style", target: { kind, id }, style: change });
+  const original = text();
+
+  expect(await apply(style("element", "shop", { fillColor: " ABC ", lineColor: "rgb(10, 20, 30)", lineType: "dotted" }))).toMatchObject({
+    status: 200,
+    selected: element("shop"),
+    summary: "Changed the style of system shop: fillColor #aabbcc, lineColor #0a141e, lineType dotted.",
+  });
+  expect(now().layout).toEqual({ shop: { x: 1, y: 2, mine: true, fillColor: "#aabbcc", lineColor: "#0a141e", lineType: "dotted" } });
+  expect((await apply(style("element", "shop", { lineType: null, textColor: "1, 2, 3" }))).summary).toBe(
+    "Changed the style of system shop: textColor #010203, no lineType.",
+  );
+  const all = { fillColor: null, lineColor: null, textColor: null, lineType: null, lineWidth: null };
+  expect((await apply(style("element", "shop", all))).summary).toBe("Put system shop back to the default style.");
+  expect(text()).toBe(original);
+
+  // What has no place gets none, and an arrow never has one.
+  await apply(style("element", "create", { fillColor: "#fff" }), style("flow", "starts", { lineWidth: 2 }));
+  await apply(style("relation", "reads", { lineColor: "#123456" }), style("shape", "note", { lineWidth: 1 }));
+  expect(now().layout).toEqual({
+    shop: { x: 1, y: 2, mine: true },
+    create: { fillColor: "#ffffff" },
+    starts: { lineWidth: 2 },
+    reads: { lineColor: "#123456" },
+    note: { lineWidth: 1 },
+  });
+  await apply({ op: "remove", target: { kind: "relation", id: "reads" } });
+  expect(Object.keys(now().layout)).toEqual(["shop", "create", "starts", "note"]);
+  await apply({ op: "remove", target: { kind: "shape", id: "note" } });
+  expect(Object.keys(now().layout)).toEqual(["shop", "create"]);
+  await post("/api/undo", { revision: (await read()).revision });
+  await apply({ op: "remove", target: { kind: "flow", id: "starts" } });
+  expect(Object.keys(now().layout)).toEqual(["shop", "create", "note"]);
+  await apply({ op: "remove", target: element("shop") });
+  expect(now().layout).toEqual({ note: { lineWidth: 1 } });
+  // The last style takes the whole layout with it.
+  await apply(style("shape", "note", all));
+  expect(now().layout).toBeUndefined();
+});
+
+test("a style that cannot be drawn is refused in plain words, and nothing else reaches the file", async () => {
+  const folder = tempFolder();
+  const elements = ["a", "b"].map((id) => ({ id, type: "system", name: id }));
+  writeDiagram(folder, { formatVersion: 1, name: "Test", elements, relations: [{ id: "r", from: "a", to: "b" }] });
+  const { apply, text } = await serve(folder, "test.boxspec.json");
+  const before = text();
+  const style = (target: object, change: object) => ({ op: "style", target, style: change });
+  const notColor = (written: string) => `"${written}" is not a color. Use hex, such as #dbe7fd, or RGB, such as 10, 20, 30.`;
+  const refusals: [object, string][] = [
+    [style(element("a"), { fillColor: "red" }), notColor("red")],
+    [style(element("a"), { fillColor: "#12" }), notColor("#12")],
+    [style(element("a"), { fillColor: "url(//x)" }), notColor("url(//x)")],
+    [style(element("a"), { fillColor: "#fff;background:red" }), notColor("#fff;background:red")],
+    [style(element("a"), { fillColor: "#fff8" }), "A color cannot be transparent."],
+    [style(element("a"), { fillColor: "rgba(1, 2, 3, 0.5)" }), "A color cannot be transparent."],
+    [style(element("a"), { fillColor: "1, 2, 256" }), "Each number of an RGB color goes from 0 to 255."],
+    [style(element("a"), { lineType: "double" }), "Use one of: solid, dashed, dotted."],
+    [style(element("a"), { lineWidth: 0 }), "Use a number from 1 to 8."],
+    [style({ kind: "relation", id: "r" }, { fillColor: "#fff" }), "An arrow has no fill."],
+    [style({ kind: "diagram" }, { fillColor: "#fff" }), "The diagram itself has no style."],
+    [style(element("gone"), { fillColor: "#fff" }), 'No element has the id "gone". It may have been removed.'],
+  ];
+  for (const [operation, reason] of refusals) {
+    expect(await apply(operation)).toMatchObject({ status: 422, messages: [expect.stringContaining(reason)] });
+  }
+  expect((await apply(style(element("a"), { position: "fixed" }))).status).toBe(400);
+  expect(text()).toBe(before);
+});
