@@ -169,7 +169,7 @@ test.each<[about: Id | undefined, text: string, reason: string]>([
   ["shop", "db: PostgreSQL", 'Write a name after "db", such as "db name: value".'],
   ["shop", "post /orders", "Write the method in capital letters: POST /orders"],
   ["shop", "POST orders", 'Write the route after POST, starting with "/".'],
-  ["part", "OrderService: valida", "A component takes only lines that start with kind:, status:, note:, -> or ?."],
+  ["part", "OrderService: valida", "A component takes only lines that start with kind:, status:, note:, step, -> or ?."],
   ["part", "status: done", "status of Part: Unknown status. Use one of: build, change, existing."],
   ["buy", "-> event", "No box is named event. There is: events."],
   ["buy", "timeout: 1 s", '"timeout" is for a relation, and POST /buy is an endpoint.'],
@@ -528,7 +528,7 @@ test("suggestions complete the line, with the owners by name", async () => {
   const { folder, page } = await openShop();
   await startLine(page, "rates");
   const suggestions = page.getByRole("group", { name: "Suggestions" }).getByRole("button");
-  await expect.poll(() => suggestions.allInnerTexts()).toEqual(["entities:", "owner:", "status:", "note:", "->", "?"]);
+  await expect.poll(() => suggestions.allInnerTexts()).toEqual(["entities:", "owner:", "status:", "note:", "step", "->", "?"]);
   await page.keyboard.type("ow");
   await page.keyboard.press("Tab");
   await page.keyboard.press("Enter");
@@ -617,7 +617,7 @@ test("the list of shortcuts is one click away and has the same lines as the guid
   const rows = section.split("\n").filter((row) => row.startsWith("|")).slice(2);
   // The second column has what is typed.
   expect(rows.flatMap((row) => [...row.split(" | ")[1]!.matchAll(/`([^`]+)`/g)].map(([, code]) => code))).toEqual(examples);
-  expect(examples).toHaveLength(31);
+  expect(examples).toHaveLength(34);
 
   await page.keyboard.press("Escape");
   await dialog.waitFor({ state: "hidden" });

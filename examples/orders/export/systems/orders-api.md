@@ -22,6 +22,13 @@ Requirements: p95 300 ms; disponibilidade 99,9%
 - Requirements: p95 1,5 s
 - Relations: OrderService
 - Business note: rejeita pedido sem estoque
+- Logic:
+  1. consulta o estoque do sku
+  2. tem estoque?
+     - sim:
+       1. calcula o total, com o cupom, e grava o pedido
+     - não:
+       1. responde 409
 
 ### GET /orders/{order_id}
 - Protocol: HTTP

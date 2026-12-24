@@ -133,9 +133,25 @@
       "questions": ["avisa também quando a volta vem de um pedido cancelado?"]
     }
   ],
+  "shapes": [
+    { "id": "check-stock", "shape": "rectangle", "text": "consulta o estoque do sku" },
+    { "id": "has-stock", "shape": "diamond", "text": "tem estoque?" },
+    { "id": "save-order", "shape": "rectangle", "text": "calcula o total, com o cupom, e grava o pedido" },
+    { "id": "refuse", "shape": "circle", "text": "responde 409" }
+  ],
+  "flows": [
+    { "id": "create-starts", "from": "create-order", "to": "check-stock" },
+    { "id": "check-decides", "from": "check-stock", "to": "has-stock" },
+    { "id": "decides-save", "from": "has-stock", "to": "save-order", "label": "sim" },
+    { "id": "decides-refuse", "from": "has-stock", "to": "refuse", "label": "não" }
+  ],
   "layout": {
     "orders-api": { "x": 40, "y": 80 },
     "create-order": { "x": 60, "y": 120 },
+    "check-stock": { "x": -260, "y": 140 },
+    "has-stock": { "x": -262, "y": 240 },
+    "save-order": { "x": -330, "y": 364 },
+    "refuse": { "x": -110, "y": 356 },
     "stock-api": { "x": 480, "y": 80 }
   }
 }

@@ -56,14 +56,28 @@ Arraste uma forma da paleta `Shapes`, à esquerda, para o desenho. Onde ela é s
 | System, para um serviço de terceiros ou outro sem `kind` | System sem `kind` | Recusado, com o motivo |
 | Database, Queue | Shared resource | Banco ou fila do system |
 | Endpoint, Tool, Component | Recusado, com o motivo | Item do system |
+| Rectangle, Circle, Triangle, Diamond | Shape com texto livre | O mesmo, por cima do system, sem fazer parte dele |
 
 - **Enquanto você arrasta**, a tela mostra o que será criado, ou por que não pode ser. `Esc` desiste.
-- **Um clique na forma**, ou `Enter` nela, cria a caixa no system selecionado, ou no system do item selecionado. Sem nenhum dos dois, cria no desenho.
+- **Um clique na forma**, ou `Enter` nela, cria a caixa no system selecionado, ou no system do item selecionado. Sem nenhum dos dois, cria no desenho. Uma forma genérica é criada depois da caixa ou do shape selecionado, já ligada por um flow.
 - **A caixa nasce com um nome provisório**, como `api` ou `GET /path`, já selecionado: digite o nome e use `Enter`. `Esc` mantém o provisório. Para desistir da caixa, use `Undo`.
 - **O `id` vem do nome provisório** e não muda depois.
 - **Cada tipo de caixa tem um desenho próprio.** Um system ou componente sem `kind`, ou com um que não é um dos cinco conhecidos, usa o desenho comum. O texto do `kind`, se houver, aparece na caixa.
 
-Para mover um system ou shared resource, arraste-o pelo título. Para ligar duas caixas com o mouse, passe sobre a primeira e arraste o ponto da borda direita até a segunda, ou use `Link two boxes`, no alto, e clique nas duas. Soltar a linha fora de uma caixa não cria nada, nem soltar um item no fundo do seu próprio system: para isso, use `Link two boxes` ou o texto rápido. A vista fica parada enquanto você arrasta a linha: para chegar a uma caixa que não aparece, use a roda do mouse sem soltar, ou `Link two boxes`. `Move the view` faz o mouse mover só a vista.
+### Detalhar com formas genéricas
+
+As formas do grupo `Generic` explicam o que as outras caixas não dizem, como a pseudológica de um endpoint. Para três passos:
+
+- **Com o mouse:** clique no endpoint. Depois, para cada passo, clique em `Rectangle`, digite o texto e use `Enter`. Cada um já nasce ligado ao anterior.
+- **Com o teclado:** selecione o endpoint, use `Enter` e digite uma linha por passo: `step valida estoque`, `step calcula o total`, `step grava o pedido`.
+
+No texto de um shape, `Enter` confirma, `Shift+Enter` quebra a linha e `Esc` mantém o que havia. `F2` abre o texto de novo. A forma cresce com ele.
+
+Ligar um shape a qualquer caixa cria um flow, e não uma relation. O texto do flow, como `sim` ou `não`, fica no campo `Label` ou na linha `label: sim`. Apagar um shape apaga os seus flows. Os outros shapes ficam. Mover um system não move os shapes em volta dele.
+
+### Mover e ligar
+
+Para mover um system, shared resource ou shape, arraste-o. Um system é arrastado pelo título. Para ligar duas caixas com o mouse, passe sobre a primeira e arraste o ponto da borda direita até a segunda, ou use `Link two boxes`, no alto, e clique nas duas. Soltar a linha fora de uma caixa não cria nada, nem soltar um item no fundo do seu próprio system: para isso, use `Link two boxes` ou o texto rápido. A vista fica parada enquanto você arrasta a linha: para chegar a uma caixa que não aparece, use a roda do mouse sem soltar, ou `Link two boxes`. `Move the view` faz o mouse mover só a vista.
 
 A paleta e o painel de campos podem ser fechados e abertos pelos botões do alto. A escolha vale ao recarregar a página, mas não quando o comando é iniciado de novo, porque o endereço muda.
 
@@ -71,18 +85,18 @@ A tela também cria e descreve tudo por [texto rápido](#texto-rápido), na linh
 
 | Tecla | O que faz |
 |---|---|
-| `Enter` | No desenho ou em uma caixa, vai para a linha de texto rápido. Na linha, aplica o que foi digitado |
-| `Shift+Enter` | Na linha, começa outra. Todas são aplicadas juntas |
-| `Esc` | Na linha, volta de uma relation para a caixa onde ela começa, sobe de um item para o seu system, e dele para o desenho. O texto continua lá |
-| `Tab` | Vai para a próxima caixa ou relation e a seleciona. Na linha, vai para as sugestões |
+| `Enter` | No desenho ou em uma caixa, vai para a linha de texto rápido. Na linha ou no texto de um shape, aplica o que foi digitado |
+| `Shift+Enter` | Na linha, começa outra. Todas são aplicadas juntas. No texto de um shape, quebra a linha |
+| `Esc` | Na linha, volta de uma relation, de um flow ou de um shape para a caixa de onde vem, sobe de um item para o seu system, e dele para o desenho. O texto continua lá |
+| `Tab` | Vai para a próxima caixa, shape, relation ou flow e seleciona. Na linha, vai para as sugestões |
 | `F4` | Vai para os campos do que está selecionado e, de lá, para a caixa |
-| `F2` | Renomeia: `Enter` confirma e `Esc` desiste. O `id` não muda |
+| `F2` | Renomeia ou, em um shape, muda o texto: `Enter` confirma e `Esc` desiste. O `id` não muda |
 | Setas | Na paleta, vão de uma forma a outra. `Enter` cria a caixa |
 | `Espaço` | Recolhe ou expande um system |
-| `Delete` ou `Backspace` | Apaga a relation ou a caixa, com seus itens e as relations ligadas a eles, e limpa o `owner` que apontava para ela |
+| `Delete` ou `Backspace` | Apaga a relation, o flow, o shape ou a caixa, com seus itens e as relations e os flows ligados a eles, e limpa o `owner` que apontava para ela |
 | `Ctrl+Z` e `Ctrl+Shift+Z` (`Cmd` no Mac) | Desfaz e refaz, enquanto o comando roda |
 
-O painel à direita tem **todos os campos** do que está selecionado: um system, um item, um shared resource ou uma relation. Sem seleção, mostra os do próprio diagram.
+O painel à direita tem **todos os campos** do que está selecionado: um system, um item, um shared resource, uma relation, um shape ou um flow. Sem seleção, mostra os do próprio diagram.
 
 - **Um campo é gravado quando você sai dele**, e cada saída é um passo para desfazer. `Enter` grava sem sair de um campo de uma linha, e `Esc` desiste do que foi digitado nele. Listas de opções e "não se aplica" são gravados ao escolher; em uma lista, também ao apagar uma entrada.
 - **Em `errors`, `entities` e `scenarios`**, escreva um por linha. Em `input`, `requirements` e outras listas com campos, `Enter` abre a próxima entrada, e as vazias são ignoradas.
@@ -105,7 +119,7 @@ Em toda a tela:
 
 ### Texto rápido
 
-A linha abaixo do desenho cria e descreve caixas e relations. Ela diz de que trata: do que está selecionado ou do desenho. Antes de `Enter`, mostra o que vai acontecer. O que acaba de ser criado fica selecionado, pronto para receber os dados.
+A linha abaixo do desenho cria e descreve caixas, relations, shapes e flows. Ela diz de que trata: do que está selecionado ou do desenho. Antes de `Enter`, mostra o que vai acontecer. O que acaba de ser criado fica selecionado, pronto para receber os dados.
 
 | Onde | Digitar | Resultado |
 |---|---|---|
@@ -127,6 +141,9 @@ A linha abaixo do desenho cria e descreve caixas e relations. Ela diz de que tra
 | Shared resource | `owner: orders-api` | Owner, pelo nome |
 | System ou endpoint | `req p95: 300 ms` | Acrescenta um requisito ou troca o de mesmo nome |
 | Qualquer caixa | `-> stock-api GET /stock/{sku}` | Relation para outra caixa, pelo nome |
+| Qualquer caixa ou shape | `step valida estoque` | Retângulo depois dela, ligado por um flow |
+| Qualquer caixa ou shape | `-> valida estoque` | Flow para um shape, pelo texto |
+| Flow | `label: sim` | O que está escrito nele |
 | Relation | `protocol: gRPC`, `sync`, `async`, `timeout: 1 s`, `fail: recusa com 503` | Dados da relation |
 | Relation entre systems | `case: sku sem estoque: pedido recusado` | Acrescenta um caso a verificar, com o resultado |
 | Qualquer caixa | `status: change` | Status |
@@ -138,7 +155,7 @@ A linha abaixo do desenho cria e descreve caixas e relations. Ela diz de que tra
 - **`case`** só vale entre systems ou com um shared resource.
 - **Substituir ou acrescentar:** `err`, `case`, `note` e `?` acrescentam. Os outros campos são substituídos, e `in`, `out` e `entities` trocam a lista inteira.
 - **Palavras reservadas:** em qualquer caixa e no desenho, as da tabela, em minúsculas, não servem de nome. Para usar uma delas como nome, crie a caixa com outro e renomeie com `F2`.
-- **Várias linhas**, coladas ou digitadas com `Shift+Enter`, tratam todas da mesma caixa. Elas são aplicadas em ordem, até a primeira com problema. Essa e as seguintes continuam na linha. Desfazer desfaz todas as que entraram juntas.
+- **Várias linhas**, coladas ou digitadas com `Shift+Enter`, tratam todas da mesma caixa. Por isso, vários `step` juntos viram caminhos que saem dela, e não uma sequência: para uma sequência, use `Enter` depois de cada um. Elas são aplicadas em ordem, até a primeira com problema. Essa e as seguintes continuam na linha. Desfazer desfaz todas as que entraram juntas.
 - **Uma linha que não pode ser aplicada** continua lá, com o motivo, e não altera o arquivo.
 - **`note` e `?` no desenho** valem para o diagram inteiro.
 
@@ -146,7 +163,7 @@ Quem desenvolve o boxspec precisa do Chromium dos testes, instalado uma vez com 
 
 ## Estrutura
 
-O diagram tem `formatVersion` (sempre `1`), `name`, `objective`, `elements` e `relations`. Em `layout` ficam as posições visuais e os systems recolhidos, que não entram no export: não mexa neles.
+O diagram tem `formatVersion` (sempre `1`), `name`, `objective`, `elements`, `relations`, `shapes` e `flows`. Em `layout` ficam as posições visuais e os systems recolhidos, que não entram no export: não mexa neles.
 
 Todo elemento tem `id`, `type` e `name`. O resto é opcional, então um desenho incompleto é válido.
 
@@ -179,6 +196,56 @@ Uma relation tem `id` e vai de `from` para `to`, que são ids de systems, itens 
 - **Para uma tool**, `from` é o agente que a chama.
 - **Com uma fila**, `system -> fila` publica e `fila -> system` consome.
 - **`scenarios`**: uma lista de textos de uma linha, cada um com um caso e o resultado esperado, como `sku com estoque: pedido criado`. Só vale entre systems ou com um shared resource; em uma relation dentro de um único system, é erro. A falta deles não gera uma open decision.
+
+### Shapes e flows
+
+Detalham o desenho, sem fazer parte de nenhum system. As duas listas são opcionais.
+
+- **Um shape** tem `id`, `shape` (`rectangle`, `circle`, `triangle` ou `diamond`) e `text`, com uma ou mais linhas. A forma é só visual: o que vale é o texto.
+- **Um flow** tem `id`, `from`, `to` e `label`, opcional e de uma linha. Pelo menos uma das pontas é um shape; a outra pode ser qualquer elemento. Entre dois elementos, use uma relation.
+- **Nenhum dos dois** tem status, contract ou open decision.
+
+```json
+{
+  "formatVersion": 1,
+  "name": "Pedidos",
+  "elements": [
+    {
+      "id": "orders",
+      "type": "system",
+      "name": "orders-api",
+      "items": [{ "id": "create", "type": "endpoint", "name": "POST /orders" }]
+    }
+  ],
+  "shapes": [
+    { "id": "has-stock", "shape": "diamond", "text": "tem estoque?" },
+    { "id": "save", "shape": "rectangle", "text": "grava o pedido" },
+    { "id": "refuse", "shape": "circle", "text": "responde 409" }
+  ],
+  "flows": [
+    { "id": "create-starts", "from": "create", "to": "has-stock" },
+    { "id": "stock-yes", "from": "has-stock", "to": "save", "label": "sim" },
+    { "id": "stock-no", "from": "has-stock", "to": "refuse", "label": "não" }
+  ]
+}
+```
+
+No export, o que sai de um elemento vira uma lista `Logic` na seção dele:
+
+```md
+- Logic:
+  1. tem estoque?
+     - sim:
+       1. grava o pedido
+     - não:
+       1. responde 409
+```
+
+- **Um passo que já foi escrito** é citado, como `go to step 1, "tem estoque?"`. Assim, laços terminam, e caminhos que se juntam não repetem texto.
+- **Um passo que chega a um elemento** termina com o nome dele.
+- **Um shape que aponta para um elemento**, sem vir de outro, é uma `Drawing note` na seção dele.
+- **Os outros** ficam em `## Drawing notes`, no overview.
+- **De um system ou item `existing`**, a lógica fica onde ele é descrito: no overview ou em `Do not modify`.
 
 ### Status
 
