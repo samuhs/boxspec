@@ -119,10 +119,24 @@
   line-height: 16px;
 }
 
-/* The shapes themselves come first on a low screen. The empty drawing and "How to begin" say the same. */
+/* All shapes are in sight in a low window too. */
 @media (max-height: 760px) {
+  .group-toggle {
+    min-height: 22px;
+  }
+
+  .shape {
+    gap: 1px;
+    padding: 3px 0 1px;
+  }
+
+  .shape .shape-icon {
+    --size: 31px;
+  }
+
   .palette > .hint {
-    display: none;
+    padding-block: 5px;
+    line-height: 15px;
   }
 }
 

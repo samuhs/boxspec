@@ -11,7 +11,7 @@ import {
 import { THE_DIAGRAM, type Part } from "./fields.js";
 import { IconButton } from "./icon-button.js";
 import type { Session, SessionState } from "./session.js";
-import { kindClass, ShapeIcon, shapeOfPart } from "./shapes.js";
+import { lookClass, ShapeIcon, shapeOfPart } from "./shapes.js";
 
 interface Props {
   session: Session;
@@ -101,7 +101,7 @@ export function QuickLine({ session, state, diagram, selected, isGone, onSelect,
 
   return (
     <div className={`quick-line card ${text.trim() ? "has-text" : ""}`}>
-      <label htmlFor="quick-text" className={shape && kindClass(shape)} title={`What is typed here is for ${about}`}>
+      <label htmlFor="quick-text" className={shape && lookClass(shape)} title={`What is typed here is for ${about}`}>
         {shape && <ShapeIcon shape={shape} />}
         <span className="for-screen-readers">Quick text for</span> <b>{isLost ? "a box that is not there" : about}</b>
       </label>

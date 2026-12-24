@@ -5,19 +5,18 @@ import { expect, test } from "vitest";
 import { ordersExample, ordersFolder, tempFolder, writeDiagram } from "../cli.js";
 import { openCanvas, openDecisions } from "./canvas.js";
 
-// How the fields are shown: in parts that close, with the lists as tables, and what is open apart from what is empty.
+// How the fields are shown: in sections that close, with the lists as tables, and what is open apart from what is empty.
 // What each field saves is in panel.test.ts.
 
 const ordersText = readFileSync(join(ordersExample, "orders.boxspec.json"), "utf8");
 const fields = (page: Page) => page.getByRole("complementary");
-const part = (page: Page, name: string) => fields(page).getByRole("region", { name, exact: true });
 /** Its name also says how many decisions are open in it. */
 const toggle = (page: Page, name: string) => fields(page).getByRole("button", { name: new RegExp(`^${name}(,|$)`) });
 const select = (page: Page, id: string) => page.locator(`[data-id="${id}"]`).focus();
 const focused = (page: Page) => page.evaluate("document.activeElement.getAttribute('aria-label')");
 const endpointIn = (folder: string) => JSON.parse(readFileSync(join(folder, "orders.boxspec.json"), "utf8")).elements[0].items[0];
 
-test("the fields of each type are in parts, and none is left out", async () => {
+test("the fields of each type are in sections, and none is left out", async () => {
   const folder = tempFolder();
   writeDiagram(folder, {
     formatVersion: 1,
@@ -42,7 +41,7 @@ test("the fields of each type are in parts, and none is left out", async () => {
     flows: [{ id: "f", from: "e", to: "s" }],
   });
   const { page } = await openCanvas(folder, "test.boxspec.json");
-  const partsOf = () =>
+  const sectionsOf = () =>
     fields(page)
       .getByRole("region")
       .evaluateAll((all) =>
@@ -54,7 +53,7 @@ test("the fields of each type are in parts, and none is left out", async () => {
         ),
       );
   const notes = { "Notes and questions": ["notes", "questions"] };
-  const expected: [id: string | undefined, parts: Record<string, string[]>][] = [
+  const expected: [id: string | undefined, sections: Record<string, string[]>][] = [
     [undefined, { General: ["objective", "name", "customFields"], ...notes }],
     ["api", { Technology: ["stack", "kind", "repository"], Requirements: ["requirements"], ...notes, General: ["name", "status", "project", "customFields"] }],
     [
@@ -84,13 +83,13 @@ test("the fields of each type are in parts, and none is left out", async () => {
     ["f", { Flow: ["label", "from", "to"] }],
     ["p", { General: ["name"] }],
   ];
-  for (const [id, parts] of expected) {
+  for (const [id, sections] of expected) {
     if (id) await select(page, id);
-    await expect.poll(partsOf, { message: id ?? "diagram" }).toEqual(parts);
+    await expect.poll(sectionsOf, { message: id ?? "diagram" }).toEqual(sections);
   }
 });
 
-test("a part can be closed, stays so for other boxes, and says how many decisions are open in it", async () => {
+test("a section can be closed, stays so for other boxes, and says how many decisions are open in it", async () => {
   const { page } = await openCanvas(ordersFolder());
   await select(page, "get-order");
   expect(await toggle(page, "Contract").getAttribute("aria-label")).toBe("Contract, 1 open decision");
@@ -104,12 +103,12 @@ test("a part can be closed, stays so for other boxes, and says how many decision
   expect(await fields(page).getByLabel("Protocol", { exact: true }).isVisible()).toBe(false);
   await fields(page).getByLabel("Requirements 1 name", { exact: true }).waitFor();
 
-  // F4 goes to the first field, and so opens its part.
+  // F4 goes to the first field, and so opens its section.
   await page.keyboard.press("F4");
   await expect.poll(() => focused(page)).toBe("Protocol");
 });
 
-test("an open decision opens the part of its field", async () => {
+test("an open decision opens the section of its field", async () => {
   const { page } = await openCanvas(ordersFolder());
   await select(page, "get-order");
   for (const name of ["Contract", "Notes and questions"]) await toggle(page, name).click();
@@ -120,7 +119,7 @@ test("an open decision opens the part of its field", async () => {
   await expect.poll(() => focused(page)).toBe("Questions 1");
 });
 
-test("a value that was refused is still in sight when its part is closed", async () => {
+test("a value that was refused is still in sight when its section is closed", async () => {
   const { page } = await openCanvas(ordersFolder());
   await select(page, "stock-api");
   const name = fields(page).getByLabel("Name", { exact: true });
@@ -193,4 +192,28 @@ test("what is decided, what is empty and what is open can be told apart without 
   expect(await fields(page).getByLabel("Errors", { exact: true }).inputValue()).toBe("404: pedido desconhecido");
   await select(page, "health");
   await field("input").getByText("Does not apply").waitFor();
+});
+
+test("a note that was asked for leaves with its entry", async () => {
+  const { page } = await openCanvas(ordersFolder());
+  await select(page, "create-order");
+  await fields(page).getByRole("button", { name: "Add note to Input 1", exact: true }).click();
+  await expect.poll(() => focused(page)).toBe("Input 1 note");
+  await fields(page).getByRole("button", { name: "Delete Input 1", exact: true }).click();
+  await fields(page).getByRole("button", { name: "Delete Input 1", exact: true }).click();
+  expect(await fields(page).getByLabel("Input 1 name", { exact: true }).inputValue()).toBe("coupon");
+  expect(await fields(page).getByLabel("Input 1 note", { exact: true }).count()).toBe(0);
+});
+
+test("any line of a long list can be clicked", async () => {
+  const { page } = await openCanvas(ordersFolder());
+  await select(page, "create-order");
+  const errors = fields(page).getByLabel("Errors", { exact: true });
+  await errors.fill(Array.from({ length: 20 }, (_, index) => `${400 + index}: reason ${index}`).join("\n"));
+  await fields(page).getByLabel("Protocol", { exact: true }).focus();
+  const line = fields(page).locator(".line-code").getByText("417", { exact: true });
+  await line.scrollIntoViewIfNeeded();
+  const { x, y, height } = (await line.boundingBox())!;
+  await page.mouse.click(x + 5, y + height / 2);
+  await expect.poll(() => focused(page)).toBe("Errors");
 });

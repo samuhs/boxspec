@@ -252,3 +252,51 @@ test("a name typed in the header is not lost when the file changes outside", asy
   await page.getByRole("alert", { name: "This change is not in the file." }).getByText("Loja").waitFor();
   expect(diagramIn(folder).name).toBe("Orders and stock");
 });
+
+test("a click on the reason keeps the name in the header, and the ring of its button can be seen", async () => {
+  const { page } = await openCanvas(ordersFolder());
+  await choose(page, "File", "Rename the diagram");
+  const name = page.getByRole("textbox", { name: "Diagram name" });
+  await name.fill(" ");
+  await press(page, "Enter");
+  await page.getByRole("banner").getByText("This is empty.").click();
+  expect(await focused(page)).toBe("Diagram name");
+  await press(page, "Tab");
+  expect(await focused(page)).toBe("Discard diagram name");
+  const [ring, ground] = await page.evaluate(() => {
+    const at = document.activeElement!;
+    return [getComputedStyle(at).outlineColor, getComputedStyle(at.closest(".card")!).backgroundColor];
+  });
+  expect([ring, ground]).toEqual(["rgb(23, 102, 76)", "rgb(255, 255, 255)"]);
+});
+
+test("a name cannot be typed in the header when nothing can be saved", async () => {
+  const folder = ordersFolder();
+  const { page } = await openCanvas(folder);
+  await choose(page, "File", "Rename the diagram");
+  const path = join(folder, "orders.boxspec.json");
+  writeFileSync(path, readFileSync(path, "utf8").replace("FastAPI", "Flask"));
+  await page.evaluate("dispatchEvent(new Event('focus'))");
+  await page.getByRole("banner").getByText("Not saving", { exact: true }).waitFor();
+  expect(await page.getByRole("textbox", { name: "Diagram name" }).isEditable()).toBe(false);
+});
+
+test("an open menu closes when a key goes to another one", async () => {
+  const { page } = await openCanvas(ordersFolder());
+  for (const [key, name] of [["End", "Help"], ["v", "View"], ["Home", "File"]] as const) {
+    await top(page, "Edit").click();
+    await menu(page, "Edit").waitFor();
+    await press(page, key);
+    expect(await focused(page)).toBe(name);
+    expect(await page.getByRole("menu").count()).toBe(0);
+  }
+});
+
+test("Escape closes the result of an export that a menu started", async () => {
+  const { page } = await openCanvas(ordersFolder());
+  await choose(page, "File", "Export files");
+  const result = page.getByRole("region", { name: "Export" });
+  await result.getByRole("heading").waitFor();
+  await press(page, "Escape");
+  await result.waitFor({ state: "detached" });
+});

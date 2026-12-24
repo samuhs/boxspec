@@ -2,7 +2,7 @@ import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent
 import { Icon, shownKeys, Tip, type IconName } from "./icon-button.js";
 import "./menu.css";
 
-export interface MenuEntry {
+interface MenuEntry {
   label: string;
   onChoose: () => void;
   /** The keys that do the same, such as "Mod+Z". */
@@ -46,17 +46,21 @@ export function MenuBar({ label, menus }: { label: string; menus: MenuSpec[] }) 
   const onKeyDown = (event: KeyboardEvent, index: number) => {
     const isInside = open?.index === index;
     const show = (at: number, start: Start) => setOpen({ index: goTo(at), start });
+    const leaveFor = (at: number) => {
+      close();
+      goTo(at);
+    };
     const step = { ArrowLeft: -1, ArrowRight: 1 }[event.key];
     if (step) isInside ? show(index + step, "first") : goTo(index + step);
-    else if (event.key === "Home") goTo(0);
-    else if (event.key === "End") goTo(menus.length - 1);
+    else if (event.key === "Home") leaveFor(0);
+    else if (event.key === "End") leaveFor(menus.length - 1);
     else if (event.key === "ArrowDown") show(index, "first");
     else if (event.key === "ArrowUp") show(index, "last");
     else if (event.key === "Escape" && isInside) close();
     else {
       const found = isLetter(event) ? menus.findIndex(({ name }) => startsWith(name, event.key)) : -1;
       if (found < 0) return;
-      goTo(found);
+      leaveFor(found);
     }
     event.preventDefault();
     event.stopPropagation();

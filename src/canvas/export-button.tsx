@@ -1,4 +1,4 @@
-import { useId, useRef } from "react";
+import { useEffect, useId, useRef } from "react";
 import { Icon, IconButton } from "./icon-button.js";
 import type { Exported, Session } from "./session.js";
 
@@ -10,6 +10,10 @@ export function ExportButton({ session, exported }: { session: Session; exported
     session.closeExport();
     button.current?.focus(); // What had the keyboard is gone.
   };
+  // A menu can start it too. From here on, Escape closes the result.
+  useEffect(() => {
+    if (isWorking && document.activeElement?.closest("[role=menubar]")) button.current?.focus();
+  }, [isWorking]);
   return (
     <div
       className="export"

@@ -57,6 +57,7 @@ export function DiagramName({ session, state, diagram, isEditing, onEditing }: P
         aria-describedby={isWrong ? "diagram-name-problem" : undefined}
         autoComplete="off"
         spellCheck={false}
+        readOnly={state.trouble !== undefined}
         value={(draft?.shown as string | undefined) ?? diagram.name}
         onChange={({ target: { value } }) =>
           session.typeField({
@@ -77,8 +78,8 @@ export function DiagramName({ session, state, diagram, isEditing, onEditing }: P
         }}
       />
       {isWrong && (
-        // Its buttons leave with the problem, and the keyboard goes back to the name.
-        <div className="name-problem card" onClick={() => place.current?.querySelector("input")?.focus()}>
+        // Its buttons leave with the problem, and the keyboard goes back to the name. A press on it does not leave the name.
+        <div className="name-problem card" tabIndex={-1} onClick={() => place.current?.querySelector("input")?.focus()}>
           <Refused session={session} draft={draft} label="diagram name">
             <p id="diagram-name-problem" role="alert" className="refusal">
               {problem}

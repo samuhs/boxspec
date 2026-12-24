@@ -3,8 +3,8 @@ import type { LineType, Style } from "../core/index.js";
 
 /** The page behind the boxes, in light and in dark mode, and what a box has inside without a fill. The same as in styles.css. */
 const CANVAS = ["#f3f0ea", "#171614"];
-/** The color of the kind that is the hardest to read on. */
-const SURFACE = ["#fbe3ed", "#2a381b"];
+/** What a text is the hardest to read on inside a box: --agent-soft in light and --database-soft in dark, of styles.css. */
+const HARDEST_GROUND = ["#fbe3ed", "#2a381b"];
 
 /** What WCAG AA asks of a text. */
 const READABLE = 4.5;
@@ -104,7 +104,7 @@ export function warningsOf({ lineColor, textColor, ...style }: Style, isArrow: b
   const fillColor = isArrow ? undefined : style.fillColor;
   const schemes = ["light", "dark"];
   const warnings: string[] = [];
-  const behind = isArrow ? CANVAS : SURFACE;
+  const behind = isArrow ? CANVAS : HARDEST_GROUND;
   if (textColor && fillColor) {
     if (contrast(textColor, fillColor) < READABLE) warnings.push("This text is hard to read on this fill.");
   } else if (textColor) {

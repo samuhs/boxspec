@@ -45,7 +45,7 @@ import {
 import { HEADING_MIDDLE } from "./placement.js";
 import { ProjectFrame, Resizing, type ProjectNode } from "./project-frame.js";
 import { RelationArrow, type Arrow } from "./relation-arrow.js";
-import { kindClass, Outline, SHAPE_NAMES, ShapeIcon, shapeOf, type IconLook, type ShapeId } from "./shapes.js";
+import { lookClass, Outline, SHAPE_NAMES, ShapeIcon, shapeOf, type IconLook, type ShapeId } from "./shapes.js";
 import type { MouseMode } from "./toolbar.js";
 import { fitOptions, isInFreeArea, useView } from "./view.js";
 import { ZOOM } from "./zoom.js";
@@ -330,7 +330,7 @@ function ItemBox({ data: { item, system, role, look } }: NodeProps<ItemNode>) {
   const status = itemStatus(item, system);
   const shape = shapeOf(item);
   return (
-    <div {...lookProps(look, `item ${status} ${kindClass(shape)}`)}>
+    <div {...lookProps(look, `item ${status} ${lookClass(shape)}`)}>
       <BoxIcon shape={shape} look="soft" />
       <Heading name={item.name} status={status === elementStatus(system) ? undefined : status} />
       <Summary label={role} text={itemSummary(item)} />

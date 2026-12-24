@@ -123,8 +123,8 @@ const ICONS: Record<ShapeId, ReactNode> = {
 export type IconLook = "solid" | "soft" | "plain";
 
 /** The class that gives something the colors of a kind. */
-export function kindClass(shape: ShapeId): string {
-  return `kind-${shape}`;
+export function lookClass(shape: ShapeId): string {
+  return `look-${shape}`;
 }
 
 function lookOf(shape: ShapeId): IconLook {
@@ -136,7 +136,7 @@ function lookOf(shape: ShapeId): IconLook {
 export function ShapeIcon({ shape, label, look = lookOf(shape) }: { shape: ShapeId; label?: string; look?: IconLook }) {
   return (
     <svg
-      className={`shape-icon ${look} ${kindClass(shape)}`}
+      className={`shape-icon ${look} ${lookClass(shape)}`}
       viewBox="0 0 24 24"
       {...(label ? { role: "img", "aria-label": label } : { "aria-hidden": true })}
     >
@@ -156,7 +156,7 @@ interface Size {
  */
 export function Outline({ shape, width: w, height: h }: Size & { shape: ShapeId }) {
   return (
-    <svg className={`outline ${kindClass(shape)}`} width={w} height={h} viewBox={`0 0 ${w} ${h}`} aria-hidden="true">
+    <svg className={`outline ${lookClass(shape)}`} width={w} height={h} viewBox={`0 0 ${w} ${h}`} aria-hidden="true">
       {outline(shape, w, h)}
     </svg>
   );

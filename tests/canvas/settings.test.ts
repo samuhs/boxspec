@@ -167,6 +167,7 @@ test("the author says how the panels are when the page opens", async () => {
 
 test("two pages keep each other's settings, and take the theme when the author comes back", async () => {
   const folder = ordersFolder();
+  const before = readFileSync(join(folder, "orders.boxspec.json"), "utf8");
   const { page, url } = await openCanvas(folder);
   const other = await page.context().newPage();
   await other.goto(url);
@@ -176,5 +177,5 @@ test("two pages keep each other's settings, and take the theme when the author c
   expect((await cookieOf(page))!.value).toBe("theme=dark&grid=off");
   await other.evaluate(() => dispatchEvent(new Event("focus")));
   await expectTheme(other, DARK);
-  expect(readFileSync(join(folder, "orders.boxspec.json"), "utf8")).toContain('"formatVersion": 1');
+  expect(readFileSync(join(folder, "orders.boxspec.json"), "utf8")).toBe(before);
 });

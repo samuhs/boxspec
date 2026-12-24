@@ -141,7 +141,7 @@
   inset: 0;
   overflow: visible;
   fill: none;
-  stroke: var(--box-line, var(--kind));
+  stroke: var(--box-line, var(--look));
   stroke-width: var(--box-width, 2);
   stroke-dasharray: var(--box-dash, none);
   stroke-linecap: var(--box-cap, butt);
@@ -150,7 +150,7 @@
 }
 
 .outline :is(.body, .message) {
-  fill: var(--box-fill, var(--kind-soft));
+  fill: var(--box-fill, var(--look-soft));
 }
 
 .outline > :not(.body, .message) {
@@ -168,7 +168,7 @@
 }
 
 .outline .message {
-  stroke: var(--box-soft, var(--kind));
+  stroke: var(--box-soft, var(--look));
   stroke-width: 1.4;
   stroke-dasharray: none;
 }
@@ -179,7 +179,7 @@
 }
 
 .existing > .outline .body {
-  fill: var(--box-fill, color-mix(in srgb, var(--kind-soft) 40%, var(--surface)));
+  fill: var(--box-fill, color-mix(in srgb, var(--look-soft) 40%, var(--surface)));
 }
 
 .frame,
@@ -228,7 +228,7 @@
   align-content: center;
   padding: 0 9px 0 7px;
   background: var(--box-fill, var(--surface));
-  border: var(--box-width, 1px) var(--box-border, solid) var(--box-line, color-mix(in srgb, var(--kind) 35%, var(--surface)));
+  border: var(--box-width, 1px) var(--box-border, solid) var(--box-line, color-mix(in srgb, var(--look) 35%, var(--surface)));
   border-radius: var(--round);
 }
 
@@ -563,7 +563,7 @@
 .arrow-halo {
   fill: none;
   stroke: var(--canvas);
-  stroke-width: calc(var(--box-width, 1.75px) + 4px);
+  stroke-width: calc(var(--box-width, 2px) + 4px);
 }
 
 .arrow-halo.selected {
@@ -579,7 +579,7 @@
   display: none;
   fill: none;
   stroke: var(--accent);
-  stroke-width: calc(var(--box-width, 1.75px) + 9px);
+  stroke-width: calc(var(--box-width, 2px) + 9px);
   stroke-linecap: round;
   opacity: 0.35;
 }

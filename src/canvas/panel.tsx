@@ -60,7 +60,7 @@ export function Panel({ session, state, diagram, part, decisions, isOpen, onClos
   const [closed, setClosed] = useState<string[]>([]);
   const sectionOf = (path: string | undefined) =>
     sections.find(({ fields }) => fields.some(({ field }) => field === path?.split("[")[0])) ?? sections[0]!;
-  // What the author goes to is never in a part that is closed.
+  // What the author goes to is never in a section that is closed.
   const [reached, setReached] = useState(wanted);
   if (wanted !== reached) {
     setReached(wanted);
@@ -138,7 +138,7 @@ export function Panel({ session, state, diagram, part, decisions, isOpen, onClos
           (decision) => keyOf(decision.target) === key && section.fields.some(({ field }) => field === decision.field),
         );
         return (
-          // The controls of another part are other controls.
+          // The controls of another box are other controls.
           <FieldSection
             key={`${key} ${title}`}
             section={section}
@@ -226,7 +226,7 @@ interface FieldProps {
   part: Part;
   draft: FieldDraft | undefined;
   session: Session;
-  /** Whether its part has only this, and the same name. */
+  /** Whether its section has only this, and the same name. */
   isAlone: boolean;
   /** Whether the export asks for it. */
   isOpenDecision: boolean;
@@ -372,6 +372,7 @@ function Value(props: ValueProps) {
             list={spec.suggestions && suggestionsId}
             value={(shown as string | undefined) ?? ""}
             placeholder={spec.hint ?? "not said"}
+            title={(shown as string | undefined) || undefined}
             readOnly={isStopped}
             onChange={(event) => onType(event.target.value)}
             onKeyDown={(event) => isEnter(event) && onFinish()}
@@ -532,6 +533,8 @@ interface EntriesProps<Entry> extends ValueProps {
 function Entries<Entry>({ list, blank, label, path, isStopped, description, onType, onFinish, children }: EntriesProps<Entry>) {
   const add = useRef<HTMLButtonElement>(null);
   const [added, setAdded] = useState<number>();
+  /** Without one of them, each of the others is at another place, and nothing that was open there is for it. */
+  const [deleted, setDeleted] = useState(0);
   const addEntry = () => {
     if (isStopped) return;
     setAdded(list.length);
@@ -540,7 +543,7 @@ function Entries<Entry>({ list, blank, label, path, isStopped, description, onTy
   return (
     <div className="entries" role="group" aria-label={label} onFocus={() => setAdded(undefined)}>
       {list.map((entry, index) => (
-        <div key={index} className="entry">
+        <div key={`${deleted} ${index}`} className="entry">
           <div className="entry-fields">
             {children(
               entry,
@@ -556,6 +559,7 @@ function Entries<Entry>({ list, blank, label, path, isStopped, description, onTy
             aria-label={`Delete ${label} ${index + 1}`}
             disabled={isStopped}
             onClick={() => {
+              setDeleted(deleted + 1);
               onType(list.toSpliced(index, 1));
               onFinish();
               add.current?.focus(); // This button leaves, and the keyboard needs a place to go on from.

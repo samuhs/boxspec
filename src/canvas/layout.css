@@ -295,7 +295,7 @@
   outline-offset: 1px;
 }
 
-.brand-bar .menu button:focus-visible,
+.brand-bar :is(.menu, .name-problem, dialog) button:focus-visible,
 .copy-texts button:focus-visible,
 .export-result button:focus-visible {
   outline-color: var(--accent);
@@ -517,6 +517,28 @@
   list-style: none;
 }
 
+/* With hardly any room, the icon says it, and a screen reader still says its name. */
+@media (max-width: 479px) {
+  .brand-bar {
+    gap: var(--s2);
+    padding: 0 var(--s2);
+  }
+
+  .menu-bar .menu-name {
+    padding: 0 5px;
+    font-size: var(--text-s);
+  }
+
+  .copy > .primary > span {
+    width: 0;
+    overflow: hidden;
+  }
+
+  .copy > .primary {
+    gap: 0;
+  }
+}
+
 /* Texts to copy */
 
 .copy {
@@ -665,14 +687,14 @@
   min-width: 0;
   height: var(--target-s);
   padding: 0 var(--s4);
-  background: var(--kind-soft, var(--raised));
+  background: var(--look-soft, var(--raised));
   border-radius: var(--round-s);
 }
 
 .quick-line label > .shape-icon {
   --size: 18px;
   padding: 0;
-  color: var(--kind);
+  color: var(--look);
   background: none;
 }
 

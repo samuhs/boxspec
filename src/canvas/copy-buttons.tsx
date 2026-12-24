@@ -50,7 +50,7 @@ export function CopyButtons({ texts }: { texts: Text[] }) {
     <div className="copy">
       <button type="button" className="primary" popoverTarget="copy-texts">
         <Icon name="copy" />
-        Copy
+        <span>Copy</span>
         <Icon name="arrow" />
       </button>
       <div

@@ -57,7 +57,8 @@
   --on-bar: #f5f8f2;
   --on-bar-soft: #c5dacf;
 
-  /* One for each kind of box: strong for its line and its icon, soft for what is behind them. */
+  /* One for each look of a box: strong for its line and its icon, soft for what is behind them. paint.ts has the soft ones
+     that are the hardest to read on. */
   --api: light-dark(#2a62c4, #8db4ff);
   --api-soft: light-dark(#e1ebfb, #1f2c47);
   --worker: light-dark(#b9500b, #ffae73);
@@ -74,7 +75,7 @@
   --database-soft: light-dark(#e6f1d9, #2a381b);
   --queue: light-dark(#876700, #e6c554);
   --queue-soft: light-dark(#f9eec4, #3a3113);
-  --on-kind: light-dark(#ffffff, #1c1a17);
+  --on-look: light-dark(#ffffff, #1c1a17);
 
   --prose: "Figtree", system-ui, "Segoe UI", "Helvetica Neue", sans-serif;
   /* What is typed as code: the quick text, the keys and the names of files. */
@@ -122,53 +123,53 @@
   color-scheme: dark;
 }
 
-/* The kind of a box, for all that is about it. What is in a system goes with the kind that it is closest to. */
-.kind-api,
-.kind-endpoint {
-  --kind: var(--api);
-  --kind-soft: var(--api-soft);
+/* The colors of a shape, for all that is about it. What is in a system goes with the shape that it is closest to. */
+.look-api,
+.look-endpoint {
+  --look: var(--api);
+  --look-soft: var(--api-soft);
 }
 
-.kind-worker {
-  --kind: var(--worker);
-  --kind-soft: var(--worker-soft);
+.look-worker {
+  --look: var(--worker);
+  --look-soft: var(--worker-soft);
 }
 
-.kind-dag {
-  --kind: var(--dag);
-  --kind-soft: var(--dag-soft);
+.look-dag {
+  --look: var(--dag);
+  --look-soft: var(--dag-soft);
 }
 
-.kind-frontend {
-  --kind: var(--frontend);
-  --kind-soft: var(--frontend-soft);
+.look-frontend {
+  --look: var(--frontend);
+  --look-soft: var(--frontend-soft);
 }
 
-.kind-agent,
-.kind-tool {
-  --kind: var(--agent);
-  --kind-soft: var(--agent-soft);
+.look-agent,
+.look-tool {
+  --look: var(--agent);
+  --look-soft: var(--agent-soft);
 }
 
-.kind-system,
-.kind-component {
-  --kind: var(--system);
-  --kind-soft: var(--system-soft);
+.look-system,
+.look-component {
+  --look: var(--system);
+  --look-soft: var(--system-soft);
 }
 
-.kind-database {
-  --kind: var(--database);
-  --kind-soft: var(--database-soft);
+.look-database {
+  --look: var(--database);
+  --look-soft: var(--database-soft);
 }
 
-.kind-queue {
-  --kind: var(--queue);
-  --kind-soft: var(--queue-soft);
+.look-queue {
+  --look: var(--queue);
+  --look-soft: var(--queue-soft);
 }
 
-:is(.kind-rectangle, .kind-circle, .kind-triangle, .kind-diamond, .kind-project) {
-  --kind: var(--outline);
-  --kind-soft: var(--shape);
+:is(.look-rectangle, .look-circle, .look-triangle, .look-diamond, .look-project) {
+  --look: var(--outline);
+  --look-soft: var(--shape);
 }
 
 * {
@@ -283,21 +284,21 @@ code {
 /* What stands on its own is solid, what goes inside a system is soft, and what only says something is drawn in lines. */
 .shape-icon.solid {
   padding: calc(var(--size) * 0.15);
-  color: var(--on-kind);
-  background: var(--kind);
+  color: var(--on-look);
+  background: var(--look);
   border-radius: calc(var(--size) * 0.28);
 }
 
 .shape-icon.soft {
   padding: calc(var(--size) * 0.15);
-  color: var(--kind);
-  background: var(--kind-soft);
+  color: var(--look);
+  background: var(--look-soft);
   border-radius: calc(var(--size) * 0.28);
 }
 
 .shape-icon.plain {
-  color: var(--kind);
-  fill: var(--kind-soft);
+  color: var(--look);
+  fill: var(--look-soft);
 }
 
 /* Buttons */
