@@ -278,7 +278,10 @@ export function placeShapes(diagram: Diagram, elements: Map<string, ElementBox>)
     taken.push(box);
     sides.set(id, side);
   };
-  /** Moves a box one way until it touches nothing. */
+  /**
+   * Moves a box one way until it touches nothing. The places are whole numbers: with the decimals of a
+   * file written by hand, a sum can fall just short of the last box, and this would never end.
+   */
   const clear = (box: Box, way: "left" | "right" | "down"): Box => {
     let free = box;
     for (;;) {
@@ -286,9 +289,9 @@ export function placeShapes(diagram: Diagram, elements: Map<string, ElementBox>)
       const room = { x: x - CLEARANCE, y: y - CLEARANCE, width: width + 2 * CLEARANCE, height: height + 2 * CLEARANCE };
       const blocker = taken.find((other) => overlaps(room, other));
       if (!blocker) return free;
-      if (way === "down") free = { ...free, y: blocker.y + blocker.height + CLEARANCE };
-      if (way === "right") free = { ...free, x: blocker.x + blocker.width + CLEARANCE };
-      if (way === "left") free = { ...free, x: blocker.x - CLEARANCE - width };
+      if (way === "down") free = { ...free, y: Math.ceil(blocker.y + blocker.height) + CLEARANCE };
+      if (way === "right") free = { ...free, x: Math.ceil(blocker.x + blocker.width) + CLEARANCE };
+      if (way === "left") free = { ...free, x: Math.floor(blocker.x) - CLEARANCE - width };
     }
   };
   const putBeside = (shape: GenericShape, { box, middle }: { box: Box; middle: number }) => {
