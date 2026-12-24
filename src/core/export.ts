@@ -30,6 +30,7 @@ import {
   isSystem,
   itemStatus,
   partAt,
+  projectOf,
   relationTitle,
   resolveRelations,
   type End,
@@ -68,7 +69,7 @@ export function exportDiagram(diagram: Diagram): ExportFile[] {
   return [
     ...exported.map((system) => ({
       path: `${SYSTEMS_FOLDER}/${fileName(system.name)}.md`,
-      content: renderSystem(system, diagram.elements, relations, decisions, logic),
+      content: renderSystem(system, diagram, relations, decisions, logic),
     })),
     { path: OVERVIEW_FILE, content: renderOverview(diagram, relations, decisions, logic) },
     ...(integration === undefined ? [] : [{ path: INTEGRATION_FILE, content: integration }]),
@@ -90,7 +91,7 @@ function renderOverview(
   const systems = diagram.elements.filter(isSystem);
   const resources = diagram.elements.filter((element) => !isSystem(element));
   const systemEntries = systems.map((system) =>
-    elementStatus(system) === "existing" ? renderExistingSystem(system, relations, logic) : systemSummary(system),
+    elementStatus(system) === "existing" ? renderExistingSystem(system, diagram, relations, logic) : systemSummary(system, diagram),
   );
   return joinBlocks([
     `# ${diagram.name}\n${HEADER}`,
@@ -98,7 +99,7 @@ function renderOverview(
     renderSection("Systems", systemEntries),
     renderSection(
       "Shared resources",
-      resources.map((resource) => renderSharedResource(resource, diagram.elements, relations, logic)),
+      resources.map((resource) => renderSharedResource(resource, diagram, relations, logic)),
     ),
     joinLines(contracts.length ? ["## Relations", ...contracts.map((relation) => `- ${relationTitle(relation)}`)] : []),
     renderSection("Contracts", contracts.map((relation) => renderContract(relation, relations))),
@@ -108,10 +109,10 @@ function renderOverview(
 }
 
 /** All about an existing system, because it has no file of its own. */
-function renderExistingSystem(system: System, relations: ResolvedRelation[], logic: Logic): string {
+function renderExistingSystem(system: System, diagram: Diagram, relations: ResolvedRelation[], logic: Logic): string {
   const summary = joinLines([
     `### ${system.name}`,
-    systemFacts(system),
+    systemFacts(system, diagram),
     ...renderRelations(relations.filter(({ from }) => from.element === system && !from.item)),
     ...renderAnnotations(system),
     ...logic.of(system.id),
@@ -217,7 +218,7 @@ function syncMode(sync: boolean): string {
 
 function renderSystem(
   system: System,
-  elements: Diagram["elements"],
+  diagram: Diagram,
   relations: ResolvedRelation[],
   decisions: OpenDecision[],
   logic: Logic,
@@ -225,18 +226,18 @@ function renderSystem(
   const contracts = relations
     .filter(isContract)
     .filter(({ from, to }) => isResponsible(system, from.element) || isResponsible(system, to.element));
-  const owned = elements.filter((element) => !isSystem(element)).filter((resource) => isResponsible(system, resource));
+  const owned = diagram.elements.filter((element) => !isSystem(element)).filter((resource) => isResponsible(system, resource));
   const workWith = (status: Status) => [
     ...(system.items ?? [])
       .filter((item) => itemStatus(item, system) === status)
       .map((item) => renderItem(item, relations, logic)),
     ...owned
       .filter((resource) => elementStatus(resource) === status)
-      .map((resource) => renderSharedResource(resource, elements, relations, logic)),
+      .map((resource) => renderSharedResource(resource, diagram, relations, logic)),
   ];
   return joinBlocks([
     `# ${system.name}\n${HEADER}`,
-    systemFacts(system),
+    systemFacts(system, diagram),
     joinLines([
       ...renderRelations(relations.filter(({ from }) => from.element === system && !from.item)),
       ...renderAnnotations(system),
@@ -246,7 +247,7 @@ function renderSystem(
     renderSection("Change", workWith("change")),
     renderSection("Do not modify", [
       ...workWith("existing"),
-      ...renderCounterparts(system, elements, contracts),
+      ...renderCounterparts(system, diagram, contracts),
     ]),
     renderSection("Contracts", contracts.map((relation) => renderContract(relation, relations))),
     renderDecisions(decisions.filter((decision) => involves(decision, system))),
@@ -258,13 +259,13 @@ function renderSystem(
  * order of the diagram: what already exists, and the shared resources of
  * others, whatever their status. How to use it is left to the contract.
  */
-function renderCounterparts(system: System, elements: Diagram["elements"], contracts: ResolvedRelation[]): string[] {
+function renderCounterparts(system: System, diagram: Diagram, contracts: ResolvedRelation[]): string[] {
   const ends = contracts.flatMap(({ from, to }) => [from, to]);
-  return elements
+  return diagram.elements
     .filter((other) => !isResponsible(system, other) && ends.some((end) => end.element === other))
     .flatMap((other) => {
-      if (!isSystem(other)) return [sharedResourceSummary(other, elements)];
-      if (elementStatus(other) === "existing") return [systemSummary(other)];
+      if (!isSystem(other)) return [sharedResourceSummary(other, diagram)];
+      if (elementStatus(other) === "existing") return [systemSummary(other, diagram)];
       return (other.items ?? [])
         .filter((item) => itemStatus(item, other) === "existing" && ends.some((end) => end.item === item))
         .map((item) => `### ${endName({ element: other, item })}`);
@@ -272,13 +273,13 @@ function renderCounterparts(system: System, elements: Diagram["elements"], contr
 }
 
 /** Enough to work with a system. What the author adds to an existing one is included, because it has no file of its own. */
-export function systemSummary(system: System): string {
+export function systemSummary(system: System, diagram: Diagram): string {
   const annotations = elementStatus(system) === "existing" ? renderAnnotations(system) : [];
-  return joinLines([`### ${system.name}`, systemFacts(system), ...annotations]);
+  return joinLines([`### ${system.name}`, systemFacts(system, diagram), ...annotations]);
 }
 
-function systemFacts(system: System): string {
-  const facts = [`Status: ${elementStatus(system)}`];
+function systemFacts(system: System, diagram: Diagram): string {
+  const facts = statusAndProject(system, diagram);
   if (system.kind) facts.push(`Kind: ${system.kind}`);
   const stack = valueOf(system.stack);
   if (stack) facts.push(`Stack: ${stack}`);
@@ -288,6 +289,11 @@ function systemFacts(system: System): string {
     ...notApplicableFields({ stack: system.stack }),
     ...renderRequirements(system.requirements),
   ]);
+}
+
+function statusAndProject(element: System | SharedResource, diagram: Diagram): string[] {
+  const project = projectOf(diagram, element);
+  return [`Status: ${elementStatus(element)}`, ...(project ? [`Project: ${project.name}`] : [])];
 }
 
 /** Everything that applies to one end: its own requirements prevail over the system's. */
@@ -326,20 +332,20 @@ function renderItem(item: Item, relations: ResolvedRelation[], logic: Logic): st
 /** The same text wherever the shared resource is described in full. Its logic is internal, so it is only there if given. */
 export function renderSharedResource(
   resource: SharedResource,
-  elements: Diagram["elements"],
+  diagram: Diagram,
   relations: ResolvedRelation[],
   logic?: Logic,
 ): string {
   return joinLines([
-    sharedResourceSummary(resource, elements),
+    sharedResourceSummary(resource, diagram),
     ...itemDetails(resource, relations),
     ...(logic?.of(resource.id) ?? []),
   ]);
 }
 
-function sharedResourceSummary(resource: SharedResource, elements: Diagram["elements"]): string {
-  const owner = elements.find(({ id }) => id === resource.owner);
-  const facts = [`Status: ${elementStatus(resource)}`, ...(owner ? [`Owner: ${owner.name}`] : [])];
+function sharedResourceSummary(resource: SharedResource, diagram: Diagram): string {
+  const owner = diagram.elements.find(({ id }) => id === resource.owner);
+  const facts = [...statusAndProject(resource, diagram), ...(owner ? [`Owner: ${owner.name}`] : [])];
   return joinLines([
     `### ${resource.name}`,
     facts.join(" | "),

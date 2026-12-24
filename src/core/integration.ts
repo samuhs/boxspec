@@ -25,10 +25,10 @@ export function renderIntegration(diagram: Diagram): string | undefined {
   return joinBlocks([
     `# ${diagram.name}: integration\n${HEADER}`,
     joinLines(diagram.objective ? [renderText("Objective", diagram.objective)] : []),
-    renderSection("Systems", elements.filter(isSystem).map(systemSummary)),
+    renderSection("Systems", elements.filter(isSystem).map((system) => systemSummary(system, diagram))),
     renderSection(
       "Shared resources",
-      resources.map((resource) => renderSharedResource(resource, diagram.elements, relations)),
+      resources.map((resource) => renderSharedResource(resource, diagram, relations)),
     ),
     renderSection(
       "Integrations",

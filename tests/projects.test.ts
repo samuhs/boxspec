@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { boxspec, errorLines, tempFolder, writeDiagram } from "./cli.js";
+import { block, boxspec, errorLines, exportedFiles, tempFolder, writeDiagram } from "./cli.js";
 import { verdicts } from "./published-schema.js";
 
 const loja = { id: "loja", name: "Loja" };
@@ -67,4 +67,84 @@ test("a project is not an end of a relation or flow", () => {
     'relations[0].to: "loja" is a project, and an arrow links only what is in it. Use the id of one of its parts.',
     'flows[0].from: "loja" is a project, and an arrow links only what is in it. Use the id of one of its parts.',
   ]);
+});
+
+/** The line with the status, which is the first one below the name. */
+const factsOf = (content: string | undefined, name: string) => block(content, `### ${name}`)?.split("\n")[1];
+
+test("the export says the project of each system and shared resource wherever it has their data", () => {
+  const stock = {
+    id: "stock",
+    type: "system",
+    name: "stock",
+    project: "estoque",
+    status: "existing",
+    kind: "api",
+    stack: "Go",
+    items: [{ id: "get", type: "endpoint", name: "GET /stock" }],
+  };
+  const alone = { id: "alone", type: "system", name: "alone" };
+  const files = exportedFiles({
+    projects: [{ id: "estoque", name: "Estoque | *novo*" }, loja, { id: "vazio", name: "Vazio" }],
+    elements: [shop, stock, { ...rates, owner: "shop" }, alone],
+    relations: [
+      { id: "r", from: "create", to: "get" },
+      { id: "s", from: "alone", to: "rates" },
+    ],
+  });
+  expect(files["systems/shop.md"]).toMatch(/^# shop\n.*\n\nStatus: build \| Project: Loja\n/);
+  const facts = {
+    stock: "Status: existing | Project: Estoque | *novo* | Kind: api | Stack: Go",
+    rates: "Status: build | Project: Loja | Owner: shop",
+  };
+  // As a counterpart, and as what the system owns or uses.
+  expect(factsOf(files["systems/shop.md"], "stock")).toBe(facts.stock);
+  expect(factsOf(files["systems/shop.md"], "rates")).toBe(facts.rates);
+  expect(factsOf(files["systems/alone.md"], "rates")).toBe(facts.rates);
+  for (const file of ["overview.md", "integration.md"]) {
+    expect(factsOf(files[file], "shop"), file).toBe("Status: build | Project: Loja");
+    expect(factsOf(files[file], "stock"), file).toBe(facts.stock);
+    expect(factsOf(files[file], "rates"), file).toBe(facts.rates);
+    expect(factsOf(files[file], "alone"), file).toBe("Status: build");
+    expect(files[file]).not.toContain("Vazio");
+  }
+});
+
+test("a shape without an element keeps its project in the overview, and one of a logic does not repeat it", () => {
+  const shapes = [
+    { id: "step", shape: "rectangle", text: "valida", project: "loja" },
+    note,
+    { id: "code", shape: "circle", text: "um\ndois", project: "loja" },
+    { id: "next", shape: "circle", text: "depois", project: "loja" },
+    { id: "free", shape: "circle", text: "livre" },
+  ];
+  const flows = [
+    { id: "a", from: "create", to: "step" },
+    { id: "b", from: "note", to: "next", label: "então" },
+    { id: "c", from: "next", to: "rates" },
+  ];
+  const files = exportedFiles(withProjects({ shapes, flows }));
+  expect(files["systems/shop.md"]).toContain("- Logic:\n  1. valida\n");
+  expect(block(files["overview.md"], "## Drawing notes")).toBe(
+    [
+      "## Drawing notes",
+      "- lembrar do cache (Project: Loja)",
+      "  1. então: depois (Project: Loja) -> rates",
+      "- ```text",
+      "  um",
+      "  dois",
+      "  ```",
+      "  (Project: Loja)",
+      "- livre",
+    ].join("\n"),
+  );
+});
+
+test("a diagram with only projects is valid and has nothing to export", () => {
+  const folder = tempFolder();
+  writeDiagram(folder, withProjects({ elements: [] }));
+  expect(boxspec(folder, "export", "test.boxspec.json")).toMatchObject({
+    status: 0,
+    stdout: "The diagram has no systems. Nothing was exported.\n",
+  });
 });
