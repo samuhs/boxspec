@@ -85,7 +85,7 @@ Layout inspirado no draw.io, pedido pelo autor depois de usar a primeira versão
 ││ Systems        │   │ Python, FastAPI   │      │ banco │  │ [Python, FastAPI]││
 ││  ⇄API ⚙Worker  │   │ ▸ POST /orders    │─────▶╰───────╯  │ Repository       ││
 ││  ⤳DAG ▭Frontend│   │ ⚙ envia-email     │                 │ [orders-api]     ││
-││  ✦Agent        │   ╰────────┬──────────╯                 │ Requirements  +  ││
+││  ✦Agent ◇System│   ╰────────┬──────────╯                 │ Requirements  +  ││
 ││ Data           │            ▼                            │ Notes         +  ││
 ││  ⛁Database ≡Queue       [≡ fila ≡]                       └──────────────────┘│
 ││ Inside a system│                                                             │
@@ -99,12 +99,13 @@ Layout inspirado no draw.io, pedido pelo autor depois de usar a primeira versão
 | Forma | No fundo | Dentro de um system |
 |---|---|---|
 | API, worker, DAG, frontend, agent | System com o `kind` | Componente com o `kind` |
+| System, para um serviço de terceiros ou outro sem `kind` | System sem `kind` | Recusado, com o motivo |
 | Database, queue | Shared resource | Banco ou fila do system |
 | Endpoint, tool, component | Recusado, com o motivo | Item do system |
 
 - Clicar em uma forma, ou `Enter` nela, vale como soltar no system selecionado ou, sem system selecionado, no fundo.
 - **Cada entidade tem desenho próprio**, que a distingue sem depender de cor: banco em cilindro, fila com mensagens, DAG com nós ligados. Dentro de um system, os itens ficam em lista, cada um com seu ícone.
-- Paleta e painel flutuam sobre o desenho e podem ser fechados. A tela lembra a escolha neste navegador **(proposta)**.
+- Paleta e painel flutuam sobre o desenho e podem ser fechados. A tela lembra a escolha ao recarregar, mas não quando o comando é iniciado de novo, porque o endereço muda.
 - Barra do alto: mostrar painéis, desfazer, refazer, selecionar, mover a vista, ligar e copiar. Embaixo: texto rápido, open decisions e zoom.
 - Ficam de fora, porque não viram texto para o agente: cores escolhidas pelo autor, texto solto, desenho livre, várias páginas e compartilhar.
 
