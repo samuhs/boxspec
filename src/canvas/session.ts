@@ -10,9 +10,9 @@ interface Change {
   summary: string;
 }
 
-/** A name being typed. It is kept here so that no reload can lose it. */
+/** A name, or the text of a shape, being typed. It is kept here so that no reload can lose it. */
 export interface Draft {
-  id: string;
+  target: Extract<Target, { kind: "element" | "shape" }>;
   /** What the box is, such as "system". */
   type: string;
   oldName: string;
@@ -238,9 +238,10 @@ export class Session {
     this.#set({ line });
   }
 
-  startRename(id: string, type: string, name: string) {
+  startRename(target: Draft["target"], type: string, written: string) {
+    const name = written.replace(/\r\n?/g, "\n"); // The only line break that the browser knows.
     // One that was refused stays until the author solves it.
-    if (!this.#state.draft) this.#set({ draft: { id, type, oldName: name, name, messages: [] } });
+    if (!this.#state.draft) this.#set({ draft: { target, type, oldName: name, name, messages: [] } });
   }
 
   typeName(name: string) {
@@ -394,7 +395,7 @@ function whyNotExported({ trouble, draft, fields, unsaved }: SessionState): stri
   if (trouble) return "Solve the problem above, and export again.";
   const field = fields.find(({ messages }) => messages.length > 0);
   const refused = draft?.messages.length
-    ? `The name typed for ${draft.oldName}`
+    ? `${whatIsTyped(draft)} for ${draft.oldName}`
     : field && `What was typed in ${wordsOf(field.field)} of ${field.title}`;
   if (refused) return `${refused} was not saved. Solve that, and export again.`;
   if (unsaved.length > 0) {
@@ -435,13 +436,18 @@ function isRemoval({ request }: Change): boolean {
 }
 
 function isChanged({ name, oldName }: Draft): boolean {
-  return name.trim() !== oldName;
+  return name !== oldName && name.trim() !== oldName;
 }
 
-function describeDraft({ type, oldName, name }: Draft): string {
+function describeDraft({ target, type, oldName, name }: Draft): string {
+  if (target.kind === "shape") return `Set text of ${type} ${oldName} to ${name.trim()}.`;
   return `Renamed ${type} ${oldName} to ${name.trim()}.`;
 }
 
-function renaming({ id, name }: Draft): Operation {
-  return { op: "set", target: { kind: "element", id }, field: "name", value: name.trim() };
+export function whatIsTyped({ target }: Draft): string {
+  return target.kind === "shape" ? "The text typed" : "The name typed";
+}
+
+function renaming({ target, name }: Draft): Operation {
+  return { op: "set", target, field: target.kind === "shape" ? "text" : "name", value: name.trim() };
 }

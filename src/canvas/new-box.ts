@@ -1,5 +1,16 @@
-import { applyOperations, fileName, isSystem, type Diagram, type Operation, type System } from "../core/index.js";
+import {
+  applyOperations,
+  fileName,
+  isSystem,
+  SHAPE_FORMS,
+  type Diagram,
+  type GenericShape,
+  type Operation,
+  type System,
+  type Target,
+} from "../core/index.js";
 import type { Point } from "./arrow-path.js";
+import { layoutOf } from "./generic-shape.js";
 import { newBoxSize, placing, placingNew, systemToOpen } from "./placement.js";
 import { SHAPE_NAMES, type ShapeId } from "./shapes.js";
 
@@ -39,11 +50,31 @@ export const SHAPE_GROUPS: { title: string; shapes: Shape[] }[] = [
       { id: "component", words: "class module part", name: "component" },
     ],
   },
+  {
+    title: "Generic",
+    shapes: [
+      { id: "rectangle", words: "step box process note text", name: "text" },
+      { id: "circle", words: "ellipse start end step note text", name: "text" },
+      { id: "triangle", words: "step note text", name: "text" },
+      { id: "diamond", words: "decision condition if choice rhombus step text", name: "text" },
+    ],
+  },
 ];
+
+/** Whether it only says something, wherever it is, and never becomes a part of a system. */
+export function isGeneric({ id }: Shape): boolean {
+  return formOf(id) !== undefined;
+}
+
+function formOf(id: ShapeId): GenericShape["shape"] | undefined {
+  return SHAPE_FORMS.find((form) => form === id);
+}
 
 /** Where a shape goes: in a system, or in the drawing, with the middle of the new box at a point. */
 export interface Place {
   systemId?: string | undefined;
+  /** The box or shape that a generic shape comes after. A flow links them. */
+  after?: string | undefined;
   middle?: Point;
 }
 
@@ -70,8 +101,9 @@ function elementOf({ id }: Shape, name: string, system: System | undefined): New
 /** Such as "Component of shop", or why it cannot be there. */
 export function foresee(diagram: Diagram, shape: Shape, systemId: string | undefined): { result: string } | { reason: string } {
   const system = findSystem(diagram, systemId);
-  const element = elementOf(shape, shape.name, system);
   const label = SHAPE_NAMES[shape.id];
+  if (isGeneric(shape)) return { result: `New ${label.toLowerCase()}` };
+  const element = elementOf(shape, shape.name, system);
   if (!element) {
     if (system) return { reason: "A system does not go inside another one. Drop it outside, or select nothing first." };
     const article = /^[AEIO]/.test(label) ? "An" : "A";
@@ -84,14 +116,19 @@ export function foresee(diagram: Diagram, shape: Shape, systemId: string | undef
 
 /** The size of what a shape creates in the drawing. */
 export function sizeInDrawing(diagram: Diagram, shape: Shape): { width: number; height: number } | undefined {
+  const form = formOf(shape.id);
+  if (form) return layoutOf({ shape: form, text: shape.name });
   const element = elementOf(shape, freeName(diagram, shape.name), undefined);
   return element && newBoxSize(diagram, element);
 }
 
-type Creation = { operations: Operation[]; id: string; type: string; name: string } | { reason: string };
+type Creation = { operations: Operation[]; target: BoxTarget; type: string; name: string } | { reason: string };
+type BoxTarget = Extract<Target, { kind: "element" | "shape" }>;
 
 /** What creates a box from a shape, as one step to undo. */
-export function creating(source: string, diagram: Diagram, shape: Shape, { systemId, middle }: Place): Creation {
+export function creating(source: string, diagram: Diagram, shape: Shape, { systemId, after, middle }: Place): Creation {
+  const form = formOf(shape.id);
+  if (form) return creatingGeneric(source, diagram, { shape: form, text: shape.name }, after, middle);
   const foreseen = foresee(diagram, shape, systemId);
   if ("reason" in foreseen) return foreseen;
   const name = freeName(diagram, shape.name);
@@ -108,7 +145,24 @@ export function creating(source: string, diagram: Diagram, shape: Shape, { syste
   // What is new must be seen.
   const closed = systemToOpen(diagram, [adding]);
   if (closed) operations.unshift(...placing(diagram, closed.id, { collapsed: false }));
-  return { operations, id, type: element.type, name };
+  return { operations, target: { kind: "element", id }, type: element.type, name };
+}
+
+/** In the place where it was dropped, on its own, or after what is selected. */
+function creatingGeneric(
+  source: string,
+  diagram: Diagram,
+  shape: Pick<GenericShape, "shape" | "text">,
+  after: string | undefined,
+  middle: Point | undefined,
+): Creation {
+  const adding: Operation = { op: "addShape", ...shape, ...(after !== undefined && !middle && { from: after }) };
+  const added = applyOperations(source, [adding]);
+  if (!added.ok) return { reason: added.messages.join(" ") };
+  const target = added.selected as BoxTarget;
+  const { width, height } = layoutOf(shape);
+  const placed = middle ? placingNew(diagram, target.id, { x: middle.x - width / 2, y: middle.y - height / 2 }) : [];
+  return { operations: [adding, ...placed], target, type: shape.shape, name: shape.text };
 }
 
 function findSystem(diagram: Diagram, id: string | undefined): System | undefined {

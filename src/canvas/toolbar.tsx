@@ -6,7 +6,7 @@ import { IconButton } from "./icon-button.js";
 import type { Session, SessionState } from "./session.js";
 
 export interface BoxActions {
-  /** A relation has no name. */
+  /** Of a name or, in a shape, of the text. A relation or flow has none. */
   rename?: () => void;
   remove: () => void;
   /** Collapses or expands a system that has items. */
@@ -24,7 +24,7 @@ interface Props {
   diagram: Diagram;
   /** The name of the file and how much there is in it. */
   about: ReactNode;
-  /** The type of what is selected, such as "system" or "relation". */
+  /** The type of what is selected, such as "system", "relation" or "shape". */
   selected: string | undefined;
   /** Undefined while nothing can be changed. */
   actions: BoxActions | undefined;
@@ -70,10 +70,10 @@ export function Toolbar(props: Props) {
         </div>
         {selected && (
           <div className="tools" role="group" aria-label="Selected box">
-            {selected !== "relation" && (
+            {selected !== "relation" && selected !== "flow" && (
               <IconButton
                 icon="rename"
-                label="Rename"
+                label={selected === "shape" ? "Edit text" : "Rename"}
                 shortcut="F2"
                 aria-keyshortcuts="F2"
                 disabled={!actions}

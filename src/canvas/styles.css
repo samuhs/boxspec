@@ -10,6 +10,8 @@
   --grid-wide: light-dark(#dfe3ea, #232327);
   --surface: light-dark(#ffffff, #1c1d21);
   --raised: light-dark(#f1f3f7, #27292f);
+  /* Generic shapes, which must stand out from the canvas and from a system behind them. */
+  --shape: light-dark(#fbf8ee, #2b2a25);
   --ink: light-dark(#1b1e26, #eceef3);
   --ink-soft: light-dark(#565e6d, #a4abb8);
   --line: light-dark(#dde1e8, #34373f);

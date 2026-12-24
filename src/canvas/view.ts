@@ -19,8 +19,8 @@ const COVERS = [
 ] as const;
 /** Between the drawing and what is around it. */
 const MARGIN = 24;
-/** At the right side, for the arrows that go round the boxes. */
-const RIGHT_MARGIN = 44;
+/** At the two sides, for the arrows that go round the boxes. */
+const SIDE_MARGIN = 44;
 /** Room for the line around a selected box. */
 const EDGE = 8;
 /** With less than this between the panels, the boxes would be too small to read. They go under the panels instead. */
@@ -55,9 +55,9 @@ export function fitOptions(): FitViewOptions {
   return {
     maxZoom: 1,
     padding: {
-      left: room(free.left - whole.left),
+      left: room(free.left - whole.left, SIDE_MARGIN),
       top: room(free.top - whole.top),
-      right: room(whole.right - free.right, RIGHT_MARGIN),
+      right: room(whole.right - free.right, SIDE_MARGIN),
       bottom: room(whole.bottom - free.bottom),
     },
   };

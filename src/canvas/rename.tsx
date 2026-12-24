@@ -1,5 +1,5 @@
 import { useInternalNode, useViewport } from "@xyflow/react";
-import { useEffect, useLayoutEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef, type ChangeEvent, type RefObject } from "react";
 import type { Draft, Session } from "./session.js";
 import { freeArea } from "./view.js";
 
@@ -10,12 +10,14 @@ interface Props {
   onFocusBox: (id: string) => void;
 }
 
-/** Where the name of a box is typed: over the box, and always where the author can see it. */
+/** Where the name of a box, or the text of a shape, is typed: over it, and always where the author can see it. */
 export function Rename({ session, draft, onFocusBox }: Props) {
   const form = useRef<HTMLFormElement>(null);
-  const input = useRef<HTMLInputElement>(null);
+  const input = useRef<HTMLInputElement | HTMLTextAreaElement>(null);
   const viewport = useViewport();
-  const node = useInternalNode(draft.id);
+  const { id } = draft.target;
+  const isText = draft.target.kind === "shape";
+  const node = useInternalNode(id);
   useEffect(() => {
     input.current?.focus();
     input.current?.select();
@@ -33,6 +35,17 @@ export function Rename({ session, draft, onFocusBox }: Props) {
     const inside = (value: number, from: number, to: number) => Math.max(from, Math.min(value, to));
     form.current!.style.translate = `${inside(x, left + 8, right - width - 8) - origin.left}px ${inside(y, top + 8, bottom - height - 8) - origin.top}px`;
   });
+  const common = {
+    id: "new-name",
+    "aria-describedby": "new-name-problem",
+    "aria-invalid": draft.messages.length > 0,
+    autoComplete: "off",
+    spellCheck: false,
+    value: draft.name,
+    onChange: (event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => session.typeName(event.target.value),
+    // Whoever goes on to something else meant the name to stay.
+    onBlur: session.finishRename,
+  };
   return (
     <form
       ref={form}
@@ -40,30 +53,38 @@ export function Rename({ session, draft, onFocusBox }: Props) {
       onSubmit={(event) => {
         event.preventDefault();
         session.finishRename();
-        if (!session.getState().draft) onFocusBox(draft.id);
+        if (!session.getState().draft) onFocusBox(id);
       }}
       onKeyDown={(event) => {
         if (event.key !== "Escape" || event.nativeEvent.isComposing) return;
         session.cancelRename();
-        onFocusBox(draft.id);
+        onFocusBox(id);
       }}
     >
       <label htmlFor="new-name">
-        New name of {draft.type} <b>{draft.oldName}</b>
+        {isText ? "Text" : "New name"} of {draft.type} <b>{draft.oldName}</b>
       </label>
-      <input
-        id="new-name"
-        ref={input}
-        aria-label="New name"
-        aria-describedby="new-name-problem"
-        aria-invalid={draft.messages.length > 0}
-        autoComplete="off"
-        spellCheck={false}
-        value={draft.name}
-        onChange={(event) => session.typeName(event.target.value)}
-        // Whoever goes on to something else meant the name to stay.
-        onBlur={session.finishRename}
-      />
+      {isText ? (
+        <textarea
+          {...common}
+          ref={input as RefObject<HTMLTextAreaElement>}
+          aria-label="Text"
+          rows={Math.min(draft.name.split("\n").length, 8)}
+          onKeyDown={(event) => {
+            // As in the quick text. While a letter is being composed, the key is about it.
+            if (event.key !== "Enter" || event.shiftKey || event.nativeEvent.isComposing || event.keyCode === 229) return;
+            event.preventDefault();
+            form.current!.requestSubmit();
+          }}
+        />
+      ) : (
+        <input {...common} ref={input as RefObject<HTMLInputElement>} aria-label="New name" />
+      )}
+      {isText && (
+        <p className="hint">
+          <kbd>Enter</kbd> saves, <kbd>Shift+Enter</kbd> breaks the line
+        </p>
+      )}
       <p id="new-name-problem" role="alert" className="refusal">
         {draft.messages.join(" ")}
       </p>
