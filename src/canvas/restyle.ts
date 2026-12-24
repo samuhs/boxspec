@@ -1,8 +1,10 @@
 import {
+  entryOf,
   isStyleField,
   readStyleValue,
   STYLE_FIELDS,
   styleOf,
+  withEntries,
   type Diagram,
   type Operation,
   type Style,
@@ -50,14 +52,12 @@ export function copyingStyle({ style, isArrow: isFromArrow }: StyleSource, targe
 
 /** The diagram with the colors that are still being chosen, so that the drawing shows them before they are saved. */
 export function previewing(diagram: Diagram, drafts: FieldDraft[]): Diagram {
-  const layout = { ...diagram.layout };
-  let hasAny = false;
+  let previewed = diagram;
   for (const { target, field, shown } of drafts) {
     if (!isStyleField(field) || target.kind === "diagram") continue;
     const read = readStyleValue(field, shown);
     if (!read.ok) continue;
-    layout[target.id] = { ...(layout[target.id] as object | undefined), [field]: read.value };
-    hasAny = true;
+    previewed = withEntries(previewed, { [target.id]: { ...entryOf(previewed, target.id), [field]: read.value } });
   }
-  return hasAny ? { ...diagram, layout } : diagram;
+  return previewed;
 }

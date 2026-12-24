@@ -1,6 +1,6 @@
-import { overlaps, type ArrowPath, type Point } from "./arrow-path.js";
+import type { ArrowPath } from "./arrow-path.js";
+import { overlaps, type Box, type Point } from "./box.js";
 import type { Port } from "./generic-shape.js";
-import type { Box } from "./placement.js";
 
 /** One end of a flow: where it can touch a box, and what it must not cross to get there. */
 export interface FlowEndPlace {

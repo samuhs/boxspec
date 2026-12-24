@@ -1,4 +1,4 @@
-import type { Point } from "./arrow-path.js";
+import type { Point } from "./box.js";
 
 /** The boxes at a point of the screen, from the one on top, or undefined where something covers the drawing. */
 export function boxesUnder({ x, y }: Point): string[] | undefined {

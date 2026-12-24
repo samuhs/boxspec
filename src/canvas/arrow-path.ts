@@ -1,9 +1,4 @@
-import type { Box } from "./placement.js";
-
-export interface Point {
-  x: number;
-  y: number;
-}
+import { overlaps, type Box, type Point } from "./box.js";
 
 /** How an arrow goes from one end to the other. */
 export type Route =
@@ -91,8 +86,4 @@ export function clearBow(source: Point, target: Point, wanted: number, obstacles
   };
   const bows = DETOURS.map((detour) => ({ bow: wanted + detour, hidden: hidden(wanted + detour) }));
   return bows.reduce((best, other) => (other.hidden < best.hidden ? other : best)).bow;
-}
-
-export function overlaps(a: Box, b: Box): boolean {
-  return a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
 }

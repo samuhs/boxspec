@@ -1,7 +1,7 @@
 import { NodeResizeControl, type Node, type NodeProps } from "@xyflow/react";
 import { createContext, useContext, useMemo, type CSSProperties } from "react";
+import type { Box } from "./box.js";
 import { LEAST_FRAME } from "./frame-box.js";
-import type { Box } from "./placement.js";
 import { ShapeIcon } from "./shapes.js";
 
 export type ProjectNode = Node<{ name: string; paint: CSSProperties | undefined }, "project">;

@@ -1,6 +1,5 @@
-import { overlaps, type Point } from "./arrow-path.js";
-import { around, FRAME_ROOM, union } from "./frame-box.js";
-import type { Box } from "./placement.js";
+import { overlaps, union, type Box, type Point, type Size } from "./box.js";
+import { around, FRAME_ROOM } from "./frame-box.js";
 
 export type Way = "left" | "right" | "down";
 
@@ -82,7 +81,7 @@ export class Room {
   }
 
   /** A free place in the frame of a project, from the top. If there is none, the frame grows for it. */
-  inside(project: string, size: { width: number; height: number }): Point {
+  inside(project: string, size: Size): Point {
     const frame = this.frameOf(project)!;
     const x = Math.ceil(frame.x) + FRAME_ROOM.side;
     const top = Math.ceil(frame.y) + FRAME_ROOM.top;

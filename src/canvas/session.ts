@@ -1,8 +1,8 @@
-import { applyOperations, isStyleField, parseDiagram, type Diagram, type EditResult, type Operation, type Target } from "../core/index.js";
+import { applyOperations, entryOf, isStyleField, parseDiagram, type Diagram, type EditResult, type Operation, type Target } from "../core/index.js";
 import { isSameTarget, partOf, wordsOf } from "./fields.js";
 import type { Snapshot } from "../server/diagram-file.js";
 import { exportFiles, loadDiagram, save, type Request } from "./api.js";
-import { withFrames } from "./frames.js";
+import { stepOf, type Intent } from "./intent.js";
 
 /** A change that the author made and that is not in the file yet. */
 interface Change {
@@ -180,8 +180,8 @@ export class Session {
   readonly discardUnsaved = () => this.#set({ unsaved: [] });
 
   /** Shows the change at once and saves it. Says what it created, or the reasons if the diagram does not accept it. */
-  edit(wanted: Operation[]): EditResult {
-    const operations = withFrames(this.#state.source, wanted);
+  edit(intent: Intent): EditResult {
+    const operations = stepOf(this.#state.source, intent);
     const result = applyOperations(this.#state.source, operations);
     if (!result.ok || result.source === this.#state.source) return result;
     this.#set({ source: result.source, ...this.#fieldsWith(result.source) });
@@ -412,8 +412,8 @@ export function isDraftOf(draft: FieldDraft, target: Target, field: string): boo
 /** The value of a field as JSON, or nothing if it is not there. Those of a style are in the layout. */
 function jsonOf(source: string, target: Target, field: string): string {
   const diagram: Diagram = JSON.parse(source);
-  const entry = isStyleField(field) && target.kind !== "diagram" ? diagram.layout?.[target.id] : partOf(diagram, target)?.values;
-  return JSON.stringify((entry as Record<string, unknown> | null | undefined)?.[field]) ?? "";
+  const entry = isStyleField(field) && target.kind !== "diagram" ? entryOf(diagram, target.id) : partOf(diagram, target)?.values;
+  return JSON.stringify((entry as Record<string, unknown> | undefined)?.[field]) ?? "";
 }
 
 /** Whether a field has something that the text of the diagram does not. */

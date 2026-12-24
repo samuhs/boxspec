@@ -1,9 +1,10 @@
 import { useReactFlow } from "@xyflow/react";
 import { useEffect, useRef, useState, type MouseEvent, type PointerEvent } from "react";
 import { isSystem, type Diagram } from "../core/index.js";
-import type { Point } from "./arrow-path.js";
+import type { Point } from "./box.js";
 import { boxesUnder } from "./box-under.js";
-import { foresee, isGeneric, isProject, projectAt, sizeInDrawing, type Place, type Shape } from "./new-box.js";
+import { projectAt } from "./intent.js";
+import { foresee, isGeneric, isProject, sizeInDrawing, type Place, type Shape } from "./new-box.js";
 import { Outline, ShapeIcon } from "./shapes.js";
 
 /** Less than this is a click with a hand that is not still. */

@@ -3,15 +3,15 @@ import {
   idOfNew,
   isSystem,
   SHAPE_FORMS,
+  type Adding,
   type Diagram,
   type GenericShape,
   type Operation,
   type System,
 } from "../core/index.js";
-import type { Point } from "./arrow-path.js";
-import { frameAt, NEW_FRAME } from "./frame-box.js";
-import { layoutOf } from "./generic-shape.js";
-import { newBoxSize, placeAll, placingNew, roundedFrame } from "./placement.js";
+import type { Point, Size } from "./box.js";
+import type { Intent } from "./intent.js";
+import { sizeOfNew } from "./placement.js";
 import { SHAPE_NAMES, type ShapeId } from "./shapes.js";
 
 /** What the author can take from the palette. */
@@ -83,7 +83,6 @@ export interface Place {
   middle?: Point;
 }
 
-type Adding<Op extends Operation["op"]> = Extract<Operation, { op: Op }>;
 type NewElement = Adding<"add">["element"];
 
 /** What a shape is in a system or, without one, in the drawing. Undefined if it does not go there. */
@@ -110,11 +109,6 @@ export function isProject({ id }: Shape): boolean {
   return id === "project";
 }
 
-/** The project whose frame is at a point of the drawing. */
-export function projectAt(diagram: Diagram, point: Point): string | undefined {
-  return diagram.projects?.length ? frameAt(placeAll(diagram).frames, point) : undefined;
-}
-
 /** Such as "Component of shop", or why it cannot be there. */
 export function foresee(diagram: Diagram, shape: Shape, { systemId, projectId }: Place): { result: string } | { reason: string } {
   const system = findSystem(diagram, systemId);
@@ -138,73 +132,56 @@ export function foresee(diagram: Diagram, shape: Shape, { systemId, projectId }:
 }
 
 /** The size of what a shape creates in the drawing. */
-export function sizeInDrawing(diagram: Diagram, shape: Shape): { width: number; height: number } | undefined {
-  const form = formOf(shape.id);
-  if (form) return layoutOf({ shape: form, text: shape.name });
-  if (isProject(shape)) return NEW_FRAME;
-  const element = elementOf(shape, freeName(diagram, shape.name), undefined);
-  return element && newBoxSize(diagram, element);
+export function sizeInDrawing(diagram: Diagram, shape: Shape): Size | undefined {
+  const adding = addingOf(diagram, shape, {});
+  return adding && sizeOfNew(diagram, adding);
 }
 
 /** `type` and `name` are of the new box. */
-type Creation = { operations: Operation[]; type: string; name: string } | { reason: string };
+type Creation = { intent: Intent; type: string; name: string } | { reason: string };
 
-/** What creates a box from a shape, as one step to undo. */
+/** What creates a box from a shape: in the place where it was dropped, in a system, or with what is selected. */
 export function creating(diagram: Diagram, shape: Shape, place: Place): Creation {
-  const { systemId, projectId, middle } = place;
-  const form = formOf(shape.id);
-  if (form) return creatingGeneric(diagram, { shape: form, text: shape.name }, place);
   const foreseen = foresee(diagram, shape, place);
   if ("reason" in foreseen) return foreseen;
-  if (isProject(shape)) return creatingProject(diagram, shape.name, place);
-  const name = freeName(diagram, shape.name);
-  const system = findSystem(diagram, systemId);
-  const element = { ...elementOf(shape, name, system)!, ...(!system && projectId !== undefined && { project: projectId }) };
-  const adding: Adding<"add"> = { op: "add", ...(systemId !== undefined && { parent: systemId }), element };
-  const placed = systemId === undefined && middle ? placingMiddle(diagram, adding, newBoxSize(diagram, element), middle) : [];
-  return { operations: [adding, ...placed], type: element.type, name };
-}
-
-function placingMiddle(
-  diagram: Diagram,
-  adding: Adding<"add" | "addShape">,
-  { width, height }: { width: number; height: number },
-  middle: Point,
-): Operation[] {
-  return placingNew(diagram, idOfNew(diagram, adding), { x: middle.x - width / 2, y: middle.y - height / 2 });
-}
-
-/** In the place where it was dropped, on its own, or after what is selected. */
-function creatingGeneric(
-  diagram: Diagram,
-  shape: Pick<GenericShape, "shape" | "text">,
-  { after, projectId, middle }: Place,
-): Creation {
-  const adding: Adding<"addShape"> = {
-    op: "addShape",
-    ...shape,
-    ...(after !== undefined && !middle && { from: after }),
-    ...(projectId !== undefined && { project: projectId }),
-  };
-  const placed = middle ? placingMiddle(diagram, adding, layoutOf(shape), middle) : [];
-  return { operations: [adding, ...placed], type: shape.shape, name: shape.text };
-}
-
-/** Where it was dropped, around what is selected or, without a selection, empty. What it covers comes with it. */
-function creatingProject(diagram: Diagram, wanted: string, { wrapped, middle }: Place): Creation {
-  const name = freeName(diagram, wanted);
-  const adding: Adding<"addProject"> = { op: "addProject", name };
-  const id = idOfNew(diagram, adding);
+  const { systemId, wrapped, middle } = place;
+  const adding = addingOf(diagram, shape, place)!;
+  if (middle && systemId === undefined) return { intent: { act: "drop", adding, middle }, ...nameOf(adding) };
   const operations: Operation[] = [adding];
-  if (middle) {
-    const { width, height } = NEW_FRAME;
-    const frame = { x: middle.x - width / 2, y: middle.y - height / 2, width, height };
-    operations.push({ op: "place", layout: { [id]: roundedFrame(frame) } });
-  } else if (wrapped !== undefined) {
+  if (adding.op === "addProject" && wrapped !== undefined) {
     const kind = diagram.shapes?.some(({ id }) => id === wrapped) ? "shape" : "element";
-    operations.push({ op: "set", target: { kind, id: wrapped }, field: "project", value: id });
+    operations.push({ op: "set", target: { kind, id: wrapped }, field: "project", value: idOfNew(diagram, adding) });
   }
-  return { operations, type: "project", name };
+  return { intent: operations, ...nameOf(adding) };
+}
+
+/** Undefined if the shape does not go there. */
+function addingOf(diagram: Diagram, shape: Shape, { systemId, after, projectId, middle }: Place): Adding | undefined {
+  const form = formOf(shape.id);
+  if (form) {
+    return {
+      op: "addShape",
+      shape: form,
+      text: shape.name,
+      ...(after !== undefined && !middle && { from: after }),
+      ...(projectId !== undefined && { project: projectId }),
+    };
+  }
+  const name = freeName(diagram, shape.name);
+  if (isProject(shape)) return { op: "addProject", name };
+  const system = findSystem(diagram, systemId);
+  const element = elementOf(shape, name, system);
+  if (!element) return undefined;
+  return {
+    op: "add",
+    ...(systemId !== undefined && { parent: systemId }),
+    element: { ...element, ...(!system && projectId !== undefined && { project: projectId }) },
+  };
+}
+
+function nameOf(adding: Adding): { type: string; name: string } {
+  if (adding.op === "addShape") return { type: adding.shape, name: adding.text };
+  return adding.op === "add" ? adding.element : { type: "project", name: adding.name };
 }
 
 function findSystem(diagram: Diagram, id: string | undefined): System | undefined {
