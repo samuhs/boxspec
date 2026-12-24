@@ -19,6 +19,16 @@ npm test
 
 `npm test` builds the project and then runs the suite. The canvas tests use Chromium only.
 
+CI runs `npm run typecheck` and `npm test` on Chromium for every pull request. See [`.github/workflows/ci.yml`](.github/workflows/ci.yml).
+
+The demo GIF and social preview images in `docs/images` can be regenerated from the repository root after `npm ci`, `npx playwright install chromium` and `npm run build`:
+
+```sh
+node docs/images/src/generate.mjs
+```
+
+That script needs `ffmpeg` on `PATH`. It records the real app with Playwright Chromium and writes `demo.gif`, `demo.mp4`, `social-preview.png` and `social-preview@2x.png`.
+
 To open a diagram while you work:
 
 ```sh

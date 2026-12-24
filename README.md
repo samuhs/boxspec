@@ -3,6 +3,7 @@ English | [Português](README.pt-BR.md)
 # Open BoxSpec
 
 [![License](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
+[![CI](https://github.com/samuhs/boxspec/actions/workflows/ci.yml/badge.svg)](https://github.com/samuhs/boxspec/actions/workflows/ci.yml)
 
 Draw your systems as boxes and arrows and give each development agent a ready text with everything you have already decided.
 
@@ -10,6 +11,8 @@ Draw your systems as boxes and arrows and give each development agent a ready te
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/open-boxspec-dark.png">
   <img src="docs/images/open-boxspec-light.png" alt="Open BoxSpec screen with two linked APIs, the logic of an endpoint in shapes and, on the right, the fields of the POST /orders endpoint">
 </picture>
+
+![Open BoxSpec demo: draw, export, Markdown for the agent](docs/images/demo.gif)
 
 People who design a system often describe the drawing several times: once for each project, and again to test the integration between them. In Open BoxSpec you record each decision once, in the drawing, and generate those texts from it.
 

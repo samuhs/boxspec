@@ -5,9 +5,11 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-There is no tagged release yet. The notes below summarize what is on `main` today, from the git history and merged pull requests.
-
 ## [Unreleased]
+
+## [0.1.0] - 2026-12-24
+
+First version of Open BoxSpec. The notes below summarize what is on `main`, from the git history and merged pull requests. The `v0.1.0` tag is not created yet.
 
 ### Canvas
 
@@ -25,7 +27,7 @@ There is no tagged release yet. The notes below summarize what is on `main` toda
 - `open <file>` starts a local server on `127.0.0.1` and opens the diagram in the browser. If the file does not exist, it creates an empty one.
 - `validate <file>` checks the diagram and lists open decisions. Style problems that the drawing ignores are reported as warnings.
 - `export <file>` writes the Markdown files to `export/` next to the diagram. It refuses to overwrite the export of another diagram.
-- Commands are run from source with Node.js 22 or newer. The package is not published to npm. The version in this repository is `0.0.0`.
+- Commands are run from source with Node.js 22 or newer. The package is not published to npm. The version in this repository is `0.1.0`.
 
 ### Export format
 
@@ -46,4 +48,17 @@ There is no tagged release yet. The notes below summarize what is on `main` toda
 
 - [`examples/orders/orders.boxspec.json`](examples/orders/orders.boxspec.json): orders and stock, with the generated export in [`examples/orders/export`](examples/orders/export).
 
-[Unreleased]: https://github.com/samuhs/boxspec/commits/main
+### CI and release
+
+- GitHub Actions workflow [`.github/workflows/ci.yml`](.github/workflows/ci.yml) runs `npm run typecheck` and `npm test` on Chromium for pushes to `main` and for every pull request.
+- Tag-triggered workflow [`.github/workflows/release.yml`](.github/workflows/release.yml) creates a GitHub Release from the matching `CHANGELOG.md` section when a `v*` tag is pushed. It does not publish to npm.
+- Package version is `0.1.0`. `private: true` remains set.
+
+### Documentation assets
+
+- Demo GIF at [`docs/images/demo.gif`](docs/images/demo.gif), with [`docs/images/demo.mp4`](docs/images/demo.mp4).
+- Social preview images at [`docs/images/social-preview.png`](docs/images/social-preview.png) and [`docs/images/social-preview@2x.png`](docs/images/social-preview@2x.png).
+- Generator at [`docs/images/src/generate.mjs`](docs/images/src/generate.mjs).
+
+[Unreleased]: https://github.com/samuhs/boxspec/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/samuhs/boxspec/releases/tag/v0.1.0
