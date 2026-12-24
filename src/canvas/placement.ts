@@ -150,7 +150,7 @@ export interface Places {
 
 const known = new WeakMap<Diagram, Places>();
 
-/** A diagram never changes, so asking again costs nothing. */
+/** Asking again costs nothing, because no one here changes a diagram that was read: a change gives another one. */
 export function placeAll(diagram: Diagram): Places {
   const before = known.get(diagram);
   if (before) return before;

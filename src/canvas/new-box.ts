@@ -10,7 +10,7 @@ import {
   type System,
 } from "../core/index.js";
 import type { Point, Size } from "./box.js";
-import type { Intent } from "./intent.js";
+import { joining, type Intent } from "./intent.js";
 import { sizeOfNew } from "./placement.js";
 import { SHAPE_NAMES, type ShapeId } from "./shapes.js";
 
@@ -148,10 +148,7 @@ export function creating(diagram: Diagram, shape: Shape, place: Place): Creation
   const adding = addingOf(diagram, shape, place)!;
   if (middle && systemId === undefined) return { intent: { act: "drop", adding, middle }, ...nameOf(adding) };
   const operations: Operation[] = [adding];
-  if (adding.op === "addProject" && wrapped !== undefined) {
-    const kind = diagram.shapes?.some(({ id }) => id === wrapped) ? "shape" : "element";
-    operations.push({ op: "set", target: { kind, id: wrapped }, field: "project", value: idOfNew(diagram, adding) });
-  }
+  if (adding.op === "addProject" && wrapped !== undefined) operations.push(joining(diagram, wrapped, idOfNew(diagram, adding)));
   return { intent: operations, ...nameOf(adding) };
 }
 

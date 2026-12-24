@@ -99,14 +99,14 @@ export function projectAt(diagram: Diagram, point: Point): string | undefined {
   return diagram.projects?.length ? frameAt(placeAll(diagram).frames, point) : undefined;
 }
 
-/** What is in the hand may be gone, with a key or in another window. Then nothing moves. */
+/** Where everything would be. What is in the hand may be gone, with a key or in another window: then nothing moves. */
 function placesAfter(diagram: Diagram, { elements, shapes, frames }: Places, { id, position, size }: Move): Places {
   const frame = frames.get(id);
   if (frame && size) return { elements, shapes, frames: new Map([...frames, [id, { ...position, ...size }]]) };
   const from = frame ?? boxOf({ elements, shapes }, id);
   if (!from) return { elements, shapes, frames };
   const [right, down] = [position.x - from.x, position.y - from.y];
-  const along = new Set(membersIn(diagram).flatMap((box) => (box.project === id ? [box.id] : [])));
+  const along = new Set(idsIn(diagram, id));
   const shift = <Any extends Box>(all: Map<string, Any>) =>
     new Map(
       [...all].map(([key, box]) => {
@@ -144,15 +144,14 @@ function moving(diagram: Diagram, move: Move): Operation[] {
   const saved = savedFrame(diagram, id) ?? frame;
   const [right, down] = [position.x - frame.x, position.y - frame.y];
   const own = roundedBox(size ? { ...position, ...size } : { ...saved, x: saved.x + right, y: saved.y + down });
-  const members = size ? [] : membersIn(diagram).filter(({ project }) => project === id);
-  const along = Object.fromEntries(members.map((box) => [box.id, rounded(boxOf(places, box.id)!)]));
+  const along = Object.fromEntries((size ? [] : idsIn(diagram, id)).map((box) => [box, rounded(boxOf(places, box)!)]));
   return [...saving(diagram, { [id]: own }, along).map(placing), ...joins];
 }
 
 /** A position that the author wrote stays as it is. */
-function collapsing(diagram: Diagram, id: string, collapsed: boolean): SavedPlaces[] {
+function collapsing(diagram: Diagram, id: string, isCollapsed: boolean): SavedPlaces[] {
   const position = drawnOf(diagram, id).position ?? rounded(boxOf(placeAll(diagram), id)!);
-  return saving(diagram, { [id]: { ...position, collapsed } });
+  return saving(diagram, { [id]: { ...position, collapsed: isCollapsed } });
 }
 
 function dropping(source: string, diagram: Diagram, adding: Adding, middle: Point): Operation[] {
@@ -248,14 +247,14 @@ function withProjects(source: string, before: Diagram, operations: Operation[], 
 
 /** The collapsed system that would hide what the operations create: an item, or a relation that stays inside it. */
 function systemToOpen(diagram: Diagram, operations: Operation[]): System | undefined {
-  const holds = ({ id, items = [] }: System, wanted: string) => id === wanted || items.some((item) => item.id === wanted);
+  const has = ({ id, items = [] }: System, wanted: string) => id === wanted || items.some((item) => item.id === wanted);
   return diagram.elements.filter(isSystem).find(
     (system) =>
       isCollapsed(diagram, system) &&
       operations.some(
         (operation) =>
           (operation.op === "add" && operation.parent === system.id) ||
-          (operation.op === "connect" && holds(system, operation.from) && holds(system, operation.to)),
+          (operation.op === "connect" && has(system, operation.from) && has(system, operation.to)),
       ),
   );
 }
@@ -264,11 +263,16 @@ function placing(layout: SavedPlaces): Operation {
   return { op: "place", layout };
 }
 
-function joining(diagram: Diagram, id: string, project: string | undefined): Operation {
+/** Puts a box or a shape in a project, or in none. */
+export function joining(diagram: Diagram, id: string, project: string | undefined): Operation {
   const kind = diagram.shapes?.some((shape) => shape.id === id) ? "shape" : "element";
   const target = { kind, id } as const;
   if (project === undefined) return { op: "clear", target, field: "project" };
   return { op: "set", target, field: "project", value: project };
+}
+
+function idsIn(diagram: Diagram, project: string): string[] {
+  return membersIn(diagram).flatMap((box) => (box.project === project ? [box.id] : []));
 }
 
 function entriesOf(all: SavedPlaces[]): SavedPlaces {

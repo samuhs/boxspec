@@ -1,7 +1,4 @@
 import type { Diagram } from "./diagram.js";
-import { isObject } from "./json-text.js";
-import { formatPath } from "./path.js";
-import { isSystem } from "./resolved-diagram.js";
 
 export const LINE_TYPES = ["solid", "dashed", "dotted"] as const;
 export type LineType = (typeof LINE_TYPES)[number];
@@ -71,19 +68,4 @@ export const NO_FILL = "An arrow has no fill.";
 
 export function isArrowId({ relations = [], flows = [] }: Diagram, id: string): boolean {
   return [...relations, ...flows].some((arrow) => arrow.id === id);
-}
-
-/** The styles that the drawing ignores, in words for whoever wrote the file. They never make a diagram invalid. */
-export function listStyleWarnings(diagram: Diagram): string[] {
-  const { elements, shapes = [], projects = [], relations = [], flows = [], layout = {} } = diagram;
-  const items = elements.filter(isSystem).flatMap((system) => system.items ?? []);
-  const drawn = new Set([...elements, ...items, ...shapes, ...projects, ...relations, ...flows].map(({ id }) => id));
-  return Object.entries(layout).flatMap(([id, entry]) => {
-    if (!drawn.has(id) || !isObject(entry)) return [];
-    return STYLE_FIELDS.filter((field) => Object.hasOwn(entry, field)).flatMap((field) => {
-      const read = readStyleValue(field, entry[field]);
-      const reason = field === "fillColor" && isArrowId(diagram, id) ? NO_FILL : read.ok ? undefined : read.reason;
-      return reason ? [`${formatPath(["layout", id, field])}: ${reason} The drawing ignores it.`] : [];
-    });
-  });
 }

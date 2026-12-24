@@ -17,7 +17,7 @@ export { exportDiagram, OVERVIEW_FILE, SYSTEMS_FOLDER, type ExportFile } from ".
 export { fileName } from "./file-name.js";
 export { INTEGRATION_FILE } from "./integration.js";
 export { diagramJsonSchema } from "./json-schema.js";
-export { drawnOf, entryOf, styleOf, withEntries } from "./layout.js";
+export { drawnOf, entryOf, listStyleWarnings, styleOf, withEntries } from "./layout.js";
 export { listOpenDecisions, renderOpenDecisions, type OpenDecision } from "./open-decisions.js";
 export { parseDiagram, type ParseResult, type Problem } from "./parse.js";
 export { interpretQuickText, type QuickText } from "./quick-text.js";
@@ -46,7 +46,6 @@ export {
 export {
   isStyleField,
   LINE_TYPES,
-  listStyleWarnings,
   readStyleValue,
   STYLE_FIELDS,
   type LineType,
