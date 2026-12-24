@@ -7,8 +7,10 @@ import {
   endName,
   endsIn,
   flowTitle,
+  hasTwin,
   isContract,
   isSystem,
+  nameAmong,
   relationTitle,
   resolveFlows,
   resolveRelations,
@@ -530,14 +532,8 @@ function ownerIn(wanted: string, { diagram }: Subject): string {
   throw new Refusal(`No system is named ${wanted}. There is: ${systems.map(({ name }) => name).join(", ")}.`);
 }
 
-/** What can have the same name as another one, and then only the id tells them apart. */
-interface Known {
-  id: string;
-  name: string;
-}
-
 /** By name, as the author sees it, or by id. `what` says what they are, for when the name is not enough. */
-function findNamed<Any extends Known>(all: Any[], wanted: string, what: string): Any | undefined {
+function findNamed<Any extends { id: string; name: string }>(all: Any[], wanted: string, what: string): Any | undefined {
   const exact = all.filter(({ name }) => name === wanted);
   const found = exact.length > 0 ? exact : all.filter(({ name }) => isSameText(name, wanted));
   if (found.length === 1) return found[0];
@@ -545,15 +541,6 @@ function findNamed<Any extends Known>(all: Any[], wanted: string, what: string):
   if (byId || found.length === 0) return byId;
   const ids = found.map(({ id }) => id).join(", ");
   throw new Refusal(`${found.length} ${what} are named ${wanted}. Write the id of one of them: ${ids}.`);
-}
-
-/** The name and, if another one has the same, the id. */
-function nameAmong(all: Known[], one: Known): string {
-  return hasTwin(all, one) ? `${one.name} (id ${one.id})` : one.name;
-}
-
-function hasTwin(all: Known[], one: Known): boolean {
-  return all.some((other) => other !== one && other.name === one.name);
 }
 
 /** Such as "sku string*, coupon string?, note": "*" is required, "?" is optional, and without them it is not decided. */

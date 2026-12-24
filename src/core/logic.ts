@@ -5,7 +5,7 @@ import {
   endName,
   endsIn,
   isShape,
-  projectOf,
+  projectName,
   resolveFlows,
   shapeName,
   type End,
@@ -117,9 +117,10 @@ export class Logic {
       places.set(to, place);
       const { reached, next } = this.#after(to, origin);
       const names = reached.map((end) => this.#nameIn(origin, end)).join("; ");
-      // The section of an element already says the project.
-      const project = origin ? undefined : projectOf(this.#diagram, to);
-      const end = [...(project ? [`(Project: ${project.name})`] : []), ...(names ? [`-> ${names}`] : [])].join(" ");
+      // The section of an element already says its project.
+      const isSaid = origin !== undefined && origin.element.project === to.project;
+      const project = isSaid ? undefined : projectName(this.#diagram, to);
+      const end = [...(project === undefined ? [] : [`(Project: ${project})`]), ...(names ? [`-> ${names}`] : [])].join(" ");
       lines.push(...writeText(start, to.text, end, indentation + " ".repeat(marker.length)));
       return next;
     };
