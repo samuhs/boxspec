@@ -26,6 +26,14 @@ _Avoid_: Ferramenta, plugin
 Uma ligação com direção entre dois systems ou entre itens dentro deles.
 _Avoid_: Seta, edge, conexão
 
+**Shape**:
+Uma forma genérica com um texto livre, como um passo da lógica de um endpoint ou um lembrete. Pode ficar em qualquer lugar e não é parte de nenhum system. Na tela, a paleta `Shapes` tem também as formas que criam systems e itens.
+_Avoid_: Caixa neutra, nota, item, componente
+
+**Flow**:
+Uma ligação com direção em que pelo menos uma das pontas é um shape. Diz o que vem depois, com um texto opcional, e não uma comunicação entre partes: isso é uma relation.
+_Avoid_: Relation, fluxograma, seta, transição
+
 **Status**:
 A situação de uma parte do desenho em relação ao trabalho pedido: **build** (construir), **change** (alterar) ou **existing** (já existe). Um item herda o status do seu system, salvo indicação contrária.
 

@@ -72,7 +72,8 @@ test("an edit changes only its own lines", async () => {
 test("removing a system also removes its items and relations and clears its ownership", async () => {
   const folder = ordersFolder();
   const path = join(folder, "orders.boxspec.json");
-  const diagram = JSON.parse(ordersText);
+  const { shapes, flows, ...diagram } = JSON.parse(ordersText);
+  for (const { id } of shapes) delete diagram.layout[id];
   diagram.elements.push({ id: "events", type: "queue", name: "events", owner: "orders-api" });
   diagram.relations.push({ id: "events-link", from: "stock-api", to: "events" });
   writeDiagram(folder, diagram, "orders.boxspec.json");
@@ -370,7 +371,7 @@ test("boxes can be selected, renamed, collapsed and removed with the keyboard on
 
 test("moving one box keeps the others where they were", async () => {
   const folder = ordersFolder();
-  const { layout, ...diagram } = JSON.parse(ordersText);
+  const { layout, shapes, flows, ...diagram } = JSON.parse(ordersText);
   diagram.elements.push({ id: "2024", type: "queue", name: "events" });
   writeDiagram(folder, diagram, "orders.boxspec.json");
   const { page } = await openCanvas(folder);
@@ -416,7 +417,7 @@ test("a name being typed is not lost when the file changes outside", async () =>
   const { page } = await openCanvas(folder);
   await rename(page, STOCK, "Orders API"); // Refused, so it is still being typed.
   await page.getByRole("alert").getByText("Rename one of them.").waitFor();
-  const { layout, ...outside } = JSON.parse(ordersText);
+  const { layout, shapes, flows, ...outside } = JSON.parse(ordersText);
   writeDiagram(folder, { ...outside, elements: [], relations: [] }, "orders.boxspec.json");
   await page.evaluate("dispatchEvent(new Event('focus'))");
   await page.getByRole("button", { name: "Reload" }).click();
