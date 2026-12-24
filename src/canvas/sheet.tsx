@@ -9,7 +9,7 @@ import {
   type KeyboardEvent as ReactKeyboardEvent,
   type SyntheticEvent,
 } from "react";
-import { applyOperations, isEmpty, isStyleField, isSystem, listOpenDecisions, type Diagram, type OpenDecision, type Operation, type Target } from "../core/index.js";
+import { isEmpty, isStyleField, isSystem, listOpenDecisions, type Diagram, type EditResult, type OpenDecision, type Operation, type Target } from "../core/index.js";
 import { Decisions, DecisionsToggle } from "./decisions.js";
 import { Drawing, type Created } from "./drawing.js";
 import { changing } from "./frames.js";
@@ -18,7 +18,7 @@ import { IconButton } from "./icon-button.js";
 import { creating, type Place, type Shape } from "./new-box.js";
 import { Notice } from "./notice.js";
 import { Palette } from "./palette.js";
-import { isCollapsed, placing } from "./placement.js";
+import { isCollapsed, placing, systemToOpen } from "./placement.js";
 import { Panel, type Wanted } from "./panel.js";
 import { QuickLine } from "./quick-line.js";
 import { useRemembered } from "./remembered.js";
@@ -67,9 +67,9 @@ function OpenSheet({ diagram, file, session }: Props) {
     const found = findPart(diagram, selection?.id);
     return found?.system?.id === selection?.systemId ? found : undefined;
   }, [diagram, selection]);
-  const setSelectedId = (id: string | undefined, systemId = findPart(diagram, id)?.system?.id) => {
+  const setSelectedId = (id: string | undefined, now = diagram) => {
     if (id !== selection?.id) setRefusal(undefined);
-    setSelection(id === undefined ? undefined : { id, systemId });
+    setSelection(id === undefined ? undefined : { id, systemId: findPart(now, id)?.system?.id });
   };
   const part = selected ?? partOf(diagram, THE_DIAGRAM)!;
   // The box of an item is not in the drawing while its system is collapsed.
@@ -86,6 +86,23 @@ function OpenSheet({ diagram, file, session }: Props) {
   };
   const actions = selected && !state.trouble ? actionsOn(selected, diagram, session) : undefined;
 
+  /**
+   * Does operations that may create something, as one step to undo. This is the only place that opens the system
+   * that would hide what is new, selects it and brings it into view.
+   */
+  const edit = (operations: Operation[], { staysHere, isInSight, takesFocus }: AfterEdit = {}): EditResult => {
+    const read = (): Diagram => JSON.parse(session.getState().source);
+    const before = read();
+    // What is new must be seen.
+    const closed = takesFocus ? undefined : systemToOpen(before, operations);
+    const result = session.edit([...(closed ? placing(before, closed.id, { collapsed: false }) : []), ...operations]);
+    const created = result.ok && !staysHere ? result.created[0] : undefined;
+    if (!created) return result;
+    setSelectedId(created.id, read());
+    if (!isInSight) setCreated({ id: created.id, takesFocus });
+    return result;
+  };
+
   const [mode, setMode] = useState<MouseMode>("select");
   /** While two boxes are being linked, the box where the new relation starts. */
   const [linkOriginId, setLinkOrigin] = useState<string>();
@@ -100,16 +117,9 @@ function OpenSheet({ diagram, file, session }: Props) {
   const link = (from: string, to: string) => {
     changeMode("select");
     // Saving may have stopped while the line was being dragged.
-    const { source, trouble } = session.getState();
-    const operations: Operation[] = [{ op: "connect", from, to }];
-    const result = applyOperations(source, operations);
-    if (trouble) return;
-    if (!result.ok) return setRefusal(result.messages.join(" "));
-    if (!isArrow(result.selected)) return;
-    const { id } = result.selected;
-    session.edit(operations);
-    setSelectedId(id, undefined);
-    setCreated({ id, takesFocus: true });
+    if (session.getState().trouble) return;
+    const result = edit([{ op: "connect", from, to }], { takesFocus: true });
+    if (!result.ok) setRefusal(result.messages.join(" "));
   };
   /** A click on a box or on nothing, or Enter in a box. */
   const pickEnd = (id: string | undefined) => {
@@ -141,16 +151,14 @@ function OpenSheet({ diagram, file, session }: Props) {
       setRefusal(stopped);
       return document.querySelector<HTMLElement>("#new-name")?.focus();
     }
-    const { source } = now;
-    const creation = creating(source, JSON.parse(source), shape, place);
+    const creation = creating(JSON.parse(now.source), shape, place);
     if ("reason" in creation) return setRefusal(creation.reason);
-    const { operations, target, type, name } = creation;
-    const { id } = target;
-    session.edit(operations);
-    setSelectedId(id, target.kind === "element" ? place.systemId : undefined);
+    const { operations, type, name } = creation;
     // In the drawing, the author has just chosen where it is.
-    if (place.systemId !== undefined || !place.middle) setCreated({ id });
-    session.startRename(target, type, name);
+    const result = edit(operations, { isInSight: place.systemId === undefined && place.middle !== undefined });
+    if (!result.ok) return setRefusal(result.messages.join(" "));
+    const [created] = result.created;
+    if (created && !isArrow(created)) session.startRename(created, type, name);
   };
 
   const drawing = useRef<HTMLElement>(null);
@@ -307,10 +315,7 @@ function OpenSheet({ diagram, file, session }: Props) {
           selected={selected}
           isGone={selection !== undefined && !selected}
           onSelect={setSelectedId}
-          onCreate={(id, systemId) => {
-            setSelectedId(id, systemId);
-            setCreated({ id });
-          }}
+          onEdit={edit}
         />
         <div className="dock-end">
           <DecisionsToggle decisions={decisions} isOpen={showsDecisions} onToggle={setShowsDecisions} />
@@ -319,6 +324,16 @@ function OpenSheet({ diagram, file, session }: Props) {
       </div>
     </div>
   );
+}
+
+/** How the author goes on after an edit. Without any of these, what is new is selected and brought into view. */
+interface AfterEdit {
+  /** With what was selected before. */
+  staysHere?: boolean;
+  /** The author has just chosen where it is, so the view does not move. */
+  isInSight?: boolean;
+  /** With the keyboard in a new arrow. Its two ends were chosen in the drawing, so no system opens for it. */
+  takesFocus?: boolean;
 }
 
 const STOPPED = "No shape can be added until the problem above is solved.";

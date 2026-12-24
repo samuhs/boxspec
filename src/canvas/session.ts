@@ -1,4 +1,4 @@
-import { applyOperations, isStyleField, parseDiagram, type Diagram, type Operation, type Target } from "../core/index.js";
+import { applyOperations, isStyleField, parseDiagram, type Diagram, type EditResult, type Operation, type Target } from "../core/index.js";
 import { isSameTarget, partOf, wordsOf } from "./fields.js";
 import type { Snapshot } from "../server/diagram-file.js";
 import { exportFiles, loadDiagram, save, type Request } from "./api.js";
@@ -179,15 +179,14 @@ export class Session {
 
   readonly discardUnsaved = () => this.#set({ unsaved: [] });
 
-  /** Shows the change at once and saves it. Gives the reasons if the diagram does not accept it. */
-  edit(wanted: Operation[]): string[] {
+  /** Shows the change at once and saves it. Says what it created, or the reasons if the diagram does not accept it. */
+  edit(wanted: Operation[]): EditResult {
     const operations = withFrames(this.#state.source, wanted);
     const result = applyOperations(this.#state.source, operations);
-    if (!result.ok) return result.messages;
-    if (result.source === this.#state.source) return [];
+    if (!result.ok || result.source === this.#state.source) return result;
     this.#set({ source: result.source, ...this.#fieldsWith(result.source) });
     this.#add({ request: { call: "operations", operations }, summary: result.summary });
-    return [];
+    return result;
   }
 
   // Only the server knows what the file had, so the page waits for it.
@@ -256,8 +255,8 @@ export class Session {
   readonly finishRename = () => {
     const { draft } = this.#state;
     if (!draft) return;
-    const messages = isChanged(draft) ? this.edit([renaming(draft)]) : [];
-    this.#set({ draft: messages.length > 0 ? { ...draft, messages } : undefined });
+    const result = isChanged(draft) ? this.edit([renaming(draft)]) : undefined;
+    this.#set({ draft: result?.ok === false ? { ...draft, messages: result.messages } : undefined });
   };
 
   typeField(typed: Omit<FieldDraft, "before" | "messages">) {
@@ -278,12 +277,12 @@ export class Session {
       const now = current === "" ? "cleared" : `changed to ${current.replace(/^"(.*)"$/, "$1")}`;
       return keep({ isOutdated: true, messages: [`This was ${now} while you were typing.`] });
     }
-    const messages = this.edit([draft.operation]);
-    if (messages.length > 0) {
+    const result = this.edit([draft.operation]);
+    if (!result.ok) {
       // The problems count the entries of a list without the empty ones.
       const { operation } = draft;
       const isList = Array.isArray(draft.shown) && operation.op === "set";
-      return keep({ messages, ...(isList && { shown: operation.value }) });
+      return keep({ messages: result.messages, ...(isList && { shown: operation.value }) });
     }
     // An empty entry of a list that went away now would move what the author is about to click.
     if (Array.isArray(draft.shown)) return keep({ isSaved: true, messages: [] });

@@ -1,16 +1,14 @@
 import { useEffect, useMemo, useRef, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import {
-  applyOperations,
   interpretQuickText,
   isEmpty,
   projectOf,
   type Diagram,
+  type EditResult,
   type Operation,
-  type QuickText,
   type Target,
 } from "../core/index.js";
 import { THE_DIAGRAM, type Part } from "./fields.js";
-import { placing, systemToOpen } from "./placement.js";
 import type { Session, SessionState } from "./session.js";
 import { Shortcuts } from "./shortcuts.js";
 
@@ -23,12 +21,12 @@ interface Props {
   /** Whether the box that was selected is no longer in the drawing. */
   isGone: boolean;
   onSelect: (id: string | undefined) => void;
-  /** A new box, with the system that it is in, a new shape or a new arrow. It is selected, and may be out of sight. */
-  onCreate: (id: string, systemId: string | undefined) => void;
+  /** Does what was typed. With `staysHere`, the author goes on with what the line is about, and not with what is new. */
+  onEdit: (operations: Operation[], options: { staysHere: boolean }) => EditResult;
 }
 
 /** Where the author creates and describes boxes by typing. */
-export function QuickLine({ session, state, diagram, selected, isGone, onSelect, onCreate }: Props) {
+export function QuickLine({ session, state, diagram, selected, isGone, onSelect, onEdit }: Props) {
   const input = useRef<HTMLTextAreaElement>(null);
   const { source, trouble } = state;
   const { text } = state.line;
@@ -79,16 +77,11 @@ export function QuickLine({ session, state, diagram, selected, isGone, onSelect,
 
   const apply = () => {
     if (!text.trim()) return;
-    const isAdding = plan.operations.some(({ op }) => op === "add" || op === "addShape" || op === "connect" || op === "addProject");
-    // What is new must be seen.
-    const system = systemToOpen(diagram, plan.operations);
-    const opening = system ? placing(diagram, system.id, { collapsed: false }) : [];
-    const isDone =
-      !trouble && !isLost && plan.operations.length > 0 && session.edit([...opening, ...plan.operations]).length === 0;
+    // After several lines, or a project that a box goes to, the author goes on where they were.
+    const isForBox = target.kind !== "diagram" && plan.operations.some(({ op }) => op === "addProject");
+    const staysHere = plan.summaries.length > 1 || plan.problem !== undefined || isForBox;
+    const isDone = !trouble && !isLost && plan.operations.length > 0 && onEdit(plan.operations, { staysHere }).ok;
     session.typeLine({ text: isDone ? plan.rest : text, about: isLost ? state.line.about : about, isRefused: cannot !== undefined });
-    const { created } = plan;
-    if (!isDone || !isAdding || !created || (target.kind !== "diagram" && created.id === target.id)) return;
-    onCreate(created.id, created.kind === "element" && target.kind === "element" ? target.id : undefined);
   };
 
   const onKeyDown = (event: ReactKeyboardEvent<HTMLTextAreaElement>) => {
@@ -178,8 +171,6 @@ interface Plan {
   problem?: string;
   /** The line with the problem and those after it. */
   rest: string;
-  /** What to go on with. After several lines, the author goes on where they were. */
-  created?: Exclude<Target, { kind: "diagram" }>;
 }
 
 /** Each line is about the same target, and is read over what the ones before it did. */
@@ -189,15 +180,11 @@ function planLines(source: string, target: Target, text: string): Plan {
   let current = source;
   for (const [index, line] of lines.entries()) {
     if (!line.trim()) continue;
-    const result: QuickText = interpretQuickText(current, target, line);
-    if (!result.ok) return { ...plan, problem: result.message, rest: lines.slice(index).join("\n"), created: undefined };
-    const applied = applyOperations(current, result.operations);
-    if (!applied.ok) throw new Error(applied.messages.join(" ")); // It has just been accepted.
-    current = applied.source;
+    const result = interpretQuickText(current, target, line);
+    if (!result.ok) return { ...plan, problem: result.message, rest: lines.slice(index).join("\n") };
+    current = result.source;
     plan.operations.push(...result.operations);
     plan.summaries.push(result.summary);
-    const { selected } = applied;
-    plan.created = plan.summaries.length === 1 && selected?.kind !== "diagram" ? selected : undefined;
   }
   return plan;
 }

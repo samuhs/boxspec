@@ -1,5 +1,5 @@
 import { BOX_KINDS, isNotApplicable, type Diagram, type Field, type NotApplicable, type Requirement } from "./diagram.js";
-import { applyOperations, type Operation, type Target } from "./edit.js";
+import { applyOperations, idOfNew, type Operation, type Target } from "./edit.js";
 import { parseDiagram } from "./parse.js";
 import { isSameRequirement } from "./requirement-name.js";
 import {
@@ -20,8 +20,11 @@ import {
 } from "./resolved-diagram.js";
 
 export type QuickText =
-  /** `summary` says what the line will do. `suggestions` are whole lines, or the start of one. */
-  | { ok: true; operations: Operation[]; summary: string; suggestions: string[] }
+  /**
+   * `source` is the text of the diagram after the line, for the next one to be read over it. `summary` says what
+   * the line will do. `suggestions` are whole lines, or the start of one.
+   */
+  | { ok: true; operations: Operation[]; source: string; summary: string; suggestions: string[] }
   /** `message` says why it can do nothing as it is. */
   | { ok: false; message: string; suggestions: string[] };
 
@@ -144,7 +147,7 @@ export function interpretQuickText(source: string, target: Target, line: string)
     const change = read(subject, line.trim());
     const result = applyOperations(source, change.operations);
     if (!result.ok) throw new Refusal(result.messages.join(" "));
-    return { ok: true, ...change, suggestions };
+    return { ok: true, ...change, source: result.source, suggestions };
   } catch (error) {
     if (error instanceof Refusal) return { ok: false, message: error.message, suggestions };
     throw error;
@@ -479,7 +482,7 @@ function readRequirement(subject: Subject, value: Value, name: string): Change {
 function readProject({ target, kind, name, fields, diagram }: Subject, value: Value): Change {
   const wanted = shown(value);
   const { projects = [] } = diagram;
-  const adding: Operation = { op: "addProject", name: wanted };
+  const adding = { op: "addProject", name: wanted } as const;
   if (kind === "drawing") {
     const isRepeated = projects.some((other) => other.name === wanted);
     return { operations: [adding], summary: `Add ${isRepeated ? "another " : ""}project ${wanted}` };
@@ -491,11 +494,7 @@ function readProject({ target, kind, name, fields, diagram }: Subject, value: Va
   if (chosen) {
     return { operations: [putIn(chosen.id)], summary: `Put ${name} in project ${nameAmong(projects, chosen)}${from}` };
   }
-  // Only the operation knows the id of what it creates.
-  const added = applyOperations(JSON.stringify(diagram), [adding]);
-  if (!added.ok) throw new Refusal(added.messages.join(" "));
-  const { id } = added.selected as { id: string };
-  return { operations: [adding, putIn(id)], summary: `Put ${name} in new project ${wanted}${from}` };
+  return { operations: [adding, putIn(idOfNew(diagram, adding))], summary: `Put ${name} in new project ${wanted}${from}` };
 }
 
 type Named = Requirement | { name: string; fields?: Field[] };
