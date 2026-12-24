@@ -21,12 +21,16 @@ export function arrowPath(source: Point, target: Point, route: Route): ArrowPath
 function across(source: Point, target: Point, bow: number): ArrowPath {
   const direction = target.x >= source.x ? 1 : -1;
   const reach = direction * Math.max(30, Math.abs(target.x - source.x) / 2);
-  const points = [
+  return bezier([
     source,
     { x: source.x + reach, y: source.y + bow },
     { x: target.x - reach, y: target.y + bow },
     target,
-  ] as const;
+  ]);
+}
+
+/** A curve from the first point to the last one, which the other two pull. */
+export function bezier(points: readonly [Point, Point, Point, Point]): ArrowPath {
   const [start, first, second, end] = points.map(({ x, y }) => `${x},${y}`);
   return {
     d: `M${start} C${first} ${second} ${end}`,
