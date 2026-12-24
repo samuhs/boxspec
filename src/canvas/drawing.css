@@ -416,8 +416,8 @@
   white-space: nowrap;
 }
 
-/* Over the systems, as the flow that it is on. */
+/* Over the systems and the shapes, because between two close ones there is no other place for it. */
 .flow-text {
-  z-index: 11;
+  z-index: 21;
   border: 1px solid var(--line);
 }

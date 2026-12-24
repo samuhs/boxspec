@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { listOpenDecisions, parseDiagram, renderOpenDecisions, type Diagram, type Problem } from "../core/index.js";
+import { isEmpty, listOpenDecisions, parseDiagram, renderOpenDecisions, type Diagram, type Problem } from "../core/index.js";
 import { describeFileError } from "../file-error.js";
 import { CliError } from "./cli-error.js";
 import { InterruptedExport, writeExport } from "./export-files.js";
@@ -37,7 +37,7 @@ function read(path: string): string {
 
 function exportFiles(diagram: Diagram, path: string): void {
   const report = (written: string[]) => {
-    if (diagram.elements.length === 0) console.log("The diagram has no systems. Nothing was exported.");
+    if (isEmpty(diagram)) console.log("The diagram has no systems. Nothing was exported.");
     for (const target of written) console.log(`Wrote ${target}`);
   };
   try {

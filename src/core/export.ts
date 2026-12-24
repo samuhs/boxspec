@@ -1,4 +1,5 @@
 import {
+  isEmpty,
   isNotApplicable,
   valueOf,
   type Annotations,
@@ -57,7 +58,7 @@ const UNDECIDED = 'see "Open decisions"';
  * integrated, the integration text; nothing when the diagram is empty.
  */
 export function exportDiagram(diagram: Diagram): ExportFile[] {
-  if (diagram.elements.length === 0 && !diagram.shapes?.length) return [];
+  if (isEmpty(diagram)) return [];
   const systems = diagram.elements.filter(isSystem);
   const relations = resolveRelations(diagram);
   const decisions = listOpenDecisions(diagram);

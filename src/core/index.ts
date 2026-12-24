@@ -1,6 +1,8 @@
+export { append } from "./append.js";
 export {
   BOX_KINDS,
   emptyDiagram,
+  isEmpty,
   SHAPE_FORMS,
   valueOf,
   type Diagram,

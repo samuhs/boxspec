@@ -9,7 +9,7 @@ import {
   type KeyboardEvent as ReactKeyboardEvent,
   type SyntheticEvent,
 } from "react";
-import { applyOperations, isSystem, listOpenDecisions, type Diagram, type OpenDecision, type Operation, type Target } from "../core/index.js";
+import { applyOperations, isEmpty, isSystem, listOpenDecisions, type Diagram, type OpenDecision, type Operation, type Target } from "../core/index.js";
 import { Decisions, DecisionsToggle } from "./decisions.js";
 import { Drawing, type Created } from "./drawing.js";
 import { findPart, partOf, THE_DIAGRAM, type Part } from "./fields.js";
@@ -97,7 +97,7 @@ function OpenSheet({ diagram, file, session }: Props) {
     const result = applyOperations(source, operations);
     if (trouble) return;
     if (!result.ok) return setRefusal(result.messages.join(" "));
-    if (result.selected?.kind !== "relation" && result.selected?.kind !== "flow") return;
+    if (!isArrow(result.selected)) return;
     const { id } = result.selected;
     session.edit(operations);
     setSelectedId(id, undefined);
@@ -106,7 +106,7 @@ function OpenSheet({ diagram, file, session }: Props) {
   /** A click on a box or on nothing, or Enter in a box. */
   const pickEnd = (id: string | undefined) => {
     setSelectedId(id);
-    if (isArrow(findPart(diagram, id))) return;
+    if (isArrow(findPart(diagram, id)?.target)) return;
     if (linkOrigin && id !== undefined && id !== linkOriginId) link(linkOriginId!, id);
     else setLinkOrigin(id);
   };
@@ -222,7 +222,7 @@ function OpenSheet({ diagram, file, session }: Props) {
           onMove={(id, position) => session.edit(placing(diagram, id, { position }))}
           onLink={link}
         />
-        {diagram.elements.length === 0 && !diagram.shapes?.length && (
+        {isEmpty(diagram) && (
           <Notice title="This diagram is empty.">
             <p>
               Drag a shape here, or type a system and its stack below, such as <code>orders-api: Python, FastAPI</code>,
@@ -332,11 +332,11 @@ function systemIdOf(selected: Part | undefined): string | undefined {
 
 /** What a generic shape goes after when the author does not say it: the selected box or shape. */
 function boxIdOf(selected: Part | undefined): string | undefined {
-  return isArrow(selected) ? undefined : (selected?.values.id as string | undefined);
+  return isArrow(selected?.target) ? undefined : (selected?.values.id as string | undefined);
 }
 
-function isArrow(part: Part | undefined): boolean {
-  return part?.target.kind === "relation" || part?.target.kind === "flow";
+function isArrow<Any extends Target>(target: Any | undefined): target is Extract<Any, { kind: "relation" | "flow" }> {
+  return target?.kind === "relation" || target?.kind === "flow";
 }
 
 /** Boxes, shapes and arrows. */
