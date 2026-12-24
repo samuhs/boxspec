@@ -1,0 +1,36 @@
+name: Bug report
+description: Report a problem with Open BoxSpec
+title: "bug: "
+labels: ["bug"]
+body:
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: What did you expect, and what did you see?
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: How to reproduce
+      description: Commands, a small diagram file if you can share it, and the browser if the canvas is involved.
+      placeholder: |
+        1. npm run build
+        2. node dist/cli/main.js open examples/orders/orders.boxspec.json
+        3. ...
+    validations:
+      required: true
+  - type: input
+    id: node
+    attributes:
+      label: Node.js version
+      placeholder: "22"
+    validations:
+      required: true
+  - type: input
+    id: os
+    attributes:
+      label: Operating system
+    validations:
+      required: true

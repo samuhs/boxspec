@@ -1,17 +1,25 @@
+English | [Português](README.pt-BR.md)
+
 # Open BoxSpec
 
-Desenhe seus sistemas em caixas e setas e entregue a cada agente de desenvolvimento um texto pronto, com tudo o que você já decidiu.
+[![License](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
+
+Draw your systems as boxes and arrows and give each development agent a ready text with everything you have already decided.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/open-boxspec-dark.png">
-  <img src="docs/images/open-boxspec-light.png" alt="Tela do Open BoxSpec com duas APIs ligadas, a lógica de um endpoint em formas e, à direita, os campos do endpoint POST /orders">
+  <img src="docs/images/open-boxspec-light.png" alt="Open BoxSpec screen with two linked APIs, the logic of an endpoint in shapes and, on the right, the fields of the POST /orders endpoint">
 </picture>
 
-Quem projeta um sistema costuma descrever o desenho várias vezes: uma para cada projeto e outra para testar a integração entre eles. No Open BoxSpec, você registra cada decisão uma vez, no desenho, e gera todos esses textos a partir dele.
+People who design a system often describe the drawing several times: once for each project, and again to test the integration between them. In Open BoxSpec you record each decision once, in the drawing, and generate those texts from it.
 
-## O que o agente recebe
+## Works with your agent workflow
 
-Este é um trecho do texto gerado para a `orders-api` da imagem:
+The export is plain Markdown meant to be handed to agents. Open BoxSpec is designed to be used alongside [superpowers](https://github.com/obra/superpowers), [AI Hero](https://github.com/mattpocock/skills) and pstack. It does not ship plugins or official integrations for those projects. You copy or export the Markdown and give it to the agent in the workflow you already use.
+
+## What the agent receives
+
+This is an excerpt of the text generated for the `orders-api` in the image:
 
 ```markdown
 # orders-api
@@ -39,17 +47,17 @@ Status: build | Project: Loja | Kind: api | Stack: FastAPI | Repo: orders-api
 - orders-api GET /orders/{order_id}: error responses not defined
 ```
 
-O que falta decidir aparece em `Open decisions`, para o agente perguntar só sobre isso. Veja o [export completo do exemplo](examples/orders/export).
+What is still undecided appears under `Open decisions`, so the agent asks only about that. See the [full export of the example](examples/orders/export).
 
-| Arquivo | Para quem |
+| File | For whom |
 |---|---|
-| `systems/<system>.md` | O agente que vai construir ou alterar aquele system |
-| `integration.md` | Quem vai testar a integração, com os casos a verificar |
-| `overview.md` | Quem precisa da visão geral |
+| `systems/<system>.md` | The agent that will build or change that system |
+| `integration.md` | Whoever will test the integration, with the cases to check |
+| `overview.md` | Whoever needs the overview |
 
-## Começar
+## Getting started
 
-Você precisa do [Node.js](https://nodejs.org) 22 ou mais novo. O projeto ainda não está no npm, então rode a partir do código:
+You need [Node.js](https://nodejs.org) 22 or newer. The project is not on npm yet, so run it from source:
 
 ```sh
 git clone https://github.com/samuhs/boxspec.git
@@ -59,71 +67,71 @@ npm run build
 node dist/cli/main.js open examples/orders/orders.boxspec.json
 ```
 
-O navegador abre com o exemplo. Se não abrir, use o endereço que aparece no terminal. `Ctrl+C` encerra.
+The browser opens with the example. If it does not, use the address shown in the terminal. `Ctrl+C` stops the server.
 
-Para começar um desenho seu, passe o caminho de um arquivo novo, em uma pasta que já exista. Use uma pasta para cada desenho, porque o export fica em `export/`, ao lado do arquivo:
+To start a drawing of your own, pass the path of a new file in a folder that already exists. Use one folder per drawing, because the export is written to `export/` next to the file:
 
 ```sh
-node dist/cli/main.js open ../meu-projeto/projeto.boxspec.json
+node dist/cli/main.js open ../my-project/project.boxspec.json
 ```
 
-## Desenhar
+## Draw
 
-- **Arraste as formas** da paleta: API, worker, DAG, front, agente, banco, fila, endpoint e outras. Ligue duas caixas arrastando o ponto da borda de uma até a outra.
-- **Ou digite**, no campo embaixo do desenho:
+- **Drag shapes** from the palette: API, worker, DAG, front, agent, database, queue, endpoint and others. Link two boxes by dragging from a point on the edge of one to the other.
+- **Or type**, in the field below the drawing:
 
   ```text
-  orders-api: Python, FastAPI        cria o system
-  POST /orders                       cria o endpoint no system selecionado
-  in: sku string*, coupon string?    define a entrada: * é obrigatório, ? é opcional
-  step valida estoque                acrescenta um passo à lógica
-  -> stock-api GET /stock/{sku}      liga a outra caixa que já existe
+  orders-api: Python, FastAPI        creates the system
+  POST /orders                       creates the endpoint on the selected system
+  in: sku string*, coupon string?    sets the input: * is required, ? is optional
+  step check stock                   adds a step to the logic
+  -> stock-api GET /stock/{sku}      links to another box that already exists
   ```
 
-- **Detalhe a lógica** com retângulos, círculos, triângulos e losangos ligados a um endpoint.
-- **Separe os projetos** com molduras: o que está dentro ganha o nome do projeto no texto.
-- **Escolha cores e linhas**, que ficam só no desenho e não vão para o agente.
-- **Copie** cada texto em `Copy` ou grave todos os arquivos em `Export`.
+- **Detail the logic** with rectangles, circles, triangles and diamonds linked to an endpoint.
+- **Separate projects** with frames: what is inside gets the project name in the text.
+- **Choose colors and lines**. They stay on the drawing and are not sent to the agent.
+- **Copy** each text with `Copy`, or write every file with `Export`.
 
-A tela salva sozinha e permite desfazer. Se o arquivo mudar por fora, ela não sobrescreve essa mudança. Todos os atalhos estão em `Help`.
+The screen saves on its own and supports undo. If the file changes outside the screen, the screen does not overwrite that change. All shortcuts are in `Help`.
 
-## Comandos
+## Commands
 
-| Comando | O que faz |
+| Command | What it does |
 |---|---|
-| `open <arquivo>` | Abre o desenho no navegador. Se o arquivo não existir, cria um vazio |
-| `validate <arquivo>` | Confere o arquivo e lista as decisões em aberto |
-| `export <arquivo>` | Grava os textos em `export/`, ao lado do arquivo |
+| `open <file>` | Opens the drawing in the browser. If the file does not exist, creates an empty one |
+| `validate <file>` | Checks the file and lists the open decisions |
+| `export <file>` | Writes the texts to `export/`, next to the file |
 
-Rode cada um com `node dist/cli/main.js`, na pasta do repositório.
+Run each one with `node dist/cli/main.js`, from the repository folder.
 
-## Usar com agentes
+## Use with agents
 
-O desenho é um arquivo JSON, `*.boxspec.json`, que um agente também pode escrever ou atualizar. Peça que ele leia o [guia do formato](docs/guia-do-formato.md) antes e rode `validate` depois de editar. O [JSON Schema](schema/boxspec.schema.json) ajuda editores a completar os campos.
+The drawing is a JSON file, `*.boxspec.json`, which an agent can also write or update. Ask it to read the [format guide](docs/guia-do-formato.md) first (in Portuguese) and to run `validate` after editing. The [JSON Schema](schema/boxspec.schema.json) helps editors complete the fields.
 
-## Privacidade
+## Privacy
 
-O Open BoxSpec roda no seu computador. O servidor só aceita conexões de `127.0.0.1`, e a página não busca nada na internet.
+Open BoxSpec runs on your computer. The server accepts connections only from `127.0.0.1`, and the page fetches nothing from the internet.
 
-## Situação
+## Status
 
-O projeto está em desenvolvimento, e o formato ainda pode mudar. A tela foi testada no Chromium; faltam testes no Safari, no Firefox e em telas de toque. O próximo passo planejado é um servidor MCP, para agentes lerem e editarem o desenho diretamente.
+The project is in development, and the format may still change. The version in this repository is `0.0.0`. The screen has been tested in Chromium; tests on Safari, Firefox and touch screens are still missing. The next planned step is an MCP server, so that agents can read and edit the drawing directly. See [ROADMAP.md](ROADMAP.md).
 
-## Desenvolver
+## Develop
 
 ```sh
-npx playwright install chromium   # uma vez, para os testes da tela
+npx playwright install chromium   # once, for the screen tests
 npm run typecheck
 npm test
 ```
 
-- `src/core`: formato, validação, edição e geração dos textos, sem acesso a disco, rede ou tela
-- `src/cli`: comandos do terminal
-- `src/server`: servidor local que abre e grava o desenho
-- `src/canvas`: a tela, em React
+- `src/core`: format, validation, editing and generation of the texts, with no disk, network or screen access
+- `src/cli`: terminal commands
+- `src/server`: local server that opens and saves the drawing
+- `src/canvas`: the screen, in React
 
-Os termos do projeto estão no [glossário](GLOSSARY.md), e as decisões de arquitetura, em [`docs/adr`](docs/adr). Se mudar o formato, rode `npm run schema` para atualizar o JSON Schema.
+Project terms are in the [glossary](GLOSSARY.md), and architecture decisions are in [`docs/adr`](docs/adr). If you change the format, run `npm run schema` to update the JSON Schema. See [CONTRIBUTING.md](CONTRIBUTING.md) for the full setup.
 
-## Licença
+## License
 
 [Apache 2.0](LICENSE)

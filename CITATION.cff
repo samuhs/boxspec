@@ -1,0 +1,10 @@
+cff-version: 1.2.0
+message: If you use this software, please cite it using these metadata.
+title: Open BoxSpec
+type: software
+authors:
+  - family-names: Silva
+    given-names: Samuel Henrique
+license: Apache-2.0
+repository-code: https://github.com/samuhs/boxspec
+abstract: Draw systems as boxes and arrows on a local canvas and export Markdown ready for development agents.
