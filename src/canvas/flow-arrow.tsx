@@ -18,6 +18,7 @@ export function FlowArrow({ id, data }: EdgeProps<Edge<FlowData>>) {
   return (
     <g className="arrow flow" style={paint}>
       {halo && <path className={`arrow-halo ${halo}`} d={path.d} />}
+      {paint && <path className="arrow-glow" d={path.d} />}
       <BaseEdge id={id} path={path.d} interactionWidth={14} />
       <path className="flow-head" d={path.head(lineWidth === undefined ? 1 : 0.5 + lineWidth / 3)} />
       {text && (

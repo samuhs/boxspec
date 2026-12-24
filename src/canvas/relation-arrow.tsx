@@ -33,6 +33,7 @@ export function RelationArrow(props: EdgeProps<Edge<Arrow>>) {
   return (
     <g className={isInside ? "arrow inside" : "arrow contract"} style={paint}>
       {halo && <path className={`arrow-halo ${halo}`} d={line.d} />}
+      {paint && <path className="arrow-glow" d={line.d} />}
       <BaseEdge id={id} path={line.d} interactionWidth={14} />
       <path className="arrow-head" d={`M${targetX},${targetY} l${back * head},${-head / 2} v${head} z`} />
       {text && (

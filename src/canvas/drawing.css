@@ -528,6 +528,20 @@
   display: inline;
 }
 
+/* An arrow can have, by choice of the author, the colour and the width of a selected one. */
+.arrow-glow {
+  display: none;
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: calc(var(--box-width, 1.75px) + 9px);
+  stroke-linecap: round;
+  opacity: 0.35;
+}
+
+.react-flow__edge:is(.selected, :focus-visible) .arrow-glow {
+  display: inline;
+}
+
 .arrow-head {
   fill: currentColor;
 }
