@@ -1,5 +1,3 @@
-import type { Diagram } from "./diagram.js";
-
 export const LINE_TYPES = ["solid", "dashed", "dotted"] as const;
 export type LineType = (typeof LINE_TYPES)[number];
 
@@ -65,7 +63,3 @@ export function readStyleValue(field: StyleField, written: unknown): Read<string
 }
 
 export const NO_FILL = "An arrow has no fill.";
-
-export function isArrowId({ relations = [], flows = [] }: Diagram, id: string): boolean {
-  return [...relations, ...flows].some((arrow) => arrow.id === id);
-}

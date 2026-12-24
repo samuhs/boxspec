@@ -15,6 +15,7 @@ export {
 export { applyOperations, idOfNew, readOperations, type Adding, type CreatedTarget, type EditResult, type Operation, type Places, type StyleChange, type Target } from "./edit.js";
 export { exportDiagram, OVERVIEW_FILE, SYSTEMS_FOLDER, type ExportFile } from "./export.js";
 export { fileName } from "./file-name.js";
+export { endAt, everythingIn, findById, isArrow, nameOf, resolveRelation, typeOf, type Identified } from "./identified.js";
 export { INTEGRATION_FILE } from "./integration.js";
 export { diagramJsonSchema } from "./json-schema.js";
 export { drawnOf, entryOf, listStyleWarnings, styleOf, withEntries } from "./layout.js";
