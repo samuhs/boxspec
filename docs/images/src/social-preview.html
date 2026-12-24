@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Open BoxSpec</title>
+    <style>
+      @font-face {
+        font-family: Geist;
+        src: url("./fonts/Geist-Regular.woff2") format("woff2");
+        font-weight: 400;
+      }
+      @font-face {
+        font-family: Geist;
+        src: url("./fonts/Geist-Medium.woff2") format("woff2");
+        font-weight: 500;
+      }
+      @font-face {
+        font-family: Geist;
+        src: url("./fonts/Geist-SemiBold.woff2") format("woff2");
+        font-weight: 600;
+      }
+      @font-face {
+        font-family: Geist;
+        src: url("./fonts/Geist-Bold.woff2") format("woff2");
+        font-weight: 700;
+      }
+      @font-face {
+        font-family: "Geist Mono";
+        src: url("./fonts/GeistMono-Regular.woff2") format("woff2");
+        font-weight: 400;
+      }
+      @font-face {
+        font-family: "Geist Mono";
+        src: url("./fonts/GeistMono-Medium.woff2") format("woff2");
+        font-weight: 500;
+      }
+
+      :root {
+        --bg: #f3f0ea;
+        --surface: #ffffff;
+        --surface-2: #eae5db;
+        --ink: #26221c;
+        --muted: #635c51;
+        --accent: #17664c;
+        --line: #e3ddd2;
+      }
+
+      * { box-sizing: border-box; }
+      html, body {
+        margin: 0;
+        width: 1280px;
+        height: 640px;
+        overflow: hidden;
+        background: var(--bg);
+        color: var(--ink);
+        font-family: Geist, sans-serif;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .card {
+        width: 1280px;
+        height: 640px;
+        padding: 40px;
+        display: grid;
+        grid-template-rows: auto auto 1fr auto;
+        gap: 18px;
+      }
+
+      header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 28px;
+      }
+
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+      }
+
+      .brand img {
+        width: 44px;
+        height: 44px;
+        display: block;
+      }
+
+      h1 {
+        margin: 0;
+        font-size: 40px;
+        line-height: 1;
+        font-weight: 700;
+        letter-spacing: -0.03em;
+      }
+
+      .tagline {
+        margin: 0;
+        max-width: 640px;
+        font-size: 22px;
+        line-height: 1.3;
+        font-weight: 500;
+        color: var(--muted);
+        text-align: right;
+      }
+
+      .shot {
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 16px;
+        overflow: hidden;
+        height: 228px;
+      }
+
+      .shot img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        object-position: center;
+        display: block;
+      }
+
+      .md {
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 16px;
+        padding: 18px 22px 16px;
+      }
+
+      .md .label {
+        margin: 0 0 10px;
+        font-size: 22px;
+        font-weight: 600;
+        color: var(--accent);
+      }
+
+      pre {
+        margin: 0;
+        font-family: "Geist Mono", monospace;
+        font-size: 22px;
+        line-height: 1.35;
+        font-weight: 400;
+        white-space: pre;
+        color: var(--ink);
+      }
+
+      footer {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font-size: 22px;
+        font-weight: 500;
+        color: var(--muted);
+      }
+
+      footer .repo {
+        color: var(--ink);
+        font-variant-numeric: tabular-nums;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="card">
+      <header>
+        <div class="brand">
+          <img src="./icon.svg" alt="" />
+          <h1>Open BoxSpec</h1>
+        </div>
+        <p class="tagline">Turns a diagram of systems into Markdown ready for development agents</p>
+      </header>
+      <div class="shot">
+        <img src="./app-capture.png" alt="" />
+      </div>
+      <div class="md">
+        <p class="label">export/systems/orders-api.md</p>
+        <pre># orders-api
+&gt; Everything below is decided. Ask only about "Open decisions".
+## Open decisions</pre>
+      </div>
+      <footer>
+        <span class="repo">github.com/samuhs/boxspec</span>
+        <span>Apache-2.0</span>
+      </footer>
+    </div>
+  </body>
+</html>
