@@ -419,6 +419,24 @@ test.each<[from: Id, to: Id, about: string]>([
   await expect.poll(() => relationsIn(folder)).toMatchObject([{ from, to, timeout: "1 s" }]);
 });
 
+test("the drawing stays still while a line is dragged near its border, and only the wheel moves it", async () => {
+  const { folder, page } = await openProject({ ...project, layout: spread });
+  const area = (await page.getByRole("main").boundingBox())!;
+  const place = async () => (await box(page, BOXES.service).boundingBox())!;
+  const before = await place();
+  await dragFrom(page, BOXES.service, { x: area.x + area.width / 2, y: area.y + 10 });
+  await page.waitForTimeout(150); // A view that follows the mouse would move at each frame.
+  expect(await place()).toEqual(before);
+
+  // How a box out of sight is reached, without leaving the line.
+  await page.mouse.wheel(0, 60);
+  await expect.poll(async () => (await place()).y).toBeLessThan(before.y - 20);
+  const to = await placeIn(page, BOXES.counter);
+  await page.mouse.move(to.x, to.y, { steps: 3 });
+  await page.mouse.up();
+  await expect.poll(() => relationsIn(folder)).toMatchObject([{ from: "service", to: "counter" }]);
+});
+
 test("a line dropped on nothing, or back where it comes from, creates nothing", async () => {
   const { folder, page } = await openProject({ ...project, layout: spread });
   const before = textIn(folder);

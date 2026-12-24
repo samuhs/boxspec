@@ -145,6 +145,7 @@ export function Drawing(props: Props) {
       onNodeClick={(_, { id }) => mode !== "pan" && onSelect(id)}
       onEdgeClick={(_, { id }) => mode !== "pan" && onSelect(id)}
       onPaneClick={() => mode !== "pan" && onSelect(undefined)}
+      autoPanOnConnect={false} // Another box would come under the mouse, and the line would end there.
       autoPanOnNodeFocus={false} // The page does it, because only it knows what the panels cover.
       elevateNodesOnSelect={false} // It would also raise the arrows of the box, over what is written on them.
       elevateEdgesOnSelect={false} // It would cover what is written on them.

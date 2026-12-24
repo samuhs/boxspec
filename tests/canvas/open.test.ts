@@ -2,7 +2,7 @@ import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from "
 import { delimiter, join } from "node:path";
 import { expect, test } from "vitest";
 import { boxspec, filesIn, ordersExample, ordersFolder, readInRepo, tempFolder, writeDiagram } from "../cli.js";
-import { openCanvas, openCopies, openDecisions, serveCanvas } from "./canvas.js";
+import { drawingFitted, openCanvas, openCopies, openDecisions, serveCanvas } from "./canvas.js";
 
 test("open shows the systems, items, relations, statuses and open decisions of the example", async () => {
   const { page } = await openCanvas(ordersFolder());
@@ -205,6 +205,7 @@ test("boxes without a position never overlap and open always in the same place",
   );
   expect(overlaps).toEqual([]);
   await page.reload();
+  await drawingFitted(page);
   expect(await measure()).toEqual(boxes);
 });
 
