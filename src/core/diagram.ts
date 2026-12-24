@@ -232,7 +232,7 @@ const project = object({
   description: "What the author builds as one thing. It can have several systems, and one repository can have several projects.",
 });
 
-const color = (what: string) => ({ description: `As "#rrggbb". ${what}`, examples: ["#dbe7fd"] });
+const color = (what: string) => ({ description: `As "#rrggbb". ${what}`, examples: ["#dde8fc"] });
 
 /**
  * What the page writes about each thing that it draws. It is only described, and never checked: a file can have

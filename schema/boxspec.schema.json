@@ -1210,19 +1210,19 @@
         "fillColor": {
           "description": "As \"#rrggbb\". The inside of a box. An arrow has none.",
           "examples": [
-            "#dbe7fd"
+            "#dde8fc"
           ]
         },
         "lineColor": {
           "description": "As \"#rrggbb\". The border of a box, or the whole arrow.",
           "examples": [
-            "#dbe7fd"
+            "#dde8fc"
           ]
         },
         "textColor": {
           "description": "As \"#rrggbb\". The text. Without it, the page chooses one that can be read on the fill.",
           "examples": [
-            "#dbe7fd"
+            "#dde8fc"
           ]
         },
         "lineType": {
