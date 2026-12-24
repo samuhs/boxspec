@@ -1,4 +1,4 @@
-import { useId, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
+import { useEffect, useId, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
 import {
   isContract,
   LINE_TYPES,
@@ -110,7 +110,8 @@ export function StyleDetails({ drafts, ...props }: Props & { drafts: FieldDraft[
   const { lineType, lineWidth } = styleOf(diagram, target.id);
   const edit = (change: StyleChange) => session.edit([restyling(target, change)]);
   const widths = [...new Set([...WIDTHS, ...(lineWidth ? [lineWidth] : [])])].sort((a, b) => a - b);
-  const hasText = !isLine || shown.textColor !== undefined || isTextShown(diagram, part);
+  const hasTextDraft = drafts.some((draft) => isDraftOf(draft, target, "textColor"));
+  const hasText = !isLine || hasTextDraft || shown.textColor !== undefined || isTextShown(diagram, part);
   const fill = shown.fillColor ?? PALE[0]!.fill;
   const color = (name: string, field: StyleField, start: string, hint: string) => (
     <ColorField
@@ -122,7 +123,7 @@ export function StyleDetails({ drafts, ...props }: Props & { drafts: FieldDraft[
   return (
     <section className="style-details" aria-label="Style details">
       {!isLine && <Swatches {...props} swatches={DARK} />}
-      {!isLine && color("Fill", "fillColor", fill, "none")}
+      {!isLine && color("Fill", "fillColor", PALE[0]!.fill, "none")}
       {color("Line", "lineColor", PALE[0]!.line, "default")}
       {hasText && color("Text", "textColor", inkOn(fill), isLine ? "default" : "automatic")}
       <div className="line-choices">
@@ -209,12 +210,21 @@ function ColorField({ session, part, name, field, saved, draft, start, hint, isS
   const type = (text: string) =>
     session.typeField({ target, title, field, shown: text, operation: restyling(target, { [field]: text.trim() || null }) });
   const finish = () => session.finishField(target, field);
-  // While the author drags in the picker, React only says that the color is another one. The browser says when it ends.
-  const lastFinish = useRef(finish);
-  lastFinish.current = finish;
+  /** While the author drags in the picker. Back at the color where it started, there is nothing to save. */
+  const drag = (picked: string) => {
+    if (saved === undefined && picked === start) session.discardField(target, field);
+    else type(picked);
+  };
+  // React only says that the color is another one. The browser says when the choice ends.
+  const end = (picked: string) => {
+    type(picked);
+    finish();
+  };
+  const lastEnd = useRef(end);
+  useEffect(() => void (lastEnd.current = end));
   const [listen] = useState(() => (picker: HTMLInputElement | null) => {
     if (!picker) return;
-    const onEnd = () => lastFinish.current();
+    const onEnd = () => lastEnd.current(picker.value);
     picker.addEventListener("change", onEnd);
     return () => picker.removeEventListener("change", onEnd);
   });
@@ -229,7 +239,7 @@ function ColorField({ session, part, name, field, saved, draft, start, hint, isS
           title={`Pick ${label.toLowerCase()}`}
           value={color ?? start}
           disabled={isStopped && !draft}
-          onChange={(event) => type(event.target.value)}
+          onChange={(event) => drag(event.target.value)}
         />
       </span>
       <input

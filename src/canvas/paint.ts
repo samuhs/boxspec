@@ -94,7 +94,8 @@ export function lineOver(fill: string | undefined): string | undefined {
 }
 
 /** Why a choice of the author may be a bad one. It is respected all the same. */
-export function warningsOf({ fillColor, lineColor, textColor }: Style, isArrow: boolean): string[] {
+export function warningsOf({ lineColor, textColor, ...style }: Style, isArrow: boolean): string[] {
+  const fillColor = isArrow ? undefined : style.fillColor;
   const schemes = ["light", "dark"];
   const warnings: string[] = [];
   const behind = isArrow ? CANVAS : SURFACE;

@@ -71,7 +71,7 @@ import { ZOOM } from "./zoom.js";
 /** The colors and lines that the author chose, for the style sheet. */
 interface Look {
   paint: CSSProperties | undefined;
-  /** Whether it can be over the fill of a system. What shows that it is selected must be seen there too. */
+  /** Whether it can be over the fill of another box. What shows that it is selected must be seen there too. */
   isOverFill: boolean;
 }
 
@@ -294,11 +294,11 @@ function draw(
     const tag = tags.get(id);
     return tag ? `, ${tag.isOutside ? "in no project" : `project ${tag.text}`}` : "";
   };
-  const hasFill = diagram.elements.some((element) => isSystem(element) && styleOf(diagram, element.id).fillColor);
+  const hasFill = [...diagram.elements, ...(diagram.shapes ?? [])].some(({ id }) => styleOf(diagram, id).fillColor);
   const nodes = diagram.elements.flatMap((element): Node[] => {
     const box = boxes.get(element.id)!;
     const tag = tags.get(element.id);
-    if (isSystem(element)) return systemNodes(diagram, element, box, tag, inWords(element.id));
+    if (isSystem(element)) return systemNodes(diagram, element, box, tag, inWords(element.id), hasFill);
     const owner = diagram.elements.find(({ id }) => id === element.owner)?.name;
     const label = `Shared ${element.type} ${element.name}, ${elementStatus(element)}${inWords(element.id)}`;
     return [
@@ -309,7 +309,7 @@ function draw(
           resource: element,
           owner,
           tag,
-          look: { paint: boxPaint(styleOf(diagram, element.id), elementStatus(element) === "existing"), isOverFill: false },
+          look: { paint: boxPaint(styleOf(diagram, element.id), elementStatus(element) === "existing"), isOverFill: hasFill },
         },
         ariaLabel: label,
         ...spoken(`shared ${element.type}`),
@@ -382,6 +382,7 @@ function systemNodes(
   box: ElementBox,
   tag: Tag | undefined,
   inProject: string,
+  hasFill: boolean,
 ): (SystemNode | ItemNode)[] {
   const isClosed = isCollapsed(diagram, system);
   const style = styleOf(diagram, system.id);
@@ -393,7 +394,7 @@ function systemNodes(
         system,
         isClosed,
         tag,
-        look: { paint: boxPaint(style, elementStatus(system) === "existing"), isOverFill: false },
+        look: { paint: boxPaint(style, elementStatus(system) === "existing"), isOverFill: hasFill },
       },
       ariaLabel: `System ${system.name}, ${elementStatus(system)}${isClosed ? ", collapsed" : ""}${inProject}`,
       ...spoken(system.kind ? `${system.kind} system` : "system"),
@@ -407,7 +408,7 @@ function systemNodes(
       data: {
         item,
         system,
-        look: { paint: boxPaint(styleOf(diagram, item.id)), isOverFill: style.fillColor !== undefined },
+        look: { paint: boxPaint(styleOf(diagram, item.id)), isOverFill: hasFill },
       },
       ariaLabel: `${capitalize(item.type)} ${item.name} of ${system.name}, ${itemStatus(item, system)}`,
       ...spoken(itemLabel(item)),
@@ -503,7 +504,7 @@ function flowArrows(
   boxes: Map<string, ElementBox>,
   shapeBoxes: Map<string, Box>,
   taken: Box[],
-  /** Whether a system has a fill. A flow can pass over any of them. */
+  /** Whether any box has a fill. A flow can pass over any of them. */
   hasFill: boolean,
 ): Edge<FlowData>[] {
   const all: Box[] = [...boxes.values(), ...shapeBoxes.values()];
