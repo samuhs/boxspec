@@ -210,6 +210,82 @@
   filter: brightness(1.08);
 }
 
+/* What came of the export. It is below the button that asked for it. */
+
+.export {
+  position: relative;
+  flex: none;
+}
+
+.export > button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 11px 0 9px;
+  border-radius: 9px;
+  font-weight: 600;
+}
+
+/* The other buttons need the room. A screen reader still says its name. */
+@media (max-width: 799px) {
+  .export > button {
+    padding: 0 6px;
+  }
+
+  .export > button > span {
+    position: absolute;
+    overflow: hidden;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+  }
+}
+
+.export-result {
+  position: fixed;
+  right: 12px;
+  display: flex;
+  align-items: start;
+  gap: 8px;
+  width: min(420px, calc(100vw - 24px));
+  max-height: calc(100dvh - 90px);
+  margin-top: 15px;
+  padding: 12px 8px 12px 16px;
+  overflow-y: auto;
+}
+
+.export-result > div {
+  display: grid;
+  flex: 1;
+  gap: 6px;
+  min-width: 0;
+  padding: 5px 0;
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+
+.export-result h2 {
+  font-size: 13px;
+}
+
+.export-result .refusal {
+  white-space: pre-wrap; /* The explanation of the command has several lines. */
+}
+
+.export-folder {
+  color: var(--ink-soft);
+  font: 12px/18px var(--names);
+}
+
+.export-result ul {
+  display: grid;
+  gap: 6px;
+  padding: 8px 0 0;
+  border-top: 1px solid var(--line);
+  list-style: none;
+}
+
 /* Texts to copy */
 
 .copy {

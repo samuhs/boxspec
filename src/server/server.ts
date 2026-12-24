@@ -4,8 +4,10 @@ import { createServer, type IncomingMessage, type ServerResponse } from "node:ht
 import type { AddressInfo } from "node:net";
 import { extname, join, sep } from "node:path";
 import { fileURLToPath } from "node:url";
+import { CliError } from "../cli/cli-error.js";
+import { InterruptedExport } from "../cli/export-files.js";
 import { readOperations } from "../core/index.js";
-import { describeFileError } from "../file-error.js";
+import { describeFileError, describeRefusedWrite, errorCode } from "../file-error.js";
 import { DiagramFile, readSnapshot, type SaveResult } from "./diagram-file.js";
 
 /** Only the author's own computer can reach it. */
@@ -17,6 +19,7 @@ const CALLS: Record<string, "GET" | "POST"> = {
   "/api/operations": "POST",
   "/api/undo": "POST",
   "/api/redo": "POST",
+  "/api/export": "POST",
 };
 
 /** The browser runs and loads only what this server sends, and nothing written inside the page. */
@@ -75,7 +78,13 @@ export async function startServer(diagramPath: string): Promise<CanvasServer> {
     if (file) return send(response, 200, file.type, file.content);
     if (method === "GET") return sendDiagram(response, diagramPath);
     readBody(request).then(
-      (body) => saveChange(response, diagram, diagramPath, path, body),
+      (body) => {
+        if (body === TOO_BIG) {
+          return sendJson(response, 413, { message: "This change is too big for the canvas. Make it in the file." });
+        }
+        if (path === "/api/export") return exportFiles(response, diagram, diagramPath, body);
+        saveChange(response, diagram, diagramPath, path, body);
+      },
       () => response.destroy(), // The page is gone.
     );
   });
@@ -142,9 +151,6 @@ async function readBody(request: IncomingMessage): Promise<unknown> {
 }
 
 function saveChange(response: ServerResponse, diagram: DiagramFile, path: string, call: string, body: unknown): void {
-  if (body === TOO_BIG) {
-    return sendJson(response, 413, { message: "This change is too big for the canvas. Make it in the file." });
-  }
   const change = readChange(diagram, call, body);
   if (!change) return sendJson(response, 400, { message: "This is not a change that boxspec knows." });
   let result: SaveResult;
@@ -161,6 +167,34 @@ function saveChange(response: ServerResponse, diagram: DiagramFile, path: string
     case "refused":
       return sendJson(response, 422, { messages: result.messages });
   }
+}
+
+function exportFiles(response: ServerResponse, diagram: DiagramFile, path: string, body: unknown): void {
+  const { revision } = (body ?? {}) as Record<string, unknown>;
+  if (typeof revision !== "string") return sendJson(response, 400, { message: "Say which revision to export." });
+  try {
+    const { outcome, ...result } = diagram.export(revision);
+    sendJson(response, { exported: 200, conflict: 409, refused: 422 }[outcome], result);
+  } catch (error) {
+    if (error instanceof InterruptedExport) return sendJson(response, 500, { message: describeInterrupted(error) });
+    if (error instanceof CliError) return sendJson(response, 422, { messages: [error.message] });
+    sendJson(response, 500, { message: `Cannot read ${path}: ${describeFileError(error)}` });
+  }
+}
+
+/** Says more than the command, whose author can look at the folder in the same terminal. */
+function describeInterrupted({ step, cause, written }: InterruptedExport): string {
+  const code = errorCode(cause);
+  const move = "Move it or give it another name, and export again.";
+  const reason =
+    code === "EEXIST" || code === "ENOTDIR"
+      ? `there is a file where a folder is needed. ${move}`
+      : code === "EISDIR"
+        ? `there is a folder with the name of this file. ${move}`
+        : (describeRefusedWrite(cause, "the disk does not allow it. Check the permissions of the export folder.") ??
+          describeFileError(cause));
+  const count = written.length === 1 ? "1 file was" : `${written.length} files were`;
+  return `${step}: ${reason}${written.length > 0 ? `\n\n${count} written before that.` : ""}`;
 }
 
 function readChange(diagram: DiagramFile, call: string, body: unknown): (() => SaveResult) | undefined {

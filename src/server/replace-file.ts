@@ -17,7 +17,7 @@ import {
   type Stats,
 } from "node:fs";
 import { basename, dirname, join } from "node:path";
-import { errorCode } from "../file-error.js";
+import { describeRefusedWrite } from "../file-error.js";
 
 /**
  * Puts `after` in the place of `before`, whole or not at all. Gives false, and changes nothing,
@@ -73,10 +73,7 @@ function explain<Result>(action: () => Result, notAllowed = "the disk does not a
   try {
     return action();
   } catch (error) {
-    const code = errorCode(error);
-    if (code === "EACCES" || code === "EPERM") throw new Error(notAllowed);
-    if (code === "EROFS") throw new Error("the disk is read-only.");
-    if (code === "ENOSPC" || code === "EDQUOT") throw new Error("the disk is full. Free some space.");
-    throw error;
+    const reason = describeRefusedWrite(error, notAllowed);
+    throw reason === undefined ? error : new Error(reason);
   }
 }

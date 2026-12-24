@@ -36,6 +36,23 @@ export async function save(revision: string, { call: name, ...content }: Request
   }
 }
 
+export type ExportAnswer =
+  | { outcome: "exported"; folder: string; written: string[]; warnings: string[] }
+  | Exclude<Answer, { outcome: "saved" }>;
+
+/** Asks for the files of the export, if the diagram is still at `revision`. */
+export async function exportFiles(revision: string): Promise<ExportAnswer> {
+  try {
+    const { status, body } = await call("/api/export", { revision });
+    if (status === 200) return { outcome: "exported", ...body };
+    if (status === 409) return { outcome: "conflict", current: body.current };
+    if (status === 422) return { outcome: "refused", messages: body.messages };
+    return { outcome: "failed", message: body.message };
+  } catch (error) {
+    return { outcome: "failed", message: (error as Error).message };
+  }
+}
+
 /** Reads if there is nothing to send. */
 async function call(path: string, content?: unknown) {
   const headers = { "X-Boxspec-Token": token() };

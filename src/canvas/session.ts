@@ -1,7 +1,7 @@
 import { applyOperations, parseDiagram, type Diagram, type Operation, type Target } from "../core/index.js";
-import { isSameTarget, partOf } from "./fields.js";
+import { isSameTarget, partOf, wordsOf } from "./fields.js";
 import type { Snapshot } from "../server/diagram-file.js";
-import { loadDiagram, save, type Request } from "./api.js";
+import { exportFiles, loadDiagram, save, type Request } from "./api.js";
 
 /** A change that the author made and that is not in the file yet. */
 interface Change {
@@ -57,6 +57,17 @@ export interface Unsaved {
   messages: string[];
 }
 
+/** What the last click on Export led to. */
+export type Exported =
+  | { outcome: "working" }
+  /**
+   * `folder` is where the files are, and `count` how many were written. `isLineLeft` says that there was a
+   * line of quick text not applied, which is not part of the diagram. `isBehind` says that the diagram
+   * changed while the files were being written.
+   */
+  | { outcome: "done"; folder: string; count: number; warnings: string[]; isLineLeft: boolean; isBehind: boolean }
+  | { outcome: "refused"; reason: string };
+
 export interface SessionState {
   /** The file as last read or saved. */
   snapshot?: Snapshot;
@@ -72,6 +83,7 @@ export interface SessionState {
   unsaved: Unsaved[];
   /** What the last saved change did. */
   done?: { summary: string; isRemoval: boolean };
+  exported?: Exported;
   draft?: Draft;
   /** At most one for each field. */
   fields: FieldDraft[];
@@ -116,6 +128,7 @@ export class Session {
         pending: [],
         trouble: undefined,
         done: undefined,
+        exported: undefined,
         draft: undefined,
         fields: [],
         unsaved: [...unsaved, ...left.map(({ summary }) => ({ summary, messages: [] })), ...typed, ...inFields],
@@ -179,8 +192,43 @@ export class Session {
   readonly undo = () => this.#add({ request: { call: "undo" }, summary: "Undid the last change." });
   readonly redo = () => this.#add({ request: { call: "redo" }, summary: "Redid the last undone change." });
 
+  /** Writes the export, after everything that the author did is in the file. */
+  readonly exportFiles = () => {
+    if (this.#state.exported?.outcome === "working") return;
+    this.finishRename();
+    this.closeFields();
+    this.#set({ exported: { outcome: "working" } });
+    void this.#send();
+  };
+
+  readonly closeExport = () => this.#set({ exported: undefined });
+
+  async #export() {
+    const reason = whyNotExported(this.#state);
+    if (reason) return this.#set({ exported: { outcome: "refused", reason: `Nothing was exported. ${reason}` } });
+    const isLineLeft = this.#state.line.text.trim() !== "";
+    const answer = await exportFiles(this.#state.snapshot!.revision);
+    switch (answer.outcome) {
+      case "exported": {
+        const { folder, written, warnings } = answer;
+        const isBehind = this.#state.pending.length > 0;
+        return this.#set({
+          exported: { outcome: "done", folder, count: written.length, warnings, isLineLeft, isBehind },
+        });
+      }
+      case "refused":
+        return this.#set({ exported: { outcome: "refused", reason: answer.messages.join("\n") } });
+      case "failed":
+        return this.#set({ exported: { outcome: "refused", reason: answer.message } });
+      case "conflict":
+        this.#set({ trouble: { kind: "conflict" } }); // The next time around, this is the reason.
+    }
+  }
+
   #add(change: Change) {
-    this.#set({ pending: [...this.#state.pending, change] });
+    const { pending, exported } = this.#state;
+    // The files of the last export are not of this diagram any more. One on its way has this change too.
+    this.#set({ pending: [...pending, change], ...(exported?.outcome !== "working" && { exported: undefined }) });
     void this.#send();
   }
 
@@ -286,8 +334,13 @@ export class Session {
   async #send() {
     if (this.#isSending) return;
     this.#isSending = true;
-    while (this.#state.pending[0] && !this.#state.trouble) {
-      const change = this.#state.pending[0];
+    for (;;) {
+      const change = this.#state.trouble ? undefined : this.#state.pending[0];
+      if (!change) {
+        if (this.#state.exported?.outcome !== "working") break;
+        await this.#export();
+        continue;
+      }
       const before = this.#state.snapshot!;
       let answer = await save(before.revision, change.request);
       // It was written, but the page did not hear of it, and asked again.
@@ -332,6 +385,20 @@ export class Session {
     this.#state = { ...this.#state, ...changes };
     for (const listener of this.#listeners) listener();
   }
+}
+
+/** Something that the author did is not in the file, and only the author can solve it. */
+function whyNotExported({ trouble, draft, fields, unsaved }: SessionState): string | undefined {
+  if (trouble) return "Solve the problem above, and export again.";
+  const field = fields.find(({ messages }) => messages.length > 0);
+  const refused = draft?.messages.length
+    ? `The name typed for ${draft.oldName}`
+    : field && `What was typed in ${wordsOf(field.field)} of ${field.title}`;
+  if (refused) return `${refused} was not saved. Solve that, and export again.`;
+  if (unsaved.length > 0) {
+    return "There are changes above that are not in the file. Do them again or discard them, and export again.";
+  }
+  return undefined;
 }
 
 export function isDraftOf(draft: FieldDraft, target: Target, field: string): boolean {

@@ -38,6 +38,14 @@ node dist/cli/main.js open examples/orders/orders.boxspec.json
 
 O comando abre o diagram no navegador e mostra o endereço no terminal. `Ctrl+C` encerra. A tela mostra os systems, os itens, as relations, o status e quantas open decisions há. `Copy`, no alto, abre a lista com um botão para cada texto do export e copia sem gravar nada em `export/`.
 
+### Exportar pela tela
+
+`Export`, ao lado de `Copy`, grava em `export/`, ao lado do diagram, os mesmos arquivos do comando `export`. Antes, salva o que ainda estiver a caminho, inclusive o campo ou o nome que você está digitando. O resultado aparece abaixo do botão, com a pasta, quantos arquivos foram gravados e as sobras de um export anterior, que são mantidas. `Esc` fecha.
+
+- **Nada é exportado** se a pasta for de outro diagram, com a mesma explicação do comando, se o arquivo mudou por fora ou se algo que você fez não está no arquivo. A tela diz o que resolver antes.
+- **Um texto rápido digitado e não aplicado** não faz parte do diagram: o export é feito sem ele, e a tela avisa.
+- **Se o disco não deixar gravar**, a tela mostra o motivo e quantos arquivos já tinham sido gravados.
+
 ### Desenhar
 
 Arraste uma forma da paleta `Shapes`, à esquerda, para o desenho. Onde ela é solta define o que é criado:
