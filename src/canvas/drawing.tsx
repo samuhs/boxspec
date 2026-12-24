@@ -40,6 +40,7 @@ import {
   type Status,
   type System,
 } from "../core/index.js";
+import type { ArrowLook } from "./arrow-line.js";
 import { arrowPath, clearBow, overlaps, textPlace, type Point, type Route } from "./arrow-path.js";
 import { boxesUnder } from "./box-under.js";
 import { frameAt, membersIn, middleOf } from "./frame-box.js";
@@ -49,7 +50,7 @@ import { flowPath, type FlowEndPlace } from "./flow-path.js";
 import { arrowPaint, boxPaint, lineOver } from "./paint.js";
 import { layoutOf, portsOf, type Port } from "./generic-shape.js";
 import { ProjectFrame, Resizing, type ProjectNode } from "./project-frame.js";
-import { RelationArrow, type Arrow, type ArrowLook } from "./relation-arrow.js";
+import { RelationArrow, type Arrow } from "./relation-arrow.js";
 import {
   HEADING_MIDDLE,
   isCollapsed,

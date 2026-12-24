@@ -1,15 +1,6 @@
-import type { CSSProperties } from "react";
-import { BaseEdge, EdgeLabelRenderer, Position, type Edge, type EdgeProps } from "@xyflow/react";
+import { EdgeLabelRenderer, Position, type Edge, type EdgeProps } from "@xyflow/react";
+import { ArrowLine, type ArrowLook } from "./arrow-line.js";
 import { arrowPath, type Route } from "./arrow-path.js";
-
-/** How an arrow is drawn, as the author chose. */
-export type ArrowLook = {
-  paint: CSSProperties | undefined;
-  lineWidth: number | undefined;
-  textColor: string | undefined;
-  /** When it needs a line of the canvas around it, because it passes over the fill of a system. */
-  halo: "always" | "selected" | undefined;
-};
 
 export type Arrow = ArrowLook & {
   route: Route;
@@ -22,7 +13,7 @@ export type Arrow = ArrowLook & {
 
 export function RelationArrow(props: EdgeProps<Edge<Arrow>>) {
   const { id, sourceX, sourceY, targetX, targetY, targetPosition, data } = props;
-  const { route, isInside, text, textAt, paint, lineWidth, textColor, halo } = data!;
+  const { route, isInside, text, textAt, paint, lineWidth, textColor } = data!;
   const path = arrowPath({ x: sourceX, y: sourceY }, { x: targetX, y: targetY }, route);
   const { x, y } = path.pointAt(textAt);
   const back = targetPosition === Position.Left ? -1 : 1;
@@ -32,9 +23,7 @@ export function RelationArrow(props: EdgeProps<Edge<Arrow>>) {
   const line = arrowPath({ x: sourceX, y: sourceY }, end, route);
   return (
     <g className={isInside ? "arrow inside" : "arrow contract"} style={paint}>
-      {halo && <path className={`arrow-halo ${halo}`} d={line.d} />}
-      {paint && <path className="arrow-glow" d={line.d} />}
-      <BaseEdge id={id} path={line.d} interactionWidth={14} />
+      <ArrowLine id={id} d={line.d} look={data!} />
       <path className="arrow-head" d={`M${targetX},${targetY} l${back * head},${-head / 2} v${head} z`} />
       {text && (
         <EdgeLabelRenderer>

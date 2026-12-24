@@ -7,7 +7,7 @@ export const LINE_TYPES = ["solid", "dashed", "dotted"] as const;
 export type LineType = (typeof LINE_TYPES)[number];
 
 /** In pixels of the drawing. */
-export const LINE_WIDTH = { min: 1, max: 8 };
+const LINE_WIDTH = { min: 1, max: 8 };
 
 /** How the author wants something to be drawn. What is not here is drawn as always. */
 export interface Style {
@@ -32,7 +32,7 @@ type Read<Value> = { ok: true; value: Value } | { ok: false; reason: string };
  * A color that the author wrote, as "#rrggbb". Nothing else ever gets to the page, so that no text
  * of a file can be more than a color there.
  */
-export function readColor(written: unknown): Read<string> {
+function readColor(written: unknown): Read<string> {
   const text = typeof written === "string" ? written.trim().toLowerCase() : "";
   const [, hex] = /^#?([0-9a-f]{3}|[0-9a-f]{6})$/.exec(text) ?? [];
   if (hex) return { ok: true, value: `#${hex.length === 3 ? hex.replace(/./g, "$&$&") : hex}` };

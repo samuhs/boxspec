@@ -1,6 +1,6 @@
-import { BaseEdge, EdgeLabelRenderer, type Edge, type EdgeProps } from "@xyflow/react";
+import { EdgeLabelRenderer, type Edge, type EdgeProps } from "@xyflow/react";
+import { ArrowLine, type ArrowLook } from "./arrow-line.js";
 import type { FlowPath } from "./flow-path.js";
-import type { ArrowLook } from "./relation-arrow.js";
 
 export type FlowData = ArrowLook & {
   path: FlowPath;
@@ -13,13 +13,11 @@ export type FlowData = ArrowLook & {
 
 /** The drawing already knows where it ends in the outline of each shape, so the places of React Flow are not used. */
 export function FlowArrow({ id, data }: EdgeProps<Edge<FlowData>>) {
-  const { path, text, label, textAt, paint, lineWidth, textColor, halo } = data!;
+  const { path, text, label, textAt, paint, lineWidth, textColor } = data!;
   const { x, y } = path.pointAt(textAt);
   return (
     <g className="arrow flow" style={paint}>
-      {halo && <path className={`arrow-halo ${halo}`} d={path.d} />}
-      {paint && <path className="arrow-glow" d={path.d} />}
-      <BaseEdge id={id} path={path.d} interactionWidth={14} />
+      <ArrowLine id={id} d={path.d} look={data!} />
       <path className="flow-head" d={path.head(lineWidth === undefined ? 1 : 0.5 + lineWidth / 3)} />
       {text && (
         <EdgeLabelRenderer>

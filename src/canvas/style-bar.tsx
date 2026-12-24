@@ -98,7 +98,7 @@ function isChosen(style: Style, change: StyleChange): boolean {
   return Object.entries(change).every(([field, value]) => (style[field as StyleField] ?? null) === value);
 }
 
-/** Everything else that can be chosen for a line. */
+/** The line widths to choose from. A file can have others. */
 const WIDTHS = [1, 2, 3, 4, 6];
 
 /** Any color, for each part of what is selected, and how its line is. */
