@@ -2,6 +2,7 @@ import { NodeResizeControl, type Node, type NodeProps } from "@xyflow/react";
 import { createContext, useContext, useMemo, type CSSProperties } from "react";
 import type { Box } from "./box.js";
 import { LEAST_FRAME } from "./frame-box.js";
+import { isFilled } from "./paint.js";
 import { ShapeIcon } from "./shapes.js";
 
 export type ProjectNode = Node<{ name: string; paint: CSSProperties | undefined }, "project">;
@@ -24,10 +25,10 @@ export function ProjectFrame({ id, data: { name, paint }, selected, width = 0, h
     [id, resizing],
   );
   return (
-    <div className="project-frame" style={paint}>
+    <div className={`project-frame ${isFilled(paint) ? "filled" : ""}`} style={paint}>
       <svg className="project-border" width={width} height={height} aria-hidden="true">
-        <rect className="grip" width={width} height={height} rx="10" />
-        <rect className="border" width={width} height={height} rx="10" />
+        <rect className="grip" width={width} height={height} rx="16" />
+        <rect className="border" width={width} height={height} rx="16" />
       </svg>
       <p className="project-name" title={name}>
         <ShapeIcon shape="project" />

@@ -1,37 +1,162 @@
 /*
- * A quiet workshop: neutral surfaces, one blue for what the author is doing, and a red that is
- * only for what is wrong or still open. Fonts come from the system, because nothing is fetched
- * from the network.
+ * A friendly workshop. Color always means one of three things: what kind of box something is, what the author can do
+ * or is doing (green), or that something is wrong (red). Whether a box is new, changes or exists already is said in
+ * ink, with a word and a mark, so that it is never taken for a kind. The rest is warm and quiet.
  */
+@font-face {
+  font-family: "Figtree";
+  font-weight: 300 900;
+  font-display: swap;
+  src: url("./fonts/figtree-latin.woff2") format("woff2");
+}
+
 :root {
   color-scheme: light dark;
-  --canvas: light-dark(#f6f7f9, #121214);
-  --grid-fine: light-dark(#edeff3, #18181b);
-  --grid-wide: light-dark(#dfe3ea, #232327);
-  --surface: light-dark(#ffffff, #1c1d21);
-  --raised: light-dark(#f1f3f7, #27292f);
+
+  /* Grounds, from the farthest to the closest. paint.ts has the first one too. */
+  --canvas: light-dark(#f3f0ea, #171614);
+  --dots: light-dark(#cbc3b4, #3b3832);
+  /* Inside the frame of a project. */
+  --tray: light-dark(#faf8f4, #1f1d1b);
+  --surface: light-dark(#ffffff, #23211e);
+  --raised: light-dark(#f5f2ec, #302d29);
+  --sunk: light-dark(#eae5db, #3b3732);
   /* Generic shapes, which must stand out from the canvas and from a system behind them. */
-  --shape: light-dark(#fbf8ee, #2b2a25);
-  --ink: light-dark(#1b1e26, #eceef3);
-  --ink-soft: light-dark(#565e6d, #a4abb8);
-  --line: light-dark(#dde1e8, #34373f);
+  --shape: light-dark(#fffdf7, #2c2a26);
+
+  --ink: light-dark(#26221c, #f1ede6);
+  --ink-soft: light-dark(#635c51, #b8b0a3);
+  --on-ink: light-dark(#ffffff, #1c1a17);
+  --line: light-dark(#e3ddd2, #3f3b35);
   /* What can be typed in or chosen must stand out from what is around it. */
-  --control: light-dark(#868e9c, #737a87);
-  --outline: light-dark(#4a5263, #b3bac7);
+  --control: light-dark(#8a8173, #8b8274);
+  --outline: light-dark(#6d6558, #a69d8f);
   /* Of a project, which is behind everything and must still be seen. */
-  --frame: light-dark(#76808f, #8b93a1);
-  --arrow: light-dark(#3f4b63, #b9c3d6);
-  --arrow-soft: light-dark(#7b8494, #7f8898);
-  --accent: light-dark(#2b5bd7, #82a6ff);
-  --accent-soft: light-dark(#e6edfd, #26314d);
-  --on-accent: light-dark(#ffffff, #0e1526);
-  --change: light-dark(#874a00, #f0b75a);
-  --existing: light-dark(#59616f, #a4abb8);
+  --frame: light-dark(#857b6b, #8f8677);
+  --arrow: light-dark(#4d463b, #cdc5b8);
+  --arrow-soft: light-dark(#80776a, #968d7f);
+
+  /* What the author can do, and what they are doing. */
+  --accent: light-dark(#17664c, #74d3ab);
+  --accent-soft: light-dark(#dcefe5, #1e3f33);
+  --accent-edge: light-dark(#0c4231, #459c79);
+  --on-accent: light-dark(#ffffff, #0c261c);
+
+  /* What is wrong. */
   --alarm: light-dark(#b3261e, #ff9d8f);
-  --alarm-soft: light-dark(#fdeceb, #3a2220);
-  --shadow: 0 1px 2px light-dark(#1b1e2614, #00000066), 0 6px 20px light-dark(#1b1e2614, #00000059);
-  --names: ui-monospace, "SF Mono", "Cascadia Code", Menlo, Consolas, "Liberation Mono", monospace;
-  --prose: system-ui, "Segoe UI", "Helvetica Neue", sans-serif;
+  --alarm-soft: light-dark(#fdeceb, #40231f);
+
+  /* The bar at the top, as dark in both modes. */
+  --bar: light-dark(#1b4e3c, #18362b);
+  --bar-deep: light-dark(#123a2c, #0f261e);
+  --bar-hover: light-dark(#2c6550, #28503f);
+  --bar-ink: #1b4e3c;
+  --on-bar: #f5f8f2;
+  --on-bar-soft: #c5dacf;
+
+  /* One for each kind of box: strong for its line and its icon, soft for what is behind them. */
+  --api: light-dark(#2a62c4, #8db4ff);
+  --api-soft: light-dark(#e1ebfb, #1f2c47);
+  --worker: light-dark(#b9500b, #ffae73);
+  --worker-soft: light-dark(#fde9d8, #40291a);
+  --dag: light-dark(#7a4cb5, #c9a6f5);
+  --dag-soft: light-dark(#efe6fa, #33264a);
+  --frontend: light-dark(#0d7488, #6fd0e0);
+  --frontend-soft: light-dark(#d9f0f4, #173840);
+  --agent: light-dark(#b8326f, #ff9cc4);
+  --agent-soft: light-dark(#fbe3ed, #451f31);
+  --system: light-dark(#5c6470, #b3bbc7);
+  --system-soft: light-dark(#e9ecf0, #2f3238);
+  --database: light-dark(#47791f, #a5d274);
+  --database-soft: light-dark(#e6f1d9, #2a381b);
+  --queue: light-dark(#876700, #e6c554);
+  --queue-soft: light-dark(#f9eec4, #3a3113);
+  --on-kind: light-dark(#ffffff, #1c1a17);
+
+  --prose: "Figtree", system-ui, "Segoe UI", "Helvetica Neue", sans-serif;
+  /* What is typed as code: the quick text, the keys and the names of files. */
+  --code: ui-monospace, "SF Mono", "Cascadia Code", Menlo, Consolas, "Liberation Mono", monospace;
+  --text-xs: 12px;
+  --text-s: 12.5px;
+  --text-m: 13.5px;
+  --text: 14px;
+  --text-l: 16px;
+  --text-xl: 20px;
+
+  --s1: 4px;
+  --s2: 6px;
+  --s3: 8px;
+  --s4: 10px;
+  --s5: 12px;
+  --s6: 16px;
+  --s7: 24px;
+
+  --round-xs: 6px;
+  --round-s: 8px;
+  --round: 11px;
+  --round-m: 14px;
+  --round-l: 18px;
+  --round-full: 999px;
+
+  /* What a hand takes: a button of the page, and one in a row of others. */
+  --target: 36px;
+  --target-s: 30px;
+
+  --veil: #1713108c;
+  /* A button stands on its lower edge, and goes down with the finger. */
+  --edge: 0 2px 0;
+  --edge-color: light-dark(#cdc5b7, #55504a);
+  --float: 0 1px 2px light-dark(#4b3f2a1f, #00000066), 0 10px 28px light-dark(#4b3f2a1f, #00000066);
+  --quick: 120ms ease-out;
+}
+
+/* The kind of a box, for all that is about it. What is in a system goes with the kind that it is closest to. */
+.kind-api,
+.kind-endpoint {
+  --kind: var(--api);
+  --kind-soft: var(--api-soft);
+}
+
+.kind-worker {
+  --kind: var(--worker);
+  --kind-soft: var(--worker-soft);
+}
+
+.kind-dag {
+  --kind: var(--dag);
+  --kind-soft: var(--dag-soft);
+}
+
+.kind-frontend {
+  --kind: var(--frontend);
+  --kind-soft: var(--frontend-soft);
+}
+
+.kind-agent,
+.kind-tool {
+  --kind: var(--agent);
+  --kind-soft: var(--agent-soft);
+}
+
+.kind-system,
+.kind-component {
+  --kind: var(--system);
+  --kind-soft: var(--system-soft);
+}
+
+.kind-database {
+  --kind: var(--database);
+  --kind-soft: var(--database-soft);
+}
+
+.kind-queue {
+  --kind: var(--queue);
+  --kind-soft: var(--queue-soft);
+}
+
+:is(.kind-rectangle, .kind-circle, .kind-triangle, .kind-diamond, .kind-project) {
+  --kind: var(--outline);
+  --kind-soft: var(--shape);
 }
 
 * {
@@ -42,7 +167,8 @@ body,
 p,
 ul,
 h1,
-h2 {
+h2,
+h3 {
   margin: 0;
   padding: 0;
 }
@@ -50,16 +176,16 @@ h2 {
 body {
   background: var(--canvas);
   color: var(--ink);
-  font: 13px/1.45 var(--prose);
+  font: var(--text)/1.45 var(--prose);
 }
 
 h2 {
-  font-size: 15px;
-  font-weight: 650;
+  font-size: var(--text-l);
+  font-weight: 700;
 }
 
 :focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 3px solid var(--accent);
   outline-offset: 2px;
 }
 
@@ -75,8 +201,8 @@ h2 {
 .card {
   background: var(--surface);
   border: 1px solid var(--line);
-  border-radius: 14px;
-  box-shadow: var(--shadow);
+  border-radius: var(--round-l);
+  box-shadow: var(--float);
 }
 
 .for-screen-readers {
@@ -97,35 +223,21 @@ h2 {
 }
 
 kbd {
+  display: inline-block;
+  padding: 3px var(--s2);
   color: var(--ink-soft);
-  font: 11px/1 var(--names);
+  background: var(--raised);
+  border: 1px solid var(--line);
+  border-bottom-width: 2px;
+  border-radius: var(--round-xs);
+  font: 600 var(--text-xs)/1 var(--code);
 }
 
 code {
-  font: 12.5px/1.5 var(--names);
+  font: var(--text-s)/1.5 var(--code);
 }
 
-/* Buttons */
-
-button {
-  padding: 5px 12px;
-  color: var(--ink);
-  background: var(--raised);
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  font: inherit;
-  cursor: pointer;
-}
-
-button:hover {
-  border-color: var(--control);
-}
-
-button:disabled {
-  opacity: 0.45;
-  border-color: var(--line);
-  cursor: default;
-}
+/* Icons */
 
 .icon {
   flex: none;
@@ -133,21 +245,109 @@ button:disabled {
   height: 20px;
   fill: none;
   stroke: currentColor;
-  stroke-width: 1.5;
+  stroke-width: 1.7;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
 
+.shape-icon {
+  --size: 24px;
+  flex: none;
+  width: var(--size);
+  height: var(--size);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.shape-icon .thick {
+  stroke-width: 2.6;
+  stroke-linecap: butt;
+}
+
+/* What stands on its own is solid, what goes inside a system is soft, and what only says something is drawn in lines. */
+.shape-icon.solid {
+  padding: calc(var(--size) * 0.15);
+  color: var(--on-kind);
+  background: var(--kind);
+  border-radius: calc(var(--size) * 0.28);
+}
+
+.shape-icon.soft {
+  padding: calc(var(--size) * 0.15);
+  color: var(--kind);
+  background: var(--kind-soft);
+  border-radius: calc(var(--size) * 0.28);
+}
+
+.shape-icon.plain {
+  color: var(--kind);
+  fill: var(--kind-soft);
+}
+
+/* Buttons */
+
+button {
+  min-height: var(--target-s);
+  padding: 0 var(--s5);
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--control);
+  border-radius: var(--round);
+  box-shadow: var(--edge) var(--edge-color);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background var(--quick), box-shadow var(--quick), translate var(--quick);
+}
+
+button:hover:enabled {
+  background: var(--raised);
+}
+
+button:active:enabled {
+  box-shadow: 0 0 0 transparent;
+  translate: 0 2px;
+}
+
+button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.primary {
+  color: var(--on-accent);
+  background: var(--accent);
+  border-color: transparent;
+  box-shadow: var(--edge) var(--accent-edge);
+}
+
+/* Those that are a row, a place or a drawing lie flat. */
+:is(.icon-button, .group-toggle, .shape, .swatch, .zoom-level, .delete),
+:is(.copy-group, .decisions li, .elsewhere) button {
+  background: none;
+  border-color: transparent;
+  box-shadow: none;
+}
+
+:is(.icon-button, .group-toggle, .shape, .swatch, .zoom-level, .delete):active:enabled,
+:is(.copy-group, .decisions li, .elsewhere) button:active:enabled {
+  translate: none;
+}
+
 .icon-button {
   position: relative;
-  display: grid;
+  display: flex;
   flex: none;
-  place-items: center;
-  width: 32px;
-  height: 32px;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s2);
+  min-width: var(--target);
+  height: var(--target);
   padding: 0;
   color: var(--ink-soft);
-  background: none;
   border: 0;
 }
 
@@ -156,9 +356,18 @@ button:disabled {
   background: var(--raised);
 }
 
+.icon-button:active:enabled {
+  background: var(--sunk);
+}
+
 .icon-button[aria-pressed="true"] {
   color: var(--accent);
   background: var(--accent-soft);
+}
+
+/* A word beside the icon, where there is room for it. */
+.icon-text {
+  display: none;
 }
 
 .tip {
@@ -167,13 +376,13 @@ button:disabled {
   top: calc(100% + 8px);
   left: 50%;
   display: none;
-  gap: 8px;
+  gap: var(--s3);
   align-items: center;
-  padding: 4px 9px;
-  color: var(--surface);
+  padding: var(--s2) var(--s4);
+  color: var(--on-ink);
   background: var(--ink);
-  border-radius: 7px;
-  font: 12px/18px var(--prose);
+  border-radius: var(--round-s);
+  font: 500 var(--text-s)/18px var(--prose);
   white-space: nowrap;
   translate: -50% 0;
   pointer-events: none;
@@ -201,7 +410,10 @@ button:disabled {
 }
 
 .tip kbd {
+  padding: 0;
   color: inherit;
+  background: none;
+  border: 0;
   opacity: 0.8;
 }
 
@@ -209,17 +421,45 @@ button:disabled {
   display: flex;
 }
 
+/* What can be typed in, wherever it is */
+
+:is(input, textarea, select) {
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--control);
+  border-radius: var(--round);
+  font: inherit;
+}
+
+:is(input, textarea, select):hover:enabled {
+  border-color: var(--ink-soft);
+}
+
+:is(input, textarea, select):focus-visible {
+  border-color: var(--accent);
+  outline-width: 2px;
+  outline-offset: 0;
+}
+
+:is(input, textarea, select)[aria-invalid="true"] {
+  border-color: var(--alarm);
+}
+
+::placeholder {
+  color: var(--ink-soft);
+  opacity: 1;
+}
+
 /* What is not in the file. It takes room of its own above everything, so that nothing can cover it. */
 
 .unsaved {
   display: grid;
-  gap: 8px;
+  gap: var(--s3);
   max-height: 45dvh;
-  padding: 12px 18px 12px 15px;
+  padding: var(--s6) var(--s7);
   overflow-y: auto;
   background: var(--alarm-soft);
-  border-bottom: 1px solid var(--alarm);
-  border-left: 5px solid var(--alarm);
+  border-bottom: 2px solid var(--alarm);
 }
 
 .unsaved h2 {
@@ -236,91 +476,83 @@ button:disabled {
   white-space: pre-wrap;
 }
 
-.unsaved button {
-  background: var(--surface);
-  border-color: var(--control);
-}
-
 .unsaved-actions {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: var(--s3);
 }
 
 /* Dialogs */
 
 dialog {
   width: min(760px, calc(100vw - 48px));
-  padding: 20px;
+  padding: var(--s7);
   color: var(--ink);
   background: var(--surface);
   border: 1px solid var(--line);
-  border-radius: 14px;
-  box-shadow: var(--shadow);
+  border-radius: var(--round-l);
+  box-shadow: var(--float);
 }
 
 dialog::backdrop {
-  background: #0009;
+  background: var(--veil);
 }
 
 dialog h2 {
-  margin-bottom: 4px;
-  font-size: 17px;
+  margin-bottom: var(--s1);
+  font-size: var(--text-xl);
 }
 
 textarea {
   display: block;
   width: 100%;
   height: 50vh;
-  margin: 14px 0;
-  padding: 10px;
-  color: var(--ink);
-  background: var(--raised);
-  border: 1px solid var(--control);
-  border-radius: 8px;
-  font: 12.5px/1.5 var(--names);
+  margin: var(--s6) 0;
+  padding: var(--s5);
+  font: var(--text-s)/1.5 var(--code);
   resize: vertical;
 }
 
 .shortcuts {
-  width: min(980px, calc(100vw - 48px));
+  width: min(1000px, calc(100vw - 48px));
 }
 
 .shortcuts > button {
   position: absolute;
-  top: 16px;
-  right: 20px;
+  top: var(--s6);
+  right: var(--s7);
 }
 
 .shortcuts table {
   width: 100%;
-  margin: 12px 0;
+  margin: var(--s6) 0;
   border-collapse: collapse;
   text-align: left;
 }
 
 .shortcuts caption {
-  padding: 4px 0;
-  font-weight: 650;
+  padding: var(--s1) 0 var(--s3);
+  font-size: var(--text-l);
+  font-weight: 700;
   text-align: left;
 }
 
 .shortcuts :is(td, th) {
-  padding: 4px 16px 4px 0;
+  padding: var(--s3) var(--s6) var(--s3) 0;
   border-top: 1px solid var(--line);
   vertical-align: top;
 }
 
 .shortcuts thead th {
   color: var(--ink-soft);
-  font-weight: 400;
+  border-top: 0;
+  font-weight: 500;
 }
 
 .shortcuts kbd {
-  margin: 0 10px 0 0;
+  margin: 0 var(--s2) var(--s1) 0;
   color: var(--ink);
-  font-size: 12.5px;
 }
 
 .shortcuts code {
@@ -335,11 +567,11 @@ textarea {
 
 .notice {
   display: grid;
-  gap: 8px;
+  gap: var(--s3);
 }
 
 .notice h2 {
-  font-size: 17px;
+  font-size: var(--text-xl);
 }
 
 .notice button {
@@ -360,19 +592,32 @@ textarea {
 }
 
 .problems ul {
-  margin: 12px 0;
+  display: grid;
+  gap: var(--s3);
+  margin: var(--s6) 0;
   list-style: none;
-  border-top: 2px solid var(--alarm);
 }
 
 .problems li {
-  padding: 12px 0;
-  border-bottom: 1px solid var(--line);
+  padding: var(--s5) var(--s6);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--round);
   overflow-wrap: anywhere;
 }
 
 .place {
-  margin-right: 12px;
+  margin-right: var(--s5);
   color: var(--alarm);
   font-weight: 600;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  button {
+    transition: none;
+  }
+
+  button:active:enabled {
+    translate: none;
+  }
 }

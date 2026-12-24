@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
-import { BOX_KINDS, type GenericShape, type Item, type SharedResource, type System } from "../core/index.js";
+import { BOX_KINDS, SHAPE_FORMS, type GenericShape, type Item, type SharedResource, type System } from "../core/index.js";
+import type { Part } from "./fields.js";
 
 type KnownKind = (typeof BOX_KINDS)[number];
 
@@ -9,6 +10,13 @@ export type ShapeId = KnownKind | (System | SharedResource | Item)["type"] | Gen
 export function shapeOf(element: System | SharedResource | Item): ShapeId {
   const kind = "kind" in element ? element.kind?.trim().toLowerCase() : undefined;
   return BOX_KINDS.find((known) => known === kind) ?? element.type;
+}
+
+/** Of what is selected. An arrow and the diagram have none. */
+export function shapeOfPart({ target, values }: Pick<Part, "target" | "values">): ShapeId | undefined {
+  if (target.kind === "element") return shapeOf(values as unknown as System | SharedResource | Item);
+  if (target.kind === "shape") return (values as unknown as GenericShape).shape;
+  return target.kind === "project" ? "project" : undefined;
 }
 
 /** What a screen reader says for each drawing. */
@@ -111,11 +119,24 @@ const ICONS: Record<ShapeId, ReactNode> = {
   project: <path d="M2.800 7.800h18.400v11.700H2.800zM2.800 7.800V4.500h8.500v3.300" />,
 };
 
+/** How it looks on its own: solid, soft inside a system, and only in lines for what is no part of one. */
+export type IconLook = "solid" | "soft" | "plain";
+
+/** The class that gives something the colors of a kind. */
+export function kindClass(shape: ShapeId): string {
+  return `kind-${shape}`;
+}
+
+function lookOf(shape: ShapeId): IconLook {
+  if (shape === "endpoint" || shape === "tool" || shape === "component") return "soft";
+  return shape === "project" || SHAPE_FORMS.some((form) => form === shape) ? "plain" : "solid";
+}
+
 /** Without a label, what is around it already says what it is. */
-export function ShapeIcon({ shape, label }: { shape: ShapeId; label?: string }) {
+export function ShapeIcon({ shape, label, look = lookOf(shape) }: { shape: ShapeId; label?: string; look?: IconLook }) {
   return (
     <svg
-      className="shape-icon"
+      className={`shape-icon ${look} ${kindClass(shape)}`}
       viewBox="0 0 24 24"
       {...(label ? { role: "img", "aria-label": label } : { "aria-hidden": true })}
     >
@@ -135,7 +156,7 @@ interface Size {
  */
 export function Outline({ shape, width: w, height: h }: Size & { shape: ShapeId }) {
   return (
-    <svg className="outline" width={w} height={h} viewBox={`0 0 ${w} ${h}`} aria-hidden="true">
+    <svg className={`outline ${kindClass(shape)}`} width={w} height={h} viewBox={`0 0 ${w} ${h}`} aria-hidden="true">
       {outline(shape, w, h)}
     </svg>
   );
@@ -151,13 +172,13 @@ function outline(shape: ShapeId, w: number, h: number): ReactNode {
       const [tooth, first] = [22, 12];
       const teeth = Math.floor((w - 2 * first) / tooth);
       const start = (w - teeth * tooth) / 2;
-      return <path className="body" d={`M0 0H${start}${"h5l2 -6h8l2 6h5".repeat(teeth)}H${w}V${h}H0z`} />;
+      return <path className="body" d={`M0 9a9 9 0 0 1 9 -9H${start}${"h5l2 -6h8l2 6h5".repeat(teeth)}H${w - 9}a9 9 0 0 1 9 9V${h - 14}a14 14 0 0 1 -14 14H14a14 14 0 0 1 -14 -14z`} />;
     }
     case "dag": {
       const nodes = [0.12, 0.5, 0.88].map((place) => place * w);
       return (
         <>
-          <rect className="body" width={w} height={h} rx="3" />
+          <rect className="body" width={w} height={h} rx="14" />
           {nodes.map((x) => (
             <circle key={x} className="body" cx={x} cy="0" r="5.500" />
           ))}
@@ -167,7 +188,7 @@ function outline(shape: ShapeId, w: number, h: number): ReactNode {
     case "frontend":
       return (
         <>
-          <rect className="body" width={w} height={h} rx="9" />
+          <rect className="body" width={w} height={h} rx="14" />
           <path d={`M0 12H${w}`} />
           <path className="dots" d="M10 6h.01M17 6h.01M24 6h.01" />
         </>
@@ -177,7 +198,7 @@ function outline(shape: ShapeId, w: number, h: number): ReactNode {
         <>
           <path d={`M${w / 2} 0v-7`} />
           <circle className="body" cx={w / 2} cy="-10" r="3.500" />
-          <rect className="body" width={w} height={h} rx="20" />
+          <rect className="body" width={w} height={h} rx="24" />
         </>
       );
     case "database": {
@@ -209,6 +230,6 @@ function outline(shape: ShapeId, w: number, h: number): ReactNode {
     case "diamond":
       return <path className="body" d={`M${w / 2} 0L${w} ${h / 2}L${w / 2} ${h}L0 ${h / 2}z`} />;
     default:
-      return <rect className="body" width={w} height={h} rx="4" />;
+      return <rect className="body" width={w} height={h} rx="12" />;
   }
 }

@@ -1,9 +1,10 @@
 import type { CSSProperties } from "react";
 import type { LineType, Style } from "../core/index.js";
 
-/** The page behind the boxes, and what a box has inside without a fill, in both color schemes. The same as in styles.css. */
-const CANVAS = ["#f6f7f9", "#121214"];
-const SURFACE = ["#ffffff", "#1c1d21"];
+/** The page behind the boxes, in light and in dark mode, and what a box has inside without a fill. The same as in styles.css. */
+const CANVAS = ["#f3f0ea", "#171614"];
+/** The color of the kind that is the hardest to read on. */
+const SURFACE = ["#fbe3ed", "#2a381b"];
 
 /** What WCAG AA asks of a text. */
 const READABLE = 4.5;
@@ -34,7 +35,7 @@ function mix(color: string, other: string, share: number): string {
 
 /** The text for a fill. One of these can always be read. */
 export function inkOn(fill: string): string {
-  const [dark, light] = ["#1b1e26", "#ffffff"];
+  const [dark, light] = ["#26221c", "#ffffff"];
   const best = contrast(dark, fill) > contrast(light, fill) ? dark : light;
   return contrast(best, fill) >= READABLE ? best : "#000000";
 }
@@ -75,8 +76,13 @@ export function boxPaint({ fillColor, lineColor, textColor, lineType, lineWidth 
     "--box-detail": isLineLost ? soft : lineColor,
     "--box-width": lineWidth && `${lineWidth}px`,
     "--box-border": type,
-    ...strokeOf(type, lineWidth ?? 1.5),
+    ...strokeOf(type, lineWidth ?? 2),
   });
+}
+
+/** Whether the author chose a fill. Then what is drawn over it cannot have the colors of the kind. */
+export function isFilled(paint: Paint): boolean {
+  return paint !== undefined && "--box-fill" in paint;
 }
 
 /** The variables of an arrow. One that runs over the fill of a box takes `over`, a color that shows there. */
@@ -84,7 +90,7 @@ export function arrowPaint({ lineColor, lineType, lineWidth }: Style, over?: str
   return compact({
     "--box-line": lineColor ?? over,
     "--box-width": lineWidth && `${lineWidth}px`,
-    ...strokeOf(lineType, lineWidth ?? 1.75),
+    ...strokeOf(lineType, lineWidth ?? 2),
   });
 }
 
