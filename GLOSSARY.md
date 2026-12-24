@@ -56,6 +56,10 @@ _Avoid_: Schema, payload
 Texto livre com uma regra ou contexto de negócio, preso a qualquer parte do desenho.
 _Avoid_: Comentário, descrição
 
+**Style**:
+As cores e a linha que o autor escolhe para uma parte do desenho. É só visual: fica em `layout` e nunca vai para o export. Nos textos em português, aparência.
+_Avoid_: Tema, formato, status
+
 ### Saída
 
 **Export**:
