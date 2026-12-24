@@ -106,7 +106,7 @@ export interface SessionState {
   pending: Change[];
   /** Why the page could not read the file. */
   failure?: string;
-  /** Why saving stopped. Until it is solved, only what was already being typed can be finished, and nothing new is accepted. */
+  /** Why saving stopped. Until it is solved no new change is accepted, and only what was already being typed can be finished. */
   trouble?: { kind: "conflict" } | { kind: "failed"; message: string };
   /** Left behind by a reload or a refusal. They stay until the author discards them. */
   unsaved: Unsaved[];
@@ -236,7 +236,7 @@ export class Session {
     return result;
   }
 
-  /** Takes back the last thing that the author did, which may be still in a field. Says if it is accepted. */
+  // Both save first what is still being typed in a field, and say if they are accepted.
   readonly undo = () => this.#travel("undo");
   readonly redo = () => this.#travel("redo");
 
@@ -247,7 +247,7 @@ export class Session {
     return true;
   }
 
-  /** Takes back a removal that is the last change in the file. What the author types since then stays. */
+  /** For when the last change in the file is a removal. Takes back only that, and what is typed since then stays. */
   readonly undoRemoval = () => {
     if (!this.#state.trouble) this.#add(TRAVELS.undo);
   };
