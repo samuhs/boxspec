@@ -1,7 +1,8 @@
 import { z } from "zod";
 import type { Diagram, Flow, GenericShape, Project, Relation } from "./diagram.js";
 import { fileName } from "./file-name.js";
-import { isObject, rewriteJson } from "./json-text.js";
+import { rewriteJson } from "./json-text.js";
+import { entryOf } from "./layout.js";
 import { parseDiagram, type Problem } from "./parse.js";
 import { valueAt, type Path } from "./path.js";
 import { isArrowId, NO_FILL, readStyleValue, STYLE_FIELDS, type StyleField } from "./style.js";
@@ -156,14 +157,16 @@ function apply(diagram: Diagram, operation: Operation): Done {
   }
 }
 
-type Adding<Op extends Operation["op"]> = Extract<Operation, { op: Op }>;
+type AddingOp = "add" | "addShape" | "addProject";
+/** What creates something, whose id comes from what is in it. */
+export type Adding<Op extends AddingOp = AddingOp> = Extract<Operation, { op: Op }>;
 type Done = { created?: CreatedTarget; selected?: Target; summary: string };
 
 /**
  * The id that `adding` gives to what it creates in `diagram`, so that the operations after it in the same edit can
  * be about that. An operation before it that creates or removes something could change it.
  */
-export function idOfNew(diagram: Diagram, adding: Adding<"add" | "addShape" | "addProject">): string {
+export function idOfNew(diagram: Diagram, adding: Adding): string {
   switch (adding.op) {
     case "add":
       return newId(diagram, adding.element.name, adding.element.type);
@@ -380,9 +383,8 @@ function place(diagram: Diagram, places: Places): Done {
   const saved = new Map(Object.entries(diagram.layout ?? {}));
   const summaries = Object.entries(places).map(([id, { x, y, collapsed, width, height }]) => {
     const name = label(diagram.projects?.find((project) => project.id === id) ?? findBox(diagram, id));
-    const entry = saved.get(id);
     const placed: Record<string, unknown> = {
-      ...(isObject(entry) ? entry : {}),
+      ...entryOf(diagram, id),
       x,
       y,
       ...(width !== undefined && { width }),
@@ -410,8 +412,7 @@ function restyle(diagram: Diagram, target: Target, style: StyleChange): Done {
   if (target.kind === "diagram") throw new Refusal("The diagram itself has no style.");
   const name = labelOf(diagram, target);
   const saved = new Map(Object.entries(diagram.layout ?? {}));
-  const old = saved.get(target.id);
-  const entry: Record<string, unknown> = isObject(old) ? { ...old } : {};
+  const entry = { ...entryOf(diagram, target.id) };
   const written: string[] = [];
   const cleared: string[] = [];
   for (const field of STYLE_FIELDS) {

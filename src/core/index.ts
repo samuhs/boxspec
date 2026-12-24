@@ -12,11 +12,12 @@ export {
   type Status,
   type System,
 } from "./diagram.js";
-export { applyOperations, idOfNew, readOperations, type CreatedTarget, type EditResult, type Operation, type Places, type StyleChange, type Target } from "./edit.js";
+export { applyOperations, idOfNew, readOperations, type Adding, type CreatedTarget, type EditResult, type Operation, type Places, type StyleChange, type Target } from "./edit.js";
 export { exportDiagram, OVERVIEW_FILE, SYSTEMS_FOLDER, type ExportFile } from "./export.js";
 export { fileName } from "./file-name.js";
 export { INTEGRATION_FILE } from "./integration.js";
 export { diagramJsonSchema } from "./json-schema.js";
+export { drawnOf, entryOf, styleOf, withEntries } from "./layout.js";
 export { listOpenDecisions, renderOpenDecisions, type OpenDecision } from "./open-decisions.js";
 export { parseDiagram, type ParseResult, type Problem } from "./parse.js";
 export { interpretQuickText, type QuickText } from "./quick-text.js";
@@ -48,7 +49,6 @@ export {
   listStyleWarnings,
   readStyleValue,
   STYLE_FIELDS,
-  styleOf,
   type LineType,
   type Style,
   type StyleField,

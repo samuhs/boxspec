@@ -67,18 +67,6 @@ export function readStyleValue(field: StyleField, written: unknown): Read<string
   return field === "lineWidth" ? readLineWidth(written) : readColor(written);
 }
 
-/** The style of an element, item, shape, project, relation or flow. What is written wrong in the file is left out. */
-export function styleOf({ layout }: Diagram, id: string): Style {
-  const entry = layout && Object.hasOwn(layout, id) ? layout[id] : undefined;
-  if (!isObject(entry)) return {};
-  return Object.fromEntries(
-    STYLE_FIELDS.flatMap((field) => {
-      const read = Object.hasOwn(entry, field) ? readStyleValue(field, entry[field]) : undefined;
-      return read?.ok ? [[field, read.value]] : [];
-    }),
-  );
-}
-
 export const NO_FILL = "An arrow has no fill.";
 
 export function isArrowId({ relations = [], flows = [] }: Diagram, id: string): boolean {
