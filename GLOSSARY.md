@@ -1,4 +1,4 @@
-# boxspec
+# Open BoxSpec
 
 Desenho de sistemas em caixas e setas que vira texto pronto para agentes de desenvolvimento. Os termos ficam em inglês porque são os mesmos usados no export.
 

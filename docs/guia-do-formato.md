@@ -1,4 +1,4 @@
-# Como editar um diagram
+# Open BoxSpec: como editar um diagram
 
 Um diagram é um arquivo `*.boxspec.json` que descreve systems e o que os liga. Ele é a **fonte da verdade**. O export, em Markdown, é gerado a partir dele e nunca é editado: para mudar o export, mude o diagram e exporte de novo.
 
@@ -12,7 +12,7 @@ Notas, dúvidas, campos livres e qualquer outro texto do diagram ou do export de
 
 ## Editar, validar, exportar
 
-Prepare o boxspec uma vez, na raiz deste repositório, com Node 22 ou mais novo. Ele ainda não está no npm.
+Prepare o Open BoxSpec uma vez, na raiz deste repositório, com Node 22 ou mais novo. Ele ainda não está no npm.
 
 ```sh
 npm ci
@@ -107,7 +107,9 @@ Selecione qualquer caixa, shape, moldura, relation ou flow. No alto do painel h�
 
 Para mover um system, shared resource ou shape, arraste-o. Um system é arrastado pelo título. Para ligar duas caixas com o mouse, passe sobre a primeira e arraste o ponto da borda direita até a segunda, ou use `Link two boxes`, no alto, e clique nas duas. Soltar a linha fora de uma caixa não cria nada, nem soltar um item no fundo do seu próprio system: para isso, use `Link two boxes` ou o texto rápido. A vista fica parada enquanto você arrasta a linha: para chegar a uma caixa que não aparece, use a roda do mouse sem soltar, ou `Link two boxes`. `Move the view` faz o mouse mover só a vista.
 
-A paleta e o painel de campos podem ser fechados e abertos pelos botões do alto. A escolha vale ao recarregar a página, mas não quando o comando é iniciado de novo, porque o endereço muda.
+A paleta e o painel de campos podem ser fechados e abertos pelos botões do alto. A escolha é lembrada, também quando o comando é iniciado de novo.
+
+No alto ficam o nome do diagram, que muda com um clique, e os menus `File`, `Edit`, `View`, `Settings` e `Help`, com o atalho de cada ação. `Theme`, ao lado de `Export`, escolhe entre o modo claro, o escuro e o do computador. Em `Settings` também se escolhe se a grade aparece e se a página abre com os painéis abertos, fechados ou como você os deixou. Essas preferências ficam em um cookie do navegador, sem nada do diagram, e não mudam o arquivo nem o export.
 
 A tela também cria e descreve tudo por [texto rápido](#texto-rápido), na linha abaixo do desenho. `Shortcuts`, ao lado dela, mostra a lista de teclas:
 
@@ -124,14 +126,15 @@ A tela também cria e descreve tudo por [texto rápido](#texto-rápido), na linh
 | `Delete` ou `Backspace` | Apaga a relation, o flow, o shape ou a caixa, com seus itens e as relations e os flows ligados a eles, e limpa o `owner` que apontava para ela. De um projeto, apaga só a moldura |
 | `Ctrl+Z` e `Ctrl+Shift+Z` (`Cmd` no Mac) | Desfaz e refaz, enquanto o comando roda |
 
-O painel à direita tem **todos os campos** do que está selecionado: um system, um item, um shared resource, uma relation, um shape, um flow ou um projeto. Sem seleção, mostra os do próprio diagram.
+O painel à direita tem **todos os campos** do que está selecionado: um system, um item, um shared resource, uma relation, um shape, um flow ou um projeto. Sem seleção, mostra os do próprio diagram. Os campos ficam em seções que você pode fechar, e o título de cada uma diz quantas open decisions há nela.
 
 - **Um campo é gravado quando você sai dele**, e cada saída é um passo para desfazer. `Enter` grava sem sair de um campo de uma linha, e `Esc` desiste do que foi digitado nele. Listas de opções e "não se aplica" são gravados ao escolher; em uma lista, também ao apagar uma entrada.
 - **Em `errors`, `entities` e `scenarios`**, escreva um por linha. Em `input`, `requirements` e outras listas com campos, `Enter` abre a próxima entrada, e as vazias são ignoradas.
+- **Em `input` e `output`**, clique na marca ao lado do tipo para alternar entre `required`, `optional` e não dito. O botão ao lado dela acrescenta uma nota.
 - **Campo vazio** é o mesmo que não definido. `n/a` marca "não se aplica", onde o formato aceita.
 - **`kind`** sugere os valores conhecidos e aceita qualquer outro texto.
 - **Um valor recusado** fica no campo, com o motivo ao lado, até você corrigir ou usar `Discard`. Se você selecionar outra coisa, o painel mostra um link para voltar a ele.
-- **Clicar em uma open decision**, na lista que abre abaixo do desenho, abre o campo dela, mesmo com o painel fechado.
+- **Clicar em uma open decision**, na lista que abre abaixo do desenho, abre o campo dela, mesmo com o painel ou a seção fechados.
 
 Em toda a tela:
 
@@ -189,7 +192,7 @@ A linha abaixo do desenho cria e descreve caixas, relations, shapes e flows. Ela
 - **Uma linha que não pode ser aplicada** continua lá, com o motivo, e não altera o arquivo.
 - **`note` e `?` no desenho** valem para o diagram inteiro.
 
-Quem desenvolve o boxspec precisa do Chromium dos testes, instalado uma vez com `npx playwright install chromium`. Depois, `npm test` roda tudo.
+Quem desenvolve o Open BoxSpec precisa do Chromium dos testes, instalado uma vez com `npx playwright install chromium`. Depois, `npm test` roda tudo.
 
 ## Estrutura
 
