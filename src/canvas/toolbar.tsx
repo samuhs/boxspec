@@ -126,7 +126,7 @@ export function Toolbar(props: Props) {
         {state.pending.length === 0 && state.done?.isRemoval && !isStopped && (
           <UndoRemoval
             onUndo={() => {
-              session.undo();
+              session.undoRemoval();
               undo.current?.focus(); // This button leaves, and the keyboard needs a place to go on from.
             }}
           />

@@ -472,6 +472,48 @@ test("undo in the middle of a choice takes back that choice, and one that was gi
   expect(await details(page).getByRole("alert").count()).toBe(0);
 });
 
+test("the button undoes and redoes the same as the keys, with the picker still open", async () => {
+  const { folder, page } = await openStyle();
+  await select(page, "shop");
+  await button(page, "More styles").click();
+  await swatch(page, "Green").click();
+  await status(page, /^Changed the style/);
+  const green = layoutIn(folder);
+  const picker = details(page).getByLabel("Pick fill color");
+  const start = await picker.inputValue();
+  await picker.click();
+  // The keys go to the picker of the browser, once it is open. Only the click outside closes it, and ends the choice.
+  await expect
+    .poll(async () => {
+      await page.keyboard.press("ArrowUp");
+      return picker.inputValue();
+    })
+    .not.toBe(start);
+  const chosen = await picker.inputValue();
+  await button(page, "Undo").click();
+  await status(page, "Undid the last change.");
+  await expect.poll(() => picker.inputValue()).toBe(start);
+  expect(layoutIn(folder)).toEqual(green);
+  await button(page, "Redo").click();
+  await status(page, "Redid the last undone change.");
+  expect(layoutIn(folder).shop).toEqual({ ...green.shop, fillColor: chosen });
+});
+
+test("undoing a removal with the picker open takes back the removal, and keeps the color", async () => {
+  const { folder, page } = await openStyle();
+  await select(page, "check");
+  await page.keyboard.press("Delete");
+  await button(page, "Undo removal").waitFor();
+  await select(page, "shop");
+  await button(page, "More styles").click();
+  await dragIn(details(page).getByLabel("Pick fill color"), "#123456");
+  await button(page, "Undo removal").click();
+  await drawn(page, "check").waitFor();
+  expect(await details(page).getByLabel("Pick fill color").inputValue()).toBe("#123456");
+  await select(page, "stock"); // The author goes on, which ends the choice.
+  await expect.poll(() => layoutIn(folder)).toEqual({ shop: { fillColor: "#123456" } });
+});
+
 test("a refused color of a text that is not on the arrow any more can still be solved", async () => {
   const { page } = await openStyle();
   await select(page, "starts");

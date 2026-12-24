@@ -167,11 +167,7 @@ function OpenSheet({ diagram, file, session }: Props) {
       if (!(event.ctrlKey || event.metaKey) || event.altKey || (key !== "z" && !isRedo)) return;
       // In a text, these keys are about the text.
       if (isInText) return;
-      if (session.getState().trouble) return;
-      event.preventDefault();
-      session.closeFields(); // A color still in the picker is the last thing that the author did.
-      if (isRedo) session.redo();
-      else session.undo();
+      if (isRedo ? session.redo() : session.undo()) event.preventDefault();
     };
     addEventListener("keydown", onKey);
     return () => removeEventListener("keydown", onKey);
