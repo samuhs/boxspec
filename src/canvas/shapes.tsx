@@ -1,10 +1,10 @@
 import type { ReactNode } from "react";
-import { BOX_KINDS, type Item, type SharedResource, type System } from "../core/index.js";
+import { BOX_KINDS, type GenericShape, type Item, type SharedResource, type System } from "../core/index.js";
 
 type KnownKind = (typeof BOX_KINDS)[number];
 
 /** Everything that has a drawing of its own. A system is drawn as its kind, if boxspec knows it. */
-export type ShapeId = KnownKind | (System | SharedResource | Item)["type"];
+export type ShapeId = KnownKind | (System | SharedResource | Item)["type"] | GenericShape["shape"];
 
 export function shapeOf(element: System | SharedResource | Item): ShapeId {
   const kind = "kind" in element ? element.kind?.trim().toLowerCase() : undefined;
@@ -24,6 +24,10 @@ export const SHAPE_NAMES: Record<ShapeId, string> = {
   endpoint: "Endpoint",
   tool: "Tool",
   component: "Component",
+  rectangle: "Rectangle",
+  circle: "Circle",
+  triangle: "Triangle",
+  diamond: "Diamond",
 };
 
 /** Lines on a square of 24, without colours of their own. */
@@ -98,6 +102,10 @@ const ICONS: Record<ShapeId, ReactNode> = {
       <path d="M3.500 7.500h6.500v3H3.500zM3.500 13.500h6.500v3H3.500z" />
     </>
   ),
+  rectangle: <rect x="2.800" y="6" width="18.400" height="12" rx="1" />,
+  circle: <circle cx="12" cy="12" r="8.500" />,
+  triangle: <path d="M12 3.800 21 19.500H3z" />,
+  diamond: <path d="M12 3.300 21.200 12 12 20.700 2.800 12z" />,
 };
 
 /** Without a label, what is around it already says what it is. */
@@ -191,6 +199,12 @@ function outline(shape: ShapeId, w: number, h: number): ReactNode {
         </>
       );
     }
+    case "circle":
+      return <ellipse className="body" cx={w / 2} cy={h / 2} rx={w / 2} ry={h / 2} />;
+    case "triangle":
+      return <path className="body" d={`M${w / 2} 0L${w} ${h}H0z`} />;
+    case "diamond":
+      return <path className="body" d={`M${w / 2} 0L${w} ${h / 2}L${w / 2} ${h}L0 ${h / 2}z`} />;
     default:
       return <rect className="body" width={w} height={h} rx="4" />;
   }

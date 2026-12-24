@@ -86,8 +86,8 @@ export function Panel({ session, state, diagram, part, isOpen, onClose, wanted, 
       </header>
       {isDiagram && (
         <p className="hint">
-          Select a box or a relation to change it. Drag a system or shared resource to move it, or the dot on any box to
-          link it.
+          Select a box or an arrow to change it. Drag a system, shared resource or generic shape to move it, or the dot
+          on any box to link it.
         </p>
       )}
       {typedElsewhere}

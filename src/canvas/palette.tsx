@@ -112,7 +112,7 @@ export function Palette({ diagram, stopped, onAdd, onTarget, onClose }: Props) {
         <p role="status">{groups.length === 0 && `No shape matches “${search.trim()}”.`}</p>
       </div>
       <p id="shapes-hint" className="hint">
-        Drag a shape to the drawing or into a system. A click adds it to the selected system.
+        Drag a shape to the drawing or into a system. A click adds it to what is selected.
       </p>
       {drag && <DropPreview drag={drag} diagram={diagram} zoom={zoom} />}
     </section>

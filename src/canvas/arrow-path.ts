@@ -93,6 +93,6 @@ export function clearBow(source: Point, target: Point, wanted: number, obstacles
   return bows.reduce((best, other) => (other.hidden < best.hidden ? other : best)).bow;
 }
 
-function overlaps(a: Box, b: Box): boolean {
+export function overlaps(a: Box, b: Box): boolean {
   return a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
 }

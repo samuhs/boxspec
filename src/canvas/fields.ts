@@ -2,10 +2,15 @@ import {
   BOX_KINDS,
   elementStatus,
   endName,
+  flowEndName,
+  flowTitle,
   isContract,
   isSystem,
   relationTitle,
+  resolveFlows,
   resolveRelations,
+  SHAPE_FORMS,
+  shapeName,
   type Diagram,
   type Item,
   type Operation,
@@ -18,7 +23,7 @@ import {
 export interface Part {
   target: Target;
   type: string;
-  /** With both ends, for a relation. */
+  /** With both ends, for a relation or flow, and only the start of the text, for a shape. */
   name: string;
   /** Such as "system orders-api". */
   title: string;
@@ -26,13 +31,13 @@ export interface Part {
   values: Record<string, unknown>;
   /** The system that an item is in. */
   system?: System;
-  /** The box where a relation starts. */
+  /** The box where a relation or flow starts, or the one that a shape comes after. */
   origin?: { id: string; name: string };
 }
 
 export const THE_DIAGRAM: Target = { kind: "diagram" };
 
-/** The element or relation with the id. An id is unique among all of them. */
+/** The element, relation, shape or flow with the id. An id is unique among all of them. */
 export function findPart(diagram: Diagram, id: string | undefined): Part | undefined {
   if (id === undefined) return undefined;
   for (const element of diagram.elements) {
@@ -40,11 +45,33 @@ export function findPart(diagram: Diagram, id: string | undefined): Part | undef
     const item = isSystem(element) ? element.items?.find((other) => other.id === id) : undefined;
     if (item) return { ...elementPart(item), system: element as System };
   }
+  const shape = diagram.shapes?.find((other) => other.id === id);
+  if (shape) {
+    const name = shapeName(shape);
+    const origin = originOf(diagram, id);
+    return { target: { kind: "shape", id }, type: "shape", name, title: `shape ${name}`, values: shape, ...(origin && { origin }) };
+  }
+  const flow = diagram.flows && resolveFlows(diagram).find(({ details }) => details.id === id);
+  if (flow) {
+    const name = flowTitle(flow);
+    const origin = { id: flow.details.from, name: flowEndName(flow.from) };
+    return { target: { kind: "flow", id }, type: "flow", name, title: `flow ${name}`, values: flow.details, origin };
+  }
   const relation = resolveRelations(diagram).find(({ details }) => details.id === id);
   if (!relation) return undefined;
   const name = relationTitle(relation);
   const origin = { id: relation.details.from, name: endName(relation.from) };
   return { target: { kind: "relation", id }, type: "relation", name, title: `relation ${name}`, values: relation.details, origin };
+}
+
+/**
+ * What a shape comes after: an element or a shape that is before it in the file. Going back from one
+ * to the other always ends, also in a loop.
+ */
+function originOf(diagram: Diagram, id: string): Part["origin"] {
+  const place = (shape: string) => diagram.shapes!.findIndex((other) => other.id === shape);
+  const flow = resolveFlows(diagram).find(({ details: { from, to } }) => to === id && place(from) < place(id));
+  return flow && { id: flow.details.from, name: flowEndName(flow.from) };
 }
 
 function elementPart(element: System | SharedResource | Item): Part {
@@ -164,6 +191,20 @@ export function fieldsOf(diagram: Diagram, part: Part): FieldSpec[] {
         columns: [NAME, { field: "fields", kind: "rows", columns: DATA_FIELDS }],
       };
       return [technology("RabbitMQ"), topics, ...owner, status, ...rest];
+    }
+    case "shape":
+      return [
+        { field: "text", kind: "text", isRequired: true },
+        { field: "shape", kind: "choice", isRequired: true, options: SHAPE_FORMS.map((form) => ({ value: form, label: form })) },
+      ];
+    case "flow": {
+      const shapes = (diagram.shapes ?? []).map((shape): Option => ({ value: shape.id, label: shapeName(shape), group: "Shapes" }));
+      const end: Control = { kind: "choice", options: [...shapes, ...endsIn(diagram)] };
+      return [
+        { field: "label", kind: "line", hint: "such as yes" },
+        { field: "from", ...end, isRequired: true },
+        { field: "to", ...end, isRequired: true },
+      ];
     }
     default:
       return [...relationFields(diagram, part), ...ANNOTATIONS];

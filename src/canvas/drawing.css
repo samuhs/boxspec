@@ -259,7 +259,39 @@
   color: var(--ink);
 }
 
-/* Relations */
+/* Generic shapes */
+
+.generic {
+  position: relative;
+  z-index: 0;
+  height: 100%;
+}
+
+.generic > .outline {
+  stroke: var(--ink-soft);
+}
+
+.generic > .outline .body {
+  fill: var(--shape);
+  pointer-events: all;
+}
+
+.shape-text {
+  position: absolute;
+  inset-inline: 0;
+  font: 13px/18px var(--names);
+  text-align: center;
+  white-space: pre;
+  pointer-events: none;
+}
+
+.shape-text.in-lines {
+  width: fit-content;
+  margin-inline: auto;
+  text-align: start;
+}
+
+/* Relations and flows */
 
 .react-flow__handle {
   width: 1px;
@@ -293,6 +325,19 @@
   opacity: 0 !important;
   cursor: crosshair;
   transform: none;
+  translate: none !important;
+}
+
+.react-flow.link .generic.circle > .link-dot {
+  clip-path: ellipse();
+}
+
+.react-flow.link .generic.triangle > .link-dot {
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
+}
+
+.react-flow.link .generic.diamond > .link-dot {
+  clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
 }
 
 .react-flow__node.can-drop:hover {
@@ -327,6 +372,18 @@
   fill: currentColor;
 }
 
+.arrow.flow .react-flow__edge-path {
+  stroke-width: 1.5;
+}
+
+.flow-head {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
 .react-flow__edge:hover .arrow,
 .react-flow__edge.selected .arrow,
 .react-flow__edge:focus-visible .arrow {
@@ -357,4 +414,10 @@
   border-radius: 5px;
   font: 11.5px/18px var(--names);
   white-space: nowrap;
+}
+
+/* Over the systems, as the flow that it is on. */
+.flow-text {
+  z-index: 11;
+  border: 1px solid var(--line);
 }

@@ -2,8 +2,8 @@ import { useReactFlow } from "@xyflow/react";
 import { useEffect, useRef, useState, type MouseEvent, type PointerEvent } from "react";
 import { isSystem, type Diagram } from "../core/index.js";
 import type { Point } from "./arrow-path.js";
-import { boxUnder } from "./box-under.js";
-import { foresee, sizeInDrawing, type Place, type Shape } from "./new-box.js";
+import { boxesUnder } from "./box-under.js";
+import { foresee, isGeneric, sizeInDrawing, type Place, type Shape } from "./new-box.js";
 import { Outline, ShapeIcon } from "./shapes.js";
 
 /** Less than this is a click with a hand that is not still. */
@@ -52,6 +52,11 @@ export function useShapeDrag({ diagram, stopped, onDrop, onTarget }: Options) {
     return () => removeEventListener("keydown", onKey, { capture: true });
   }, [isDragging]);
 
+  /** A generic shape stays in the drawing, also over a system. */
+  const placeFor = (shape: Shape, point: Point): Pick<Place, "systemId"> | undefined => {
+    const under = placeUnder(diagram, point);
+    return under && isGeneric(shape) ? {} : under;
+  };
   const handlersOf = (shape: Shape) => ({
     onPointerDown: (event: PointerEvent<HTMLElement>) => {
       if (event.button !== 0 || !event.isPrimary) return;
@@ -63,13 +68,13 @@ export function useShapeDrag({ diagram, stopped, onDrop, onTarget }: Options) {
       if (!start.current) return;
       if (!isDragging && Math.hypot(x - start.current.x, y - start.current.y) < THRESHOLD) return;
       wasDragged.current = true;
-      const under = placeUnder(diagram, { x, y });
+      const under = placeFor(shape, { x, y });
       const outcome = under && (stopped ? { reason: stopped } : foresee(diagram, shape, under.systemId));
       setDrag({ shape, at: { x, y }, outcome, systemId: under?.systemId });
       onTarget(outcome && "result" in outcome ? under?.systemId : undefined);
     },
     onPointerUp: ({ clientX: x, clientY: y }: PointerEvent) => {
-      const under = isDragging && start.current ? placeUnder(diagram, { x, y }) : undefined;
+      const under = isDragging && start.current ? placeFor(shape, { x, y }) : undefined;
       end();
       if (under) onDrop(shape, { ...under, middle: screenToFlowPosition({ x, y }) });
     },
@@ -84,12 +89,16 @@ export function useShapeDrag({ diagram, stopped, onDrop, onTarget }: Options) {
   return { drag, handlersOf };
 }
 
-/** The system at a point of the drawing, if there is one. Undefined outside the drawing. */
+/**
+ * The system at a point of the drawing, if there is one, even behind a generic shape, because nothing
+ * goes in a shape. Undefined outside the drawing.
+ */
 function placeUnder(diagram: Diagram, point: Point): Pick<Place, "systemId"> | undefined {
-  const under = boxUnder(point);
+  const under = boxesUnder(point);
   if (!under) return undefined;
+  const box = under.find((id) => !diagram.shapes?.some((shape) => shape.id === id));
   const holds = ({ id, items = [] }: { id: string; items?: { id: string }[] | undefined }) =>
-    id === under.id || items.some((item) => item.id === under.id);
+    id === box || items.some((item) => item.id === box);
   return { systemId: diagram.elements.filter(isSystem).find(holds)?.id };
 }
 

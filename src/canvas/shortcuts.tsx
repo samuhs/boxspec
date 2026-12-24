@@ -3,15 +3,15 @@ import { BOX_KINDS } from "../core/index.js";
 import { IconButton } from "./icon-button.js";
 
 const KEYS: [keys: string[], result: string][] = [
-  [["Enter"], "In the drawing or in a box: goes to the line. In the line: applies it"],
-  [["Shift+Enter"], "In the line: starts another one. They are applied together"],
-  [["Esc"], "In the line: goes from a relation to where it starts, from an item to its system, and from there to the drawing"],
-  [["Tab"], "Goes to the next box or relation. In the line: goes to the suggestions"],
+  [["Enter"], "In the drawing or in a box: goes to the line. In the line, or in the text of a shape: applies it"],
+  [["Shift+Enter"], "In the line: starts another one. They are applied together. In the text of a shape: breaks the line"],
+  [["Esc"], "In the line: goes from an arrow or a step to where it starts, from an item to its system, and from there to the drawing"],
+  [["Tab"], "Goes to the next box, shape or arrow. In the line: goes to the suggestions"],
   [["F4"], "Goes to the fields of what is selected and, from there, to its box"],
-  [["F2"], "Renames the box. Esc keeps the name that it had"],
-  [["←", "↑", "→", "↓"], "In the shapes: go from one to another. Enter adds it to the selected system or, without one, to the drawing"],
+  [["F2"], "Renames the box, or edits the text of the shape. Esc keeps what it had"],
+  [["←", "↑", "→", "↓"], "In the shapes: go from one to another. Enter adds it to the selected system or, without one, to the drawing. A generic one goes after the selected box"],
   [["Space"], "Collapses or expands a system"],
-  [["Delete", "Backspace"], "Removes the box or relation"],
+  [["Delete", "Backspace"], "Removes the box, shape or arrow"],
   [["Ctrl+Z", "Ctrl+Shift+Z"], "Undoes and redoes (Cmd on a Mac)"],
 ];
 
@@ -35,6 +35,9 @@ const LINES: [place: string, lines: string[], result: string][] = [
   ["Shared resource", ["owner: orders-api"], "Owner, by its name"],
   ["System or endpoint", ["req p95: 300 ms"], "Adds a requirement, or changes the one with that name"],
   ["Any box", ["-> stock-api GET /stock/{sku}"], "Relation to another box, by its name"],
+  ["Any box or shape", ["step valida estoque"], "Rectangle after it, linked by a flow, to describe the logic"],
+  ["Any box or shape", ["-> valida estoque"], "Flow to a shape, by its text"],
+  ["Flow", ["label: sim"], "What is written on it"],
   ["Relation", ["protocol: gRPC", "sync", "async", "timeout: 1 s", "fail: recusa com 503"], "Data of the relation"],
   ["Relation between systems", ["case: sku sem estoque: pedido recusado"], "Adds a case to verify, with its result"],
   ["Any box", ["status: change"], "Status"],

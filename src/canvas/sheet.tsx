@@ -22,7 +22,7 @@ import { Panel, type Wanted } from "./panel.js";
 import { QuickLine } from "./quick-line.js";
 import { useRemembered } from "./remembered.js";
 import { Rename } from "./rename.js";
-import type { Session, SessionState } from "./session.js";
+import { whatIsTyped, type Session, type SessionState } from "./session.js";
 import { Toolbar, type BoxActions, type MouseMode } from "./toolbar.js";
 import { useView } from "./view.js";
 import { Zoom } from "./zoom.js";
@@ -97,7 +97,7 @@ function OpenSheet({ diagram, file, session }: Props) {
     const result = applyOperations(source, operations);
     if (trouble) return;
     if (!result.ok) return setRefusal(result.messages.join(" "));
-    if (result.selected?.kind !== "relation") return;
+    if (result.selected?.kind !== "relation" && result.selected?.kind !== "flow") return;
     const { id } = result.selected;
     session.edit(operations);
     setSelectedId(id, undefined);
@@ -106,13 +106,13 @@ function OpenSheet({ diagram, file, session }: Props) {
   /** A click on a box or on nothing, or Enter in a box. */
   const pickEnd = (id: string | undefined) => {
     setSelectedId(id);
-    if (findPart(diagram, id)?.type === "relation") return;
+    if (isArrow(findPart(diagram, id))) return;
     if (linkOrigin && id !== undefined && id !== linkOriginId) link(linkOriginId!, id);
     else setLinkOrigin(id);
   };
 
   const [dropTarget, setDropTarget] = useState<string>();
-  const add = (shape: Shape, place: Place = { systemId: systemIdOf(selected) }) => {
+  const add = (shape: Shape, place: Place = { systemId: systemIdOf(selected), after: boxIdOf(selected) }) => {
     setRefusal(undefined);
     const now = session.getState();
     const stopped = whyStopped(now);
@@ -123,12 +123,13 @@ function OpenSheet({ diagram, file, session }: Props) {
     const { source } = now;
     const creation = creating(source, JSON.parse(source), shape, place);
     if ("reason" in creation) return setRefusal(creation.reason);
-    const { operations, id, type, name } = creation;
+    const { operations, target, type, name } = creation;
+    const { id } = target;
     session.edit(operations);
-    setSelectedId(id, place.systemId);
+    setSelectedId(id, target.kind === "shape" ? undefined : place.systemId);
     // In the drawing, the author has just chosen where it is.
     if (place.systemId !== undefined || !place.middle) setCreated({ id });
-    session.startRename(id, type, name);
+    session.startRename(target, type, name);
   };
 
   const drawing = useRef<HTMLElement>(null);
@@ -221,7 +222,7 @@ function OpenSheet({ diagram, file, session }: Props) {
           onMove={(id, position) => session.edit(placing(diagram, id, { position }))}
           onLink={link}
         />
-        {diagram.elements.length === 0 && (
+        {diagram.elements.length === 0 && !diagram.shapes?.length && (
           <Notice title="This diagram is empty.">
             <p>
               Drag a shape here, or type a system and its stack below, such as <code>orders-api: Python, FastAPI</code>,
@@ -239,7 +240,7 @@ function OpenSheet({ diagram, file, session }: Props) {
           <kbd>Esc</kbd> stops.
         </p>
       )}
-      {state.draft && <Rename key={state.draft.id} session={session} draft={state.draft} onFocusBox={focusBox} />}
+      {state.draft && <Rename key={state.draft.target.id} session={session} draft={state.draft} onFocusBox={focusBox} />}
 
       <Panel
         session={session}
@@ -294,7 +295,7 @@ const STOPPED = "No shape can be added until the problem above is solved.";
 function whyStopped({ trouble, draft }: SessionState): string | undefined {
   if (trouble) return STOPPED;
   if (!draft?.messages.length) return undefined;
-  return `The name typed for ${draft.oldName} was not accepted. Solve that before adding a shape.`;
+  return `${whatIsTyped(draft)} for ${draft.oldName} was not accepted. Solve that before adding a shape.`;
 }
 
 const KEYS: Record<string, "rename" | "toggle" | "remove"> = {
@@ -308,7 +309,8 @@ function actionsOn({ target, type, name, values }: Part, diagram: Diagram, sessi
   const remove = () => {
     session.edit([{ op: "remove", target }]);
   };
-  if (target.kind !== "element") return { remove }; // A relation has no name.
+  if (target.kind === "shape") return { rename: () => session.startRename(target, values.shape as string, values.text as string), remove };
+  if (target.kind !== "element") return { remove }; // An arrow has no name.
   const { id } = target;
   const system = diagram.elements.filter(isSystem).find((element) => element === values);
   const isClosed = system !== undefined && isCollapsed(diagram, system);
@@ -316,7 +318,7 @@ function actionsOn({ target, type, name, values }: Part, diagram: Diagram, sessi
     session.edit(placing(diagram, id, { collapsed: !isClosed }));
   };
   return {
-    rename: () => session.startRename(id, type, name),
+    rename: () => session.startRename(target, type, name),
     remove,
     ...(system?.items?.length && { toggle, isClosed }),
   };
@@ -328,7 +330,16 @@ function systemIdOf(selected: Part | undefined): string | undefined {
   return selected?.system?.id;
 }
 
-/** Boxes and arrows. */
+/** What a generic shape goes after when the author does not say it: the selected box or shape. */
+function boxIdOf(selected: Part | undefined): string | undefined {
+  return isArrow(selected) ? undefined : (selected?.values.id as string | undefined);
+}
+
+function isArrow(part: Part | undefined): boolean {
+  return part?.target.kind === "relation" || part?.target.kind === "flow";
+}
+
+/** Boxes, shapes and arrows. */
 const SELECTABLE = ".react-flow__node, .react-flow__edge";
 
 /** The id of the box or arrow where an event of the keyboard happened, if it was in one. */
@@ -352,6 +363,8 @@ function describeSize(diagram: Diagram): string {
     count(systems, "system"),
     ...(resources ? [count(resources, "shared resource")] : []),
     count(diagram.relations?.length ?? 0, "relation"),
+    ...(diagram.shapes?.length ? [count(diagram.shapes.length, "shape")] : []),
+    ...(diagram.flows?.length ? [count(diagram.flows.length, "flow")] : []),
   ].join(", ");
 }
 

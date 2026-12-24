@@ -13,32 +13,43 @@ import {
   type NodeProps,
   type NodeTypes,
 } from "@xyflow/react";
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import {
   elementStatus,
   endName,
+  flowEndName,
   isContract,
+  isShape,
   isSystem,
   itemStatus,
+  resolveFlows,
   resolveRelations,
   valueOf,
   type Diagram,
   type End,
+  type FlowEnd,
+  type GenericShape,
   type Item,
+  type ResolvedFlow,
   type ResolvedRelation,
   type SharedResource,
   type Status,
   type System,
 } from "../core/index.js";
-import { arrowPath, clearBow, textPlace, type Point, type Route } from "./arrow-path.js";
-import { boxUnder } from "./box-under.js";
+import { arrowPath, clearBow, overlaps, textPlace, type Point, type Route } from "./arrow-path.js";
+import { boxesUnder } from "./box-under.js";
+import { FlowArrow, type FlowData } from "./flow-arrow.js";
+import { flowPath, type FlowEndPlace } from "./flow-path.js";
+import { layoutOf, portsOf, type Port } from "./generic-shape.js";
 import { RelationArrow, type Arrow } from "./relation-arrow.js";
 import {
+  HEADING_MIDDLE,
   isCollapsed,
   itemBox,
   laneOffset,
   lanesIn,
   placeElements,
+  placeShapes,
   shownRelations,
   type Box,
   type ElementBox,
@@ -51,14 +62,15 @@ import { ZOOM } from "./zoom.js";
 type SystemNode = Node<{ system: System; isClosed: boolean }, "system">;
 type ItemNode = Node<{ item: Item; system: System }, "item">;
 type ResourceNode = Node<{ resource: SharedResource; owner: string | undefined }, "resource">;
+type ShapeNode = Node<{ shape: GenericShape }, "shape">;
 
-const nodeTypes: NodeTypes = { system: SystemFrame, item: ItemBox, resource: ResourceBox };
+const nodeTypes: NodeTypes = { system: SystemFrame, item: ItemBox, resource: ResourceBox, shape: ShapeBox };
 /** Arrows leave a little below where they arrive, so that two opposite ones stay apart. */
 const ENDS = { arrive: -6, leave: 6 };
-/** Those of a whole system belong to its heading, and not to the items below it. */
-const HEADING_MIDDLE = 26;
+/** Generic shapes and their arrows are drawn over the systems, because they can be anywhere. */
+const OVER = { flow: 10, shape: 20 };
 
-const edgeTypes: EdgeTypes = { relation: RelationArrow };
+const edgeTypes: EdgeTypes = { relation: RelationArrow, flow: FlowArrow };
 
 /** A box on its way to another place. */
 interface Moved extends Point {
@@ -73,7 +85,7 @@ export interface Created {
 
 interface Props {
   diagram: Diagram;
-  /** The id of a box or an arrow. */
+  /** The id of a box, a generic shape or an arrow. */
   selected: string | undefined;
   /** The last box or arrow that the author created. It is brought into view if it is outside. */
   created: Created | undefined;
@@ -139,7 +151,7 @@ export function Drawing(props: Props) {
       onConnectStart={(_, { nodeId }) => setOrigin(nodeId ?? undefined)}
       onConnectEnd={(event, { fromNode }) => {
         setOrigin(undefined);
-        const target = boxUnder(pointOf(event))?.id;
+        const target = boxesUnder(pointOf(event))?.[0];
         if (fromNode && target && canDrop(diagram, fromNode.id, target)) onLink(fromNode.id, target);
       }}
       onNodeClick={(_, { id }) => mode !== "pan" && onSelect(id)}
@@ -160,7 +172,7 @@ export function Drawing(props: Props) {
       attributionPosition="bottom-center"
       ariaLabelConfig={{
         "node.a11yDescription.default": "Enter goes to the quick text, where -> links it to another box, F4 goes to the fields, F2 renames, Delete removes, and Space collapses or expands a system.",
-        "edge.a11yDescription.default": "F4 goes to the fields, and Delete removes the relation.",
+        "edge.a11yDescription.default": "F4 goes to the fields, and Delete removes the relation or flow.",
       }}
     >
       <Background id="fine" className="fine" variant={BackgroundVariant.Lines} gap={20} />
@@ -211,11 +223,14 @@ function KeepInView({ created }: Pick<Props, "created">) {
   return null;
 }
 
-function draw(diagram: Diagram, moved: Moved | undefined): { nodes: Node[]; edges: Edge<Arrow>[] } {
+function draw(diagram: Diagram, moved: Moved | undefined): { nodes: Node[]; edges: Edge[] } {
   const relations = shownRelations(diagram);
   const boxes = placeElements(diagram, relations);
+  const shapeBoxes = placeShapes(diagram, boxes);
   const movedBox = moved && boxes.get(moved.id);
   if (movedBox) boxes.set(moved.id, { ...movedBox, x: moved.x, y: moved.y });
+  const movedShape = moved && shapeBoxes.get(moved.id);
+  if (movedShape) shapeBoxes.set(moved.id, { ...movedShape, x: moved.x, y: moved.y });
   const nodes = diagram.elements.flatMap((element): Node[] => {
     const box = boxes.get(element.id)!;
     if (isSystem(element)) return systemNodes(element, box, isCollapsed(diagram, element));
@@ -232,7 +247,29 @@ function draw(diagram: Diagram, moved: Moved | undefined): { nodes: Node[]; edge
       },
     ];
   });
-  return { nodes, edges: arrows(diagram, relations, boxes) };
+  nodes.push(...(diagram.shapes ?? []).map((shape) => shapeNode(shape, shapeBoxes.get(shape.id)!)));
+  const taken: Box[] = [...boxes.values(), ...shapeBoxes.values()];
+  const relationArrows = arrows(diagram, relations, boxes, taken);
+  return { nodes, edges: [...relationArrows, ...flowArrows(diagram, boxes, shapeBoxes, taken)] };
+}
+
+function shapeNode(shape: GenericShape, box: Box): ShapeNode {
+  const name = SHAPE_NAMES[shape.shape];
+  return {
+    id: shape.id,
+    type: "shape",
+    data: { shape },
+    ariaLabel: `${name} ${inOneLine(shape.text)}`,
+    ...spoken(name.toLowerCase()),
+    ...place(box),
+    zIndex: OVER.shape,
+    // Only what is inside its outline is the shape. Beside a circle, the mouse is at what is behind it.
+    style: { pointerEvents: "none" },
+  };
+}
+
+function inOneLine(text: string): string {
+  return text.trim().replace(/\s+/g, " ");
 }
 
 function systemNodes(system: System, box: ElementBox, isClosed: boolean): (SystemNode | ItemNode)[] {
@@ -268,10 +305,15 @@ function place({ x, y, width, height }: Box) {
   return { position: { x, y }, width, height, measured: { width, height } };
 }
 
-function arrows(diagram: Diagram, relations: ResolvedRelation[], boxes: Map<string, ElementBox>): Edge<Arrow>[] {
+/** `taken` is where no text can go. What is written on the arrows goes there too. */
+function arrows(
+  diagram: Diagram,
+  relations: ResolvedRelation[],
+  boxes: Map<string, ElementBox>,
+  taken: Box[],
+): Edge<Arrow>[] {
   const lanes = new Map(diagram.elements.flatMap((element) => [...lanesIn(element, relations)]));
   let around = 0;
-  const taken: Box[] = [...boxes.values()];
   // With the items of a collapsed system, which the drawing leaves out.
   const names = new Map(
     resolveRelations(diagram).map(({ details, from, to }) => [
@@ -314,6 +356,84 @@ function arrows(diagram: Diagram, relations: ResolvedRelation[], boxes: Map<stri
       data: { route, isInside, text, textAt: textAt.progress },
     };
   });
+}
+
+/** The most letters on a flow. The rest shows when the mouse is over it, and in its field. */
+const MAX_LABEL = 36;
+
+function flowArrows(
+  diagram: Diagram,
+  boxes: Map<string, ElementBox>,
+  shapeBoxes: Map<string, Box>,
+  taken: Box[],
+): Edge<FlowData>[] {
+  const all: Box[] = [...boxes.values(), ...shapeBoxes.values()];
+  const flows = resolveFlows(diagram);
+  const endsOf = ({ details: { from, to } }: ResolvedFlow) => [from, to].sort().join("\n");
+  const twins = new Map<string, ResolvedFlow[]>();
+  for (const flow of flows) twins.set(endsOf(flow), [...(twins.get(endsOf(flow)) ?? []), flow]);
+  /** On which sides of each shape flows leave and arrive already. */
+  const used = { leave: new Map<string, Set<Port["side"]>>(), arrive: new Map<string, Set<Port["side"]>>() };
+  const use = (way: keyof typeof used, id: string, { side }: Port) => {
+    used[way].set(id, (used[way].get(id) ?? new Set()).add(side));
+  };
+  const placeOf = (end: FlowEnd, way: keyof typeof used): FlowEndPlace & { holder: Box } => {
+    if (isShape(end)) {
+      const box = shapeBoxes.get(end.id)!;
+      const ports = portsOf(end.shape, box).map((port) => ({ ...port, x: box.x + port.x, y: box.y + port.y }));
+      const shared = used[way === "leave" ? "arrive" : "leave"].get(end.id) ?? new Set();
+      return { ports, box, shared, holder: box };
+    }
+    const offset = ENDS[way];
+    const holder = boxes.get(end.element.id)!;
+    const shown = isCollapsed(diagram, end.element) ? { element: end.element } : end;
+    const [right, left] = [endPoint(shown, holder, "right", offset), endPoint(shown, holder, "left", offset)];
+    const ports: Port[] = [{ side: "right", ...right }, { side: "left", ...left }];
+    // Of an item, or of the heading of a system, where the arrows are.
+    const half = right.y - offset - holder.y > HEADING_MIDDLE ? 24 : HEADING_MIDDLE;
+    // The arrows that leave an element are below those that arrive, so they share nothing.
+    return { ports, holder, shared: new Set(), box: { x: left.x, y: right.y - offset - half, width: right.x - left.x, height: 2 * half } };
+  };
+  return flows.map((flow) => {
+    const { details, from, to } = flow;
+    const start = placeOf(from, "leave");
+    const end = details.from === details.to ? start : placeOf(to, "arrive");
+    const others = all.filter((box) => box !== start.holder && box !== end.holder && !holds(box, start.box) && !holds(box, end.box));
+    const same = twins.get(endsOf(flow))!;
+    const path = flowPath(start, end, (same.indexOf(flow) - (same.length - 1) / 2) * 70, others);
+    use("leave", details.from, path.from);
+    use("arrive", details.to, path.to);
+    const letters = [...(details.label ?? "").trim()];
+    const text = letters.length > MAX_LABEL ? `${letters.slice(0, MAX_LABEL).join("")}…` : letters.join("");
+    const textAt = textPlace(path, text, taken);
+    if (text) taken.push(textAt.box);
+    return {
+      id: details.id,
+      type: "flow",
+      source: shownId(diagram, from),
+      target: shownId(diagram, to),
+      sourceHandle: isShape(from) ? "out" : `out-${path.from.side}`,
+      targetHandle: isShape(to) ? "in" : `in-${path.to.side}`,
+      zIndex: OVER.flow,
+      ariaLabel: nameOfFlow(flow),
+      data: { path, text, label: details.label, textAt: textAt.progress },
+    };
+  });
+}
+
+function nameOfFlow({ details: { label }, from, to }: ResolvedFlow): string {
+  return `Flow from ${flowEndName(from)} to ${flowEndName(to)}${label ? `, ${label.trim()}` : ""}`;
+}
+
+/** The box where a flow ends in the drawing: the system, for an item of a collapsed one. */
+function shownId(diagram: Diagram, end: FlowEnd): string {
+  if (isShape(end)) return end.id;
+  return isCollapsed(diagram, end.element) ? end.element.id : boxId(end);
+}
+
+/** Whether the middle of a box is over another one, which is then behind it. */
+function holds(box: Box, { x, y, width, height }: Box): boolean {
+  return overlaps(box, { x: x + width / 2, y: y + height / 2, width: 1, height: 1 });
 }
 
 function endPoint({ element, item }: End, box: ElementBox, side: "left" | "right", offset: number): Point {
@@ -380,6 +500,23 @@ function ResourceBox({ data: { resource, owner }, width = 0, height = 0 }: NodeP
   );
 }
 
+/** The text is in lines that fit in the shape, and only those: the browser breaks none. */
+function ShapeBox({ data: { shape }, width = 0, height = 0 }: NodeProps<ShapeNode>) {
+  const { lines, isInLines, textTop } = layoutOf(shape);
+  const dot = portsOf(shape.shape, { width, height }).find(({ side }) => side === "right")!;
+  return (
+    <div className={`generic ${shape.shape}`}>
+      <Outline shape={shape.shape} width={width} height={height} />
+      <p className={`shape-text ${isInLines ? "in-lines" : ""}`} style={{ top: textTop }}>
+        {lines.join("\n")}
+      </p>
+      <Handle id="in" type="target" isConnectable={false} position={Position.Left} />
+      <Handle id="out" type="source" isConnectable={false} position={Position.Right} />
+      <LinkDot style={{ left: dot.x, right: "auto", top: dot.y, translate: "-100%" }} />
+    </div>
+  );
+}
+
 function BoxIcon({ shape }: { shape: ShapeId }) {
   return <ShapeIcon shape={shape} label={SHAPE_NAMES[shape]} />;
 }
@@ -436,15 +573,21 @@ function Ends({ middle = "50%" }: { middle?: string }) {
       <Handle id="out-left" type="source" isConnectable={false} position={Position.Left} style={leave} />
       <Handle id="in-right" type="target" isConnectable={false} position={Position.Right} style={arrive} />
       <Handle id="out-right" type="source" isConnectable={false} position={Position.Right} style={leave} />
-      <Handle
-        id="link"
-        className="link-dot"
-        type="source"
-        title="Drag to another box to link them"
-        position={Position.Right}
-        style={{ top: middle }}
-      />
+      <LinkDot style={{ top: middle }} />
     </>
+  );
+}
+
+function LinkDot({ style }: { style: CSSProperties }) {
+  return (
+    <Handle
+      id="link"
+      className="link-dot"
+      type="source"
+      title="Drag to another box to link them"
+      position={Position.Right}
+      style={style}
+    />
   );
 }
 

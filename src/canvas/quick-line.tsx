@@ -21,7 +21,7 @@ interface Props {
   /** Whether the box that was selected is no longer in the drawing. */
   isGone: boolean;
   onSelect: (id: string | undefined) => void;
-  /** A new box, with the system that it is in, or a new relation. It is selected, and may be out of sight. */
+  /** A new box, with the system that it is in, a new shape or a new arrow. It is selected, and may be out of sight. */
   onCreate: (id: string, systemId: string | undefined) => void;
 }
 
@@ -36,7 +36,7 @@ export function QuickLine({ session, state, diagram, selected, isGone, onSelect,
     () => (text.includes("\n") ? [] : interpretQuickText(source, target, text).suggestions),
     [source, target, text],
   );
-  /** What Escape goes to: the system of an item, or where a relation starts, to type another one. */
+  /** What Escape goes to: the system of an item, or where a relation or flow starts, to type another one. */
   const parent = selected?.system ?? selected?.origin;
   const about = selected ? `${selected.title}${selected.system ? ` of ${selected.system.name}` : ""}` : "the drawing";
   // What was typed for one box must not go to another place without the author saying so.
@@ -51,7 +51,7 @@ export function QuickLine({ session, state, diagram, selected, isGone, onSelect,
   }, [session, isLost, about]);
 
   // There is nothing else to do in an empty drawing.
-  const isEmpty = diagram.elements.length === 0;
+  const isEmpty = diagram.elements.length === 0 && !diagram.shapes?.length;
   useEffect(() => {
     if (isEmpty && document.activeElement === document.body) input.current?.focus();
   }, [isEmpty]);
@@ -77,7 +77,7 @@ export function QuickLine({ session, state, diagram, selected, isGone, onSelect,
 
   const apply = () => {
     if (!text.trim()) return;
-    const isAdding = plan.operations.some(({ op }) => op === "add" || op === "connect");
+    const isAdding = plan.operations.some(({ op }) => op === "add" || op === "addShape" || op === "connect");
     // What is new must be seen.
     const system = systemToOpen(diagram, plan.operations);
     const opening = system ? placing(diagram, system.id, { collapsed: false }) : [];
@@ -164,6 +164,8 @@ const PLACEHOLDERS: Record<string, string> = {
   database: "entities: orders, coupons",
   queue: "topic order.created: order_id string*",
   relation: "timeout: 1 s",
+  shape: "step grava pedido",
+  flow: "label: sim",
 };
 
 interface Plan {

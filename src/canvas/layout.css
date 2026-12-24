@@ -366,7 +366,7 @@
   font: 600 11.5px/1 var(--names);
 }
 
-.rename input {
+.rename :is(input, textarea) {
   min-width: 0;
   padding: 5px 8px;
   color: var(--ink);
@@ -376,8 +376,20 @@
   font: 600 14px/22px var(--names);
 }
 
-.rename input[aria-invalid="true"] {
+.rename :is(input, textarea)[aria-invalid="true"] {
   border-color: var(--alarm);
+}
+
+.rename textarea {
+  height: auto;
+  max-height: 40dvh;
+  margin: 0;
+  resize: none;
+  field-sizing: content;
+}
+
+.rename .hint {
+  font-size: 11.5px;
 }
 
 .rename .refusal:empty {
