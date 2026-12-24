@@ -1,5 +1,5 @@
-import type { Operation } from "../core/index.js";
 import type { Snapshot } from "../server/diagram-file.js";
+import type { ExportDone, NotDone, SaveAnswer, SaveRequest } from "./session.js";
 
 /** The server only answers to whoever has the token, which is in the address of the page. */
 const token = () => location.hash.slice(1);
@@ -10,31 +10,12 @@ export async function loadDiagram(): Promise<Snapshot> {
   return body;
 }
 
-export type Answer = { outcome: "saved"; snapshot: Snapshot } | NotDone;
-
-type NotDone =
-  /** The file changed outside this page, and nothing was written. */
-  | { outcome: "conflict"; current: Snapshot }
-  /** The diagram does not accept the change. */
-  | { outcome: "refused"; messages: string[] }
-  /** The change may be fine, but it could not be written. */
-  | { outcome: "failed"; message: string };
-
-export type Request = { call: "operations"; operations: Operation[] } | { call: "undo" | "redo" };
-
 /** Asks for a change to the file, if it is still at `revision`. */
-export async function save(revision: string, { call: name, ...content }: Request): Promise<Answer> {
+export async function save(revision: string, { call: name, ...content }: SaveRequest): Promise<SaveAnswer> {
   return ask(`/api/${name}`, { revision, ...content }, ({ name, source, revision }) => ({
     outcome: "saved",
     snapshot: { name, source, revision },
   }));
-}
-
-interface ExportDone {
-  outcome: "exported";
-  folder: string;
-  written: string[];
-  warnings: string[];
 }
 
 /** Asks for the files of the export, if the diagram is still at `revision`. */

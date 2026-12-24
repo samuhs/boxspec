@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { parseDiagram } from "../core/index.js";
+import * as server from "./api.js";
 import { Notice } from "./notice.js";
 import { Problems } from "./problems.js";
 import { Session } from "./session.js";
@@ -7,7 +8,7 @@ import { Sheet } from "./sheet.js";
 import { Unsaved } from "./unsaved.js";
 
 export function App() {
-  const [session] = useState(() => new Session());
+  const [session] = useState(() => new Session(server));
   const state = useSyncExternalStore(session.subscribe, session.getState);
   const { snapshot, source, failure } = state;
   useEffect(() => {
