@@ -1,6 +1,6 @@
 import { spawn, type ChildProcess } from "node:child_process";
 import { request } from "node:http";
-import { afterAll, onTestFinished, vi } from "vitest";
+import { afterAll, expect, onTestFinished, vi } from "vitest";
 import { chromium, type Browser, type BrowserContextOptions, type Page } from "playwright";
 import { main } from "../cli.js";
 
@@ -81,7 +81,6 @@ export async function openCanvas(
   const { url, stop } = await serveCanvas(folder, file);
   const page = await newPage();
   await page.goto(url);
-  await page.getByRole("main").waitFor();
   await drawingFitted(page);
   return { page, url, stop };
 }
@@ -91,11 +90,14 @@ export async function openCanvas(
  * on a busy computer. A place measured before that is of nothing.
  */
 export async function drawingFitted(page: Page): Promise<void> {
-  await page.waitForFunction(`(() => {
+  await page.getByRole("main").waitFor(); // Until then, there is no drawing to look at.
+  const isFitted = `(() => {
     const view = document.querySelector(".react-flow__viewport");
     const isStill = !view || document.querySelector("main .notice") !== null; // Without boxes, nothing is fitted.
     return isStill || view.style.transform !== "translate(0px, 0px) scale(1)";
-  })()`);
+  })()`;
+  // Not waitForFunction, which uses "eval" to look again, and the page does not allow it.
+  await expect.poll(() => page.evaluate(isFitted)).toBe(true);
 }
 
 /** The button of each text is in a list that opens. */
