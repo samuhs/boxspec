@@ -3,11 +3,16 @@
   "name": "Orders and stock",
   "objective": "vender pela web sem prometer produto que não existe",
   "notes": ["o estoque físico é a fonte da verdade"],
+  "projects": [
+    { "id": "loja", "name": "Loja" },
+    { "id": "estoque", "name": "Estoque" }
+  ],
   "elements": [
     {
       "id": "orders-api",
       "type": "system",
       "name": "orders-api",
+      "project": "loja",
       "kind": "api",
       "stack": "FastAPI",
       "repository": "orders-api",
@@ -69,6 +74,7 @@
       "id": "stock-api",
       "type": "system",
       "name": "stock-api",
+      "project": "estoque",
       "status": "change",
       "kind": "api",
       "stack": "Go",
@@ -134,10 +140,10 @@
     }
   ],
   "shapes": [
-    { "id": "check-stock", "shape": "rectangle", "text": "consulta o estoque do sku" },
-    { "id": "has-stock", "shape": "diamond", "text": "tem estoque?" },
-    { "id": "save-order", "shape": "rectangle", "text": "calcula o total, com o cupom, e grava o pedido" },
-    { "id": "refuse", "shape": "circle", "text": "responde 409" }
+    { "id": "check-stock", "shape": "rectangle", "text": "consulta o estoque do sku", "project": "loja" },
+    { "id": "has-stock", "shape": "diamond", "text": "tem estoque?", "project": "loja" },
+    { "id": "save-order", "shape": "rectangle", "text": "calcula o total, com o cupom, e grava o pedido", "project": "loja" },
+    { "id": "refuse", "shape": "circle", "text": "responde 409", "project": "loja" }
   ],
   "flows": [
     { "id": "create-starts", "from": "create-order", "to": "check-stock" },
@@ -146,6 +152,8 @@
     { "id": "decides-refuse", "from": "has-stock", "to": "refuse", "label": "não" }
   ],
   "layout": {
+    "loja": { "x": -370, "y": 20, "width": 700, "height": 500 },
+    "estoque": { "x": 440, "y": 20, "width": 360, "height": 500 },
     "orders-api": { "x": 40, "y": 80 },
     "create-order": { "x": 60, "y": 120 },
     "check-stock": { "x": -260, "y": 140 },

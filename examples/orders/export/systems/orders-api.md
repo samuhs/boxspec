@@ -1,7 +1,7 @@
 # orders-api
 > Everything below is decided. Ask only about "Open decisions".
 
-Status: build | Kind: api | Stack: FastAPI | Repo: orders-api
+Status: build | Project: Loja | Kind: api | Stack: FastAPI | Repo: orders-api
 Requirements: p95 300 ms; disponibilidade 99,9%
 
 - Business note: atende só o canal web nesta fase
