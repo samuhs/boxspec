@@ -480,15 +480,16 @@ test.each<[about: string, typed: string, reason: string | RegExp]>([
 });
 
 test("drawing shapes goes against nothing in the security policy of the page", async () => {
-  const { page } = await openProject({ ...project, shapes: [rectangle("a")], flows: [flow("create", "a", "sim")] });
+  const { folder, page } = await openProject({ ...project, shapes: [rectangle("a")], flows: [flow("create", "a", "sim")] });
   const complaints: string[] = [];
   page.on("console", (message) => complaints.push(message.text()));
   page.on("pageerror", (error) => complaints.push(error.message));
   const { x, y } = await middleOf(page, "rates");
   await dropShape(page, "Triangle", { x: x + 250, y });
+  await text(page).waitFor();
   await page.keyboard.type("cuidado");
   await page.keyboard.press("Enter");
-  await box(page, "Triangle cuidado").waitFor();
+  await expect.poll(() => diagramIn(folder).shapes[1]?.text).toBe("cuidado"); // Before that, nothing is there to load.
   await page.reload();
   await box(page, "Triangle cuidado").waitFor();
   expect(complaints).toEqual([]);
