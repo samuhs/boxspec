@@ -107,7 +107,7 @@ Layout inspirado no draw.io, pedido pelo autor depois de usar a primeira versão
 - **Cada entidade tem desenho próprio**, que a distingue sem depender de cor: banco em cilindro, fila com mensagens, DAG com nós ligados. Dentro de um system, os itens ficam em lista, cada um com seu ícone.
 - Paleta e painel flutuam sobre o desenho e podem ser fechados. A tela lembra a escolha ao recarregar, mas não quando o comando é iniciado de novo, porque o endereço muda.
 - Barra do alto: mostrar painéis, desfazer, refazer, selecionar, mover a vista, ligar, exportar e copiar. Embaixo: texto rápido, open decisions e zoom.
-- Ficam de fora, porque não viram texto para o agente: cores escolhidas pelo autor, texto solto, desenho livre, várias páginas e compartilhar.
+- Ficam de fora: desenho livre, várias páginas e compartilhar. Formas genéricas, molduras de projeto, cores e linhas entraram depois, a pedido do autor: `2026-12-24-free-shapes-design.md`.
 
 ### `kind`
 - Systems e componentes aceitam `kind`, opcional: um texto de uma linha que diz o que a caixa é. `api`, `worker`, `dag`, `frontend` e `agent` têm desenho próprio; qualquer outro valor, como `cron`, é aceito e usa o desenho comum **(proposta)**.
