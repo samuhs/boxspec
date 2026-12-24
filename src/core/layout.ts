@@ -1,9 +1,11 @@
 import type { Diagram } from "./diagram.js";
 import { isObject } from "./json-text.js";
-import { readStyleValue, STYLE_FIELDS, type Style } from "./style.js";
+import { formatPath } from "./path.js";
+import { isSystem } from "./resolved-diagram.js";
+import { isArrowId, NO_FILL, readStyleValue, STYLE_FIELDS, type Style } from "./style.js";
 
 // All that an entry of `layout` means, and what is ignored in it: the format accepts anything there, so what is wrong
-// is left out here, as if it was not in the file. What a style can have is in style.ts.
+// is left out here, as if it was not in the file. What each value of a style can be is in style.ts.
 
 /** Where something is drawn. */
 export interface Drawn {
@@ -50,4 +52,20 @@ export function entryOf({ layout }: Diagram, id: string): Record<string, unknown
 /** The diagram as it would be with other entries, to see a change before it is saved. */
 export function withEntries(diagram: Diagram, entries: Record<string, unknown>): Diagram {
   return { ...diagram, layout: { ...diagram.layout, ...entries } };
+}
+
+/** The styles that the drawing ignores, in words for whoever wrote the file. They never make a diagram invalid. */
+export function listStyleWarnings(diagram: Diagram): string[] {
+  const { elements, shapes = [], projects = [], relations = [], flows = [], layout = {} } = diagram;
+  const items = elements.filter(isSystem).flatMap((system) => system.items ?? []);
+  const drawn = new Set([...elements, ...items, ...shapes, ...projects, ...relations, ...flows].map(({ id }) => id));
+  return Object.keys(layout).flatMap((id) => {
+    if (!drawn.has(id)) return [];
+    const entry = entryOf(diagram, id);
+    return STYLE_FIELDS.filter((field) => Object.hasOwn(entry, field)).flatMap((field) => {
+      const read = readStyleValue(field, entry[field]);
+      const reason = field === "fillColor" && isArrowId(diagram, id) ? NO_FILL : read.ok ? undefined : read.reason;
+      return reason ? [`${formatPath(["layout", id, field])}: ${reason} The drawing ignores it.`] : [];
+    });
+  });
 }

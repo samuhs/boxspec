@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import { outcomeOf, stepOf, type Intent } from "../../src/canvas/intent.js";
-import { applyOperations, type Diagram } from "../../src/core/index.js";
+import { applyOperations, type Diagram, type Operation } from "../../src/core/index.js";
 
 // The rules about places and frames, at the interface of their module. What the author sees and does with the mouse
 // is tested in a browser, in the other files of this folder.
@@ -100,7 +100,7 @@ test("a frame that moves takes only its own along, and keeps the size that the a
 });
 
 const loja = project("loja");
-const inProject = (id: string, value: string): Intent => [{ op: "set", target: { kind: "element", id }, field: "project", value }];
+const inProject = (id: string, value: string): Operation[] => [{ op: "set", target: { kind: "element", id }, field: "project", value }];
 
 test("a box that is put in a project by its field goes to the frame, unless it is over it already", () => {
   const diagram = { projects: [loja], elements: [system("a")] };
@@ -114,7 +114,7 @@ test("a box that is put in a project by its field goes to the frame, unless it i
 });
 
 test("a new project for a box goes around it, takes the free boxes there, and is never over another frame", () => {
-  const wrapping = (id: string): Intent => [{ op: "addProject", name: "Nova" }, ...(inProject(id, "nova") as [])];
+  const wrapping = (id: string): Intent => [{ op: "addProject", name: "Nova" }, ...inProject(id, "nova")];
   const layout = { a: { x: 0, y: 0 }, b: { x: 60, y: 20 }, c: { x: 0, y: 500 } };
   const alone = after({ elements: [system("a"), system("b"), system("c")], layout }, wrapping("a"));
   expect(membersOf(alone)).toEqual({ a: "nova", b: "nova" });
@@ -136,6 +136,22 @@ test.each<[string, Intent]>([
   const far = { x: 2000, y: 0, width: 520, height: 320 };
   const diagram = { projects: [loja, project("far")], elements: [system("a", "loja")], layout: { a: { x: 50, y: 80 }, far } };
   expect(after(diagram, intent).layout!.loja).toEqual({ x: 26, y: 28, width: 298, height: 152 });
+});
+
+test("a shape joins and leaves a frame as a box does", () => {
+  const layout = { loja: { x: 0, y: 0, width: 400, height: 300 }, step: { x: 900, y: 0 } };
+  const diagram = { projects: [loja], shapes: [{ id: "step", shape: "circle", text: "x" }], layout };
+  const inside = after(diagram, { act: "move", id: "step", position: { x: 100, y: 100 } });
+  expect(inside.shapes![0]!.project).toBe("loja");
+  expect(after(inside, { act: "move", id: "step", position: { x: 900, y: 0 } }).shapes).toEqual(diagram.shapes);
+});
+
+test("the boxes of a project that is removed stay where they are", () => {
+  const diagram = { projects: [loja, project("other")], elements: [system("a", "loja"), system("b", "other")] };
+  const before = drawnIn(JSON.parse(text(diagram)));
+  const now = drawnIn(after(diagram, [{ op: "remove", target: { kind: "project", id: "loja" } }]));
+  const { loja: _, ...others } = before;
+  expect(now).toEqual(others);
 });
 
 /** Nothing has a place, and "a" comes before "b", so the place of each one depends on the others. */
@@ -179,7 +195,7 @@ test("a collapsed system opens for what is new inside it, but not for two boxes 
   expect(isCollapsed({ act: "link", from: "a", to: "one" })).toBe(true);
 
   // It stays where it is, also if the same lines put it in a project. The frame grows for it.
-  const adding: Intent = [{ op: "add", parent: "a", element: { type: "component", name: "three" } }, ...(inProject("a", "loja") as [])];
+  const adding: Intent = [{ op: "add", parent: "a", element: { type: "component", name: "three" } }, ...inProject("a", "loja")];
   const framed = { ...diagram, projects: [loja], layout: { ...diagram.layout, loja: { x: 900, y: 0, width: 300, height: 200 } } };
   expect(after(framed, adding).layout).toEqual({ ...framed.layout, a: { x: 5, y: 5 } });
   expect(isCollapsed([{ op: "set", target: { kind: "element", id: "a" }, field: "stack", value: "Go" }])).toBe(true);
