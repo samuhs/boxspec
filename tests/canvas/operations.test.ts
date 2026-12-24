@@ -91,6 +91,30 @@ test("new boxes and relations get an id from their name, and it is unique", asyn
 `);
 });
 
+test("an edit says what it created, whatever else it does", async () => {
+  const { apply, post, read } = await serve(tempFolder(), "loja.boxspec.json");
+  const created = async (...operations: object[]) => (await apply(...operations)).created;
+  const shop = { op: "add", element: { type: "system", name: "shop" } };
+  expect(await created(shop, { op: "place", layout: { shop: { x: 1, y: 2 } } })).toEqual([element("shop")]);
+  // A box and a project can have the same name, and the box goes in the project that is new.
+  const putIn = { op: "set", target: element("shop"), field: "project", value: "shop-2" };
+  expect(await created({ op: "addProject", name: "shop" }, putIn)).toEqual([{ kind: "project", id: "shop-2" }]);
+
+  // In the order of the operations, with the flow that comes with a shape left to the shape.
+  const step = { op: "addShape", shape: "circle", text: "nota", from: "shop" };
+  const rates = { op: "add", element: { type: "database", name: "rates" } };
+  expect(await created(step, rates, { op: "connect", from: "shop", to: "rates" }, { op: "connect", from: "rates", to: "nota" })).toEqual([
+    { kind: "shape", id: "nota" },
+    element("rates"),
+    { kind: "relation", id: "shop-rates" },
+    { kind: "flow", id: "rates-nota" },
+  ]);
+
+  expect(await created({ op: "set", target: element("shop"), field: "stack", value: "Go" })).toEqual([]);
+  expect(await created({ op: "remove", target: element("rates") })).toEqual([]);
+  expect((await post("/api/undo", { revision: (await read()).revision })).created).toBeUndefined();
+});
+
 test("fields are set and cleared without touching the others", async () => {
   const { apply, text } = await serve(ordersFolder());
   const relation = { kind: "relation", id: "service-reads-stock" };

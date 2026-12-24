@@ -12,7 +12,7 @@ export {
   type Status,
   type System,
 } from "./diagram.js";
-export { applyOperations, readOperations, type EditResult, type Operation, type Places, type StyleChange, type Target } from "./edit.js";
+export { applyOperations, idOfNew, readOperations, type Created, type EditResult, type Operation, type Places, type StyleChange, type Target } from "./edit.js";
 export { exportDiagram, OVERVIEW_FILE, SYSTEMS_FOLDER, type ExportFile } from "./export.js";
 export { fileName } from "./file-name.js";
 export { INTEGRATION_FILE } from "./integration.js";
