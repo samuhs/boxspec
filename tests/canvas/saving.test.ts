@@ -1,6 +1,6 @@
 import { chmodSync, lstatSync, mkdirSync, readdirSync, readFileSync, statSync, symlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import type { Page } from "playwright";
+import type { Locator, Page } from "playwright";
 import { expect, test } from "vitest";
 import { boxspec, filesIn, ordersExample, ordersFolder, tempFolder, writeDiagram } from "../cli.js";
 import { newPage, openCanvas } from "./canvas.js";
@@ -488,4 +488,52 @@ test("collapsing does not change the position that the author wrote", async () =
   await page.getByRole("button", { name: "Collapse" }).click();
   await status(page, "Collapsed system stock-api.");
   expect(ordersIn(folder)).toBe(text.replace('"y": 80.6 }', '"y": 80.6, "collapsed": true }'));
+});
+
+test.each(["conflict", "failed"])("a drag that had already started when saving stopped changes nothing: %s", async (kind) => {
+  const folder = tempFolder();
+  const diagram = {
+    formatVersion: 1,
+    name: "Test",
+    projects: [{ id: "loja", name: "Loja" }],
+    elements: [{ id: "shop", type: "system", name: "shop" }],
+    layout: { shop: { x: 500, y: 0 }, loja: { x: 0, y: 0, width: 300, height: 200 } },
+  };
+  writeDiagram(folder, diagram);
+  const { page } = await openCanvas(folder, "test.boxspec.json");
+  const [shop, loja] = [box(page, "System shop, build"), box(page, "Project Loja, empty")];
+  const [name, corner] = [loja.getByText("Loja", { exact: true }), loja.locator(".corner.bottom.right")];
+  /** In the drawing, because the notice moves everything on the screen. */
+  const placeOf = (what: Locator) => what.getAttribute("style");
+  const file = join(folder, "test.boxspec.json");
+  let isLost = false;
+  await page.route("**/api/**", (route) => (isLost ? route.abort() : route.continue()));
+
+  // Each one is held by a point of it: the heading of the system, the name of the frame, and its corner.
+  for (const [what, held] of [[shop, shop], [loja, name], [loja, corner]] as const) {
+    await name.click(); // The corners are only there while the frame is selected.
+    const place = await placeOf(what);
+    const { x, y } = (await held.boundingBox())!;
+    await page.mouse.move(x + 8, y + 8);
+    await page.mouse.down();
+    await page.mouse.move(x + 12, y + 8);
+    await page.mouse.move(x + 60, y + 90, { steps: 3 });
+    expect(await placeOf(what)).not.toBe(place);
+    if (kind === "conflict") writeDiagram(folder, { ...diagram, objective: `Vender ${x}` });
+    isLost = kind === "failed";
+    await page.evaluate("dispatchEvent(new Event('focus'))");
+    const alert = page.getByRole("alert");
+    await alert.getByRole("button", { name: "Reload" }).waitFor();
+    const text = readFileSync(file, "utf8");
+    await page.mouse.move(x + 70, y + 100);
+    await page.mouse.up();
+
+    await expect.poll(() => placeOf(what)).toBe(place);
+    expect(await alert.getByRole("listitem").count()).toBe(0);
+    isLost = false;
+    await alert.getByRole("button", { name: kind === "failed" ? "Try again" : "Reload" }).click();
+    await alert.waitFor({ state: "detached" });
+    expect(readFileSync(file, "utf8")).toBe(text);
+    await expect.poll(() => placeOf(what)).toBe(place);
+  }
 });

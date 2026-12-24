@@ -112,10 +112,8 @@ function OpenSheet({ diagram, file, session }: Props) {
   }, []);
   const link = (from: string, to: string) => {
     changeMode("select");
-    // Saving may have stopped while the line was being dragged.
-    if (session.getState().trouble) return;
     const result = edit({ act: "link", from, to }, { takesFocus: true });
-    if (!result.ok) setRefusal(result.messages.join(" "));
+    if (!result.ok && result.messages.length > 0) setRefusal(result.messages.join(" "));
   };
   /** A click on a box or on nothing, or Enter in a box. */
   const pickEnd = (id: string | undefined) => {
@@ -132,7 +130,6 @@ function OpenSheet({ diagram, file, session }: Props) {
     if (!part) return;
     setSelectedId(id);
     if (!brush) return setBrush(styleSource(diagram, part));
-    if (session.getState().trouble) return;
     session.edit([copyingStyle(brush, part.target)]);
   };
   /** What a click on a box, on an arrow or on nothing does, if it does not only select it. */
@@ -169,11 +166,8 @@ function OpenSheet({ diagram, file, session }: Props) {
       const isRedo = key === "y" || (key === "z" && event.shiftKey);
       if (!(event.ctrlKey || event.metaKey) || event.altKey || (key !== "z" && !isRedo)) return;
       // In a text, these keys are about the text.
-      if (isInText || session.getState().trouble) return;
-      event.preventDefault();
-      session.closeFields(); // A color still in the picker is the last thing that the author did.
-      if (isRedo) session.redo();
-      else session.undo();
+      if (isInText) return;
+      if (isRedo ? session.redo() : session.undo()) event.preventDefault();
     };
     addEventListener("keydown", onKey);
     return () => removeEventListener("keydown", onKey);

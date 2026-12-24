@@ -1,12 +1,40 @@
 import { applyOperations, entryOf, isStyleField, parseDiagram, type Diagram, type EditResult, type Operation, type Target } from "../core/index.js";
 import { isSameTarget, partOf, wordsOf } from "./fields.js";
 import type { Snapshot } from "../server/diagram-file.js";
-import { exportFiles, loadDiagram, save, type Request } from "./api.js";
 import { stepOf, type Intent } from "./intent.js";
+
+/** How a session talks to who has the file. */
+export interface Server {
+  /** Reads the file. When that is not possible, the message of the error says why to the author. */
+  loadDiagram(): Promise<Snapshot>;
+  /** Asks for a change to the file, if it is still at `revision`. */
+  save(revision: string, request: SaveRequest): Promise<SaveAnswer>;
+  /** Asks for the files of the export, if the diagram is still at `revision`. */
+  exportFiles(revision: string): Promise<ExportDone | NotDone>;
+}
+
+export type SaveRequest = { call: "operations"; operations: Operation[] } | { call: "undo" | "redo" };
+
+export type SaveAnswer = { outcome: "saved"; snapshot: Snapshot } | NotDone;
+
+export interface ExportDone {
+  outcome: "exported";
+  folder: string;
+  written: string[];
+  warnings: string[];
+}
+
+export type NotDone =
+  /** The file changed outside this page, and nothing was written. */
+  | { outcome: "conflict"; current: Snapshot }
+  /** The diagram does not accept the change. */
+  | { outcome: "refused"; messages: string[] }
+  /** The change may be fine, but it could not be written, or the answer was lost. */
+  | { outcome: "failed"; message: string };
 
 /** A change that the author made and that is not in the file yet. */
 interface Change {
-  request: Request;
+  request: SaveRequest;
   /** What it does, with its values, so that it can be copied and done again. */
   summary: string;
 }
@@ -78,7 +106,7 @@ export interface SessionState {
   pending: Change[];
   /** Why the page could not read the file. */
   failure?: string;
-  /** Why saving stopped. Until it is solved, the author cannot change anything else. */
+  /** Why saving stopped. Until it is solved no new change is accepted, and only what was already being typed can be finished. */
   trouble?: { kind: "conflict" } | { kind: "failed"; message: string };
   /** Left behind by a reload or a refusal. They stay until the author discards them. */
   unsaved: Unsaved[];
@@ -91,6 +119,12 @@ export interface SessionState {
   line: TypedLine;
 }
 
+// Only the server knows what the file had, so the page waits for it.
+const TRAVELS = {
+  undo: { request: { call: "undo" }, summary: "Undid the last change." },
+  redo: { request: { call: "redo" }, summary: "Redid the last undone change." },
+} satisfies Record<string, Change>;
+
 const EMPTY_LINE: TypedLine = { text: "", about: "", isRefused: false };
 
 /** The diagram open in this page, and the changes on their way to its file, one at a time. */
@@ -100,6 +134,11 @@ export class Session {
   #isSending = false;
   /** Whether to look for changes made outside when nothing is on its way any more. */
   #mustCheck = false;
+  readonly #server: Server;
+
+  constructor(server: Server) {
+    this.#server = server;
+  }
 
   readonly getState = () => this.#state;
 
@@ -112,7 +151,7 @@ export class Session {
   readonly load = async () => {
     this.#set({ failure: undefined });
     try {
-      const snapshot = await loadDiagram();
+      const snapshot = await this.#server.loadDiagram();
       if (this.#isSending) return; // The answer to that change is newer than this.
       const { pending, draft, unsaved, line } = this.#state;
       // An undo that did not happen has nothing to copy.
@@ -159,7 +198,7 @@ export class Session {
     }
     let found: SessionState["trouble"];
     try {
-      const { revision } = await loadDiagram();
+      const { revision } = await this.#server.loadDiagram();
       if (revision !== snapshot.revision) found = { kind: "conflict" };
     } catch (error) {
       found = { kind: "failed", message: (error as Error).message };
@@ -179,8 +218,16 @@ export class Session {
 
   readonly discardUnsaved = () => this.#set({ unsaved: [] });
 
-  /** Shows the change at once and saves it. Says what it created, or the reasons if the diagram does not accept it. */
+  /**
+   * Shows the change at once and saves it. Says what it created, or the reasons if the diagram does not accept it.
+   * While saving has stopped nothing new is accepted, and there are no reasons: `trouble` is the one.
+   */
   edit(intent: Intent): EditResult {
+    return this.#state.trouble ? { ok: false, messages: [] } : this.#change(intent);
+  }
+
+  /** Also while saving has stopped, for what the author was already typing. It waits with what was not saved. */
+  #change(intent: Intent): EditResult {
     const operations = stepOf(this.#state.source, intent);
     const result = applyOperations(this.#state.source, operations);
     if (!result.ok || result.source === this.#state.source) return result;
@@ -189,9 +236,21 @@ export class Session {
     return result;
   }
 
-  // Only the server knows what the file had, so the page waits for it.
-  readonly undo = () => this.#add({ request: { call: "undo" }, summary: "Undid the last change." });
-  readonly redo = () => this.#add({ request: { call: "redo" }, summary: "Redid the last undone change." });
+  // Both save first what is still being typed in a field, and say if they are accepted.
+  readonly undo = () => this.#travel("undo");
+  readonly redo = () => this.#travel("redo");
+
+  #travel(call: keyof typeof TRAVELS): boolean {
+    if (this.#state.trouble) return false;
+    this.closeFields(); // A color still in the picker is the last thing that the author did.
+    this.#add(TRAVELS[call]);
+    return true;
+  }
+
+  /** For when the last change in the file is a removal. Takes back only that, and what is typed since then stays. */
+  readonly undoRemoval = () => {
+    if (!this.#state.trouble) this.#add(TRAVELS.undo);
+  };
 
   /** Writes the export, after everything that the author did is in the file. */
   readonly exportFiles = () => {
@@ -208,7 +267,7 @@ export class Session {
     const reason = whyNotExported(this.#state);
     if (reason) return this.#set({ exported: { outcome: "refused", reason: `Nothing was exported. ${reason}` } });
     const isLineLeft = this.#state.line.text.trim() !== "";
-    const answer = await exportFiles(this.#state.snapshot!.revision);
+    const answer = await this.#server.exportFiles(this.#state.snapshot!.revision);
     switch (answer.outcome) {
       case "exported": {
         const { folder, written, warnings } = answer;
@@ -241,8 +300,9 @@ export class Session {
 
   startRename(target: Draft["target"], type: string, written: string) {
     const name = written.replace(/\r\n?/g, "\n"); // The only line break that the browser knows.
+    const { draft, trouble } = this.#state;
     // One that was refused stays until the author solves it.
-    if (!this.#state.draft) this.#set({ draft: { target, type, oldName: name, name, messages: [] } });
+    if (!draft && !trouble) this.#set({ draft: { target, type, oldName: name, name, messages: [] } });
   }
 
   typeName(name: string) {
@@ -255,13 +315,15 @@ export class Session {
   readonly finishRename = () => {
     const { draft } = this.#state;
     if (!draft) return;
-    const result = isChanged(draft) ? this.edit([renaming(draft)]) : undefined;
+    const result = isChanged(draft) ? this.#change([renaming(draft)]) : undefined;
     this.#set({ draft: result?.ok === false ? { ...draft, messages: result.messages } : undefined });
   };
 
+  /** While saving has stopped, only what was already being typed goes on. */
   typeField(typed: Omit<FieldDraft, "before" | "messages">) {
     const { target, field } = typed;
     const draft = this.#fieldDraft(target, field);
+    if (this.#state.trouble && (!draft || draft.isSaved)) return;
     const before = draft && !draft.isSaved ? draft.before : jsonOf(this.#state.source, target, field);
     this.#set({ fields: [...this.#otherFields(target, field), { ...typed, before, messages: [] }] });
   }
@@ -277,7 +339,7 @@ export class Session {
       const now = current === "" ? "cleared" : `changed to ${current.replace(/^"(.*)"$/, "$1")}`;
       return keep({ isOutdated: true, messages: [`This was ${now} while you were typing.`] });
     }
-    const result = this.edit([draft.operation]);
+    const result = this.#change([draft.operation]);
     if (!result.ok) {
       // The problems count the entries of a list without the empty ones.
       const { operation } = draft;
@@ -346,7 +408,7 @@ export class Session {
         continue;
       }
       const before = this.#state.snapshot!;
-      let answer = await save(before.revision, change.request);
+      let answer = await this.#server.save(before.revision, change.request);
       // It was written, but the page did not hear of it, and asked again.
       if (answer.outcome === "conflict" && isDoneIn(answer.current, before, change)) {
         answer = { outcome: "saved", snapshot: answer.current };

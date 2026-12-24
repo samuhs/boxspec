@@ -80,7 +80,7 @@ export function QuickLine({ session, state, diagram, selected, isGone, onSelect,
     // After several lines, or a project that a box goes to, the author goes on where they were.
     const isForBox = target.kind !== "diagram" && plan.operations.some(({ op }) => op === "addProject");
     const staysHere = plan.summaries.length > 1 || plan.problem !== undefined || isForBox;
-    const isDone = !trouble && !isLost && plan.operations.length > 0 && onEdit(plan.operations, { staysHere }).ok;
+    const isDone = !isLost && plan.operations.length > 0 && onEdit(plan.operations, { staysHere }).ok;
     session.typeLine({ text: isDone ? plan.rest : text, about: isLost ? state.line.about : about, isRefused: cannot !== undefined });
   };
 
