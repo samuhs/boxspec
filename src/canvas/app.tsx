@@ -48,7 +48,7 @@ export function App() {
 function OpenFile({ session, file, source }: { session: Session; file: string; source: string }) {
   const result = useMemo(() => parseDiagram(source), [source]);
   useEffect(() => {
-    document.title = `${file} - boxspec`;
+    document.title = `${file} - Open BoxSpec`;
   }, [file]);
   if (!result.ok) return <Problems file={file} problems={result.problems} onRetry={session.load} />;
   return <Sheet diagram={result.diagram} file={file} session={session} />;

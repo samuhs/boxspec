@@ -1,4 +1,5 @@
 .react-flow {
+  color-scheme: inherit; /* Its own style asks the computer, and the author may have chosen another theme. */
   --xy-background-color: transparent;
   --xy-background-pattern-color: var(--dots);
   --xy-attribution-background-color: transparent;

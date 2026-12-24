@@ -9,9 +9,9 @@ import {
   type Target,
 } from "../core/index.js";
 import { THE_DIAGRAM, type Part } from "./fields.js";
+import { IconButton } from "./icon-button.js";
 import type { Session, SessionState } from "./session.js";
 import { kindClass, ShapeIcon, shapeOfPart } from "./shapes.js";
-import { Shortcuts } from "./shortcuts.js";
 
 interface Props {
   session: Session;
@@ -24,10 +24,11 @@ interface Props {
   onSelect: (id: string | undefined) => void;
   /** Does what was typed. With `staysHere`, the author goes on with what the line is about, and not with what is new. */
   onEdit: (operations: Operation[], options: { staysHere: boolean }) => EditResult;
+  onShortcuts: () => void;
 }
 
 /** Where the author creates and describes boxes by typing. */
-export function QuickLine({ session, state, diagram, selected, isGone, onSelect, onEdit }: Props) {
+export function QuickLine({ session, state, diagram, selected, isGone, onSelect, onEdit, onShortcuts }: Props) {
   const input = useRef<HTMLTextAreaElement>(null);
   const { source, trouble } = state;
   const { text } = state.line;
@@ -144,7 +145,7 @@ export function QuickLine({ session, state, diagram, selected, isGone, onSelect,
         </div>
         {selected && <p className="hint">Esc goes to {parent ? parent.name : "the drawing"}</p>}
       </div>
-      <Shortcuts />
+      <IconButton icon="keyboard" label="Shortcuts" tip="left" onClick={onShortcuts} />
     </div>
   );
 }

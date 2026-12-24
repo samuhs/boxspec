@@ -88,6 +88,8 @@ interface Props {
   mode: MouseMode;
   /** While two boxes are being linked, the box where the new relation starts. */
   linkOrigin: string | undefined;
+  /** Whether there are dots behind the boxes. */
+  hasGrid: boolean;
   /** The system or project that a shape from the palette is over. */
   dropTarget: string | undefined;
   /** A click on a box, on an arrow or on nothing. */
@@ -99,7 +101,7 @@ interface Props {
 }
 
 export function Drawing(props: Props) {
-  const { diagram, selected, created, canChange, mode, linkOrigin, dropTarget, onSelect, onMove, onLink } = props;
+  const { diagram, selected, created, canChange, mode, linkOrigin, hasGrid, dropTarget, onSelect, onMove, onLink } = props;
   const [move, setMove] = useState<Move>();
   const { nodes, edges, joined } = useMemo(() => draw(diagram, move), [diagram, move]);
   /** The box where the line that is being dragged starts. */
@@ -184,7 +186,7 @@ export function Drawing(props: Props) {
           "edge.a11yDescription.default": "F4 goes to the fields, and Delete removes the relation or flow.",
         }}
       >
-        <Background variant={BackgroundVariant.Dots} gap={25} size={2} />
+        {hasGrid && <Background variant={BackgroundVariant.Dots} gap={25} size={2} />}
         <KeepInView created={created} />
       </ReactFlow>
     </Resizing>

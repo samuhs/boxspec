@@ -41,7 +41,7 @@ async function call(path: string, content?: unknown) {
   const headers = { "X-Boxspec-Token": token() };
   const request = content === undefined ? { headers } : { method: "POST", headers, body: JSON.stringify(content) };
   const notRunning = () => {
-    throw new Error("boxspec is not running. Start it again in the terminal and open its new address.");
+    throw new Error("Open BoxSpec is not running. Start it again in the terminal and open its new address.");
   };
   const response = await fetch(path, request).catch(notRunning);
   return { status: response.status, body: await response.json().catch(notRunning) };

@@ -1,29 +1,51 @@
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { exportDiagram, SYSTEMS_FOLDER, type Diagram, type ExportFile } from "../core/index.js";
+import { Dialog } from "./dialog.js";
 import { Icon } from "./icon-button.js";
 
-/** A list with one button for each file of the export. It stays open, because the author often needs several. */
-export function CopyButtons({ diagram }: { diagram: Diagram }) {
-  const files = useMemo(() => exportDiagram(diagram), [diagram]);
-  const [copied, setCopied] = useState<ExportFile>();
-  const [refused, setRefused] = useState<ExportFile>();
+/** A file of the export that can be copied. */
+export interface Text extends ExportFile {
+  /** Short, and different from the names of the others. */
+  name: string;
+  isOfSystem: boolean;
+}
 
-  const copy = async (file: ExportFile) => {
-    setCopied(undefined);
+export function useTexts(diagram: Diagram): Text[] {
+  return useMemo(() => {
+    const files = exportDiagram(diagram);
+    return files.map((file) => ({
+      ...file,
+      name: shortestName(file, files),
+      isOfSystem: file.path.startsWith(`${SYSTEMS_FOLDER}/`),
+    }));
+  }, [diagram]);
+}
+
+/** If the browser does not allow a copy, `byHand` is where the author does it. */
+export function useCopy(): { copy: (text: Text) => Promise<boolean>; byHand: ReactNode } {
+  const [refused, setRefused] = useState<Text>();
+  const copy = async (text: Text) => {
     try {
-      await navigator.clipboard.writeText(file.content);
-      setCopied(file);
+      await navigator.clipboard.writeText(text.content);
+      return true;
     } catch {
-      setRefused(file); // The browser did not allow it, so the author copies the text by hand.
+      setRefused(text);
+      return false;
     }
   };
+  const byHand = refused && <ManualCopy name={refused.name} text={refused.content} onClose={() => setRefused(undefined)} />;
+  return { copy, byHand };
+}
 
-  const nameOf = (file: ExportFile) => shortestName(file, files);
-  const isOfSystem = (file: ExportFile) => file.path.startsWith(`${SYSTEMS_FOLDER}/`);
-  const groups = [
-    { label: "Text of each system", files: files.filter(isOfSystem) },
-    { label: "Text of the whole diagram", files: files.filter((file) => !isOfSystem(file)) },
-  ].filter((group) => group.files.length > 0);
+const TEXT_GROUPS = [
+  { label: "Text of each system", isOfSystem: true },
+  { label: "Text of the whole diagram", isOfSystem: false },
+];
+
+/** A list with one button for each file of the export. It stays open, because the author often needs several. */
+export function CopyButtons({ texts }: { texts: Text[] }) {
+  const { copy, byHand } = useCopy();
+  const [copied, setCopied] = useState<Text>();
   return (
     <div className="copy">
       <button type="button" className="primary" popoverTarget="copy-texts">
@@ -38,45 +60,45 @@ export function CopyButtons({ diagram }: { diagram: Diagram }) {
         // Below its button, which goes down when there is a notice above.
         onBeforeToggle={({ currentTarget }) => {
           const { bottom } = currentTarget.parentElement!.getBoundingClientRect();
-          currentTarget.style.top = `${bottom + 15}px`;
-          currentTarget.style.maxHeight = `calc(100dvh - ${bottom + 27}px)`;
+          currentTarget.style.top = `${bottom + 9}px`;
+          currentTarget.style.maxHeight = `calc(100dvh - ${bottom + 21}px)`;
         }}
         onToggle={(event) => event.newState === "open" && setCopied(undefined)}
       >
-        {groups.map((group) => (
-          <div key={group.label} role="group" aria-label={group.label} className="copy-group">
-            <p aria-hidden="true">{group.label}</p>
-            {group.files.map((file) => (
-              <button
-                key={file.path}
-                type="button"
-                className={copied?.path === file.path ? "copied" : undefined}
-                title={file.path}
-                onClick={() => copy(file)}
-              >
-                <Icon name={copied?.path === file.path ? "done" : "copy"} />
-                Copy {nameOf(file)}
-              </button>
-            ))}
-          </div>
-        ))}
-        <p role="status">{copied && `Copied ${nameOf(copied)}.`}</p>
+        {TEXT_GROUPS.map(({ label, isOfSystem }) => {
+          const own = texts.filter((text) => text.isOfSystem === isOfSystem);
+          if (own.length === 0) return null;
+          return (
+            <div key={label} role="group" aria-label={label} className="copy-group">
+              <p aria-hidden="true">{label}</p>
+              {own.map((text) => (
+                <button
+                  key={text.path}
+                  type="button"
+                  className={copied?.path === text.path ? "copied" : undefined}
+                  title={text.path}
+                  onClick={async () => {
+                    setCopied(undefined);
+                    if (await copy(text)) setCopied(text);
+                  }}
+                >
+                  <Icon name={copied?.path === text.path ? "done" : "copy"} />
+                  Copy {text.name}
+                </button>
+              ))}
+            </div>
+          );
+        })}
+        <p role="status">{copied && `Copied ${copied.name}.`}</p>
       </div>
-      {refused && <ManualCopy name={nameOf(refused)} text={refused.content} onClose={() => setRefused(undefined)} />}
+      {byHand}
     </div>
   );
 }
 
 function ManualCopy({ name, text, onClose }: { name: string; text: string; onClose: () => void }) {
   return (
-    <dialog
-      ref={(dialog) => {
-        if (dialog && !dialog.open) dialog.showModal();
-      }}
-      aria-labelledby="manual-copy"
-      onClose={onClose}
-    >
-      <h2 id="manual-copy">Copy {name}</h2>
+    <Dialog title={`Copy ${name}`} onClose={onClose}>
       <p>The browser did not allow the copy. The text is selected: copy it with the keyboard.</p>
       <textarea
         ref={(area) => {
@@ -97,7 +119,7 @@ function ManualCopy({ name, text, onClose }: { name: string; text: string; onClo
       <button type="button" onClick={(event) => event.currentTarget.closest("dialog")!.close()}>
         Close
       </button>
-    </dialog>
+    </Dialog>
   );
 }
 

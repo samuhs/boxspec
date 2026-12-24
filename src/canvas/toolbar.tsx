@@ -1,9 +1,14 @@
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Diagram } from "../core/index.js";
-import { CopyButtons } from "./copy-buttons.js";
+import { CopyButtons, useCopy, useTexts } from "./copy-buttons.js";
+import { DiagramName } from "./diagram-name.js";
 import { ExportButton } from "./export-button.js";
-import { IconButton } from "./icon-button.js";
+import { menusOf, themeGroups, type MenuActions } from "./header-menus.js";
+import { Icon, IconButton } from "./icon-button.js";
+import { Logo } from "./logo.js";
+import { MenuBar, MenuButton } from "./menu.js";
 import type { Session, SessionState } from "./session.js";
+import { useZoom } from "./zoom.js";
 
 export interface BoxActions {
   /** Of a name or, in a shape, of the text. A relation or flow has none. */
@@ -17,55 +22,94 @@ export interface BoxActions {
 /** What the mouse does in the drawing. "paint" gives the style of a box to others. */
 export type MouseMode = "select" | "pan" | "link" | "paint";
 
-interface Props {
-  session: Session;
+interface Props extends Omit<MenuActions, "isStopped" | "texts" | "onCopy" | "onNaming" | "zoom"> {
   state: SessionState;
   diagram: Diagram;
   /** The name of the file and how much there is in it. */
-  about: ReactNode;
-  /** The type of what is selected, such as "system", "relation" or "shape". */
-  selected: string | undefined;
-  /** Undefined while nothing can be changed. */
-  actions: BoxActions | undefined;
-  mode: MouseMode;
-  onMode: (mode: MouseMode) => void;
-  /** The two panels at the sides, and whether each one is open. */
-  hasPalette: boolean;
-  onPalette: (isOpen: boolean) => void;
-  hasPanel: boolean;
-  onPanel: (isOpen: boolean) => void;
+  about: string;
+  /** Whether the name of the diagram is being typed here. */
+  isNaming: boolean;
+  onNaming: (isNaming: boolean) => void;
 }
 
-/** What the diagram is, what can be done to it, and what happened to the last change. */
-export function Toolbar(props: Props) {
-  const { session, state, diagram, about, selected, actions, mode, onMode } = props;
+/** Whose page this is, what the diagram is, and what can be done to it. */
+export function Toolbar({ state, diagram, about, isNaming, onNaming, ...props }: Props) {
+  const { session, settings, selected, actions, mode, onMode } = props;
   const undo = useRef<HTMLButtonElement>(null);
   const isStopped = state.trouble !== undefined;
+  const zoom = useZoom();
+  const texts = useTexts(diagram);
+  const { copy, byHand } = useCopy();
+  /** What was copied from the menu, until something else happens. */
+  const [copied, setCopied] = useState<{ name: string; after: SessionState["done"] }>();
   const working =
     state.pending.length > 0 ? "Saving…" : state.exported?.outcome === "working" ? "Exporting…" : undefined;
-  const status = isStopped ? "" : (working ?? state.done?.summary);
+  const last = copied && copied.after === state.done ? `Copied ${copied.name}.` : isStopped ? "" : state.done?.summary;
+  const status = isStopped ? last : (working ?? last);
+  const menus = menusOf({
+    ...props,
+    isStopped,
+    texts,
+    zoom,
+    onNaming: () => onNaming(true),
+    onCopy: async (text) => {
+      setCopied(undefined);
+      if (await copy(text)) setCopied({ name: text.name, after: session.getState().done });
+    },
+  });
   return (
     <header className="toolbar">
-      <div className="toolbar-start">
+      <div className="brand-bar">
         <Logo />
-        <div className="title-block">
-          <h1 title={diagram.name}>{diagram.name}</h1>
-          {diagram.objective && (
-            <p className="objective" title={diagram.objective}>
-              {diagram.objective}
-            </p>
-          )}
-          <p className="file">{about}</p>
+        <div className="document">
+          <div className="document-line">
+            <DiagramName {...{ session, state, diagram }} isEditing={isNaming} onEditing={onNaming} />
+            <SaveState session={session} state={state} />
+            {diagram.objective && (
+              <p className="objective" title={diagram.objective}>
+                {diagram.objective}
+              </p>
+            )}
+          </div>
+          <MenuBar label="Menus" menus={menus} />
         </div>
+        <div className="brand-actions">
+          <MenuButton name="Theme" icon={settings.theme} groups={themeGroups(settings)} />
+          <ExportButton session={session} exported={state.exported} />
+          <CopyButtons texts={texts} />
+        </div>
+      </div>
+
+      <div className="tool-row">
+        <IconButton
+          icon="shapes"
+          label="Shapes panel"
+          aria-pressed={props.hasPalette}
+          onClick={() => props.onPalette(!props.hasPalette)}
+        />
         <div className="tools" role="group" aria-label="Edit">
+          <IconButton ref={undo} icon="undo" label="Undo" shortcut="Mod+Z" disabled={isStopped} onClick={session.undo} />
+          <IconButton icon="redo" label="Redo" shortcut="Mod+Shift+Z" disabled={isStopped} onClick={session.redo} />
+        </div>
+        <div className="tools modes" role="group" aria-label="What the mouse does">
+          <IconButton icon="select" label="Select and move" text="Select" aria-pressed={mode === "select"} onClick={() => onMode("select")} />
+          <IconButton icon="pan" label="Move the view" text="Move" aria-pressed={mode === "pan"} onClick={() => onMode("pan")} />
           <IconButton
-            icon="shapes"
-            label="Shapes panel"
-            aria-pressed={props.hasPalette}
-            onClick={() => props.onPalette(!props.hasPalette)}
+            icon="link"
+            label="Link two boxes"
+            text="Link"
+            aria-pressed={mode === "link"}
+            disabled={isStopped}
+            onClick={() => onMode("link")}
           />
-          <IconButton ref={undo} icon="undo" label="Undo" shortcut="Ctrl+Z" disabled={isStopped} onClick={session.undo} />
-          <IconButton icon="redo" label="Redo" shortcut="Ctrl+Shift+Z" disabled={isStopped} onClick={session.redo} />
+          <IconButton
+            icon="paint"
+            label="Repeat a style on other boxes"
+            text="Style"
+            aria-pressed={mode === "paint"}
+            disabled={isStopped}
+            onClick={() => onMode("paint")}
+          />
         </div>
         {selected && (
           <div className="tools" role="group" aria-label="Selected box">
@@ -98,63 +142,58 @@ export function Toolbar(props: Props) {
             />
           </div>
         )}
-      </div>
-
-      <div className="tools modes" role="group" aria-label="What the mouse does">
-        <IconButton icon="select" label="Select and move" text="Select" aria-pressed={mode === "select"} onClick={() => onMode("select")} />
-        <IconButton icon="pan" label="Move the view" text="Move" aria-pressed={mode === "pan"} onClick={() => onMode("pan")} />
-        <IconButton
-          icon="link"
-          label="Link two boxes"
-          text="Link"
-          aria-pressed={mode === "link"}
-          disabled={isStopped}
-          onClick={() => onMode("link")}
-        />
-        <IconButton
-          icon="paint"
-          label="Repeat a style on other boxes"
-          text="Style"
-          aria-pressed={mode === "paint"}
-          disabled={isStopped}
-          onClick={() => onMode("paint")}
-        />
-      </div>
-
-      <div className="toolbar-end">
-        <p role="status" title={status}>
-          {status}
-        </p>
-        {state.pending.length === 0 && state.done?.isRemoval && !isStopped && (
-          <UndoRemoval
-            onUndo={() => {
-              session.undoRemoval();
-              undo.current?.focus(); // This button leaves, and the keyboard needs a place to go on from.
-            }}
-          />
-        )}
+        <div className="tool-row-end">
+          <p role="status" title={status}>
+            {status}
+          </p>
+          {state.pending.length === 0 && state.done?.isRemoval && !isStopped && (
+            <UndoRemoval
+              onUndo={() => {
+                session.undoRemoval();
+                undo.current?.focus(); // This button leaves, and the keyboard needs a place to go on from.
+              }}
+            />
+          )}
+          <p className="file" title={about}>
+            {about}
+          </p>
+        </div>
         <IconButton
           icon="fields"
           label="Fields panel"
+          tip="left"
           aria-pressed={props.hasPanel}
           onClick={() => props.onPanel(!props.hasPanel)}
         />
-        <ExportButton session={session} exported={state.exported} />
-        <CopyButtons diagram={diagram} />
       </div>
+      {byHand}
     </header>
   );
 }
 
-/** The same drawing as the icon of the page. */
-function Logo() {
+/** Whether what the author did is in the file. What the last change was is said apart. */
+function SaveState({ session, state: { trouble, pending } }: { session: Session; state: SessionState }) {
+  const [look, text] = trouble
+    ? (["stopped", "Not saving"] as const)
+    : pending.length > 0
+      ? (["saving", "Saving"] as const)
+      : session.hasUnsaved()
+        ? (["typing", "Not saved yet"] as const)
+        : (["saved", "Saved"] as const);
   return (
-    <svg className="logo" viewBox="0 0 32 32" role="img" aria-label="boxspec">
-      <path d="M4 7h10v8H4zM18 17h10v8H18zM9 15v6h7" />
-      <path className="head" d="M15 18l3.500 3-3.500 3z" />
-    </svg>
+    <p className={`save-state ${look}`} title={SAVE_HINTS[look]}>
+      {look === "saved" && <Icon name="done" />}
+      {text}
+    </p>
   );
 }
+
+const SAVE_HINTS = {
+  stopped: "The problem at the top has to be solved first",
+  saving: "The last change is on its way to the file",
+  typing: "Something typed is not in the file yet",
+  saved: "Everything is in the file. Each change is saved by itself",
+};
 
 /** The box that had the keyboard is gone, so this takes it, unless the author is already somewhere else. */
 function UndoRemoval({ onUndo }: { onUndo: () => void }) {

@@ -281,5 +281,5 @@ test("an empty diagram has nothing to export, and a stopped server is said", asy
   expect(Object.keys(filesIn(folder))).toEqual(["test.boxspec.json"]);
   await stop();
   await exportButton(page).click();
-  await result(page).getByText("boxspec is not running. Start it again in the terminal and open its new address.").waitFor();
+  await result(page).getByText("Open BoxSpec is not running. Start it again in the terminal and open its new address.").waitFor();
 });

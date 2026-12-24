@@ -12,6 +12,8 @@
 
 :root {
   color-scheme: light dark;
+  /* As thin as they can be, over whatever they are on. */
+  scrollbar-color: var(--scroll) transparent;
 
   /* Grounds, from the farthest to the closest. paint.ts has the first one too. */
   --canvas: light-dark(#f3f0ea, #171614);
@@ -30,6 +32,7 @@
   --line: light-dark(#e3ddd2, #3f3b35);
   /* What can be typed in or chosen must stand out from what is around it. */
   --control: light-dark(#8a8173, #8b8274);
+  --scroll: light-dark(#a89f90, #6b645a);
   --outline: light-dark(#6d6558, #a69d8f);
   /* Of a project, which is behind everything and must still be seen. */
   --frame: light-dark(#857b6b, #8f8677);
@@ -110,6 +113,15 @@
   --quick: 120ms ease-out;
 }
 
+/* What the author chose. Without a choice, it is the one of the computer. */
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}
+
 /* The kind of a box, for all that is about it. What is in a system goes with the kind that it is closest to. */
 .kind-api,
 .kind-endpoint {
@@ -161,6 +173,7 @@
 
 * {
   box-sizing: border-box;
+  scrollbar-width: thin;
 }
 
 body,
@@ -325,14 +338,14 @@ button:disabled {
 }
 
 /* Those that are a row, a place or a drawing lie flat. */
-:is(.icon-button, .group-toggle, .shape, .swatch, .zoom-level, .delete),
+:is(.icon-button, .group-toggle, .section-toggle, .shape, .swatch, .zoom-level),
 :is(.copy-group, .decisions li, .elsewhere) button {
   background: none;
   border-color: transparent;
   box-shadow: none;
 }
 
-:is(.icon-button, .group-toggle, .shape, .swatch, .zoom-level, .delete):active:enabled,
+:is(.icon-button, .group-toggle, .section-toggle, .shape, .swatch, .zoom-level):active:enabled,
 :is(.copy-group, .decisions li, .elsewhere) button:active:enabled {
   translate: none;
 }
@@ -518,10 +531,55 @@ textarea {
   width: min(1000px, calc(100vw - 48px));
 }
 
-.shortcuts > button {
+.close-dialog {
   position: absolute;
   top: var(--s6);
   right: var(--s7);
+}
+
+.how-to-begin {
+  width: min(560px, calc(100vw - 48px));
+}
+
+.how-to-begin ol {
+  display: grid;
+  gap: var(--s6);
+  margin: var(--s6) 0 0;
+  padding: 0;
+  counter-reset: step;
+  list-style: none;
+}
+
+.how-to-begin li {
+  position: relative;
+  padding-left: 40px;
+  counter-increment: step;
+}
+
+.how-to-begin li::before {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  color: var(--accent);
+  background: var(--accent-soft);
+  border-radius: var(--round-s);
+  font-weight: 700;
+  content: counter(step);
+}
+
+.how-to-begin h3 {
+  font-size: var(--text);
+  line-height: 26px;
+}
+
+.how-to-begin code {
+  padding: 1px var(--s1);
+  background: var(--raised);
+  border-radius: var(--round-xs);
 }
 
 .shortcuts table {

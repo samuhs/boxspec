@@ -37,7 +37,7 @@ test("the api refuses a call without the token, from another origin or for anoth
     const { status, body } = await call(url, attempt);
     expect({ status, body: JSON.parse(body) }, JSON.stringify(attempt)).toEqual({
       status: 403,
-      body: { message: "boxspec does not accept this address. Open the one that it shows in the terminal." },
+      body: { message: "Open BoxSpec does not accept this address. Open the one that it shows in the terminal." },
     });
   }
 });
@@ -205,7 +205,7 @@ test("author text is shown as text", async () => {
   await page.getByRole("button", { name: "Copy overview" }).click();
   expect(await page.getByRole("dialog").getByRole("textbox").inputValue()).toContain(`- Business note: ${attack}`);
   expect(await page.locator("img").count()).toBe(0);
-  expect(await page.title()).toBe("test.boxspec.json - boxspec");
+  expect(await page.title()).toBe("test.boxspec.json - Open BoxSpec");
 });
 
 test("nothing is requested outside 127.0.0.1", async () => {
