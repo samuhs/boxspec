@@ -3,6 +3,8 @@ import type {
   Database,
   Diagram,
   Endpoint,
+  Flow,
+  GenericShape,
   Queue,
   Relation,
   SharedResource,
@@ -10,6 +12,7 @@ import type {
   System,
   Tool,
 } from "./diagram.js";
+import { shorten } from "./text.js";
 
 export type Item = Endpoint | Component | Tool | Database | Queue;
 
@@ -51,6 +54,34 @@ export function resolveRelations(diagram: Diagram): ResolvedRelation[] {
     from: ends.get(relation.from)!,
     to: ends.get(relation.to)!,
   }));
+}
+
+/** One end of a flow: a shape, or anything that a relation can link. */
+export type FlowEnd = GenericShape | End;
+
+/** A flow with its two ends, instead of their ids. */
+export interface ResolvedFlow {
+  details: Flow;
+  from: FlowEnd;
+  to: FlowEnd;
+}
+
+export function isShape(end: FlowEnd): end is GenericShape {
+  return "shape" in end;
+}
+
+/** What a shape is called in a sentence: the start of its text. */
+export function shapeName({ text }: GenericShape): string {
+  return shorten(text);
+}
+
+export function resolveFlows(diagram: Diagram): ResolvedFlow[] {
+  const ends = new Map<string, FlowEnd>([
+    ...endsIn(diagram).map((end) => [endId(end), end] as const),
+    ...(diagram.shapes ?? []).map((shape) => [shape.id, shape] as const),
+  ]);
+  // The validation has already rejected ids that do not exist.
+  return (diagram.flows ?? []).map((flow) => ({ details: flow, from: ends.get(flow.from)!, to: ends.get(flow.to)! }));
 }
 
 export function endId({ element, item }: End): string {
