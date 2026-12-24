@@ -209,3 +209,92 @@ test("an export among many changes has all of one of them, and never half", asyn
   }
   expect(exports).toBeGreaterThan(5);
 });
+
+test("shapes are added, linked, changed, placed and removed, each time in its own part of the file", async () => {
+  const folder = tempFolder();
+  const items = [{ id: "create", type: "endpoint", name: "POST /orders" }];
+  const elements = [{ id: "shop", type: "system", name: "shop", items }, { id: "rates", type: "database", name: "rates" }];
+  const diagram = { formatVersion: 1, name: "Test", elements };
+  writeDiagram(folder, diagram);
+  const { apply, text, post, read } = await serve(folder, "test.boxspec.json");
+  const now = () => JSON.parse(text());
+  const long = "Valida o estoque de cada item do pedido e reserva\nse faltar, para";
+
+  expect(await apply({ op: "addShape", shape: "rectangle", text: long, from: "create" })).toMatchObject({
+    status: 200,
+    selected: { kind: "shape", id: "valida-o-estoque-de-cada-item" },
+    summary: `Added rectangle "${long}" after POST /orders.`,
+  });
+  expect(await apply({ op: "addShape", shape: "circle", text: "!!" })).toMatchObject({
+    selected: { kind: "shape", id: "circle" },
+    summary: 'Added circle "!!".',
+  });
+  const shapes = [
+    { id: "valida-o-estoque-de-cada-item", shape: "rectangle", text: long },
+    { id: "circle", shape: "circle", text: "!!" },
+  ];
+  const first = { id: "create-valida-o-estoque-de-cada-item", from: "create", to: "valida-o-estoque-de-cada-item" };
+  expect(now()).toEqual({ ...diagram, shapes, flows: [first] });
+
+  // What links two boxes depends on them.
+  expect(await apply({ op: "connect", from: "circle", to: "rates" })).toMatchObject({
+    selected: { kind: "flow", id: "circle-rates" },
+    summary: "Added flow !! -> rates.",
+  });
+  await apply({ op: "connect", from: "circle", to: "circle" });
+  expect((await apply({ op: "connect", from: "create", to: "rates" })).selected).toEqual({ kind: "relation", id: "create-rates" });
+
+  const flow = { kind: "flow", id: "circle-rates" };
+  expect((await apply({ op: "set", target: flow, field: "label", value: "sim" })).summary).toBe("Set label of flow !! -> rates to sim.");
+  expect((await apply({ op: "clear", target: flow, field: "label" })).summary).toBe("Cleared label of flow !! -> rates.");
+  const circle = { kind: "shape", id: "circle" };
+  expect((await apply({ op: "set", target: circle, field: "text", value: "fim\nmesmo" })).summary).toBe("Set text of shape !! to fim\nmesmo.");
+  expect((await apply({ op: "set", target: circle, field: "shape", value: "diamond" })).summary).toBe("Set shape of shape fim… to diamond.");
+  expect((await apply({ op: "place", layout: { circle: { x: 5, y: 6 }, shop: { x: 0, y: 0 } } })).status).toBe(200);
+  expect((await apply({ op: "place", layout: { circle: { x: 7, y: 8 } } })).summary).toBe("Moved shape fim… to 7, 8.");
+  expect(now()).toMatchObject({ shapes: [shapes[0], { id: "circle", shape: "diamond", text: "fim\nmesmo" }], layout: { circle: { x: 7, y: 8 } } });
+
+  // The flows go with either end, and the shapes stay.
+  const before = text();
+  expect((await apply({ op: "remove", target: circle })).summary).toBe("Removed shape fim… and 2 flows.");
+  expect(now()).toMatchObject({ shapes: [shapes[0]], flows: [first], layout: { shop: { x: 0, y: 0 } } });
+  expect(now().layout.circle).toBeUndefined();
+  await post("/api/undo", { revision: (await read()).revision });
+  expect(text()).toBe(before);
+  expect((await apply({ op: "remove", target: element("shop") })).summary).toBe("Removed system shop, 1 item, 1 relation and 1 flow.");
+  expect(now().shapes).toHaveLength(2);
+  expect((await apply({ op: "remove", target: flow })).summary).toBe("Removed flow fim… -> rates.");
+  expect(now().flows).toEqual([{ id: "circle-circle", from: "circle", to: "circle" }]);
+});
+
+test("a change to a shape or a flow that the diagram does not accept is refused in plain words", async () => {
+  const folder = tempFolder();
+  const elements = ["a", "b"].map((id) => ({ id, type: "system", name: id }));
+  const diagram = {
+    formatVersion: 1,
+    name: "Test",
+    elements,
+    shapes: [{ id: "s", shape: "circle", text: "começa" }],
+    flows: [{ id: "f", from: "a", to: "s" }],
+  };
+  writeDiagram(folder, diagram);
+  const { apply, text } = await serve(folder, "test.boxspec.json");
+  const before = text();
+  const set = (kind: string, id: string, field: string, value: unknown) => ({ op: "set", target: { kind, id }, field, value });
+  const refusals: [object, string][] = [
+    [set("shape", "s", "text", " "), "text of this shape: This is empty. Write a value."],
+    [set("shape", "s", "shape", "star"), "shape of começa: Unknown shape."],
+    [set("flow", "f", "label", "a\nb"), "label of this flow: This must be a single line."],
+    [set("flow", "f", "to", "b"), 'this flow: No end of this flow is a shape.'],
+    [set("shape", "gone", "text", "x"), 'No shape has the id "gone". It may have been removed.'],
+    [set("flow", "gone", "label", "x"), 'No flow has the id "gone". It may have been removed.'],
+    [{ op: "set", target: { kind: "diagram" }, field: "shapes", value: [] }, '"shapes" cannot be changed here.'],
+    [{ op: "clear", target: { kind: "diagram" }, field: "flows" }, '"flows" cannot be changed here.'],
+    [{ op: "addShape", shape: "star", text: "x" }, "shape of x: Unknown shape."],
+    [{ op: "addShape", shape: "circle", text: "x", from: "gone" }, 'No element has the id "gone". It may have been removed.'],
+  ];
+  for (const [operation, reason] of refusals) {
+    expect(await apply(operation)).toMatchObject({ status: 422, messages: [expect.stringContaining(reason)] });
+  }
+  expect(text()).toBe(before);
+});

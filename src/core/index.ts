@@ -1,4 +1,14 @@
-export { BOX_KINDS, emptyDiagram, valueOf, type Diagram, type SharedResource, type Status, type System } from "./diagram.js";
+export {
+  BOX_KINDS,
+  emptyDiagram,
+  SHAPE_FORMS,
+  valueOf,
+  type Diagram,
+  type GenericShape,
+  type SharedResource,
+  type Status,
+  type System,
+} from "./diagram.js";
 export { applyOperations, readOperations, type EditResult, type Operation, type Places, type Target } from "./edit.js";
 export { exportDiagram, OVERVIEW_FILE, SYSTEMS_FOLDER, type ExportFile } from "./export.js";
 export { fileName } from "./file-name.js";
@@ -10,12 +20,19 @@ export { interpretQuickText, type QuickText } from "./quick-text.js";
 export {
   elementStatus,
   endName,
+  flowEndName,
+  flowTitle,
   isContract,
+  isShape,
   isSystem,
   itemStatus,
   relationTitle,
+  resolveFlows,
   resolveRelations,
+  shapeName,
   type End,
+  type FlowEnd,
   type Item,
+  type ResolvedFlow,
   type ResolvedRelation,
 } from "./resolved-diagram.js";

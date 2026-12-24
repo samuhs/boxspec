@@ -2,7 +2,20 @@ import { BOX_KINDS, isNotApplicable, type Diagram, type Field, type NotApplicabl
 import { applyOperations, type Operation, type Target } from "./edit.js";
 import { parseDiagram } from "./parse.js";
 import { isSameRequirement } from "./requirement-name.js";
-import { endId, endName, endsIn, isContract, isSystem, relationTitle, resolveRelations, type End, type Item } from "./resolved-diagram.js";
+import {
+  endId,
+  endName,
+  endsIn,
+  flowTitle,
+  isContract,
+  isSystem,
+  relationTitle,
+  resolveFlows,
+  resolveRelations,
+  shapeName,
+  type End,
+  type Item,
+} from "./resolved-diagram.js";
 
 export type QuickText =
   /** `summary` says what the line will do. `suggestions` are whole lines, or the start of one. */
@@ -25,8 +38,13 @@ const KINDS = {
   "shared database": "a shared database",
   "shared queue": "a shared queue",
   relation: "a relation",
+  shape: "a shape",
+  flow: "a flow",
 };
 type Kind = keyof typeof KINDS;
+const ALL_KINDS = Object.keys(KINDS) as Kind[];
+/** The author describes them. The others are only drawn. */
+const WITH_NOTES: Kind[] = ALL_KINDS.filter((kind) => kind !== "shape" && kind !== "flow");
 
 /** What a line is about. */
 interface Subject {
@@ -85,7 +103,7 @@ const WORDS: Record<string, Word> = {
   req: { takesName: true, on: ["system", "endpoint"], read: readRequirement },
   status: {
     ...replacing("status", (value) => value.toLowerCase()),
-    on: (Object.keys(KINDS) as Kind[]).filter((kind) => kind !== "drawing" && kind !== "relation"),
+    on: WITH_NOTES.filter((kind) => kind !== "drawing" && kind !== "relation"),
     options: () => ["build", "change", "existing"],
   },
   protocol: { ...replacing("protocol", textIn), acceptsNotApplicable: true, on: ["relation"] },
@@ -99,9 +117,10 @@ const WORDS: Record<string, Word> = {
     read: (subject, value) => append(subject, "scenarios", shown(value), `Add case to ${subject.name}`),
   },
   note: {
-    on: Object.keys(KINDS) as Kind[],
+    on: WITH_NOTES,
     read: (subject, value) => append(subject, "notes", shown(value), `Add note to ${subject.name}`),
   },
+  label: { ...replacing("label", textIn), on: ["flow"] },
 };
 
 /** What a line typed by the author does to `target`. The rules are fixed: nothing in it is guessed. */
@@ -129,6 +148,16 @@ function findSubject(source: string, target: Target): Subject {
     if (!relation) throw new Refusal(GONE);
     return { target, kind: "relation", name: relationTitle(relation), fields: relation.details, diagram };
   }
+  if (target.kind === "flow") {
+    const flow = resolveFlows(diagram).find(({ details }) => details.id === target.id);
+    if (!flow) throw new Refusal(GONE);
+    return { target, kind: "flow", name: flowTitle(flow), fields: flow.details, diagram };
+  }
+  if (target.kind === "shape") {
+    const shape = diagram.shapes?.find(({ id }) => id === target.id);
+    if (!shape) throw new Refusal(GONE);
+    return { target, kind: "shape", name: shapeName(shape), fields: shape, diagram };
+  }
   if (target.kind === "diagram") {
     return { target, kind: "drawing", name: "the diagram", fields: diagram, diagram };
   }
@@ -148,7 +177,10 @@ const GONE = "What this line is about is no longer in the diagram.";
 function read(subject: Subject, line: string): Change {
   if (line === "") throw new Refusal(`Type what to do to ${subject.name}.`);
   if (line.startsWith(ARROW)) return link(subject, line.slice(ARROW.length).trim());
+  const step = STEP.exec(line);
+  if (step) return addStep(subject, step[1]!.trim());
   if (line.startsWith("?")) {
+    if (!WITH_NOTES.includes(subject.kind)) throw misplaced("?", WITH_NOTES, subject);
     const question = line.slice(1).trim();
     if (!question) throw new Refusal('Write the question after "?".');
     return append(subject, "questions", question, `Add question about ${subject.name}`);
@@ -158,7 +190,7 @@ function read(subject: Subject, line: string): Change {
   // "note" is reserved, but not "note taker", because no name comes after it.
   const known = findWord(word);
   if (known && (known.takesName || rest === "")) {
-    if (!known.on.includes(subject.kind)) throw misplaced(word, known, subject);
+    if (!known.on.includes(subject.kind)) throw misplaced(word, known.on, subject);
     const refusal = known.refusal?.(subject);
     if (refusal) throw new Refusal(refusal);
     if (known.standsAlone && line !== word) throw new Refusal(`Write only "${word}".`);
@@ -173,15 +205,16 @@ function read(subject: Subject, line: string): Change {
   if (subject.kind !== "drawing" && subject.kind !== "system") {
     const words = startsIn(subject).map((start) => start.trim());
     const last = words.pop()!;
-    throw new Refusal(`${capitalize(KINDS[subject.kind])} takes only lines that start with ${words.join(", ")} or ${last}.`);
+    const starts = words.length > 0 ? `${words.join(", ")} or ${last}` : last;
+    throw new Refusal(`${capitalize(KINDS[subject.kind])} takes only lines that start with ${starts}.`);
   }
   return readName(subject, line);
 }
 
-function misplaced(word: string, { on }: Word, { kind, name }: Subject): Refusal {
+function misplaced(word: string, on: Kind[], { kind, name }: Subject): Refusal {
   // "a database" says enough for a shared one too.
   const places = on.filter((place) => !on.some((other) => place === `shared ${other}`));
-  // Only "status" is for every kind of box.
+  // More than that is for every kind of box.
   const allowed = places.length > 3 ? "a box" : places.map((place) => KINDS[place]).join(" or ");
   const actual = kind === "drawing" ? "this line is about the drawing" : `${name} is ${KINDS[kind]}`;
   return new Refusal(`"${word}" is for ${allowed}, and ${actual}.`);
@@ -232,42 +265,78 @@ function split(line: string): { head: string; word: string; rest: string; value:
   return { head, word, rest: head.slice(word.length).trim(), value: line.slice(colon + 1).trim() };
 }
 
-// Relations
+// Shapes
+
+/** All that comes after it is the text of the step, so that it can have a ":". */
+const STEP = /^step(?![^\s:]):?(.*)$/s;
+
+/** A new shape after a box or another shape. */
+function addStep(subject: Subject, text: string): Change {
+  const { target, name } = subject;
+  if (!canStartFlow(target)) throw misplaced("step", BOXES, subject);
+  if (!text) throw new Refusal('Write the text of the step after "step", such as "step valida estoque".');
+  return {
+    operations: [{ op: "addShape", shape: "rectangle", text, from: target.id }],
+    summary: `Add step ${text} after ${name}`,
+  };
+}
+
+const BOXES = ALL_KINDS.filter((kind) => kind !== "drawing" && kind !== "relation" && kind !== "flow");
+
+/** Whether an arrow can leave it, whatever is at the other end. */
+function canStartFlow(target: Target): target is Extract<Target, { kind: "element" | "shape" }> {
+  return target.kind === "element" || target.kind === "shape";
+}
+
+// Relations and flows
 
 const ARROW = "->";
 
-/** The other end of a relation, as the author can write it. */
+/** The other end of a relation or flow, as the author can write it. */
 interface Destination {
   id: string;
   name: string;
   /** Its name and, if another box has the same one, its id. */
   label: string;
+  isShape: boolean;
 }
 
 /** Everything in the diagram. What starts the relation is there too, because it can have the name of another box. */
 function destinationsIn(diagram: Diagram): Destination[] {
-  const boxes = endsIn(diagram).map((end) => ({ id: endId(end), name: tidyName(endName(end)) }));
-  return boxes.map(({ id, name }) => {
-    const hasTwin = boxes.some((other) => other.id !== id && other.name === name);
-    return { id, name, label: hasTwin ? `${name} (id ${id})` : name };
-  });
+  const elements = endsIn(diagram).map((end) => ({ id: endId(end), name: tidyName(endName(end)), short: undefined }));
+  const shapes = (diagram.shapes ?? []).map((shape) => ({
+    id: shape.id,
+    name: tidyName(shape.text),
+    short: tidyName(shapeName(shape)),
+  }));
+  const boxes = [...elements, ...shapes].map((box) => ({ ...box, shown: box.short ?? box.name }));
+  const times = new Map<string, number>();
+  for (const { shown } of boxes) times.set(shown, (times.get(shown) ?? 0) + 1);
+  return boxes.map(({ id, name, short, shown }) => ({
+    id,
+    name,
+    label: times.get(shown)! > 1 ? `${shown} (id ${id})` : shown,
+    isShape: short !== undefined,
+  }));
 }
 
 function link({ target, kind, name, diagram }: Subject, wanted: string): Change {
-  if (target.kind !== "element") {
-    const actual = kind === "drawing" ? "this line is about the drawing" : `${name} is a relation`;
+  if (!canStartFlow(target)) {
+    const actual = kind === "drawing" ? "this line is about the drawing" : `${name} is ${KINDS[kind]}`;
     throw new Refusal(`"${ARROW}" is for a box, and ${actual}. Select where the relation starts first.`);
   }
   const all = destinationsIn(diagram);
   const origin = all.find(({ id }) => id === target.id)!;
   const others = all.filter((other) => other !== origin);
   if (others.length === 0) throw new Refusal("There is no other box to link to yet. Create it first.");
-  if (!wanted) throw new Refusal(`Write where the relation goes after "${ARROW}", such as "${ARROW} ${others[0]!.label}".`);
+  if (!wanted) throw new Refusal(`Write where the ${origin.isShape ? "flow" : "relation"} goes after "${ARROW}", such as "${ARROW} ${others[0]!.label}".`);
   const destination = findDestination(all, origin, tidyName(wanted));
-  const isRepeated = diagram.relations?.some(({ from, to }) => from === origin.id && to === destination.id);
+  const what = origin.isShape || destination.isShape ? "flow" : "relation";
+  const links = what === "flow" ? diagram.flows : diagram.relations;
+  const isRepeated = links?.some(({ from, to }) => from === origin.id && to === destination.id);
   return {
     operations: [{ op: "connect", from: origin.id, to: destination.id }],
-    summary: `Add ${isRepeated ? "another " : ""}relation ${origin.label} -> ${destination.label}`,
+    summary: `Add ${isRepeated ? "another " : ""}${what} ${origin.label} -> ${destination.label}`,
   };
 }
 
@@ -284,7 +353,7 @@ function findDestination(all: Destination[], origin: Destination, wanted: string
     throw new Refusal(`${found.length} boxes are named ${wanted}. Choose one: ${choices}.`);
   }
   if (found[0] === origin) {
-    throw new Refusal(`A relation links two boxes, and this one would go from ${origin.label} to itself.`);
+    throw new Refusal(`A ${origin.isShape ? "flow" : "relation"} links two boxes, and this one would go from ${origin.label} to itself.`);
   }
   if (found[0]) return found[0];
   const others = all.filter(isOther);
@@ -477,7 +546,11 @@ function startsIn(subject: Subject): string[] {
   const words = Object.entries(WORDS)
     .filter(([, { on, refusal }]) => on.includes(subject.kind) && !refusal?.(subject))
     .map(([word, { takesName, standsAlone }]) => (standsAlone ? word : takesName ? `${word} ` : `${word}: `));
-  return [...words, ...(subject.target.kind === "element" ? [`${ARROW} `] : []), "? "];
+  return [
+    ...words,
+    ...(canStartFlow(subject.target) ? ["step ", `${ARROW} `] : []),
+    ...(WITH_NOTES.includes(subject.kind) ? ["? "] : []),
+  ];
 }
 
 function suggest(subject: Subject, typed: string): string[] {
@@ -496,7 +569,7 @@ function suggest(subject: Subject, typed: string): string[] {
 
 /** Whole lines. The one that is already typed is left out. */
 function suggestDestinations({ target, diagram }: Subject, typed: string): string[] {
-  if (target.kind !== "element") return [];
+  if (!canStartFlow(target)) return [];
   const wanted = tidyName(typed.slice(ARROW.length));
   const all = destinationsIn(diagram);
   const origin = all.find(({ id }) => id === target.id)!;
