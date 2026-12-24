@@ -75,6 +75,14 @@ export function shapeName({ text }: GenericShape): string {
   return shorten(text);
 }
 
+export function flowEndName(end: FlowEnd): string {
+  return isShape(end) ? shapeName(end) : endName(end);
+}
+
+export function flowTitle({ from, to }: ResolvedFlow): string {
+  return `${flowEndName(from)} -> ${flowEndName(to)}`;
+}
+
 export function resolveFlows(diagram: Diagram): ResolvedFlow[] {
   const ends = new Map<string, FlowEnd>([
     ...endsIn(diagram).map((end) => [endId(end), end] as const),
