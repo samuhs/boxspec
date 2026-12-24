@@ -5,6 +5,7 @@ import type {
   Endpoint,
   Flow,
   GenericShape,
+  Project,
   Queue,
   Relation,
   SharedResource,
@@ -110,6 +111,11 @@ export function isContract({ from, to }: ResolvedRelation): boolean {
 
 export function isDatabaseOrQueue(item: Item): item is Database | Queue {
   return item.type === "database" || item.type === "queue";
+}
+
+/** The one that a system, a shared resource or a shape says that it is in. */
+export function projectOf(diagram: Diagram, { project }: System | SharedResource | GenericShape): Project | undefined {
+  return diagram.projects?.find(({ id }) => id === project);
 }
 
 /** For itself and for the shared resources it owns. */

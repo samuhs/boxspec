@@ -5,6 +5,7 @@ import {
   endName,
   endsIn,
   isShape,
+  projectOf,
   resolveFlows,
   shapeName,
   type End,
@@ -18,6 +19,7 @@ import { fenced, renderText } from "./text.js";
  * number of flows, is a step of the logic of that element. The others are notes of the drawing.
  */
 export class Logic {
+  readonly #diagram: Diagram;
   readonly #shapes: GenericShape[];
   /** The flows that leave each shape or element, by its id. */
   readonly #exits = new Map<string, ResolvedFlow[]>();
@@ -29,6 +31,7 @@ export class Logic {
   readonly #targets = new Set<GenericShape>();
 
   constructor(diagram: Diagram) {
+    this.#diagram = diagram;
     this.#shapes = diagram.shapes ?? [];
     const flows = resolveFlows(diagram);
     for (const flow of flows) append(this.#exits, idOf(flow.from), flow);
@@ -114,7 +117,10 @@ export class Logic {
       places.set(to, place);
       const { reached, next } = this.#after(to, origin);
       const names = reached.map((end) => this.#nameIn(origin, end)).join("; ");
-      lines.push(...writeText(start, to.text, names && `-> ${names}`, indentation + " ".repeat(marker.length)));
+      // The section of an element already says the project.
+      const project = origin ? undefined : projectOf(this.#diagram, to);
+      const end = [...(project ? [`(Project: ${project.name})`] : []), ...(names ? [`-> ${names}`] : [])].join(" ");
+      lines.push(...writeText(start, to.text, end, indentation + " ".repeat(marker.length)));
       return next;
     };
     const writeRow = (first: ResolvedFlow, place: string, indentation: string, isAfterLabel: boolean) => {
