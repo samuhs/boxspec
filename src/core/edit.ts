@@ -344,7 +344,13 @@ function place(diagram: Diagram, places: Places): Done {
     return `${collapsed ? "Collapsed" : "Expanded"} ${name}.`;
   });
   diagram.layout = Object.fromEntries(saved);
-  return { summary: summaries.length === 1 ? summaries[0]! : `Saved the place of ${summaries.length} boxes.` };
+  if (summaries.length === 1) return { summary: summaries[0]! };
+  const boxes = Object.keys(places).filter((id) => !diagram.projects?.some((project) => project.id === id)).length;
+  const parts = [
+    ...(boxes === 0 ? [] : [boxes === 1 ? "1 box" : `${boxes} boxes`]),
+    ...count(summaries.length - boxes, "project"),
+  ];
+  return { summary: `Saved the place of ${inWords(parts)}.` };
 }
 
 type Element = Diagram["elements"][number] | Item;
