@@ -118,7 +118,7 @@ Open BoxSpec runs on your computer. The server accepts connections only from `12
 
 ## Status
 
-The project is in development, and the format may still change. The version in this repository is `0.0.0`. The screen has been tested in Chromium; tests on Safari, Firefox and touch screens are still missing. The next planned step is an MCP server, so that agents can read and edit the drawing directly. See [ROADMAP.md](ROADMAP.md).
+The project is in development, and the format may still change. The version in this repository is `0.1.0`. The screen has been tested in Chromium; tests on Safari, Firefox and touch screens are still missing. The next planned step is an MCP server, so that agents can read and edit the drawing directly. See [ROADMAP.md](ROADMAP.md).
 
 ## Develop
 
