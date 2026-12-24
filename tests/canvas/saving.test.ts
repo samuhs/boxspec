@@ -379,7 +379,7 @@ test("moving one box keeps the others where they were", async () => {
   const queue = "Shared queue events, build";
   const places = async () => [await box(page, ORDERS).boundingBox(), await box(page, queue).boundingBox()];
   const before = await places();
-  await drag(page, STOCK, 40, 120);
+  await drag(page, STOCK, 40, 60); // Still in the frame of its project.
   await status(page, /^Moved system stock-api to \d+, \d+\. Saved the place of 3 boxes and 2 projects\.$/);
   expect(await places()).toEqual(before);
   expect(Object.keys(JSON.parse(ordersIn(folder)).layout).sort()).toEqual(["2024", "estoque", "loja", "orders-api", "stock-api"]);
