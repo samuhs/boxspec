@@ -396,7 +396,7 @@ test("a project created from a box goes around it, and one without a box is empt
   await page.keyboard.type("Loja");
   await page.keyboard.press("Enter");
   await box(page, "Project Loja, 1 box").waitFor();
-  expect(membersIn(folder)).toEqual({ shop: "project" });
+  await expect.poll(() => membersIn(folder)).toEqual({ shop: "project" });
 
   await line(page).press("Escape");
   await line(page, "Quick text for the drawing").waitFor();
