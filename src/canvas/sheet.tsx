@@ -112,7 +112,7 @@ function OpenSheet({ diagram, file, session }: Props) {
   }, []);
   const link = (from: string, to: string) => {
     changeMode("select");
-    const result = edit({ act: "link", from, to }, { takesFocus: true });
+    const result = edit([{ op: "connect", from, to }], { takesFocus: true });
     if (!result.ok && result.messages.length > 0) setRefusal(result.messages.join(" "));
   };
   /** A click on a box or on nothing, or Enter in a box. */
