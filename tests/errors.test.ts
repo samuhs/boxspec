@@ -172,7 +172,8 @@ test.each([[[]], [["publish", "a.json"]], [["validate"]], [["open"]], [["open", 
     expect(boxspec(tempFolder(), ...args)).toEqual({
       status: 1,
       stdout: "",
-      stderr: "Usage:\n  boxspec validate <diagram>\n  boxspec export <diagram>\n  boxspec open <diagram>\n",
+      stderr:
+        "Usage:\n  boxspec validate <diagram>\n  boxspec export <diagram>\n  boxspec export <diagram> --format agent-compact\n  boxspec open <diagram>\n",
     });
   },
 );

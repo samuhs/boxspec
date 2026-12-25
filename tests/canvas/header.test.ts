@@ -2,7 +2,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Page } from "playwright";
 import { expect, test } from "vitest";
-import { filesIn, ordersExample, ordersFolder } from "../cli.js";
+import { defaultOrdersExport, filesIn, ordersExample, ordersFolder } from "../cli.js";
 import { drawingFitted, newPage, openCanvas, serveCanvas } from "./canvas.js";
 
 const box = (page: Page, name: string) => page.getByRole("group", { name, exact: true });
@@ -137,7 +137,7 @@ test("the menus do the same as the buttons and the keys", async () => {
   await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
   await choose(page, "File", "overview");
   await status(page, "Copied overview.");
-  const exported = filesIn(join(ordersExample, "export"));
+  const exported = defaultOrdersExport();
   expect(await page.evaluate("navigator.clipboard.readText()")).toBe(exported["overview.md"]);
   await choose(page, "File", "Export files");
   await page.getByRole("region", { name: "Export" }).getByRole("heading").waitFor();
