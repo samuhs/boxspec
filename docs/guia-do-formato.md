@@ -26,9 +26,16 @@ npm run build
 ```sh
 node dist/cli/main.js validate examples/orders/orders.boxspec.json
 node dist/cli/main.js export examples/orders/orders.boxspec.json
+node dist/cli/main.js export examples/orders/orders.boxspec.json --format agent-compact
 ```
 
-O export tem uma visão geral (`overview.md`), um arquivo por system a construir ou alterar (`systems/`) e, se houver uma relation entre systems ou com um shared resource, o texto para testar a integração (`integration.md`). Só este último mostra os `scenarios`.
+O export padrão tem uma visão geral (`overview.md`), um arquivo por system a construir ou alterar (`systems/`) e, se houver uma relation entre systems ou com um shared resource, o texto para testar a integração (`integration.md`). Só este último mostra os `scenarios`.
+
+`--format agent-compact` grava um único arquivo, `export/agent-compact.md`, para um agente. O contrato de cada endpoint (entrada, saída, erros, autenticação, requisitos e campos livres) aparece uma vez, no system dono. As integrações resolvem `relation.to` pelo `id` e só apontam para esse contrato, sem repetir campos. Relations e open decisions também aparecem uma vez. Os metadados ficam em linhas compactas, com `|`, sem perder nome, tipo, obrigatoriedade ou nota.
+
+Nesse arquivo, cada endpoint ganha um exemplo de pedido e resposta, com valores tirados do tipo de cada campo ou do primeiro valor listado na nota, e cenários Given/When/Then tirados de `authentication`, `errors`, `input[].note` e da lógica dos flows. Os `scenarios` escritos na relation são copiados como estão.
+
+O aviso do topo passa a ser `For Open decisions, follow the policy at the end.` No fim de `## Open decisions` há uma política fixa, igual em qualquer projeto: se não houver resposta, o agente assume a opção mais simples compatível com o desenho e registra a suposição, em vez de perguntar. Os itens da lista não mudam. O formato padrão continua o mesmo, com o aviso `Ask only about "Open decisions".`
 
 ## Ver, copiar e editar no navegador
 
@@ -393,7 +400,7 @@ O exemplo de pedidos e estoque não tem estes elementos:
 
 ## Open decisions
 
-Uma open decision é algo importante que o diagram ainda não define. `validate` lista todas, e o export as repete em `## Open decisions`. Elas não impedem o export. Um campo pode estar em três situações:
+Uma open decision é algo importante que o diagram ainda não define. `validate` lista todas, e o export as repete em `## Open decisions`. Elas não impedem o export. No formato padrão, o agente deve perguntar só sobre essa lista. No `agent-compact`, se ninguém responder, o agente assume a opção mais simples compatível com o desenho e registra a suposição; a lista continua no arquivo para essa conferência. Um campo pode estar em três situações:
 
 - **Decidido:** tem um valor.
 - **Não se aplica:** `{ "notApplicable": true }` no lugar do valor. O autor decidiu que o campo não existe ali, como a autenticação de um `GET /health`. `notApplicable` só aceita `true`; para voltar atrás, troque o objeto pelo valor do campo.

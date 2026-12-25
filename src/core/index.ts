@@ -13,6 +13,12 @@ export {
   type System,
 } from "./diagram.js";
 export { applyOperations, idOfNew, readOperations, type Adding, type CreatedTarget, type EditResult, type Operation, type Places, type StyleChange, type Target } from "./edit.js";
+export {
+  AGENT_COMPACT_FILE,
+  AGENT_COMPACT_HEADER,
+  OPEN_DECISIONS_POLICY,
+  exportAgentCompact,
+} from "./agent-compact.js";
 export { exportDiagram, OVERVIEW_FILE, SYSTEMS_FOLDER, type ExportFile } from "./export.js";
 export { fileName } from "./file-name.js";
 export { endAt, everythingIn, findById, isArrow, nameOf, resolveRelation, typeOf, type Identified } from "./identified.js";
