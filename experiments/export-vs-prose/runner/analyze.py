@@ -208,6 +208,8 @@ def main() -> int:
     rows: list[dict[str, Any]] = []
     for f in sorted(RAW_DIR.glob("*.json")):
         d = json.loads(f.read_text(encoding="utf-8"))
+        if d.get("input") not in {"A", "B", "C"}:
+            continue
         u = extract_agent_metrics(d.get("agent_rounds", []))
         ru = extract_responder_metrics(d.get("responder_rounds", []))
         acc = d["acceptance_summary"]

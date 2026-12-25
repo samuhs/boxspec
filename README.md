@@ -32,7 +32,9 @@ A hand-written prose spec carrying exactly the same information (737 words, chec
 
 Values are acceptance tests passed, mean ± sd, out of 15.
 
-To reproduce the pilot, see [`experiments/export-vs-prose/README.md`](experiments/export-vs-prose/README.md). A follow-up experiment with a revised export is in progress.
+A hand-crafted prototype of a revised export reached **15/15** in all 9 runs (135/135 tests) with zero clarifying questions. Against equal-information prose, fidelity was **+0.44** tests (95% CI **[+0.11, +0.78]**; prose B 14.56/15 with 1.22 questions/run). Against the current export, questions fell by **−1.89** (CI **[−3.33, −0.56]**). This is a prototype; the exporter change is proposed. Token cost was not lower: C2−B **−5.7k** tokens, CI **[−84.6k, +65.3k]**; post hoc without the B outlier, C2 costs more.
+
+To reproduce the pilot, see [`experiments/export-vs-prose/README.md`](experiments/export-vs-prose/README.md).
 
 ## Works with your agent workflow
 

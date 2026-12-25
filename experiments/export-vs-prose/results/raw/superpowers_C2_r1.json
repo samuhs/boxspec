@@ -1,0 +1,143 @@
+{
+  "run_id": "superpowers_C2_r1",
+  "order": 3,
+  "flow": "superpowers",
+  "input": "C2",
+  "rep": 1,
+  "model": "claude-opus-5-6",
+  "concurrent": true,
+  "worker_id": 2,
+  "ports": {
+    "orders": 8280,
+    "stock": 8281,
+    "mock": 18890,
+    "dead": 19001
+  },
+  "started_at": "2026-12-25T03:05:50.734579+00:00",
+  "finished_at": "2026-12-25T03:09:26.079296+00:00",
+  "session_id": "0c073827-a7ba-413a-9c9e-7a6598b0632f",
+  "is_error": false,
+  "hit_max_turns": false,
+  "hit_timeout": false,
+  "rate_limited_events": 0,
+  "questions_count": 0,
+  "resume_rounds": 0,
+  "acceptance_summary": {
+    "startup_ok": true,
+    "passed": 15,
+    "total": 15,
+    "score": 1.0
+  },
+  "agent_rounds": [
+    {
+      "round": 0,
+      "timestamp": "2026-12-25T03:09:20.735724+00:00",
+      "hit_timeout": false,
+      "returncode": 0,
+      "payload": {
+        "duration_api_ms": 170243,
+        "stop_reason": "end_turn",
+        "session_id": "0c073827-a7ba-413a-9c9e-7a6598b0632f",
+        "total_cost_usd": 0.9501354,
+        "usage": {
+          "input_tokens": 14,
+          "cache_creation_input_tokens": 52560,
+          "cache_read_input_tokens": 228597,
+          "output_tokens": 24194,
+          "output_tokens_details": {
+            "thinking_tokens": 5626
+          },
+          "server_tool_use": {
+            "web_search_requests": 0,
+            "web_fetch_requests": 0
+          },
+          "service_tier": "standard",
+          "cache_creation": {
+            "ephemeral_1h_input_tokens": 52560,
+            "ephemeral_5m_input_tokens": 0
+          },
+          "inference_geo": "global",
+          "iterations": [
+            {
+              "input_tokens": 2,
+              "output_tokens": 747,
+              "cache_read_input_tokens": 62114,
+              "cache_creation_input_tokens": 2230,
+              "cache_creation": {
+                "ephemeral_5m_input_tokens": 0,
+                "ephemeral_1h_input_tokens": 2230
+              },
+              "type": "message"
+            }
+          ],
+          "speed": "standard",
+          "fallback_credit": null
+        },
+        "modelUsage": {
+          "claude-opus-5-6": {
+            "inputTokens": 14,
+            "outputTokens": 24194,
+            "cacheReadInputTokens": 228597,
+            "cacheCreationInputTokens": 52560,
+            "webSearchRequests": 0,
+            "costUSD": 0.9501354,
+            "contextWindow": 1000000,
+            "maxOutputTokens": 128000,
+            "thinkingTokens": 5626,
+            "cacheCreationEphemeral5mInputTokens": 0,
+            "cacheCreationEphemeral1hInputTokens": 52560,
+            "canonicalModel": "claude-opus-5-6",
+            "provider": "firstParty",
+            "costBasis": "list"
+          }
+        },
+        "permission_denials": [],
+        "terminal_reason": "completed",
+        "fast_mode_state": "off",
+        "fast_mode_disabled_reason": "sdk_opt_in_required",
+        "subagent_stats": {
+          "spawned": 0,
+          "requested": {
+            "background": 0,
+            "foreground": 0,
+            "unset": 0
+          },
+          "started_in_background": 0,
+          "max_depth": 0,
+          "spawned_by_subagents": 0,
+          "completed": 0,
+          "failed": 0,
+          "killed": {
+            "parent": 0,
+            "user": 0,
+            "system": 0
+          },
+          "refused": {
+            "depth_limit": 0,
+            "concurrency_limit": 0,
+            "budget": 0
+          },
+          "by_type": {}
+        },
+        "safety_stops": 0,
+        "is_error": false,
+        "num_turns": 10,
+        "subtype": "success",
+        "api_error_status": null,
+        "result": "Both services are built and start with `./start.sh`. The Python and Go tests pass, and so does an end-to-end run on the default ports and on the 8280/8281 ports preset in this shell. That run covered:\n\n- **Orders:** creating one and reading it back, plus the 409, 422 and 503 cases.\n- **Restock webhook:** the notice reached `orders-api`.\n- **Outage:** `orders-api` keeps answering, with 503, when `stock-api` is killed.\n- **Shutdown:** SIGTERM and SIGINT both stop everything cleanly, and no servers are left running.\n\n**Open decisions, settled with the simplest option**\n- **`GET /orders/{order_id}` errors:** 404 for an unknown order and 401 for a bad token.\n- **Webhook destination:** `stock-api` calls a new `POST /webhooks/stock` on `orders-api`, which only logs the notice.\n- **Webhook failure:** it tries once with a 1 s timeout, then logs the failure and drops the notice.\n- **Cancelled orders:** yes, these also trigger a notice. Any change from zero to positive stock counts.\n\n**Check before production**\n- **No price source:** the spec doesn't say where prices come from, so every unit costs a placeholder 100.00 (`UNIT_PRICE_CENTS`).\n- **Overselling is still possible:** `stock-api` only lets `orders-api` read stock, so an order doesn't reserve anything. Two orders can sell the same unit, which undercuts the goal of never promising a product that doesn't exist.\n- **Unknown coupons are ignored:** the order goes through at full price. `promo` is seeded at 10% off.\n- **Any valid token can read any order:** the spec doesn't define who owns an order.\n- **`stock-db` columns are assumed:** I used `sku` and `quantity`, so check the queries against the real MySQL tables.\n\nThe README covers how to run it, how SQLite maps to PostgreSQL and MySQL, and the full list of assumptions. Nothing is committed yet.\n\nIn my first test run I stopped `stock-api` with `pkill -f bin/stock-api`, which matches by name. If you had another copy of this project running under the same user, it may have been stopped too.",
+        "ttft_ms": 1314,
+        "type": "result",
+        "duration_ms": 209443,
+        "uuid": "e26d164a-e6c6-44ec-894a-593ec67d6723",
+        "ttft_stream_ms": 722,
+        "time_to_request_ms": 108,
+        "first_content_frame_ms": 722,
+        "queued_turn_count": 0,
+        "result_index": 0
+      },
+      "stderr_tail": "",
+      "stdout_tail": ""
+    }
+  ],
+  "responder_rounds": []
+}

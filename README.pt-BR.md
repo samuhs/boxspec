@@ -32,7 +32,9 @@ Uma especificação em prosa escrita à mão com exatamente a mesma informação
 
 Os valores são testes de aceite aprovados, média ± dp, de 15.
 
-Para reproduzir o piloto, veja [`experiments/export-vs-prose/README.md`](experiments/export-vs-prose/README.md). Um experimento seguinte, com um export revisado, está em andamento.
+Um protótipo feito à mão de um export revisado chegou a **15/15** nas 9 rodadas (135/135 testes), com zero perguntas de clarificação. Contra a prosa com a mesma informação, a fidelidade foi **+0,44** testes (IC 95% **[+0,11; +0,78]**; prosa B 14,56/15 com 1,22 perguntas por rodada). Contra o export atual, as perguntas caíram **−1,89** (IC **[−3,33; −0,56]**). Isto é um protótipo; a mudança no exportador está proposta. O custo em tokens não foi menor: C2−B **−5,7 mil** tokens, IC **[−84,6 mil; +65,3 mil]**; na análise post hoc sem o outlier de B, C2 custa mais.
+
+Para reproduzir o piloto, veja [`experiments/export-vs-prose/README.md`](experiments/export-vs-prose/README.md).
 
 ## Funciona com o fluxo do seu agente
 

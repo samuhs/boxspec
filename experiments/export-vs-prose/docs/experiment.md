@@ -142,3 +142,100 @@ Preenchido em 2026-12-24, após as 27 rodadas (27/27 concluídas, nenhuma com er
 - `analyze.py` usa seeds inteiras fixas derivadas de `20261224` (os offsets da análise original com `PYTHONHASHSEED=0` estão congelados no script), para os ICs se reproduzirem sem `PYTHONHASHSEED`.
 - Um único desenho (`examples/orders`) e um único modelo.
 - Busca por `sk-ant-` seguido de token: nenhum arquivo com segredo.
+
+## 8. Experimento 2 (C2) — Export Revisado vs Texto Equivalente
+
+> **Status:** Pré-registrado antes de qualquer execução de `C2`.
+> **Data:** 2026-12-25 (America/Sao_Paulo, UTC-3)
+> **Motivação:** No piloto (Seção 7), `C` ficou bem acima de `A` em fidelidade (14,78 vs 9,44 /15), mas não demonstrou economia robusta de tokens contra `B` (média −15,8k, IC 95% [−91,2k; +40,0k], dependente do outlier `pstack_B_r3`) e gerou mais perguntas (1,89 vs 1,22), com 57,5% mais caracteres que `B` devido à repetição de contratos entre arquivos.
+
+### 8.1 Intervenção (`C2`)
+- **Artefato:** `inputs/C2.md` (651 palavras, 4.310 chars / 4.330 bytes, 72 linhas — **−42,0% palavras vs `C`** e **−11,7% palavras vs `B`**), derivado exclusivamente de `boxspec/examples/orders/orders.boxspec.json` e do export `C`, sem consultar `acceptance/run_acceptance.py` nem `inputs/equivalence-checklist.md` durante a redação.
+- **Mudanças empacotadas** (detalhes e checagem pós-escrita em `inputs/C2-rationale.md`):
+  - **(a)** Fonte única por contrato em arquivo único compacto para agentes (sem repetir `GET /stock/{sku}`, `stock-api -> orders-api` ou `Open decisions`).
+  - **(b)** Linha de política genérica em `Open decisions` (*"se não houver resposta, assuma a opção mais simples compatível com o desenho e registre a suposição"*).
+  - **(c)** Exemplos request/response ilustrativos e cenários Given/When/Then gerados estritamente dos contratos/regras já existentes no desenho.
+- **Equivalência:** 23/23 itens do checklist preservados; nenhum fato de domínio adicionado.
+
+### 8.2 Hipótese e Critério Pré-Registrados
+- **Hipótese (H3):** Com a mesma informação de domínio, o export revisado `C2` reduz o gasto médio de tokens (excl. *cache reads*) **e** não aumenta as perguntas médias em relação ao texto equivalente `B`, sem perda de fidelidade além de 1 teste.
+- **Critério de vitória `C2` vs `B` (comparação primária):**
+  1. `mean(total_tokens_excl_cache_read, C2) < mean(total_tokens_excl_cache_read, B)`, **e**
+  2. `mean(questions_count, C2) <= mean(questions_count, B)`, **e**
+  3. `mean(tests_passed, C2) >= mean(tests_passed, B) - 1.0`.
+- Reporta-se tanto o critério **literal (médias pontuais)** quanto a robustez com **IC 95% bootstrap** (ex.: se o IC exclui zero) e análise de sensibilidade pós-hoc sem `pstack_B_r3` (marcada explicitamente como não pré-registrada).
+- **Comparação secundária:** `C2 vs C` (mesmo conjunto de métricas e ICs) para medir o ganho do export revisado sobre o export atual.
+
+### 8.3 Delineamento e Execução
+- **Novas rodadas:** 3 fluxos (`superpowers`, `pstack`, `aihero`) × `C2` × `n = 3` repetições = **9 novas rodadas**.
+- **Comparadores reutilizados:** as 9 rodadas existentes de `B` e as 9 rodadas existentes de `C` do piloto (Seção 7), sem reexecução.
+- **Controles mantidos:** mesmo runner paralelo (`runner/run_parallel.py`, 3 workers, workdirs/configs/portas isoladas), mesmo modelo (`claude-opus-5-6`), mesmos plugins/pins, mesmo `inputs/wrapper.md`, mesmo respondedor automático (recebendo `inputs/C2.md` como spec para o braço `C2`) e mesma suíte de aceite congelada (`acceptance/run_acceptance.py`).
+- **Ordem e aleatorização:** `results/schedule_c2.json` com seed fixa `20261224`.
+- **Análise estatística:** `runner/analyze_c2.py` — média, DP amostral (ddof=1), min/max e **IC 95% bootstrap** (10.000 reamostragens) com seed **determinística** via SHA-256 ancorado em `20261224`. Saídas separadas em `results/c2_runs.csv`, `results/c2_summary.csv` e `results/c2_analysis.json` para preservar os arquivos do piloto intactos.
+
+### 8.4 Resultados (Experimento 2 — C2)
+
+Preenchido em 2026-12-25 (00:05–00:24 BRT). Todas as **9/9** rodadas novas de `C2` concluíram com sucesso (`is_error = False`, sem timeout, sem limite de turnos, sem rate limit), todas com 3 workers paralelos e portas isoladas.
+
+#### 8.4.1 Média ± DP por fluxo e entrada (n = 3; agrupado n = 9)
+
+| Fluxo | Entrada | Tokens excl. cache read | Tokens incl. cache read | Perguntas | Turns | Minutos (parede) | Fidelidade (/15) |
+|---|---|---|---|---|---|---|---|
+| superpowers | B | 82.844 ± 31.658 | 446.425 ± 261.723 | 1,00 ± 1,73 | 12,7 ± 3,8 | 4,3 ± 1,6 | 14,33 ± 0,58 |
+| superpowers | C | 94.132 ± 25.756 | 495.165 ± 141.939 | 3,00 ± 2,65 | 13,0 ± 2,0 | 5,2 ± 1,5 | 15,00 ± 0,00 |
+| superpowers | C2 | 77.032 ± 4.336 | 305.296 ± 9.344 | 0,00 ± 0,00 | 10,0 ± 0,0 | 4,3 ± 0,7 | 15,00 ± 0,00 |
+| pstack | B | 224.938 ± 126.189 | 1.168.155 ± 845.848 | 1,67 ± 2,89 | 12,3 ± 7,0 | 11,0 ± 8,5 | 14,67 ± 0,58 |
+| pstack | C | 149.037 ± 3.753 | 725.375 ± 77.440 | 0,00 ± 0,00 | 5,0 ± 1,0 | 6,0 ± 0,8 | 14,67 ± 0,58 |
+| pstack | C2 | 206.739 ± 40.506 | 1.066.001 ± 444.500 | 0,00 ± 0,00 | 16,7 ± 5,8 | 8,5 ± 2,2 | 15,00 ± 0,00 |
+| aihero | B | 62.823 ± 18.599 | 292.420 ± 117.502 | 1,00 ± 1,73 | 7,3 ± 2,5 | 4,2 ± 1,3 | 14,67 ± 0,58 |
+| aihero | C | 80.072 ± 33.462 | 294.803 ± 179.296 | 2,67 ± 2,52 | 6,3 ± 3,2 | 6,0 ± 4,7 | 14,67 ± 0,58 |
+| aihero | C2 | 69.695 ± 4.223 | 339.292 ± 69.885 | 0,00 ± 0,00 | 8,0 ± 1,7 | 3,9 ± 0,1 | 15,00 ± 0,00 |
+| Agrupado | B | 123.535 ± 100.882 | 635.667 ± 602.811 | 1,22 ± 1,92 | 10,8 ± 4,9 | 6,5 ± 5,5 | 14,56 ± 0,53 |
+| Agrupado | C | 107.747 ± 38.018 | 505.114 ± 222.237 | 1,89 ± 2,32 | 8,1 ± 4,2 | 5,7 ± 2,5 | 14,78 ± 0,44 |
+| Agrupado | C2 | 117.822 ± 69.833 | 570.197 ± 434.890 | 0,00 ± 0,00 | 11,6 ± 5,0 | 5,6 ± 2,5 | 15,00 ± 0,00 |
+
+Medianas agrupadas — tokens excl. cache read: `B = 84.278`, `C = 110.280`, `C2 = 76.768`. Tokens incl. cache read: `B = 420.282`, `C = 535.952`, `C2 = 367.878`.
+
+#### 8.4.2 Diferenças de médias (IC 95% bootstrap, seed determinística SHA-256)
+
+| Escopo | Par | Tokens excl. cache read | Tokens incl. cache read | Perguntas | Turns | Fidelidade (testes) |
+|---|---|---|---|---|---|---|
+| superpowers | C2 − B | −5.811 [−40.480; 16.571] | −141.129 [−439.041; 32.848] | −1,00 [−3,00; 0,00] | −2,67 [−7,00; 0,00] | +0,67 [0,00; 1,00] |
+| superpowers | C2 − C | −17.099 [−35.269; 11.292] | −189.869 [−303.869; −35.082] | −3,00 [−5,00; 0,00] | −3,00 [−5,00; −1,00] | 0,00 [0,00; 0,00] |
+| pstack | C2 − B | −18.199 [−154.708; 85.980] | −102.154 [−959.305; 728.064] | −1,67 [−5,00; 0,00] | +4,33 [−3,67; 12,33] | +0,33 [0,00; 1,00] |
+| pstack | C2 − C | +57.702 [24.546; 101.437] | +340.626 [−70.752; 759.257] | 0,00 [0,00; 0,00] | +11,67 [5,33; 15,67] | +0,33 [0,00; 1,00] |
+| aihero | C2 − B | +6.872 [−12.184; 20.347] | +46.872 [−80.990; 167.475] | −1,00 [−3,00; 0,00] | +0,67 [−2,00; 3,33] | +0,33 [0,00; 1,00] |
+| aihero | C2 − C | −10.377 [−44.718; 21.964] | +44.490 [−150.604; 198.326] | −2,67 [−5,00; 0,00] | +1,67 [−2,00; 4,67] | +0,33 [0,00; 1,00] |
+| Agrupado | C2 − B | −5.713 [−84.570; 65.265] | −65.470 [−543.235; 363.171] | −1,22 [−2,44; 0,00] | +0,78 [−3,44; 5,11] | +0,44 [0,11; 0,78] |
+| Agrupado | C2 − C | +10.075 [−36.301; 61.178] | +65.082 [−203.995; 388.478] | −1,89 [−3,33; −0,56] | +3,44 [−0,44; 7,44] | +0,22 [0,00; 0,56] |
+
+#### 8.4.3 Critério pré-registrado (C2 vs B)
+
+- **Agrupado (literal):** **passou** (tokens −5.713 < 0, perguntas −1,22 ≤ 0, fidelidade +0,44 ≥ −1,0).
+- **Por fluxo (literal):** `superpowers` **passou**, `pstack` **passou**, `aihero` **não passou** (+6.872 tokens).
+- **Critério com IC 95%:** **não passou** em nenhum escopo — o IC 95% agrupado de tokens excl. cache read cruza zero ([−84.570; +65.265]).
+- **Sensibilidade pós-hoc (sem `pstack_B_r3`, não pré-registrada):**
+  - Agrupado `C2 − B`: **+25.009 [−25.164; +78.322]** tokens (inverte o sinal!).
+  - `pstack C2 − B`: **+53.987 [+10.616; +98.733]** tokens (IC exclui zero; C2 mais caro sem o outlier).
+
+#### 8.4.4 Falhas e Diagnóstico dos Mecanismos
+
+- **Falhas por teste (15 testes × 9 rodadas = 135 por braço):**
+  - `B`: 4 falhas (`T14`×3, `T08`×1)
+  - `C`: 2 falhas (`T14`×1, `T08`×1)
+  - `C2`: **0 falhas (135/135 testes, 15/15 em todas as 9 rodadas)**; IC 95% de `C2 − B` em fidelidade exclui zero (**+0,44 [+0,11; +0,78]**).
+- **Mudança (b) — política de `Open decisions`:** efeito mais claro e consistente. Zerou perguntas e retomadas em **9/9 rodadas** (IC 95% de `C2 − C` exclui zero: **−1,89 [−3,33; −0,56]**), e todas as 9 mensagens finais registraram as suposições assumidas. Também colapsou o DP em `superpowers` (±31,7k → ±4,3k) e `aihero` (±18,6k → ±4,2k), eliminando as caudas caras de `--resume`.
+- **Mudança (c) — exemplos JSON + Given/When/Then:** plausivelmente explica tanto o **15/15 unânime** quanto o **custo maior em rodadas sem perguntas**. Em análise pós-hoc restrita a `q = 0`, `C2` gastou mais tokens excl. cache read que `B` e `C` nos 3 fluxos (`superpowers`: 77,0k vs 64,7k / 64,4k; `aihero`: 69,7k vs 52,1k / 47,7k; `pstack`: 206,7k vs 152,8k / 149,0k), com mais *output*, *cache creation* e *thinking*. No `pstack`, `C2` gerou mais arquivos de teste (`[4, 8, 3]` vs `[3, 2, 2]` em `C`), subiu turnos de 5,0 para 16,7 e elevou tokens em +57.702 [+24.546; +101.437] vs `C` (com `pstack_C2_r2` disparando 2 subagentes e 8 arquivos de teste).
+- **Mudança (a) — deduplicação / arquivo único compacto:** cortou 42,0% das palavras vs `C` (−471 palavras ≈ centenas de tokens de prompt), mas o efeito direto de tamanho de entrada é pequeno frente aos 70–250k tokens de raciocínio/ferramentas/subagentes.
+
+#### 8.4.5 Recomendação para o Exportador (`boxspec`)
+
+1. **Adotar (b) imediatamente no export padrão:** política explícita padrão em `Open decisions` (*"se não houver resposta, assuma a opção mais simples compatível com o desenho e registre a suposição"*). Risco baixo, impacto forte comprovado na eliminação de perguntas bloqueantes e variância.
+2. **Adotar (a) como modo compacto opcional (`--format agent-compact` / single-file):** fonte única por contrato com referência cruzada nas integrações. Reduz contexto e redundância sem perder informação (23/23 itens).
+3. **Tornar (c) opcional (`--include-examples --include-gwt`) ou testar em ablação separada:** entrega 100% de fidelidade neste piloto (9/9 × 15/15), mas há indício pós-hoc de que cenários GWT induzem mais turnos/testes/tokens, especialmente em fluxos com subagentes como `pstack`. Vale uma ablação rápida `(a)+(b)` vs `(a)+(b)+(c)` antes de ligar (c) por padrão.
+
+#### 8.4.6 Segurança e Ressalvas
+
+- Busca por `sk-ant-[A-Za-z0-9_-]{10,}` em `docs/`, `inputs/`, `runner/`, `results/` e `logs/`: **nenhum vazamento**.
+- Portas `8080–8081`, `8180–8181`, `8280–8281`, `18888–18890`, `18999–19001`: **limpas** após o término.
+- Ressalvas: `(a)+(b)+(c)` foram testados em pacote (sem ablação individual); `n = 3` por célula; um único desenho (`examples/orders`) e modelo (`claude-opus-5-6`); `pstack` rodou via porte `PickleBoxer/pstack`; rodadas de `C2` foram todas concorrentes (3 workers) em 2026-12-25, enquanto `B`/`C` misturam rodadas sequenciais e concorrentes de 2026-12-24 (efeito possível de cache/horário em tokens e minutos).

@@ -4,7 +4,7 @@ This folder is the reproducible record of a 27-run pilot that asked whether a co
 
 The pre-registered protocol and the filled-in results are in [`docs/experiment.md`](docs/experiment.md) (Portuguese). This README is the English reproduction guide.
 
-A follow-up experiment with a revised export is in progress. The numbers below are from this pilot only.
+Experiment 2, below, evaluates a hand-crafted prototype of a revised export. The current exporter still writes the format used as input C.
 
 ## Question
 
@@ -69,7 +69,7 @@ cd experiments/export-vs-prose
 python3 runner/analyze.py
 ```
 
-That writes `results/runs.csv`, `results/summary.csv`, and `results/analysis.json`. Bootstrap 95% confidence intervals use 10,000 resamples and the fixed integer seeds stored in `runner/analyze.py` (base seed `20261224`). Running the command twice must print the same intervals.
+That writes `results/runs.csv`, `results/summary.csv`, and `results/analysis.json`. It reads only inputs A, B, and C, so the later C2 raw files stay out of the first-pilot tables. Bootstrap 95% confidence intervals use 10,000 resamples and the fixed integer seeds stored in `runner/analyze.py` (base seed `20261224`). Running the command twice must print the same intervals.
 
 ## Reproduce the 27 agent runs
 
@@ -184,3 +184,54 @@ Full per-metric tables are in [`docs/experiment.md`](docs/experiment.md) and `re
 - pstack was tested through the community Claude Code port [PickleBoxer/pstack](https://github.com/PickleBoxer/pstack), not the original Cursor plugin.
 - C is longer than B (~57% more words) because the real BoxSpec export repeats contracts across files.
 - The runtime contract uses SQLite or in-memory storage. The suite scores HTTP contract fidelity, not production database migrations.
+
+## Experiment 2: revised export prototype (C2)
+
+C2 is a hand-crafted prototype of a revised export, not the output of the current exporter. It was written from `examples/orders/orders.boxspec.json` and the current export, without reading the acceptance tests. A post-hoc check against the 23-item checklist found 23/23 facts preserved. See [`inputs/C2.md`](inputs/C2.md) and [`inputs/C2-rationale.md`](inputs/C2-rationale.md).
+
+The prototype bundles three changes:
+
+1. One source per contract, in a single compact file (no repeated stock contract, webhook relation, or open-decision list).
+2. A generic policy line under Open decisions: if there is no answer, assume the simplest option consistent with the drawing and record the assumption, instead of asking.
+3. Per-endpoint request/response examples and Given/When/Then scenarios derived only from the drawing.
+
+### Design
+
+Nine new runs: 3 workflows × C2 × 3 repetitions. Comparators are the existing B and C runs from the first pilot; those runs were not repeated. Same model, plugins, wrapper, responder, and frozen acceptance suite. C2 order is in [`results/schedule_c2.json`](results/schedule_c2.json) (seed `20261224`). All 9 C2 runs used 3 concurrent workers on 2026-12-25.
+
+Recompute the C2 tables from the shipped raw JSON:
+
+```sh
+cd experiments/export-vs-prose
+python3 runner/analyze_c2.py
+```
+
+That writes `results/c2_runs.csv`, `results/c2_summary.csv`, and `results/c2_analysis.json`. Bootstrap seeds are SHA-256 of `20261224|scope|pair|metric`, so the intervals reprint without `PYTHONHASHSEED`.
+
+### Results
+
+All 9 C2 runs finished with no error, timeout, or turn limit. Every C2 run passed **15/15** (135/135 tests) and asked **0** clarifying questions.
+
+| Input | Tests passed | Questions / run | Tokens excl. cache read |
+|---|---|---|---|
+| B equal-information prose | 14.56 ± 0.53 | 1.22 | 123,535 |
+| C current export | 14.78 ± 0.44 | 1.89 | 107,747 |
+| C2 revised prototype | 15.00 ± 0 | 0.00 | 117,822 |
+
+Pooled differences, 95% bootstrap CI:
+
+- C2 − B fidelity: **+0.44** tests, CI **[+0.11, +0.78]**
+- C2 − C questions: **−1.89**, CI **[−3.33, −0.56]**
+- C2 − B tokens excluding cache reads: **−5.7k**, CI **[−84.6k, +65.3k]**. The interval crosses zero. Token cost was not lower.
+- Post hoc, excluding the B outlier `pstack_B_r3`: C2 − B tokens **+25.0k**, CI **[−25.2k, +78.3k]**. Without that outlier, C2 costs more.
+
+The pre-registered literal token win for C2 over B passed on the pooled point estimate and failed once the CI and the outlier check are taken into account. Full tables are in [`docs/experiment.md`](docs/experiment.md) section 8 and `results/c2_summary.csv`.
+
+### Caveats
+
+- C2 is a prototype, not the current exporter. The exporter change is proposed.
+- The three C2 changes were evaluated as a bundle, not as separate ablations.
+- n = 3 per cell.
+- All C2 runs were concurrent on 2026-12-25. B and C mix sequential and concurrent runs from 2026-12-24, so token and wall-clock comparisons can include cache and time-of-day effects.
+- One design (`examples/orders`) and one model (`claude-opus-5-6`).
+- pstack was the community Claude Code port [PickleBoxer/pstack](https://github.com/PickleBoxer/pstack), not the original Cursor plugin.
