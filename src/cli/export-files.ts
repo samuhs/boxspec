@@ -1,6 +1,16 @@
 import { existsSync, lstatSync, mkdirSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
-import { exportDiagram, INTEGRATION_FILE, OVERVIEW_FILE, SYSTEMS_FOLDER, type Diagram } from "../core/index.js";
+import {
+  AGENT_COMPACT_FILE,
+  exportAgentCompact,
+  exportDiagram,
+  INTEGRATION_FILE,
+  OVERVIEW_FILE,
+  SYSTEMS_FOLDER,
+  type Diagram,
+} from "../core/index.js";
+
+export type ExportFormat = "default" | "agent-compact";
 import { describeFileError, errorCode } from "../file-error.js";
 import { CliError } from "./cli-error.js";
 import { readText } from "./read-text.js";
@@ -34,7 +44,7 @@ export function exportFolder(diagramPath: string): string {
 }
 
 /** Writes the export beside its diagram. Throws a `CliError`, and changes nothing, if the folder is of another one. */
-export function writeExport(diagram: Diagram, diagramPath: string): ExportResult {
+export function writeExport(diagram: Diagram, diagramPath: string, format: ExportFormat = "default"): ExportResult {
   const parent = dirname(diagramPath);
   const folder = exportFolder(diagramPath);
   const diagramFile = nameOnDisk(parent, basename(diagramPath));
@@ -54,7 +64,7 @@ export function writeExport(diagram: Diagram, diagramPath: string): ExportResult
     }
     written.push(target);
   };
-  const files = exportDiagram(diagram);
+  const files = format === "agent-compact" ? exportAgentCompact(diagram) : exportDiagram(diagram);
   if (files.length > 0 && source !== diagramFile) {
     // Before the other files, so that an export interrupted halfway already has its source.
     write(join(folder, SOURCE_FILE), `${JSON.stringify({ diagram: diagramFile }, null, 2)}\n`);
@@ -144,6 +154,7 @@ function leftovers(folder: string, written: string[]): string[] {
   const candidates = [
     join(folder, OVERVIEW_FILE),
     join(folder, INTEGRATION_FILE),
+    join(folder, AGENT_COMPACT_FILE),
     ...(existsSync(systems) ? readdirSync(systems) : [])
       .filter((name) => name.endsWith(".md"))
       .sort()

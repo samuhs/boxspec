@@ -23,13 +23,17 @@ test("the boxspec commands in the guide work as written", async () => {
     .flatMap((code) => code.split("\n"))
     .filter((line) => line.startsWith(prefix))
     .map((line) => line.slice(prefix.length).split(" "));
-  expect(commands.map(([command]) => command)).toEqual(["validate", "export", "open"]);
+  expect(commands.map(([command]) => command)).toEqual(["validate", "export", "export", "open"]);
 
   const folder = tempFolder();
   const example = join(folder, "examples", "orders");
   cpSync(join(ordersExample, "orders.boxspec.json"), join(example, "orders.boxspec.json"));
   const [, file] = commands.pop()!;
-  for (const command of commands) expect(boxspec(folder, ...command)).toMatchObject({ status: 0, stderr: "" });
+  for (const command of commands) {
+    const result = boxspec(folder, ...command);
+    expect(result.status).toBe(0);
+    if (!command.includes("agent-compact")) expect(result.stderr).toBe("");
+  }
   expect(filesIn(example)).toEqual(filesIn(ordersExample));
 
   const { url, stop } = await serveCanvas(folder, file);

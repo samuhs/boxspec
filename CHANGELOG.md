@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Export format
+
+- New optional export `--format agent-compact`, targeted at 0.2.0. It writes a single `export/agent-compact.md` for agents: each contract appears once, integrations point to that contract, metadata is compact, endpoints get deterministic examples and Given/When/Then scenarios, and `## Open decisions` ends with a fixed policy to assume the simplest option compatible with the diagram and record the assumption. The default multi-file export is unchanged.
+
 ### Documentation
 
 - Flagship README section on the fidelity pilot: agents given the BoxSpec export passed 14.8/15 acceptance tests versus 9.4/15 with a short hand-written description.

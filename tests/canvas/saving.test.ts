@@ -2,7 +2,7 @@ import { chmodSync, lstatSync, mkdirSync, readdirSync, readFileSync, statSync, s
 import { join } from "node:path";
 import type { Locator, Page } from "playwright";
 import { expect, test } from "vitest";
-import { boxspec, filesIn, ordersExample, ordersFolder, tempFolder, writeDiagram } from "../cli.js";
+import { boxspec, defaultOrdersExport, filesIn, ordersExample, ordersFolder, tempFolder, writeDiagram } from "../cli.js";
 import { newPage, openCanvas } from "./canvas.js";
 
 const box = (page: Page, name: string) => page.getByRole("group", { name, exact: true });
@@ -51,7 +51,7 @@ test("moving a box changes only the layout, and the export stays the same", asyn
   await page.reload();
   await box(page, STOCK).waitFor();
   boxspec(folder, "export", "orders.boxspec.json");
-  expect(filesIn(join(folder, "export"))).toEqual(filesIn(join(ordersExample, "export")));
+  expect(filesIn(join(folder, "export"))).toEqual(defaultOrdersExport());
 });
 
 test("an edit changes only its own lines", async () => {

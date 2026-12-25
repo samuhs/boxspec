@@ -13,6 +13,12 @@ export const main = inRepo("dist/cli/main.js");
 /** The published example. Its `export/` has the expected files. */
 export const ordersExample = inRepo("examples/orders");
 
+/** Default export files of the example, without the optional agent-compact file. */
+export function defaultOrdersExport(): Record<string, string> {
+  const { "agent-compact.md": _, ...files } = filesIn(join(ordersExample, "export"));
+  return files;
+}
+
 /** Runs the real CLI in its own process, from `cwd`. */
 export function boxspec(cwd: string, ...args: string[]) {
   const { status, stdout, stderr } = spawnSync(process.execPath, [main, ...args], { cwd, encoding: "utf8", timeout: 20_000 });

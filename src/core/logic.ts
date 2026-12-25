@@ -49,12 +49,27 @@ export class Logic {
 
   /** The notes about an element and the steps that start at it. Empty when there are none. */
   of(id: string): string[] {
-    const notes = (this.#notes.get(id) ?? []).map(({ from, details: { label } }) =>
-      renderText(`Drawing note${label ? ` (${label})` : ""}`, (from as GenericShape).text),
-    );
+    const notes = this.drawingNotes(id);
     const exits = this.#exitsOf(id);
     const steps = exits.length > 0 ? ["- Logic:", ...this.#write(exits, "  ", exits[0]!.from as End)] : [];
     return [...notes, ...steps];
+  }
+
+  /** Drawing notes that point to this element. */
+  drawingNotes(id: string): string[] {
+    return (this.#notes.get(id) ?? []).map(({ from, details: { label } }) =>
+      renderText(`Drawing note${label ? ` (${label})` : ""}`, (from as GenericShape).text),
+    );
+  }
+
+  /**
+   * The same steps as `of`, on one line: `1. a -> 2. b? yes: c | no: d`.
+   * Empty when the element has no logic.
+   */
+  compactOf(id: string): string | undefined {
+    const exits = this.#exitsOf(id);
+    if (exits.length === 0) return undefined;
+    return this.#compact(exits, exits[0]!.from as End);
   }
 
   /** The shapes that are about no element, with the flows between them, and with those that only point to one. */
@@ -184,6 +199,64 @@ export class Logic {
 
   #exitsOf(id: string): ResolvedFlow[] {
     return this.#exits.get(id) ?? [];
+  }
+
+  /** One line of numbered steps, with branches after `?` joined by `|`. */
+  #compact(start: ResolvedFlow[], origin: End): string {
+    const places = new Map<GenericShape, string>();
+
+    const describe = (to: FlowEnd, place: string): { text: string; next: ResolvedFlow[] } => {
+      if (!isShape(to) || this.#isOutside(to, origin)) return { text: `-> ${this.#nameIn(origin, to)}`, next: [] };
+      const written = places.get(to);
+      if (written !== undefined) return { text: cite(to, written), next: [] };
+      places.set(to, place);
+      const { reached, next } = this.#after(to, origin);
+      const names = reached.map((end) => this.#nameIn(origin, end)).join("; ");
+      const body = to.text.replace(/\s+/g, " ").trim();
+      return { text: names ? `${body} -> ${names}` : body, next };
+    };
+
+    const row = (first: ResolvedFlow, place: string, numbered: boolean): { text: string; next: ResolvedFlow[]; last: string } => {
+      const parts: string[] = [];
+      let current = first;
+      let number = 1;
+      for (;;) {
+        const own = numbered ? `${place}${number}` : place;
+        const { text, next } = describe(current.to, own);
+        parts.push(numbered ? `${number}. ${text}` : text);
+        if (next.length !== 1) return { text: parts.join(" -> "), next, last: own };
+        current = next[0]!;
+        number += 1;
+      }
+    };
+
+    const branches = (exits: ResolvedFlow[], from: string): string => {
+      if (exits.length === 0) return "";
+      if (exits.length === 1 && !labelOf(exits[0]!)) {
+        const continued = row(exits[0]!, from && `${from} > `, true);
+        const rest = branches(continued.next, continued.last);
+        return rest ? `${continued.text} -> ${rest}` : continued.text;
+      }
+      return exits
+        .map((exit, index) => {
+          const label = labelOf(exit);
+          const unique = label !== undefined && exits.filter((other) => labelOf(other) === label).length === 1;
+          const name = unique ? label : `branch ${index + 1}`;
+          const inner = row(exit, `${from} > `, false);
+          const rest = branches(inner.next, inner.last);
+          const body = rest ? `${inner.text} -> ${rest}` : inner.text;
+          return `${name}: ${body}`;
+        })
+        .join(" | ");
+    };
+
+    const first = row(start[0]!, "", true);
+    if (start.length === 1) {
+      const rest = branches(first.next, first.last);
+      return rest ? `${first.text}${first.text.endsWith("?") ? " " : " -> "}${rest}` : first.text;
+    }
+    const rest = branches(start, "");
+    return rest;
   }
 }
 

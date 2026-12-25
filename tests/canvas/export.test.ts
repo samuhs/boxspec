@@ -2,7 +2,7 @@ import { mkdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from "no
 import { join } from "node:path";
 import type { Page } from "playwright";
 import { expect, test } from "vitest";
-import { boxspec, filesIn, ordersExample, ordersFolder, tempFolder, writeDiagram } from "../cli.js";
+import { boxspec, defaultOrdersExport, filesIn, ordersFolder, tempFolder, writeDiagram } from "../cli.js";
 import { openCanvas } from "./canvas.js";
 
 const exportButton = (page: Page) => page.getByRole("button", { name: "Export", exact: true });
@@ -16,7 +16,7 @@ test("Export writes the same files as the command", async () => {
   await result(page).getByText("5 files written.").waitFor();
   // In full, because the page does not say where the command was started.
   await result(page).getByText(join(realpathSync(folder), "export"), { exact: true }).waitFor();
-  expect(exportIn(folder)).toEqual(exportIn(ordersExample));
+  expect(exportIn(folder)).toEqual(defaultOrdersExport());
   expect(Object.keys(filesIn(folder)).filter((path) => !path.startsWith("export/"))).toEqual(["orders.boxspec.json"]);
 });
 
@@ -33,7 +33,7 @@ test("leftover files are listed and kept", async () => {
     .poll(() => kept.getByRole("listitem").allInnerTexts())
     .toEqual(["export/systems/billing.md", "export/systems/old.md"].map(warning));
   expect(exportIn(folder)).toEqual({
-    ...exportIn(ordersExample),
+    ...defaultOrdersExport(),
     "systems/billing.md": "do autor",
     "systems/old.md": "do autor",
     "systems/notes.txt": "do autor",
@@ -118,7 +118,7 @@ test("a line typed and not applied stays out of the export, and the page says so
   await result(page).getByText("5 files written.").waitFor();
   await result(page).getByText("The quick text that is typed was not applied, so it is not in these files. Apply it and export again to include it.").waitFor();
   expect(await line.inputValue()).toBe("billing-api: Go");
-  expect(exportIn(folder)).toEqual(exportIn(ordersExample));
+  expect(exportIn(folder)).toEqual(defaultOrdersExport());
 
   // Applied, it is one more change, and what was said about the files is over.
   await line.press("Enter");
@@ -225,7 +225,7 @@ test("two clicks in a row export once, and a change made meanwhile waits for its
   await expect.poll(() => readFileSync(join(folder, "orders.boxspec.json"), "utf8")).toContain('"sales-api"');
   expect(calls).toEqual(["/api/export", "/api/operations"]);
   // The files are of before that change, and the page says so.
-  expect(exportIn(folder)).toEqual(exportIn(ordersExample));
+  expect(exportIn(folder)).toEqual(defaultOrdersExport());
   await result(page).getByText("5 files written.").waitFor();
   await result(page).getByText("What changed after that is not in these files. Export again to include it.").waitFor();
   expect(await page.getByRole("alert").count()).toBe(0);
@@ -270,7 +270,7 @@ test("what is being typed when the export ends is said to be out of it", async (
   await page.getByRole("complementary").getByRole("textbox", { name: "Stack" }).fill("Python, Litestar");
   finish();
   await result(page).getByText("What changed after that is not in these files. Export again to include it.").waitFor();
-  expect(exportIn(folder)).toEqual(exportIn(ordersExample));
+  expect(exportIn(folder)).toEqual(defaultOrdersExport());
 });
 
 test("an empty diagram has nothing to export, and a stopped server is said", async () => {
