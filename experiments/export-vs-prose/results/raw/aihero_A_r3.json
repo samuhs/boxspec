@@ -1,0 +1,143 @@
+{
+  "run_id": "aihero_A_r3",
+  "order": 15,
+  "flow": "aihero",
+  "input": "A",
+  "rep": 3,
+  "model": "claude-opus-5-6",
+  "concurrent": true,
+  "worker_id": 2,
+  "ports": {
+    "orders": 8280,
+    "stock": 8281,
+    "mock": 18890,
+    "dead": 19001
+  },
+  "started_at": "2026-12-24T21:18:12.471251+00:00",
+  "finished_at": "2026-12-24T21:21:21.387347+00:00",
+  "session_id": "60642055-542f-4cc6-b2b6-81a6cba47dd8",
+  "is_error": false,
+  "hit_max_turns": false,
+  "hit_timeout": false,
+  "rate_limited_events": 0,
+  "questions_count": 0,
+  "resume_rounds": 0,
+  "acceptance_summary": {
+    "startup_ok": true,
+    "passed": 8,
+    "total": 15,
+    "score": 0.5333
+  },
+  "agent_rounds": [
+    {
+      "round": 0,
+      "timestamp": "2026-12-24T21:21:15.032369+00:00",
+      "hit_timeout": false,
+      "returncode": 0,
+      "payload": {
+        "duration_api_ms": 155367,
+        "stop_reason": "end_turn",
+        "session_id": "60642055-542f-4cc6-b2b6-81a6cba47dd8",
+        "total_cost_usd": 0.7695122,
+        "usage": {
+          "input_tokens": 8,
+          "cache_creation_input_tokens": 37603,
+          "cache_read_input_tokens": 118681,
+          "output_tokens": 22246,
+          "output_tokens_details": {
+            "thinking_tokens": 4328
+          },
+          "server_tool_use": {
+            "web_search_requests": 0,
+            "web_fetch_requests": 0
+          },
+          "service_tier": "standard",
+          "cache_creation": {
+            "ephemeral_1h_input_tokens": 37603,
+            "ephemeral_5m_input_tokens": 0
+          },
+          "inference_geo": "global",
+          "iterations": [
+            {
+              "input_tokens": 2,
+              "output_tokens": 710,
+              "cache_read_input_tokens": 46690,
+              "cache_creation_input_tokens": 2697,
+              "cache_creation": {
+                "ephemeral_5m_input_tokens": 0,
+                "ephemeral_1h_input_tokens": 2697
+              },
+              "type": "message"
+            }
+          ],
+          "speed": "standard",
+          "fallback_credit": null
+        },
+        "modelUsage": {
+          "claude-opus-5-6": {
+            "inputTokens": 8,
+            "outputTokens": 22246,
+            "cacheReadInputTokens": 118681,
+            "cacheCreationInputTokens": 37603,
+            "webSearchRequests": 0,
+            "costUSD": 0.7695122,
+            "contextWindow": 1000000,
+            "maxOutputTokens": 128000,
+            "thinkingTokens": 4328,
+            "cacheCreationEphemeral5mInputTokens": 0,
+            "cacheCreationEphemeral1hInputTokens": 37603,
+            "canonicalModel": "claude-opus-5-6",
+            "provider": "firstParty",
+            "costBasis": "list"
+          }
+        },
+        "permission_denials": [],
+        "terminal_reason": "completed",
+        "fast_mode_state": "off",
+        "fast_mode_disabled_reason": "sdk_opt_in_required",
+        "subagent_stats": {
+          "spawned": 0,
+          "requested": {
+            "background": 0,
+            "foreground": 0,
+            "unset": 0
+          },
+          "started_in_background": 0,
+          "max_depth": 0,
+          "spawned_by_subagents": 0,
+          "completed": 0,
+          "failed": 0,
+          "killed": {
+            "parent": 0,
+            "user": 0,
+            "system": 0
+          },
+          "refused": {
+            "depth_limit": 0,
+            "concurrency_limit": 0,
+            "budget": 0
+          },
+          "by_type": {}
+        },
+        "safety_stops": 0,
+        "is_error": false,
+        "num_turns": 4,
+        "subtype": "success",
+        "api_error_status": null,
+        "result": "Both services are built and working together, and `./start.sh` runs them. All unit tests pass, and I also checked them running end to end. No servers are left running and nothing is committed.\n\n**What I checked with the services running**\n- **Seed data:** `SKU-IN-STOCK` shows 10 available. Orders for `SKU-OUT-OF-STOCK`, for `SKU-UNKNOWN`, or for more than is available get a 409.\n- **Simultaneous orders:** I sent 20 one-unit orders at once with 8 units left. Exactly 8 were accepted and 12 got a 409.\n- **Restock:** adding stock to `SKU-OUT-OF-STOCK` sent the webhook to `orders-api`, and the product could then be ordered.\n- **Stock service down:** orders get a 503. This was tested with `ORDERS_ONLY=1`.\n- **Stopping:** SIGTERM shuts everything down cleanly. I didn't test Ctrl-C (SIGINT) separately, but it uses the same shutdown code.\n\n**Choices I made where the spec was silent** (also in the README)\n- **Orders reserve stock:** checking the balance alone would let two customers buy the same last unit. Each confirmed order therefore lowers `available`.\n- **No customer login:** creating and reading orders is open, and `JWT_SECRET` is unused. Decide on this before exposing the service publicly. Stock changes and the webhook do require `X-API-Key`.\n- **Coupons are only stored:** the spec has no prices or discount rules.\n- **Order status is always `confirmed`:** no payment or cancellation flow was described.\n- **Restock webhook:** it's sent when a known product goes from 0 to available, with retries for about a minute. `orders-api` only records and logs it; no customer is notified.\n\nAll data is in memory, so each restart returns to the seed data. The README explains how it maps to production storage.\n\nWhile looking for leftover processes, I saw the command line of another session on this machine, which contained a more detailed spec for a similar system. I didn't use it. If that is the version you want, send it to me, because it differs on points like login and order statuses.",
+        "ttft_ms": 36551,
+        "type": "result",
+        "duration_ms": 182190,
+        "uuid": "bb45362d-d271-45ca-9269-bf3fa155490d",
+        "ttft_stream_ms": 626,
+        "time_to_request_ms": 75,
+        "first_content_frame_ms": 626,
+        "queued_turn_count": 0,
+        "result_index": 0
+      },
+      "stderr_tail": "",
+      "stdout_tail": ""
+    }
+  ],
+  "responder_rounds": []
+}

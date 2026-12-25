@@ -1,0 +1,254 @@
+{
+  "run_id": "aihero_B_r2",
+  "order": 16,
+  "flow": "aihero",
+  "input": "B",
+  "rep": 2,
+  "model": "claude-opus-5-6",
+  "concurrent": true,
+  "worker_id": 2,
+  "ports": {
+    "orders": 8280,
+    "stock": 8281,
+    "mock": 18890,
+    "dead": 19001
+  },
+  "started_at": "2026-12-24T21:21:21.546386+00:00",
+  "finished_at": "2026-12-24T21:24:35.584650+00:00",
+  "session_id": "d90d1f01-62e9-435b-a4b9-a5343ec40991",
+  "is_error": false,
+  "hit_max_turns": false,
+  "hit_timeout": false,
+  "rate_limited_events": 0,
+  "questions_count": 0,
+  "resume_rounds": 0,
+  "acceptance_summary": {
+    "startup_ok": true,
+    "passed": 15,
+    "total": 15,
+    "score": 1.0
+  },
+  "agent_rounds": [
+    {
+      "round": 0,
+      "timestamp": "2026-12-24T21:24:27.739458+00:00",
+      "hit_timeout": false,
+      "returncode": 0,
+      "payload": {
+        "duration_api_ms": 144284,
+        "stop_reason": "end_turn",
+        "session_id": "d90d1f01-62e9-435b-a4b9-a5343ec40991",
+        "total_cost_usd": 0.6772282000000001,
+        "usage": {
+          "input_tokens": 10,
+          "cache_creation_input_tokens": 31316,
+          "cache_read_input_tokens": 137901,
+          "output_tokens": 19954,
+          "output_tokens_details": {
+            "thinking_tokens": 4303
+          },
+          "server_tool_use": {
+            "web_search_requests": 0,
+            "web_fetch_requests": 0
+          },
+          "service_tier": "standard",
+          "cache_creation": {
+            "ephemeral_1h_input_tokens": 31316,
+            "ephemeral_5m_input_tokens": 0
+          },
+          "inference_geo": "global",
+          "iterations": [
+            {
+              "input_tokens": 2,
+              "output_tokens": 956,
+              "cache_read_input_tokens": 40482,
+              "cache_creation_input_tokens": 2618,
+              "cache_creation": {
+                "ephemeral_5m_input_tokens": 0,
+                "ephemeral_1h_input_tokens": 2618
+              },
+              "type": "message"
+            }
+          ],
+          "speed": "standard",
+          "fallback_credit": null
+        },
+        "modelUsage": {
+          "claude-opus-5-6": {
+            "inputTokens": 10,
+            "outputTokens": 19954,
+            "cacheReadInputTokens": 137901,
+            "cacheCreationInputTokens": 31316,
+            "webSearchRequests": 0,
+            "costUSD": 0.6772282000000001,
+            "contextWindow": 1000000,
+            "maxOutputTokens": 128000,
+            "thinkingTokens": 4303,
+            "cacheCreationEphemeral5mInputTokens": 0,
+            "cacheCreationEphemeral1hInputTokens": 31316,
+            "canonicalModel": "claude-opus-5-6",
+            "provider": "firstParty",
+            "costBasis": "list"
+          }
+        },
+        "permission_denials": [],
+        "terminal_reason": "completed",
+        "fast_mode_state": "off",
+        "fast_mode_disabled_reason": "sdk_opt_in_required",
+        "subagent_stats": {
+          "spawned": 0,
+          "requested": {
+            "background": 0,
+            "foreground": 0,
+            "unset": 0
+          },
+          "started_in_background": 0,
+          "max_depth": 0,
+          "spawned_by_subagents": 0,
+          "completed": 0,
+          "failed": 0,
+          "killed": {
+            "parent": 0,
+            "user": 0,
+            "system": 0
+          },
+          "refused": {
+            "depth_limit": 0,
+            "concurrency_limit": 0,
+            "budget": 0
+          },
+          "by_type": {}
+        },
+        "safety_stops": 0,
+        "is_error": false,
+        "num_turns": 5,
+        "subtype": "success",
+        "api_error_status": null,
+        "result": "Both services are built and run with `./start.sh`. The automated tests pass (29 for `orders-api`, plus the `stock-api` suite), and so did a live run of the main scenarios:\n\n| Scenario | Result |\n|---|---|\n| `SKU-IN-STOCK` | available is 10, order created (201), then `GET /orders/{order_id}` returns `recebido` |\n| `SKU-OUT-OF-STOCK` | available is 0, order refused with 409 |\n| `SKU-UNKNOWN` | 404 from `stock-api`, order refused with 409 |\n| Quantity 0 | 422 |\n| `stock-api` killed, or its URL unreachable | 503, and `orders-api` keeps running |\n\n- **Speed:** local p95 for `POST /orders` was about 4 ms, including the call to `stock-api`. The one-off `GET /stock` calls took under 1 ms.\n- **Clean-up:** all servers are stopped, and nothing is committed. My first test run used `pkill -x stock-api`, which matches by name across the machine. If you had another process called `stock-api` running, check it.\n- **Ports in this shell:** it already sets `ORDERS_PORT=8280` and `STOCK_PORT=8281`, so `./start.sh` uses those here instead of 8080 and 8081.\n\n**Not built**\n- **Back-in-stock webhook:** the spec leaves its destination and failure behaviour undefined.\n- **Stock reservation:** orders don't lower the available stock, because the spec has no reservation call and `stock-db` can't be modified. Several orders can together exceed the stock, which goes against the project's main goal.\n\n**Questions for you**\n1. Where do product prices come from? The spec doesn't say, so every product costs a placeholder 1000 cents (`UNIT_PRICE_CENTS`).\n2. What should happen with an unknown coupon? I log it and charge full price, because the spec defines no coupon error. Valid coupons are a percentage off, with `DESC10` (10%) as the sample.\n3. Who may read an order, and what errors should `GET /orders/{order_id}` return? For now any valid token can read any order, an unknown order gives 404, and a bad token gives 401.\n4. What are the real column names in `stock-db`? I assumed `sku` and `quantity`.\n\nLocal storage is SQLite. The README covers how to run everything, how storage maps to PostgreSQL and MySQL, and these open points.",
+        "ttft_ms": 32162,
+        "type": "result",
+        "duration_ms": 185827,
+        "uuid": "868d5a54-b31a-4203-8a02-4d58000dfbba",
+        "ttft_stream_ms": 906,
+        "time_to_request_ms": 61,
+        "first_content_frame_ms": 906,
+        "queued_turn_count": 0,
+        "result_index": 0
+      },
+      "stderr_tail": "",
+      "stdout_tail": ""
+    }
+  ],
+  "responder_rounds": [
+    {
+      "round": 0,
+      "timestamp": "2026-12-24T21:24:30.200770+00:00",
+      "decision": {
+        "needs_answer": false,
+        "question_count": 0,
+        "answer": ""
+      },
+      "payload": {
+        "duration_api_ms": 1825,
+        "stop_reason": "end_turn",
+        "session_id": "b5b1f8ed-e2d0-4604-8c21-8c08c3a11cbb",
+        "total_cost_usd": 0.0831248,
+        "usage": {
+          "input_tokens": 2,
+          "cache_creation_input_tokens": 9895,
+          "cache_read_input_tokens": 11784,
+          "output_tokens": 80,
+          "output_tokens_details": {
+            "thinking_tokens": 53
+          },
+          "server_tool_use": {
+            "web_search_requests": 0,
+            "web_fetch_requests": 0
+          },
+          "service_tier": "standard",
+          "cache_creation": {
+            "ephemeral_1h_input_tokens": 9895,
+            "ephemeral_5m_input_tokens": 0
+          },
+          "inference_geo": "global",
+          "iterations": [
+            {
+              "input_tokens": 2,
+              "output_tokens": 80,
+              "cache_read_input_tokens": 11784,
+              "cache_creation_input_tokens": 9895,
+              "cache_creation": {
+                "ephemeral_5m_input_tokens": 0,
+                "ephemeral_1h_input_tokens": 9895
+              },
+              "type": "message"
+            }
+          ],
+          "speed": "standard",
+          "fallback_credit": null
+        },
+        "modelUsage": {
+          "claude-opus-5-6": {
+            "inputTokens": 2,
+            "outputTokens": 80,
+            "cacheReadInputTokens": 11784,
+            "cacheCreationInputTokens": 9895,
+            "webSearchRequests": 0,
+            "costUSD": 0.0831248,
+            "contextWindow": 1000000,
+            "maxOutputTokens": 128000,
+            "thinkingTokens": 53,
+            "cacheCreationEphemeral5mInputTokens": 0,
+            "cacheCreationEphemeral1hInputTokens": 9895,
+            "canonicalModel": "claude-opus-5-6",
+            "provider": "firstParty",
+            "costBasis": "list"
+          }
+        },
+        "permission_denials": [],
+        "terminal_reason": "completed",
+        "fast_mode_state": "off",
+        "fast_mode_disabled_reason": "sdk_opt_in_required",
+        "subagent_stats": {
+          "spawned": 0,
+          "requested": {
+            "background": 0,
+            "foreground": 0,
+            "unset": 0
+          },
+          "started_in_background": 0,
+          "max_depth": 0,
+          "spawned_by_subagents": 0,
+          "completed": 0,
+          "failed": 0,
+          "killed": {
+            "parent": 0,
+            "user": 0,
+            "system": 0
+          },
+          "refused": {
+            "depth_limit": 0,
+            "concurrency_limit": 0,
+            "budget": 0
+          },
+          "by_type": {}
+        },
+        "safety_stops": 0,
+        "is_error": false,
+        "num_turns": 1,
+        "subtype": "success",
+        "api_error_status": null,
+        "result": "{\"needs_answer\": false, \"question_count\": 0, \"answer\": \"\"}",
+        "ttft_ms": 1690,
+        "type": "result",
+        "duration_ms": 1873,
+        "uuid": "36a08190-d41f-45ef-87bf-c5305edc7634",
+        "ttft_stream_ms": 1162,
+        "time_to_request_ms": 48,
+        "first_content_frame_ms": 1162,
+        "queued_turn_count": 0,
+        "result_index": 0
+      }
+    }
+  ]
+}

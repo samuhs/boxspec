@@ -16,6 +16,24 @@ Desenhe seus sistemas em caixas e setas e entregue a cada agente de desenvolvime
 
 Quem projeta um sistema costuma descrever o desenho várias vezes: uma para cada projeto e outra para testar a integração entre eles. No Open BoxSpec, você registra cada decisão uma vez, no desenho, e gera todos esses textos a partir dele.
 
+## Por que exportar em vez de escrever o prompt?
+
+Em um piloto de 27 rodadas (1 desenho, [`examples/orders`](examples/orders); 3 fluxos do Claude Code: superpowers, pstack, AI Hero; modelo `claude-opus-5-6`; 3 rodadas por célula), os agentes que receberam o export do BoxSpec passaram em média **14,8/15** testes de aceite, contra **9,4/15** com uma descrição curta escrita à mão (**+5,3** testes, IC 95% bootstrap **[+4,7; +5,9]**). A diferença se repetiu nos três fluxos (superpowers 15,0 vs 10,0, pstack 14,7 vs 9,3, AI Hero 14,7 vs 9,0).
+
+Toda rodada com a descrição curta criou pedidos sem exigir autenticação JWT. A descrição curta não mencionava autenticação.
+
+Uma especificação em prosa escrita à mão com exatamente a mesma informação (737 palavras, conferida contra um checklist de 23 itens) chegou a **14,6/15**, então o ganho vem da informação completa. O valor do BoxSpec é produzir essa especificação completa a partir do desenho, sem escrevê-la à mão.
+
+| Fluxo | A descrição curta | B prosa com a mesma informação | C export do BoxSpec |
+|---|---|---|---|
+| superpowers | 10,0 ± 1,0 | 14,3 ± 0,6 | 15,0 ± 0 |
+| pstack | 9,3 ± 0,6 | 14,7 ± 0,6 | 14,7 ± 0,6 |
+| AI Hero | 9,0 ± 1,0 | 14,7 ± 0,6 | 14,7 ± 0,6 |
+
+Os valores são testes de aceite aprovados, média ± dp, de 15.
+
+Para reproduzir o piloto, veja [`experiments/export-vs-prose/README.md`](experiments/export-vs-prose/README.md). Um experimento seguinte, com um export revisado, está em andamento.
+
 ## Funciona com o fluxo do seu agente
 
 O export é Markdown simples, feito para ser entregue a agentes. O Open BoxSpec foi pensado para ser usado junto com [superpowers](https://github.com/obra/superpowers), [AI Hero](https://github.com/mattpocock/skills) e pstack. Ele não traz plugins nem integrações oficiais com esses projetos. Você copia ou exporta o Markdown e entrega ao agente no fluxo que já usa.
