@@ -16,6 +16,26 @@ Draw your systems as boxes and arrows and give each development agent a ready te
 
 People who design a system often describe the drawing several times: once for each project, and again to test the integration between them. In Open BoxSpec you record each decision once, in the drawing, and generate those texts from it.
 
+## Why export instead of writing a prompt?
+
+In a 27-run pilot (1 design, [`examples/orders`](examples/orders); 3 Claude Code workflows: superpowers, pstack, AI Hero; model `claude-opus-5-6`; 3 runs per cell), agents given the BoxSpec export passed on average **14.8/15** acceptance tests, against **9.4/15** with a short hand-written description (**+5.3** tests, 95% bootstrap CI **[+4.7, +5.9]**). The gap was consistent in all three workflows (superpowers 15.0 vs 10.0, pstack 14.7 vs 9.3, AI Hero 14.7 vs 9.0).
+
+Every short-description run created orders without requiring JWT auth. The short description did not mention auth.
+
+A hand-written prose spec carrying exactly the same information (737 words, checked against a 23-item checklist) reached **14.6/15**, so the gain comes from complete information. The value of BoxSpec is producing that complete spec from the drawing without writing it by hand.
+
+| Workflow | A short description | B equal-information prose | C BoxSpec export |
+|---|---|---|---|
+| superpowers | 10.0 ± 1.0 | 14.3 ± 0.6 | 15.0 ± 0 |
+| pstack | 9.3 ± 0.6 | 14.7 ± 0.6 | 14.7 ± 0.6 |
+| AI Hero | 9.0 ± 1.0 | 14.7 ± 0.6 | 14.7 ± 0.6 |
+
+Values are acceptance tests passed, mean ± sd, out of 15.
+
+A hand-crafted prototype of a revised export reached **15/15** in all 9 runs (135/135 tests) with zero clarifying questions. Against equal-information prose, fidelity was **+0.44** tests (95% CI **[+0.11, +0.78]**; prose B 14.56/15 with 1.22 questions/run). Against the current export, questions fell by **−1.89** (CI **[−3.33, −0.56]**). This is a prototype; the exporter change is proposed. Token cost was not lower: C2−B **−5.7k** tokens, CI **[−84.6k, +65.3k]**; post hoc without the B outlier, C2 costs more.
+
+To reproduce the pilot, see [`experiments/export-vs-prose/README.md`](experiments/export-vs-prose/README.md).
+
 ## Works with your agent workflow
 
 The export is plain Markdown meant to be handed to agents. Open BoxSpec is designed to be used alongside [superpowers](https://github.com/obra/superpowers), [AI Hero](https://github.com/mattpocock/skills) and pstack. It does not ship plugins or official integrations for those projects. You copy or export the Markdown and give it to the agent in the workflow you already use.

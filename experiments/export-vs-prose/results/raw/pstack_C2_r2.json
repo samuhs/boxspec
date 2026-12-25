@@ -1,0 +1,265 @@
+{
+  "run_id": "pstack_C2_r2",
+  "order": 5,
+  "flow": "pstack",
+  "input": "C2",
+  "rep": 2,
+  "model": "claude-opus-5-6",
+  "concurrent": true,
+  "worker_id": 1,
+  "ports": {
+    "orders": 8180,
+    "stock": 8181,
+    "mock": 18889,
+    "dead": 19000
+  },
+  "started_at": "2026-12-25T03:09:51.158164+00:00",
+  "finished_at": "2026-12-25T03:17:20.548306+00:00",
+  "session_id": "2b75c2cc-309e-488e-8131-54cf0a7e35cd",
+  "is_error": false,
+  "hit_max_turns": false,
+  "hit_timeout": false,
+  "rate_limited_events": 0,
+  "questions_count": 0,
+  "resume_rounds": 0,
+  "acceptance_summary": {
+    "startup_ok": true,
+    "passed": 15,
+    "total": 15,
+    "score": 1.0
+  },
+  "agent_rounds": [
+    {
+      "round": 0,
+      "timestamp": "2026-12-25T03:17:13.253803+00:00",
+      "hit_timeout": false,
+      "returncode": 0,
+      "payload": {
+        "duration_api_ms": 522191,
+        "stop_reason": "end_turn",
+        "session_id": "2b75c2cc-309e-488e-8131-54cf0a7e35cd",
+        "total_cost_usd": 2.8027019999999996,
+        "usage": {
+          "input_tokens": 16,
+          "cache_creation_input_tokens": 32567,
+          "cache_read_input_tokens": 567528,
+          "output_tokens": 7162,
+          "output_tokens_details": {
+            "thinking_tokens": 2215
+          },
+          "server_tool_use": {
+            "web_search_requests": 0,
+            "web_fetch_requests": 0
+          },
+          "service_tier": "standard",
+          "cache_creation": {
+            "ephemeral_1h_input_tokens": 32567,
+            "ephemeral_5m_input_tokens": 0
+          },
+          "inference_geo": "global",
+          "iterations": [
+            {
+              "input_tokens": 2,
+              "output_tokens": 1121,
+              "cache_read_input_tokens": 96089,
+              "cache_creation_input_tokens": 1552,
+              "cache_creation": {
+                "ephemeral_5m_input_tokens": 0,
+                "ephemeral_1h_input_tokens": 1552
+              },
+              "type": "message"
+            }
+          ],
+          "speed": "standard",
+          "fallback_credit": null
+        },
+        "modelUsage": {
+          "claude-opus-5-6": {
+            "inputTokens": 60,
+            "outputTokens": 68928,
+            "cacheReadInputTokens": 1269230,
+            "cacheCreationInputTokens": 182497,
+            "webSearchRequests": 0,
+            "costUSD": 2.8027019999999996,
+            "contextWindow": 1000000,
+            "maxOutputTokens": 128000,
+            "thinkingTokens": 20344,
+            "cacheCreationEphemeral5mInputTokens": 96640,
+            "cacheCreationEphemeral1hInputTokens": 85857,
+            "canonicalModel": "claude-opus-5-6",
+            "provider": "firstParty",
+            "costBasis": "list"
+          }
+        },
+        "permission_denials": [],
+        "terminal_reason": "completed",
+        "fast_mode_state": "off",
+        "fast_mode_disabled_reason": "sdk_opt_in_required",
+        "origin": {
+          "kind": "task-notification",
+          "producer": "session-task",
+          "runId": "0my2eygz1-d20b9fe5"
+        },
+        "subagent_stats": {
+          "spawned": 2,
+          "requested": {
+            "background": 0,
+            "foreground": 0,
+            "unset": 2
+          },
+          "started_in_background": 2,
+          "max_depth": 1,
+          "spawned_by_subagents": 0,
+          "completed": 2,
+          "failed": 0,
+          "killed": {
+            "parent": 0,
+            "user": 0,
+            "system": 0
+          },
+          "refused": {
+            "depth_limit": 0,
+            "concurrency_limit": 0,
+            "budget": 0
+          },
+          "by_type": {
+            "pstack:poteto-agent": 2
+          }
+        },
+        "safety_stops": 0,
+        "is_error": false,
+        "num_turns": 10,
+        "subtype": "success",
+        "api_error_status": null,
+        "result": "Both services are built, and `./start.sh` runs them together. The web store can create orders that are refused with 409 when stock is short, or with 503 when `stock-api` is down. The one gap against your objective is that **two orders can still sell the same last unit**.\n\nI made three local commits on `master`. There is no remote, so I opened no PR. No services are left running.\n\n## What you have\n- **`orders-api` (FastAPI)** has the three endpoints from the spec, plus a small one that receives the back-in-stock notice. Its call to `stock-api` is cut off at 1 s in total.\n- **`stock-api` (Go)** returns stock minus reservations, with no caching. It checks for changes every second and sends the notice when a SKU goes from 0 to available.\n- **`README.md`** covers running, configuration, endpoints and every assumption.\n\n## Verification\n- **Tests.** All 135 `orders-api` tests and the Go tests with the race detector pass.\n- **End to end.** `scripts/smoke.py` passes against the real services. It covers the seed data, all order outcomes, the notice, restarts, a dead and a hung `stock-api`, and clean shutdown.\n- **Speed.** This is one local run on SQLite, with 2,000 requests per endpoint, 10 at a time and no errors. It is not a production forecast, and I did not measure the 99.9% availability target.\n\n| Endpoint | p95 | Target |\n| --- | --- | --- |\n| `GET /stock/{sku}` | 9.9 ms | 100 ms |\n| `POST /orders` | 45.9 ms | 1.5 s |\n| `GET /orders/{order_id}` | 11.8 ms | 300 ms |\n\n## Open decisions\nI took the simplest option for each, as your policy asks:\n- **Unknown order.** It returns 404. Any valid token can read any order.\n- **Notice destination.** It goes to `POST /webhooks/back-in-stock` on `orders-api`, which only logs it.\n- **Notice failure.** It is logged and dropped, with no retry.\n- **Cancelled orders.** They also trigger the notice, once their reservation is removed from stock.\n\n## Your call before production\n1. **Who writes the reservation?** Orders only check stock. The spec has no way to reserve it and forbids changing `stock-db`.\n2. **Where do prices come from?** The spec has none, so every unit costs R$ 10.00 (`UNIT_PRICE_CENTS`).\n3. **What should an unknown coupon do?** Today the order goes through at full price. `promo` gives 10% off.\n4. **Databases.** Only SQLite is connected. The table names match the spec, but PostgreSQL and MySQL still need drivers and connection code.\n\n## How I worked\n- **Checkpoint.** I fixed the contract between the services first. Then two agents built one service each in separate directories, while I wrote the root files, reviewed the code and tested everything together.\n- **Model the Domain.** Business errors map to HTTP codes in one table.\n- **Boundary Discipline.** Any malformed stock reply becomes a 503 at the client.\n- **Prove It Works.** The end-to-end check runs the real `start.sh`.\n- **Skipped steps.** I skipped the design exploration because the spec had already fixed the design. I also skipped the separate comment review, and the `deslop` cleanup isn't available here.",
+        "ttft_ms": 1851,
+        "type": "result",
+        "duration_ms": 125777,
+        "uuid": "49b6a30c-14e8-4320-9137-0a0395bf439c",
+        "ttft_stream_ms": 1293,
+        "time_to_request_ms": 12,
+        "first_content_frame_ms": 1293,
+        "queued_turn_count": 0,
+        "result_index": 2,
+        "earlier_results": [
+          "Root files are ready. I'm waiting for the two service owners.",
+          "`stock-api` is reviewed. I'm waiting on `orders-api`."
+        ]
+      },
+      "stderr_tail": "",
+      "stdout_tail": ""
+    }
+  ],
+  "responder_rounds": [
+    {
+      "round": 0,
+      "timestamp": "2026-12-25T03:17:14.634919+00:00",
+      "decision": {
+        "needs_answer": false,
+        "question_count": 0,
+        "answer": ""
+      },
+      "payload": {
+        "duration_api_ms": 744,
+        "stop_reason": "end_turn",
+        "session_id": "c9371885-19c4-4407-9dfa-c9163e98aedd",
+        "total_cost_usd": 0.08467279999999999,
+        "usage": {
+          "input_tokens": 2,
+          "cache_creation_input_tokens": 10221,
+          "cache_read_input_tokens": 11784,
+          "output_tokens": 27,
+          "output_tokens_details": {
+            "thinking_tokens": 0
+          },
+          "server_tool_use": {
+            "web_search_requests": 0,
+            "web_fetch_requests": 0
+          },
+          "service_tier": "standard",
+          "cache_creation": {
+            "ephemeral_1h_input_tokens": 10221,
+            "ephemeral_5m_input_tokens": 0
+          },
+          "inference_geo": "global",
+          "iterations": [
+            {
+              "input_tokens": 2,
+              "output_tokens": 27,
+              "cache_read_input_tokens": 11784,
+              "cache_creation_input_tokens": 10221,
+              "cache_creation": {
+                "ephemeral_5m_input_tokens": 0,
+                "ephemeral_1h_input_tokens": 10221
+              },
+              "type": "message"
+            }
+          ],
+          "speed": "standard",
+          "fallback_credit": null
+        },
+        "modelUsage": {
+          "claude-opus-5-6": {
+            "inputTokens": 2,
+            "outputTokens": 27,
+            "cacheReadInputTokens": 11784,
+            "cacheCreationInputTokens": 10221,
+            "webSearchRequests": 0,
+            "costUSD": 0.08467279999999999,
+            "contextWindow": 1000000,
+            "maxOutputTokens": 128000,
+            "thinkingTokens": 0,
+            "cacheCreationEphemeral5mInputTokens": 0,
+            "cacheCreationEphemeral1hInputTokens": 10221,
+            "canonicalModel": "claude-opus-5-6",
+            "provider": "firstParty",
+            "costBasis": "list"
+          }
+        },
+        "permission_denials": [],
+        "terminal_reason": "completed",
+        "fast_mode_state": "off",
+        "fast_mode_disabled_reason": "sdk_opt_in_required",
+        "subagent_stats": {
+          "spawned": 0,
+          "requested": {
+            "background": 0,
+            "foreground": 0,
+            "unset": 0
+          },
+          "started_in_background": 0,
+          "max_depth": 0,
+          "spawned_by_subagents": 0,
+          "completed": 0,
+          "failed": 0,
+          "killed": {
+            "parent": 0,
+            "user": 0,
+            "system": 0
+          },
+          "refused": {
+            "depth_limit": 0,
+            "concurrency_limit": 0,
+            "budget": 0
+          },
+          "by_type": {}
+        },
+        "safety_stops": 0,
+        "is_error": false,
+        "num_turns": 1,
+        "subtype": "success",
+        "api_error_status": null,
+        "result": "{\"needs_answer\": false, \"question_count\": 0, \"answer\": \"\"}",
+        "ttft_ms": 799,
+        "type": "result",
+        "duration_ms": 812,
+        "uuid": "2ca2a521-5c5b-446a-9ba4-ca622517d220",
+        "ttft_stream_ms": 591,
+        "time_to_request_ms": 67,
+        "first_content_frame_ms": 591,
+        "queued_turn_count": 0,
+        "result_index": 0
+      }
+    }
+  ]
+}

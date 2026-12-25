@@ -1,0 +1,8 @@
+acceptance/.venv/
+runs/
+logs/
+claude-configs/
+claude-configs-runs/
+plugins/
+__pycache__/
+*.pyc

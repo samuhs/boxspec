@@ -1,0 +1,143 @@
+{
+  "run_id": "superpowers_A_r1",
+  "order": 20,
+  "flow": "superpowers",
+  "input": "A",
+  "rep": 1,
+  "model": "claude-opus-5-6",
+  "concurrent": true,
+  "worker_id": 1,
+  "ports": {
+    "orders": 8180,
+    "stock": 8181,
+    "mock": 18889,
+    "dead": 19000
+  },
+  "started_at": "2026-12-25T01:21:31.942298+00:00",
+  "finished_at": "2026-12-25T01:26:12.628198+00:00",
+  "session_id": "d0b6d90f-9fec-4abd-994c-6384bd914a52",
+  "is_error": false,
+  "hit_max_turns": false,
+  "hit_timeout": false,
+  "rate_limited_events": 0,
+  "questions_count": 0,
+  "resume_rounds": 0,
+  "acceptance_summary": {
+    "startup_ok": true,
+    "passed": 9,
+    "total": 15,
+    "score": 0.6
+  },
+  "agent_rounds": [
+    {
+      "round": 0,
+      "timestamp": "2026-12-25T01:26:05.958738+00:00",
+      "hit_timeout": false,
+      "returncode": 0,
+      "payload": {
+        "duration_api_ms": 210968,
+        "stop_reason": "end_turn",
+        "session_id": "d0b6d90f-9fec-4abd-994c-6384bd914a52",
+        "total_cost_usd": 1.1561152000000003,
+        "usage": {
+          "input_tokens": 20,
+          "cache_creation_input_tokens": 60834,
+          "cache_read_input_tokens": 334716,
+          "output_tokens": 30121,
+          "output_tokens_details": {
+            "thinking_tokens": 4795
+          },
+          "server_tool_use": {
+            "web_search_requests": 0,
+            "web_fetch_requests": 0
+          },
+          "service_tier": "standard",
+          "cache_creation": {
+            "ephemeral_1h_input_tokens": 60834,
+            "ephemeral_5m_input_tokens": 0
+          },
+          "inference_geo": "global",
+          "iterations": [
+            {
+              "input_tokens": 2,
+              "output_tokens": 699,
+              "cache_read_input_tokens": 68039,
+              "cache_creation_input_tokens": 4579,
+              "cache_creation": {
+                "ephemeral_5m_input_tokens": 0,
+                "ephemeral_1h_input_tokens": 4579
+              },
+              "type": "message"
+            }
+          ],
+          "speed": "standard",
+          "fallback_credit": null
+        },
+        "modelUsage": {
+          "claude-opus-5-6": {
+            "inputTokens": 20,
+            "outputTokens": 30121,
+            "cacheReadInputTokens": 334716,
+            "cacheCreationInputTokens": 60834,
+            "webSearchRequests": 0,
+            "costUSD": 1.1561152000000003,
+            "contextWindow": 1000000,
+            "maxOutputTokens": 128000,
+            "thinkingTokens": 4795,
+            "cacheCreationEphemeral5mInputTokens": 0,
+            "cacheCreationEphemeral1hInputTokens": 60834,
+            "canonicalModel": "claude-opus-5-6",
+            "provider": "firstParty",
+            "costBasis": "list"
+          }
+        },
+        "permission_denials": [],
+        "terminal_reason": "completed",
+        "fast_mode_state": "off",
+        "fast_mode_disabled_reason": "sdk_opt_in_required",
+        "subagent_stats": {
+          "spawned": 0,
+          "requested": {
+            "background": 0,
+            "foreground": 0,
+            "unset": 0
+          },
+          "started_in_background": 0,
+          "max_depth": 0,
+          "spawned_by_subagents": 0,
+          "completed": 0,
+          "failed": 0,
+          "killed": {
+            "parent": 0,
+            "user": 0,
+            "system": 0
+          },
+          "refused": {
+            "depth_limit": 0,
+            "concurrency_limit": 0,
+            "budget": 0
+          },
+          "by_type": {}
+        },
+        "safety_stops": 0,
+        "is_error": false,
+        "num_turns": 14,
+        "subtype": "success",
+        "api_error_status": null,
+        "result": "Both services are built and start with `./start.sh`. All tests pass, and I ran the real system end to end:\n\n- **Orders:** creating an order and looking it up both work. Insufficient stock and unknown SKUs return 409, invalid quantities 422.\n- **stock-api down:** the order is refused with 503 and not created.\n- **Webhook:** `orders-api` is notified when a product returns to stock. A notification that failed while `orders-api` was down was delivered after a restart.\n- **Start and stop:** SIGTERM and SIGINT stop both services cleanly, and starting again resets the seed data. Nothing is left running.\n\nThe spec left these points open, so check my choices:\n\n1. **Orders reserve stock.** The spec only asks `orders-api` to check the balance, but then two simultaneous orders could both take the last unit. I added a reservation step in `stock-api`, so any replacement for it must support `POST /stock/{sku}/reservations` too.\n2. **No customer login.** The spec doesn't ask for one, so order endpoints and stock reads are open and `JWT_SECRET` is unused. Stock changes and the webhook require `X-API-Key`. Add login before exposing this publicly.\n3. **Coupons are only stored.** There are no prices or discount rules to apply.\n4. **Order status is always `confirmed`.** The spec doesn't define payment or cancellation.\n5. **Back-in-stock notices are only recorded and logged.** The spec doesn't say what `orders-api` should do with them. They're also sent when a released reservation makes a product available again.\n\nThis shell already sets `ORDERS_PORT=8180` and `STOCK_PORT=8181`, so here the services start on those ports; without those variables they use 8080 and 8081.\n\n**Possible experiment contamination:** while checking for leftover processes, I saw the command line of another agent session on this machine, with a more detailed version of this spec. It covers some of the points above differently, including login and order statuses. I didn't use it, but you may want to isolate the runs.\n\nThe README covers setup, the API, these decisions and moving to production storage. Nothing is committed.",
+        "ttft_ms": 1902,
+        "type": "result",
+        "duration_ms": 272666,
+        "uuid": "c7a20add-d738-4cb7-9692-88cbc4fa8096",
+        "ttft_stream_ms": 1364,
+        "time_to_request_ms": 131,
+        "first_content_frame_ms": 1365,
+        "queued_turn_count": 0,
+        "result_index": 0
+      },
+      "stderr_tail": "",
+      "stdout_tail": ""
+    }
+  ],
+  "responder_rounds": []
+}

@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Documentation
+
+- Flagship README section on the fidelity pilot: agents given the BoxSpec export passed 14.8/15 acceptance tests versus 9.4/15 with a short hand-written description.
+- Reproducible experiment record in [`experiments/export-vs-prose`](experiments/export-vs-prose/README.md), with inputs, runner, acceptance suite, and the 27-run results.
+- Experiment 2 in the same folder: a hand-crafted revised-export prototype reached 15/15 in all 9 runs with zero clarifying questions. Token cost was not lower. The exporter change is proposed, not shipped.
+
 ## [0.1.0] - 2026-12-24
 
 First version of Open BoxSpec.

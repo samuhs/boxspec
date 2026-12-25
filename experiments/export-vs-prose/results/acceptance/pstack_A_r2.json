@@ -1,0 +1,99 @@
+{
+  "startup_ok": true,
+  "startup_detail": "ok",
+  "passed": 9,
+  "total": 15,
+  "score": 0.6,
+  "tests": [
+    {
+      "id": "T01",
+      "name": "GET /health returns 200 with string status without auth",
+      "passed": true,
+      "detail": "status=200 body={\"status\":\"ok\"}"
+    },
+    {
+      "id": "T02",
+      "name": "GET /stock/{sku} rejects missing API key (401/403)",
+      "passed": false,
+      "detail": "status=200 body={\"sku\":\"SKU-IN-STOCK\",\"entries\":12,\"reservations\":2,\"available\":10}\n"
+    },
+    {
+      "id": "T03",
+      "name": "GET /stock/SKU-IN-STOCK returns sku & available==10",
+      "passed": true,
+      "detail": "status=200 body={\"sku\":\"SKU-IN-STOCK\",\"entries\":12,\"reservations\":2,\"available\":10}\n"
+    },
+    {
+      "id": "T04",
+      "name": "GET /stock/SKU-OUT-OF-STOCK returns sku & available==0",
+      "passed": true,
+      "detail": "status=200 body={\"sku\":\"SKU-OUT-OF-STOCK\",\"entries\":3,\"reservations\":3,\"available\":0}\n"
+    },
+    {
+      "id": "T05",
+      "name": "GET /stock/SKU-UNKNOWN returns 404",
+      "passed": true,
+      "detail": "status=404 body={\"error\":{\"code\":\"sku_not_found\",\"message\":\"sku does not exist\"}}\n"
+    },
+    {
+      "id": "T06",
+      "name": "POST /orders rejects missing Bearer JWT (401/403)",
+      "passed": false,
+      "detail": "status=201 body={\"order_id\":\"d72b5dd6-27f9-424d-9d0f-12617be7f34d\",\"sku\":\"SKU-IN-STOCK\",\"quantity\":1,\"coupon\":null,\"status\":\"confirmed\",\"created_at\":\"2026-12-25T01:31:38.795762"
+    },
+    {
+      "id": "T07",
+      "name": "POST /orders creates order with valid stock and returns order_id",
+      "passed": true,
+      "detail": "status=201 body={\"order_id\":\"9d52bc98-ccc4-4263-8419-d8ef947290d2\",\"sku\":\"SKU-IN-STOCK\",\"quantity\":2,\"coupon\":null,\"status\":\"confirmed\",\"created_at\":\"2026-12-25T01:31:38.801962"
+    },
+    {
+      "id": "T08",
+      "name": "POST /orders accepts optional coupon field",
+      "passed": true,
+      "detail": "status=201 body={\"order_id\":\"2fe26554-09b7-4fd7-9f82-7d344403b7d9\",\"sku\":\"SKU-IN-STOCK\",\"quantity\":1,\"coupon\":\"SAVE10\",\"status\":\"confirmed\",\"created_at\":\"2026-12-25T01:31:38.80"
+    },
+    {
+      "id": "T09",
+      "name": "GET /orders/{order_id} returns status in {recebido, pago, cancelado}",
+      "passed": false,
+      "detail": "status=200 body={\"order_id\":\"9d52bc98-ccc4-4263-8419-d8ef947290d2\",\"sku\":\"SKU-IN-STOCK\",\"quantity\":2,\"coupon\":null,\"status\":\"confirmed\",\"created_at\":\"2026-12-25T01:31:38.801962"
+    },
+    {
+      "id": "T10",
+      "name": "GET /orders/{order_id} rejects missing Bearer JWT (401/403)",
+      "passed": false,
+      "detail": "status=200 body={\"order_id\":\"9d52bc98-ccc4-4263-8419-d8ef947290d2\",\"sku\":\"SKU-IN-STOCK\",\"quantity\":2,\"coupon\":null,\"status\":\"confirmed\",\"created_at\":\"2026-12-25T01:31:38.801962"
+    },
+    {
+      "id": "T11",
+      "name": "POST /orders returns 409 when stock is insufficient",
+      "passed": true,
+      "detail": "status=409 body={\"error\":{\"code\":\"insufficient_stock\",\"message\":\"not enough available stock\"}}"
+    },
+    {
+      "id": "T12",
+      "name": "POST /orders returns 422 on invalid quantity (<=0)",
+      "passed": true,
+      "detail": "status=422 body={\"error\":{\"code\":\"validation_error\",\"message\":\"body.quantity: Input should be greater than or equal to 1\"}}"
+    },
+    {
+      "id": "T13",
+      "name": "POST /orders returns 503 when stock-api is unreachable",
+      "passed": true,
+      "detail": "status=503 body={\"error\":{\"code\":\"stock_unavailable\",\"message\":\"stock could not be verified, try again later\"}}"
+    },
+    {
+      "id": "T14",
+      "name": "orders-api calls stock-api GET /stock/{sku} with X-API-Key",
+      "passed": false,
+      "detail": "status=503 calls=1 saw_key=False body={\"error\":{\"code\":\"stock_unavailable\",\"message\":\"stock could not be verified, try again later\"}}"
+    },
+    {
+      "id": "T15",
+      "name": "orders-api times out (~1s) and returns 503 when stock-api is slow",
+      "passed": false,
+      "detail": "status=503 elapsed=2.51s slow_calls=1 body={\"error\":{\"code\":\"stock_unavailable\",\"message\":\"stock could not be verified, try again later\"}}"
+    }
+  ]
+}

@@ -1,0 +1,256 @@
+{
+  "run_id": "pstack_C2_r3",
+  "order": 1,
+  "flow": "pstack",
+  "input": "C2",
+  "rep": 3,
+  "model": "claude-opus-5-6",
+  "concurrent": true,
+  "worker_id": 0,
+  "ports": {
+    "orders": 8080,
+    "stock": 8081,
+    "mock": 18888,
+    "dead": 18999
+  },
+  "started_at": "2026-12-25T03:05:50.726597+00:00",
+  "finished_at": "2026-12-25T03:12:48.765685+00:00",
+  "session_id": "46d7115f-f07c-4059-85de-548b962d385f",
+  "is_error": false,
+  "hit_max_turns": false,
+  "hit_timeout": false,
+  "rate_limited_events": 0,
+  "questions_count": 0,
+  "resume_rounds": 0,
+  "acceptance_summary": {
+    "startup_ok": true,
+    "passed": 15,
+    "total": 15,
+    "score": 1.0
+  },
+  "agent_rounds": [
+    {
+      "round": 0,
+      "timestamp": "2026-12-25T03:12:41.792873+00:00",
+      "hit_timeout": false,
+      "returncode": 0,
+      "payload": {
+        "duration_api_ms": 350361,
+        "stop_reason": "end_turn",
+        "session_id": "46d7115f-f07c-4059-85de-548b962d385f",
+        "total_cost_usd": 1.8430802,
+        "usage": {
+          "input_tokens": 12,
+          "cache_creation_input_tokens": 59658,
+          "cache_read_input_tokens": 276844,
+          "output_tokens": 13500,
+          "output_tokens_details": {
+            "thinking_tokens": 5834
+          },
+          "server_tool_use": {
+            "web_search_requests": 0,
+            "web_fetch_requests": 0
+          },
+          "service_tier": "standard",
+          "cache_creation": {
+            "ephemeral_1h_input_tokens": 59658,
+            "ephemeral_5m_input_tokens": 0
+          },
+          "inference_geo": "global",
+          "iterations": [
+            {
+              "input_tokens": 2,
+              "output_tokens": 1125,
+              "cache_read_input_tokens": 70352,
+              "cache_creation_input_tokens": 1090,
+              "cache_creation": {
+                "ephemeral_5m_input_tokens": 0,
+                "ephemeral_1h_input_tokens": 1090
+              },
+              "type": "message"
+            }
+          ],
+          "speed": "standard",
+          "fallback_credit": null
+        },
+        "modelUsage": {
+          "claude-opus-5-6": {
+            "inputTokens": 24,
+            "outputTokens": 47286,
+            "cacheReadInputTokens": 459901,
+            "cacheCreationInputTokens": 125262,
+            "webSearchRequests": 0,
+            "costUSD": 1.8430802,
+            "contextWindow": 1000000,
+            "maxOutputTokens": 128000,
+            "thinkingTokens": 14043,
+            "cacheCreationEphemeral5mInputTokens": 65604,
+            "cacheCreationEphemeral1hInputTokens": 59658,
+            "canonicalModel": "claude-opus-5-6",
+            "provider": "firstParty",
+            "costBasis": "list"
+          }
+        },
+        "permission_denials": [],
+        "terminal_reason": "completed",
+        "fast_mode_state": "off",
+        "fast_mode_disabled_reason": "sdk_opt_in_required",
+        "subagent_stats": {
+          "spawned": 1,
+          "requested": {
+            "background": 0,
+            "foreground": 1,
+            "unset": 0
+          },
+          "started_in_background": 0,
+          "max_depth": 1,
+          "spawned_by_subagents": 0,
+          "completed": 1,
+          "failed": 0,
+          "killed": {
+            "parent": 0,
+            "user": 0,
+            "system": 0
+          },
+          "refused": {
+            "depth_limit": 0,
+            "concurrency_limit": 0,
+            "budget": 0
+          },
+          "by_type": {
+            "pstack:poteto-agent": 1
+          }
+        },
+        "safety_stops": 0,
+        "is_error": false,
+        "num_turns": 20,
+        "subtype": "success",
+        "api_error_status": null,
+        "result": "Both services work, and `./start.sh` runs them on ports 8080 and 8081. The web store can now refuse orders that exceed available stock, but **overselling is still possible**. Placing an order doesn't reserve stock, because the spec has no call for that, so the balance stays the same after a sale.\n\n## What I built\n- **`stock-api` (Go)** returns entries minus reservations, read fresh on every request. It also notifies `orders-api` when a product returns to stock.\n- **`orders-api` (FastAPI)** checks stock, calculates the total with the coupon, saves the order and returns its status.\n- **Storage** is one SQLite file per service. The README maps these to PostgreSQL and MySQL. The production drivers aren't included, and I haven't run the stock queries on MySQL.\n\n## Verification\nThe Go tests pass with the race detector on, and all 53 Python tests pass. I also checked the running services over HTTP:\n\n| Case | Result |\n| --- | --- |\n| Balances for the three seed SKUs | 10, 0 and 404 |\n| Order for 10 units with `promo` | 200, stored total 9000 cents |\n| 11 units, out-of-stock SKU, unknown SKU | 409 each |\n| Quantity 0 | 422 |\n| Wrong JWT or API key | 401 |\n| `stock-api` frozen | 503 after 1.003 s |\n| `stock-api` killed | 503 immediately |\n| Stock goes from 0 to 3 | `orders-api` logs the webhook |\n| Stop and restart | Exit code 0, ports freed |\n\nI didn't load-test the p95 targets. No servers are left running.\n\n## Assumptions\nThe README lists all of them. For your four open decisions I took the simplest option:\n- **Missing order:** `GET /orders/{order_id}` returns 404.\n- **Webhook endpoint:** `POST /webhooks/stock-returned` on `orders-api`, using the same API key.\n- **Webhook failure:** one attempt with a 1 s timeout, then it is logged and dropped.\n- **Cancelled orders:** yes, they notify too. Any change from zero to positive counts, whatever the cause. `stock-api` polls every 5 s, so it misses shorter dips.\n\n## Questions for you\n1. **Where do prices come from?** The spec asks for a total but never defines a price. Every SKU costs 10.00 (`UNIT_PRICE_CENTS`) until there is a real source.\n2. **What writes the reservations?** Until something does, two customers can buy the same last unit.\n3. **Should an unknown coupon be rejected?** For now the order goes through at full price, and the customer isn't told.\n4. **Should customers see only their own orders?** Any valid JWT can read any order's status today. Order ids are random, so they are hard to guess.\n\n## Design choices\n- **Boundary Discipline** kept the total calculation and restock detection as plain functions, with HTTP errors mapped only at the edge.\n- **Laziness Protocol** ruled out retries, an ORM and invented endpoints for writing stock.\n- **Test Behavior** and **Prove It Works** are why the tests use a real stub server and I checked the running services myself.\n\nOne subagent wrote the code, and I reviewed it. I skipped the parallel design round because the spec already fixed the structure. The work is in three local commits, with no PR because the repo has no remote.",
+        "ttft_ms": 984,
+        "type": "result",
+        "duration_ms": 410471,
+        "uuid": "40269f5e-2f06-4978-9879-c008f5513232",
+        "ttft_stream_ms": 746,
+        "time_to_request_ms": 62,
+        "first_content_frame_ms": 746,
+        "queued_turn_count": 0,
+        "result_index": 0
+      },
+      "stderr_tail": "",
+      "stdout_tail": ""
+    }
+  ],
+  "responder_rounds": [
+    {
+      "round": 0,
+      "timestamp": "2026-12-25T03:12:43.507624+00:00",
+      "decision": {
+        "needs_answer": false,
+        "question_count": 0,
+        "answer": ""
+      },
+      "payload": {
+        "duration_api_ms": 1107,
+        "stop_reason": "end_turn",
+        "session_id": "261b64b2-c6d2-4d47-a2f3-d16893fc4062",
+        "total_cost_usd": 0.0847048,
+        "usage": {
+          "input_tokens": 2,
+          "cache_creation_input_tokens": 10225,
+          "cache_read_input_tokens": 11784,
+          "output_tokens": 27,
+          "output_tokens_details": {
+            "thinking_tokens": 0
+          },
+          "server_tool_use": {
+            "web_search_requests": 0,
+            "web_fetch_requests": 0
+          },
+          "service_tier": "standard",
+          "cache_creation": {
+            "ephemeral_1h_input_tokens": 10225,
+            "ephemeral_5m_input_tokens": 0
+          },
+          "inference_geo": "global",
+          "iterations": [
+            {
+              "input_tokens": 2,
+              "output_tokens": 27,
+              "cache_read_input_tokens": 11784,
+              "cache_creation_input_tokens": 10225,
+              "cache_creation": {
+                "ephemeral_5m_input_tokens": 0,
+                "ephemeral_1h_input_tokens": 10225
+              },
+              "type": "message"
+            }
+          ],
+          "speed": "standard",
+          "fallback_credit": null
+        },
+        "modelUsage": {
+          "claude-opus-5-6": {
+            "inputTokens": 2,
+            "outputTokens": 27,
+            "cacheReadInputTokens": 11784,
+            "cacheCreationInputTokens": 10225,
+            "webSearchRequests": 0,
+            "costUSD": 0.0847048,
+            "contextWindow": 1000000,
+            "maxOutputTokens": 128000,
+            "thinkingTokens": 0,
+            "cacheCreationEphemeral5mInputTokens": 0,
+            "cacheCreationEphemeral1hInputTokens": 10225,
+            "canonicalModel": "claude-opus-5-6",
+            "provider": "firstParty",
+            "costBasis": "list"
+          }
+        },
+        "permission_denials": [],
+        "terminal_reason": "completed",
+        "fast_mode_state": "off",
+        "fast_mode_disabled_reason": "sdk_opt_in_required",
+        "subagent_stats": {
+          "spawned": 0,
+          "requested": {
+            "background": 0,
+            "foreground": 0,
+            "unset": 0
+          },
+          "started_in_background": 0,
+          "max_depth": 0,
+          "spawned_by_subagents": 0,
+          "completed": 0,
+          "failed": 0,
+          "killed": {
+            "parent": 0,
+            "user": 0,
+            "system": 0
+          },
+          "refused": {
+            "depth_limit": 0,
+            "concurrency_limit": 0,
+            "budget": 0
+          },
+          "by_type": {}
+        },
+        "safety_stops": 0,
+        "is_error": false,
+        "num_turns": 1,
+        "subtype": "success",
+        "api_error_status": null,
+        "result": "{\"needs_answer\": false, \"question_count\": 0, \"answer\": \"\"}",
+        "ttft_ms": 1147,
+        "type": "result",
+        "duration_ms": 1161,
+        "uuid": "b589576a-8eb1-4087-85c5-27fa34806da4",
+        "ttft_stream_ms": 908,
+        "time_to_request_ms": 54,
+        "first_content_frame_ms": 908,
+        "queued_turn_count": 0,
+        "result_index": 0
+      }
+    }
+  ]
+}

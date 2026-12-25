@@ -1,0 +1,4 @@
+2026-12-24T20:08:57.704793+00:00 run=pstack_C_r3 attempt=1 round=0 wait_s=60 rc=1 subtype=success err=''
+2026-12-24T21:28:33.481923+00:00 run=aihero_B_r1 attempt=1 round=0 rc=0 status=None subtype=success result='Both services are built and work together through `./start.sh`. All tests pass (27 for `orders-api`, plus the Go tests for `stock-api`), and no servers of mine are left running. Nothing is committed.\n\nI ran the end-to-end checks on ports 39180/39181, because other sessions on this machine were using' err=''
+2026-12-24T21:29:00+00:00 NOTE: previous aihero_B_r1 abort was a FALSE POSITIVE regex match on digits/text in rc=0 success JSON (not a 429/usage limit).
+2026-12-24T21:35:15.919066+00:00 run=pstack_A_r2 attempt=1 round=0 rc=1 status=429 subtype=success result="You've hit your 5-hour limit · resets 10:20pm (America/Sao_Paulo)" err=''
