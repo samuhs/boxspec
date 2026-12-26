@@ -28,30 +28,37 @@ _Avoid_: Ferramenta, plugin
 
 **Model**:
 Um modelo de Machine Learning dentro de um system. Diz a tarefa, se é próprio ou uma API, a versão, a entrada e a saída tipadas e a latência e o custo alvo. No arquivo, o `type` é `model`.
+Exemplo: `{ "type": "model", "name": "offer-ranker", "task": "ordenar ofertas", "modelType": "own", "version": "2026-12-01" }`.
 _Avoid_: kind de system, component genérico
 
 **Inference endpoint**:
 O `endpoint` de sempre, ligado a um Model por uma relation. Diz se serve online ou em batch (`serving`), o SLA e o fallback. Sem essa relation, esses campos são erro.
+Exemplo: `{ "type": "endpoint", "name": "POST /score", "serving": "online", "sla": "80 ms", "fallback": "devolver a lista sem rank" }`, com uma relation para o Model.
 _Avoid_: um type novo para inferência
 
 **Training**:
 O pipeline que gera o modelo, dentro de um system. Diz o gatilho, os dados de entrada e o artefato de saída. No arquivo, o `type` é `training`.
+Exemplo: `{ "type": "training", "name": "fit-ranker", "trigger": "nightly", "inputData": "offers and clicks", "outputArtifact": "offer-ranker" }`.
 _Avoid_: kind de system, component genérico
 
 **Evaluation**:
 Como um modelo é julgado antes de ser promovido, dentro de um system. Diz a métrica, o limiar de promoção e o conjunto de avaliação fixo. No arquivo, o `type` é `evaluation`.
+Exemplo: `{ "type": "evaluation", "name": "holdout", "metric": "NDCG@10", "promotionThreshold": "0.35", "evaluationSet": "offers-holdout-2026-12" }`.
 _Avoid_: kind de system, component genérico
 
 **Monitoring**:
 O que é acompanhado depois do deploy, dentro de um system. Diz o que mede (`data-drift`, `prediction-drift` ou `metric-drift`), o limiar e a ação. No arquivo, o `type` é `monitoring`.
+Exemplo: `{ "type": "monitoring", "name": "ranker-drift", "measures": "prediction-drift", "threshold": "0.1", "action": "retrain" }`.
 _Avoid_: kind de system, component genérico
 
 **LLM**:
 Um modelo de linguagem dentro de um system. Diz o modelo e os parâmetros. No arquivo, o `type` é `llm`.
+Exemplo: `{ "type": "llm", "name": "writer", "model": "gpt-4.1", "parameters": "temperature 0.2" }`.
 _Avoid_: kind de system, agent
 
 **Prompt**:
 Um prompt versionado dentro de um system. Diz a versão. No arquivo, o `type` é `prompt`.
+Exemplo: `{ "type": "prompt", "name": "rank-explain", "version": "3" }`.
 _Avoid_: kind de system, component genérico
 
 **Relation**:
@@ -75,14 +82,17 @@ _Avoid_: Banco externo
 
 **Dataset**:
 Um dataset ou feature store compartilhado. Diz o esquema, a frequência de atualização, o owner e se há PII. No arquivo, o `type` é `dataset`.
+Exemplo: `{ "type": "dataset", "name": "offers", "schema": [{ "name": "offer_id", "type": "string" }], "updateFrequency": "hourly", "pii": false, "owner": "ranker" }`.
 _Avoid_: database genérico, dois tipos separados para dataset e feature store
 
 **Model registry**:
 Onde as versões do modelo ficam guardadas. Diz os estágios e a regra de promoção. No arquivo, o `type` é `modelRegistry`.
+Exemplo: `{ "type": "modelRegistry", "name": "models", "stages": ["staging", "production"], "promotionRule": "NDCG@10 >= 0.35 on the fixed holdout", "owner": "ranker" }`.
 _Avoid_: database genérico
 
 **Vector store**:
 Um vector store compartilhado. Diz o embedding, o chunking e o top-k. No arquivo, o `type` é `vectorStore`.
+Exemplo: `{ "type": "vectorStore", "name": "explanations", "embedding": "text-embedding-3-small", "chunking": "512 tokens, 64 overlap", "topK": "8", "owner": "ranker" }`.
 _Avoid_: database genérico
 
 **Owner**:

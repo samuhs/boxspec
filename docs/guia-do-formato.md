@@ -3,6 +3,7 @@
 Um diagram é um arquivo `*.boxspec.json` que descreve systems e o que os liga. Ele é a **fonte da verdade**. O export, em Markdown, é gerado a partir dele e nunca é editado: para mudar o export, mude o diagram e exporte de novo.
 
 - **Exemplo completo:** [`examples/orders/orders.boxspec.json`](../examples/orders/orders.boxspec.json), com o seu [export](../examples/orders/export/overview.md).
+- **Exemplo com caixas de ML:** [`examples/ranking/ranking.boxspec.json`](../examples/ranking/ranking.boxspec.json), com o seu [export](../examples/ranking/export/overview.md).
 - **Campos e valores aceitos:** [`schema/boxspec.schema.json`](../schema/boxspec.schema.json), um JSON Schema. Associe-o a `*.boxspec.json` na configuração do editor, porque o diagram não aceita o campo `$schema`.
 - **Termos:** [`GLOSSARY.md`](../GLOSSARY.md).
 
@@ -62,9 +63,13 @@ Arraste uma forma da paleta `Shapes`, à esquerda, para o desenho. Onde ela é s
 | API, Worker, DAG, Frontend, Agent | System com esse `kind` | Componente com esse `kind` |
 | System, para um serviço de terceiros ou outro sem `kind` | System sem `kind` | Recusado, com o motivo |
 | Database, Queue | Shared resource | Banco ou fila do system |
+| Dataset / feature store, Model registry, Vector store | Shared resource | Recusado, com o motivo |
 | Endpoint, Tool, Component | Recusado, com o motivo | Item do system |
+| Model, Training, Evaluation, Monitoring, LLM, Prompt | Recusado, com o motivo | Item do system |
 | Rectangle, Circle, Triangle, Diamond | Shape com texto livre | O mesmo, por cima do system, sem fazer parte dele |
 | Project | [Moldura de projeto](#dizer-de-que-projeto-é-cada-parte) | O mesmo, em volta do system |
+
+As caixas de ML ficam no grupo `ML / MLOps` da paleta, com uma cor por família: dados e registro, ciclo do modelo, e GenAI. O endpoint de inferência continua sendo a forma `Endpoint`.
 
 - **Enquanto você arrasta**, a tela mostra o que será criado, ou por que não pode ser. `Esc` desiste.
 - **Um clique na forma**, ou `Enter` nela, cria a caixa no system selecionado, ou no system do item selecionado. Sem nenhum dos dois, cria no desenho. Uma forma genérica é criada depois da caixa ou do shape selecionado, já ligada por um flow.
@@ -225,6 +230,19 @@ Todo elemento tem `id`, `type` e `name`. O resto é opcional, então um desenho 
 | `modelRegistry` | Onde as versões do modelo ficam guardadas | `elements`, como shared resource | `stages`, `promotionRule`, `owner` |
 | `vectorStore` | Vector store | `elements`, como shared resource | `embedding`, `chunking`, `topK`, `owner` |
 
+Cada caixa de ML, o shared resource novo e os campos de inferência têm um exemplo curto:
+
+- **`model`:** `{ "id": "offer-ranker", "type": "model", "name": "offer-ranker", "task": "ordenar ofertas", "modelType": "own", "version": "2026-12-01", "input": [{ "name": "user_id", "type": "string", "required": true }], "output": [{ "name": "ranked_ids", "type": "string[]", "required": true }], "latency": "80 ms", "targetCost": "0.002 USD" }`
+- **`training`:** `{ "id": "fit-ranker", "type": "training", "name": "fit-ranker", "trigger": "nightly", "inputData": "offers and clicks", "outputArtifact": "offer-ranker" }`
+- **`evaluation`:** `{ "id": "holdout", "type": "evaluation", "name": "holdout", "metric": "NDCG@10", "promotionThreshold": "0.35", "evaluationSet": "offers-holdout-2026-12" }`
+- **`monitoring`:** `{ "id": "ranker-drift", "type": "monitoring", "name": "ranker-drift", "measures": "prediction-drift", "threshold": "0.1", "action": "retrain" }`
+- **`llm`:** `{ "id": "writer", "type": "llm", "name": "writer", "model": "gpt-4.1", "parameters": "temperature 0.2" }`
+- **`prompt`:** `{ "id": "rank-explain", "type": "prompt", "name": "rank-explain", "version": "3" }`
+- **`dataset`:** `{ "id": "offers", "type": "dataset", "name": "offers", "owner": "ranker", "schema": [{ "name": "offer_id", "type": "string", "required": true }], "updateFrequency": "hourly", "pii": false }`
+- **`modelRegistry`:** `{ "id": "models", "type": "modelRegistry", "name": "models", "owner": "ranker", "stages": ["staging", "production"], "promotionRule": "NDCG@10 >= 0.35 on the fixed holdout" }`
+- **`vectorStore`:** `{ "id": "explanations", "type": "vectorStore", "name": "explanations", "owner": "ranker", "embedding": "text-embedding-3-small", "chunking": "512 tokens, 64 overlap", "topK": "8" }`
+- **Endpoint de inferência:** o `endpoint` de sempre, com `"serving": "online"`, `"sla": "80 ms"` e `"fallback": "devolver a lista sem rank"`, e uma relation com o `model`, em qualquer sentido. Sem essa relation, esses três campos são erro.
+
 - **Listas de campos** (`input`, `output`, `fields` e `schema`): cada campo tem `name`, `type`, `required` e `note`. Não há objetos aninhados; explique-os em uma nota.
 - **Listas de textos** (`errors`, `entities` e `stages`): um texto por erro, como `404: sku desconhecido`, por entidade ou por estágio.
 - **Requisitos** (`requirements`): pares de `name` e `value`, como `p95` e `300 ms`. O do endpoint prevalece sobre o do system.
@@ -361,6 +379,121 @@ No export, o nome fica na linha de dados de cada system e shared resource, como 
 - `existing`: já existe e não deve ser modificado. Um serviço de terceiros é um system `existing`.
 
 Um item sem `status` herda o do seu system. Um system `existing` não gera arquivo, então não pode ter itens em `build` ou `change` nem ser owner de um recurso nesses status. Para acrescentar um endpoint a uma API que já existe, marque o system como `change`, o endpoint novo como `build` e o que não muda como `existing`.
+
+### Exemplo de caixas de ML
+
+O exemplo de ranking junta as caixas de ML. Um recorte, com o modelo, o endpoint de inferência e o dataset:
+
+```json
+{
+  "formatVersion": 1,
+  "name": "Offer ranking",
+  "elements": [
+    {
+      "id": "ranker",
+      "type": "system",
+      "name": "ranker",
+      "stack": "Python",
+      "items": [
+        {
+          "id": "offer-ranker",
+          "type": "model",
+          "name": "offer-ranker",
+          "task": "ordenar ofertas",
+          "modelType": "own",
+          "version": "2026-12-01",
+          "input": [{ "name": "user_id", "type": "string", "required": true }],
+          "output": [{ "name": "ranked_ids", "type": "string[]", "required": true }],
+          "latency": "80 ms",
+          "targetCost": "0.002 USD"
+        },
+        {
+          "id": "score",
+          "type": "endpoint",
+          "name": "POST /score",
+          "input": [{ "name": "user_id", "type": "string", "required": true }],
+          "output": [{ "name": "ranked_ids", "type": "string[]", "required": true }],
+          "errors": ["400: pedido inválido"],
+          "authentication": "API key",
+          "serving": "online",
+          "sla": "80 ms",
+          "fallback": "devolver a lista sem rank"
+        },
+        {
+          "id": "fit-ranker",
+          "type": "training",
+          "name": "fit-ranker",
+          "trigger": "nightly",
+          "inputData": "offers and clicks",
+          "outputArtifact": "offer-ranker"
+        },
+        {
+          "id": "holdout",
+          "type": "evaluation",
+          "name": "holdout",
+          "metric": "NDCG@10",
+          "promotionThreshold": "0.35",
+          "evaluationSet": "offers-holdout-2026-12"
+        },
+        {
+          "id": "ranker-drift",
+          "type": "monitoring",
+          "name": "ranker-drift",
+          "measures": "prediction-drift",
+          "threshold": "0.1",
+          "action": "retrain"
+        },
+        {
+          "id": "writer",
+          "type": "llm",
+          "name": "writer",
+          "model": "gpt-4.1",
+          "parameters": "temperature 0.2"
+        },
+        {
+          "id": "rank-explain",
+          "type": "prompt",
+          "name": "rank-explain",
+          "version": "3"
+        }
+      ]
+    },
+    {
+      "id": "offers",
+      "type": "dataset",
+      "name": "offers",
+      "owner": "ranker",
+      "schema": [{ "name": "offer_id", "type": "string", "required": true }],
+      "updateFrequency": "hourly",
+      "pii": false
+    },
+    {
+      "id": "models",
+      "type": "modelRegistry",
+      "name": "models",
+      "owner": "ranker",
+      "stages": ["staging", "production"],
+      "promotionRule": "NDCG@10 >= 0.35 on the fixed holdout"
+    },
+    {
+      "id": "explanations",
+      "type": "vectorStore",
+      "name": "explanations",
+      "owner": "ranker",
+      "embedding": "text-embedding-3-small",
+      "chunking": "512 tokens, 64 overlap",
+      "topK": "8"
+    }
+  ],
+  "relations": [
+    { "id": "score-uses-model", "from": "score", "to": "offer-ranker" },
+    { "id": "train-reads-offers", "from": "fit-ranker", "to": "offers", "protocol": "SQL", "onFailure": "aborta o treino e avisa" },
+    { "id": "train-writes-models", "from": "fit-ranker", "to": "models", "onFailure": "mantém a versão em produção" }
+  ]
+}
+```
+
+O arquivo completo, com a loja que chama o ranker, está em [`examples/ranking/ranking.boxspec.json`](../examples/ranking/ranking.boxspec.json).
 
 ### Exemplo de tool, fila e serviço de terceiros
 

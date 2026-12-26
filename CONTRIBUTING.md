@@ -52,6 +52,7 @@ Then edit [`docs/guia-do-formato.md`](docs/guia-do-formato.md) so it still descr
 - `src/canvas`: the screen, in React.
 - `schema/boxspec.schema.json`: JSON Schema of `*.boxspec.json`.
 - `examples/orders`: complete example and its export.
+- `examples/ranking`: example with ML/MLOps boxes and its export.
 - `tests/`: unit tests, CLI tests and canvas tests.
 
 ## Domain docs
