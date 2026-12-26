@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+  <!-- Numbered steps of a run. -->
+  <rect x="5.000" y="3.600" width="14.000" height="16.800" rx="1.800" />
+  <path d="M8.400 8.200h1.600M8.400 12.000h1.600M8.400 15.800h1.600" />
+  <path d="M12.000 8.200h4.200M12.000 12.000h4.200M12.000 15.800h3.200" />
+</svg>

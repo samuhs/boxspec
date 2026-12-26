@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+  <!-- A target with a threshold. -->
+  <circle cx="12.000" cy="12.000" r="8.200" />
+  <circle cx="12.000" cy="12.000" r="4.400" />
+  <circle cx="12.000" cy="12.000" r="1.200" />
+  <path d="M12.000 3.800v2.200" />
+</svg>

@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+  <!-- The existing diamond geometry, as its own type. -->
+  <path d="M12 3.300 21.200 12 12 20.700 2.800 12z" />
+  <path d="M8.600 12.000h6.800" />
+</svg>

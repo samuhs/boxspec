@@ -1,0 +1,858 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Experiment palette preview</title>
+    <style>
+      :root {
+        --prose: "Segoe UI", system-ui, "Helvetica Neue", sans-serif;
+        --text-s: 12.5px;
+        --text-m: 13.5px;
+        --s1: 4px;
+        --s2: 6px;
+        --s3: 8px;
+        --round-l: 18px;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+      }
+
+      body {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        min-height: 0;
+        font: 14px/1.45 var(--prose);
+      }
+
+      .mode {
+        padding: 20px 18px 24px;
+      }
+
+      .mode.light {
+        color-scheme: light;
+        --canvas: #f3f0ea;
+        --surface: #ffffff;
+        --raised: #f5f2ec;
+        --shape: #fffdf7;
+        --ink: #26221c;
+        --ink-soft: #635c51;
+        --line: #e3ddd2;
+        --on-look: #ffffff;
+        --on-ink: #ffffff;
+        --arrow: #4d463b;
+        --alarm: #b3261e;
+        --alarm-soft: #fdeceb;
+        --api: #2a62c4;
+        --api-soft: #e1ebfb;
+        --database: #47791f;
+        --database-soft: #e6f1d9;
+        --system: #5c6470;
+        --system-soft: #e9ecf0;
+        --experiment: #6e2a38;
+        --experiment-soft: #f6e4e8;
+        background: var(--canvas);
+        color: var(--ink);
+      }
+
+      .mode.dark {
+        color-scheme: dark;
+        --canvas: #171614;
+        --surface: #23211e;
+        --raised: #302d29;
+        --shape: #2c2a26;
+        --ink: #f1ede6;
+        --ink-soft: #b8b0a3;
+        --line: #3f3b35;
+        --on-look: #1c1a17;
+        --on-ink: #1c1a17;
+        --arrow: #cdc5b8;
+        --alarm: #ff9d8f;
+        --alarm-soft: #40231f;
+        --api: #8db4ff;
+        --api-soft: #1f2c47;
+        --database: #a5d274;
+        --database-soft: #2a381b;
+        --system: #b3bbc7;
+        --system-soft: #2f3238;
+        --experiment: #e8a8b4;
+        --experiment-soft: #3a2228;
+        background: var(--canvas);
+        color: var(--ink);
+      }
+
+      h1 {
+        margin: 0 0 12px;
+        font-size: 16px;
+        font-weight: 700;
+      }
+
+      h2 {
+        margin: 16px 0 8px;
+        font-size: 13.5px;
+        font-weight: 700;
+      }
+
+      .card {
+        width: 280px;
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: var(--round-l);
+        overflow: hidden;
+      }
+
+      .card > header {
+        padding: 10px 16px 4px;
+        font-size: 16px;
+        font-weight: 700;
+      }
+
+      .group-toggle {
+        display: flex;
+        align-items: center;
+        width: 100%;
+        min-height: 26px;
+        padding: 0 8px;
+        color: inherit;
+        font-size: var(--text-m);
+        font-weight: 700;
+      }
+
+      .shape-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 2px;
+        padding: 0 8px 8px;
+      }
+
+      .shape {
+        display: grid;
+        justify-items: center;
+        gap: var(--s1);
+        padding: 5px 2px 3px;
+        font-size: var(--text-s);
+        font-weight: 500;
+        line-height: 15px;
+        text-align: center;
+      }
+
+      .shape-icon {
+        --size: 34px;
+        flex: none;
+        width: var(--size);
+        height: var(--size);
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 1.6;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+
+      .shape-icon.solid {
+        padding: calc(var(--size) * 0.15);
+        color: var(--on-look);
+        background: var(--look);
+        border-radius: calc(var(--size) * 0.28);
+      }
+
+      .shape-icon.soft {
+        padding: calc(var(--size) * 0.15);
+        color: var(--look);
+        background: var(--look-soft);
+        border-radius: calc(var(--size) * 0.28);
+      }
+
+      .shape-icon.plain {
+        color: var(--look);
+      }
+
+      .look-api,
+      .look-endpoint {
+        --look: var(--api);
+        --look-soft: var(--api-soft);
+      }
+
+      .look-database {
+        --look: var(--database);
+        --look-soft: var(--database-soft);
+      }
+
+      .look-component {
+        --look: var(--system);
+        --look-soft: var(--system-soft);
+      }
+
+      .look-experiment {
+        --look: var(--experiment);
+        --look-soft: var(--experiment-soft);
+      }
+
+      .note {
+        margin: 12px 0 0;
+        max-width: 520px;
+        color: var(--ink-soft);
+        font-size: 12px;
+      }
+
+      .stage {
+        display: grid;
+        gap: 14px;
+        max-width: 520px;
+      }
+
+      .canvas-sample {
+        position: relative;
+        padding: 16px 14px 18px;
+        background:
+          radial-gradient(var(--line) 1px, transparent 1px) 0 0 / 16px 16px,
+          var(--canvas);
+        border: 1px solid var(--line);
+        border-radius: 14px;
+      }
+
+      .diamond-wrap {
+        position: relative;
+        width: 220px;
+        height: 132px;
+        margin: 8px auto 0;
+      }
+
+      .diamond-wrap svg.geom {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        overflow: visible;
+      }
+
+      .diamond-wrap .geom .body {
+        fill: var(--experiment-soft);
+        stroke: var(--experiment);
+        stroke-width: 2;
+      }
+
+      .diamond-wrap.generic .geom .body {
+        fill: var(--shape);
+        stroke: var(--ink-soft);
+      }
+
+      .diamond-text {
+        position: absolute;
+        inset: 28px 36px;
+        display: grid;
+        align-content: center;
+        justify-items: center;
+        text-align: center;
+        color: var(--ink);
+        pointer-events: none;
+      }
+
+      .diamond-text strong {
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.01em;
+      }
+
+      .diamond-text span {
+        display: block;
+        max-width: 140px;
+        font-size: 12px;
+        font-weight: 500;
+        line-height: 15px;
+      }
+
+      .open-mark {
+        position: absolute;
+        top: 4px;
+        right: 18px;
+        display: grid;
+        place-items: center;
+        width: 22px;
+        height: 22px;
+        color: var(--on-ink);
+        background: var(--ink);
+        border-radius: 50%;
+        font: 700 13.5px/1 var(--prose);
+      }
+
+      .tooltip {
+        position: absolute;
+        top: -6px;
+        right: 44px;
+        padding: 4px 8px;
+        color: var(--on-ink);
+        background: var(--ink);
+        border-radius: 6px;
+        font-size: 11px;
+        font-weight: 600;
+        white-space: nowrap;
+      }
+
+      .side-panel {
+        margin-top: 12px;
+        padding: 10px 12px;
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 10px;
+      }
+
+      .side-panel header {
+        margin-bottom: 4px;
+        font-size: 12px;
+        font-weight: 700;
+      }
+
+      .side-panel p {
+        margin: 0;
+        color: var(--ink-soft);
+        font-size: 12px;
+      }
+
+      .branches {
+        display: grid;
+        gap: 10px;
+      }
+
+      .branch {
+        display: grid;
+        grid-template-columns: 168px 1fr;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .branch svg {
+        width: 168px;
+        height: 28px;
+        overflow: visible;
+      }
+
+      .branch .label {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 12.5px;
+        font-weight: 600;
+      }
+
+      .glyph {
+        display: grid;
+        place-items: center;
+        width: 18px;
+        height: 18px;
+        border: 1.6px solid currentColor;
+        border-radius: 50%;
+        font-size: 11px;
+        line-height: 1;
+      }
+
+      .box {
+        position: relative;
+        min-height: 52px;
+        padding: 10px 28px 10px 14px;
+        background: var(--experiment-soft);
+        border: 2px solid var(--experiment);
+        border-radius: 12px;
+        color: var(--ink);
+      }
+
+      .box strong {
+        display: block;
+        font-size: 12px;
+      }
+
+      .box span {
+        color: var(--ink-soft);
+        font-size: 12px;
+      }
+
+      .box.duplicate {
+        background: var(--alarm-soft);
+        border-color: var(--alarm);
+      }
+
+      .box.duplicate strong,
+      .dup-note {
+        color: var(--alarm);
+      }
+
+      .dup-note {
+        margin: 6px 0 0;
+        font-size: 12px;
+        font-weight: 600;
+      }
+
+      .compare {
+        display: flex;
+        gap: 16px;
+        align-items: start;
+      }
+
+      .compare figure {
+        margin: 0;
+        text-align: center;
+      }
+
+      .compare figcaption {
+        margin-top: 4px;
+        color: var(--ink-soft);
+        font-size: 11px;
+      }
+    </style>
+  </head>
+  <body>
+    <section class="mode light" id="light">
+      <h1>Light</h1>
+      <div class="card">
+        <header>Shapes</header>
+        <div class="group-toggle">Existing</div>
+        <div class="shape-grid">
+          <div class="shape">
+            <svg class="shape-icon solid look-api" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M7.500 3.500h9l4 4v9l-4 4h-9l-4-4v-9z" />
+              <path d="M7.500 9.800H16M13.500 7.300 16 9.800l-2.500 2.500M16.500 14.700H8M10.500 12.200 8 14.700l2.500 2.500" />
+            </svg>
+            API
+          </div>
+          <div class="shape">
+            <svg class="shape-icon solid look-database" viewBox="0 0 24 24" aria-hidden="true">
+              <ellipse cx="12" cy="6" rx="7.500" ry="2.700" />
+              <path d="M4.500 6v12c0 1.500 3.400 2.700 7.500 2.700s7.500-1.200 7.500-2.700V6M4.500 12c0 1.500 3.400 2.700 7.500 2.700s7.500-1.200 7.500-2.700" />
+            </svg>
+            Database
+          </div>
+          <div class="shape">
+            <svg class="shape-icon soft look-endpoint" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M2.800 12h10.400M9.700 8.500l3.500 3.500-3.500 3.500M13 4h5.200a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H13" />
+            </svg>
+            Endpoint
+          </div>
+          <div class="shape">
+            <svg class="shape-icon soft look-component" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M7 7.500V6a1.500 1.500 0 0 1 1.500-1.500H19A1.500 1.500 0 0 1 20.500 6v12a1.500 1.500 0 0 1-1.500 1.500H8.500A1.500 1.500 0 0 1 7 18v-1.500M7 10.500v3" />
+              <path d="M3.500 7.500h6.500v3H3.500zM3.500 13.500h6.500v3H3.500z" />
+            </svg>
+            Component
+          </div>
+          <div class="shape">
+            <svg class="shape-icon plain" viewBox="0 0 24 24" aria-hidden="true" style="color: var(--ink-soft)">
+              <path d="M12 3.300 21.200 12 12 20.700 2.800 12z" />
+            </svg>
+            Diamond
+          </div>
+        </div>
+        <div class="group-toggle">Experiment</div>
+        <div class="shape-grid">
+          <div class="shape">
+            <svg class="shape-icon solid look-experiment" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M9.200 3.400h5.600" />
+              <path d="M10.400 3.400v5.400L5.800 18.400A2.200 2.200 0 0 0 7.800 21.400h8.400a2.200 2.200 0 0 0 2-3L13.600 8.800V3.400" />
+              <path d="M8.400 15.200h7.200" />
+            </svg>
+            Hypothesis
+          </div>
+          <div class="shape">
+            <svg class="shape-icon solid look-experiment" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M3.800 16.600h16.400v3.200H3.800z" />
+              <path d="M5.800 12.200h12.400v3.200H5.800z" />
+              <path d="M7.800 7.800h8.400v3.200H7.800z" />
+              <path d="M12.000 4.200v3.600" />
+            </svg>
+            Premises
+          </div>
+          <div class="shape">
+            <svg class="shape-icon solid look-experiment" viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="3.400" y="4.200" width="17.200" height="15.600" rx="1.800" />
+              <path d="M3.400 8.400h17.200" />
+              <path d="M7.200 4.200V2.800M16.800 4.200V2.800" />
+              <path d="M7.000 12.200h10.000M7.000 15.800h7.200" />
+            </svg>
+            Data
+          </div>
+          <div class="shape">
+            <svg class="shape-icon solid look-experiment" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M6.200 3.600v16.800" />
+              <path d="M6.200 4.400h11.200l-2.600 3.600 2.600 3.600H6.200" />
+              <path d="M4.200 20.400h8.400" />
+            </svg>
+            Baseline
+          </div>
+          <div class="shape">
+            <svg class="shape-icon solid look-experiment" viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="3.600" y="5.000" width="6.400" height="14.000" rx="1.400" />
+              <rect x="14.000" y="5.000" width="6.400" height="14.000" rx="1.400" />
+              <path d="M15.800 12.000h2.800M17.200 10.600v2.800" />
+            </svg>
+            Variant
+          </div>
+          <div class="shape">
+            <svg class="shape-icon solid look-experiment" viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12.000" cy="12.000" r="8.200" />
+              <circle cx="12.000" cy="12.000" r="4.400" />
+              <circle cx="12.000" cy="12.000" r="1.200" />
+              <path d="M12.000 3.800v2.200" />
+            </svg>
+            Metric
+          </div>
+          <div class="shape">
+            <svg class="shape-icon solid look-experiment" viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="5.000" y="3.600" width="14.000" height="16.800" rx="1.800" />
+              <path d="M8.400 8.200h1.600M8.400 12.000h1.600M8.400 15.800h1.600" />
+              <path d="M12.000 8.200h4.200M12.000 12.000h4.200M12.000 15.800h3.200" />
+            </svg>
+            Protocol
+          </div>
+          <div class="shape">
+            <svg class="shape-icon plain look-experiment" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 3.300 21.200 12 12 20.700 2.800 12z" />
+              <path d="M8.600 12.000h6.800" />
+            </svg>
+            Decision criterion
+          </div>
+          <div class="shape">
+            <svg class="shape-icon solid look-experiment" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M4.200 18.800h15.600" />
+              <path d="M6.400 18.800V12.400" />
+              <path d="M12.000 18.800V8.200" />
+              <path d="M17.600 18.800V14.600" />
+              <path d="M9.200 6.200 12.000 3.800 14.800 6.200" />
+              <path d="M12.000 3.800v4.400" />
+            </svg>
+            Result
+          </div>
+        </div>
+      </div>
+
+      <div class="stage">
+        <h2>Decision criterion</h2>
+        <div class="canvas-sample">
+          <div class="compare">
+            <figure>
+              <div class="diamond-wrap generic">
+                <svg class="geom" viewBox="0 0 220 132" aria-hidden="true">
+                  <path class="body" d="M110 2L218 66 110 130 2 66z" />
+                </svg>
+                <div class="diamond-text"><span>tem estoque?</span></div>
+              </div>
+              <figcaption>Generic diamond</figcaption>
+            </figure>
+            <figure>
+              <div class="diamond-wrap">
+                <svg class="geom" viewBox="0 0 220 132" aria-hidden="true">
+                  <path class="body" d="M110 2L218 66 110 130 2 66z" />
+                </svg>
+                <div class="diamond-text">
+                  <strong>Decision criterion</strong>
+                  <span>AUC ≥ 0,85 and no<br />guardrail drop</span>
+                </div>
+              </div>
+              <figcaption>Experiment family color</figcaption>
+            </figure>
+          </div>
+          <div class="side-panel">
+            <header>Side panel · criterion</header>
+            <p>Promote only if AUC ≥ 0,85 on the frozen evaluation set, no guardrail drops more than 1 pp, and the lift over baseline is at least the minimum effect of interest. The canvas keeps two lines; the rest stays here.</p>
+          </div>
+        </div>
+
+        <h2>Branch arrows</h2>
+        <div class="canvas-sample branches">
+          <div class="branch">
+            <svg viewBox="0 0 168 28" aria-hidden="true">
+              <path d="M4 14h132" fill="none" stroke="currentColor" stroke-width="2" />
+              <path d="M136 8l16 6-16 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+            <div class="label"><span class="glyph">✓</span> confirma: AUC ≥ 0,85</div>
+          </div>
+          <div class="branch">
+            <svg viewBox="0 0 168 28" aria-hidden="true">
+              <path d="M4 14h132" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="8 5" />
+              <path d="M136 8l16 6-16 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+            <div class="label"><span class="glyph">×</span> refuta: AUC &lt; 0,80</div>
+          </div>
+          <div class="branch">
+            <svg viewBox="0 0 168 28" aria-hidden="true">
+              <path d="M4 14h132" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="0 6" stroke-linecap="round" />
+              <path d="M136 8l16 6-16 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+            <div class="label"><span class="glyph">?</span> inconclusivo</div>
+          </div>
+        </div>
+
+        <h2>Missing verdict</h2>
+        <div class="canvas-sample">
+          <div class="diamond-wrap">
+            <svg class="geom" viewBox="0 0 220 132" aria-hidden="true">
+              <path class="body" d="M110 2L218 66 110 130 2 66z" />
+            </svg>
+            <div class="diamond-text">
+              <strong>Decision criterion</strong>
+              <span>AUC ≥ 0,85 and no guardrail drop</span>
+            </div>
+            <span class="open-mark" title="falta: inconclusivo">?</span>
+            <span class="tooltip">falta: inconclusivo</span>
+          </div>
+          <div class="box" style="margin-top: 14px">
+            <strong>Result</strong>
+            <span>AUC 0,87 · IC 95%</span>
+            <span class="open-mark" title="falta: inconclusivo" style="top: -8px; right: 8px">?</span>
+          </div>
+        </div>
+
+        <h2>Duplicate verdict</h2>
+        <div class="canvas-sample">
+          <div class="box duplicate">
+            <strong>Decision criterion</strong>
+            <span>Two arrows leave with confirma</span>
+          </div>
+          <p class="dup-note">Validation error: duplicate verdict confirma</p>
+          <div class="branch" style="margin-top: 8px; color: var(--alarm)">
+            <svg viewBox="0 0 168 28" aria-hidden="true">
+              <path d="M4 14h132" fill="none" stroke="currentColor" stroke-width="2" />
+              <path d="M136 8l16 6-16 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+            <div class="label"><span class="glyph">✓</span> confirma: AUC ≥ 0,85</div>
+          </div>
+          <div class="branch" style="color: var(--alarm)">
+            <svg viewBox="0 0 168 28" aria-hidden="true">
+              <path d="M4 14h132" fill="none" stroke="currentColor" stroke-width="2" />
+              <path d="M136 8l16 6-16 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+            <div class="label"><span class="glyph">✓</span> confirma: lift ≥ 2 pp</div>
+          </div>
+        </div>
+      </div>
+      <p class="note">Experiment boxes appear only when diagramKind is experiment. The generic diamond stays in Generic. Wiring is ticket #86.</p>
+    </section>
+    <section class="mode dark" id="dark">
+      <h1>Dark</h1>
+      <div class="card">
+        <header>Shapes</header>
+        <div class="group-toggle">Existing</div>
+        <div class="shape-grid">
+          <div class="shape">
+            <svg class="shape-icon solid look-api" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M7.500 3.500h9l4 4v9l-4 4h-9l-4-4v-9z" />
+              <path d="M7.500 9.800H16M13.500 7.300 16 9.800l-2.500 2.500M16.500 14.700H8M10.500 12.200 8 14.700l2.500 2.500" />
+            </svg>
+            API
+          </div>
+          <div class="shape">
+            <svg class="shape-icon solid look-database" viewBox="0 0 24 24" aria-hidden="true">
+              <ellipse cx="12" cy="6" rx="7.500" ry="2.700" />
+              <path d="M4.500 6v12c0 1.500 3.400 2.700 7.500 2.700s7.500-1.200 7.500-2.700V6M4.500 12c0 1.500 3.400 2.700 7.500 2.700s7.500-1.200 7.500-2.700" />
+            </svg>
+            Database
+          </div>
+          <div class="shape">
+            <svg class="shape-icon soft look-endpoint" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M2.800 12h10.400M9.700 8.500l3.500 3.500-3.500 3.500M13 4h5.200a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H13" />
+            </svg>
+            Endpoint
+          </div>
+          <div class="shape">
+            <svg class="shape-icon soft look-component" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M7 7.500V6a1.500 1.500 0 0 1 1.500-1.500H19A1.500 1.500 0 0 1 20.500 6v12a1.500 1.500 0 0 1-1.500 1.500H8.500A1.500 1.500 0 0 1 7 18v-1.500M7 10.500v3" />
+              <path d="M3.500 7.500h6.500v3H3.500zM3.500 13.500h6.500v3H3.500z" />
+            </svg>
+            Component
+          </div>
+          <div class="shape">
+            <svg class="shape-icon plain" viewBox="0 0 24 24" aria-hidden="true" style="color: var(--ink-soft)">
+              <path d="M12 3.300 21.200 12 12 20.700 2.800 12z" />
+            </svg>
+            Diamond
+          </div>
+        </div>
+        <div class="group-toggle">Experiment</div>
+        <div class="shape-grid">
+          <div class="shape">
+            <svg class="shape-icon solid look-experiment" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M9.200 3.400h5.600" />
+              <path d="M10.400 3.400v5.400L5.800 18.400A2.200 2.200 0 0 0 7.800 21.400h8.400a2.200 2.200 0 0 0 2-3L13.600 8.800V3.400" />
+              <path d="M8.400 15.200h7.200" />
+            </svg>
+            Hypothesis
+          </div>
+          <div class="shape">
+            <svg class="shape-icon solid look-experiment" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M3.800 16.600h16.400v3.200H3.800z" />
+              <path d="M5.800 12.200h12.400v3.200H5.800z" />
+              <path d="M7.800 7.800h8.400v3.200H7.800z" />
+              <path d="M12.000 4.200v3.600" />
+            </svg>
+            Premises
+          </div>
+          <div class="shape">
+            <svg class="shape-icon solid look-experiment" viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="3.400" y="4.200" width="17.200" height="15.600" rx="1.800" />
+              <path d="M3.400 8.400h17.200" />
+              <path d="M7.200 4.200V2.800M16.800 4.200V2.800" />
+              <path d="M7.000 12.200h10.000M7.000 15.800h7.200" />
+            </svg>
+            Data
+          </div>
+          <div class="shape">
+            <svg class="shape-icon solid look-experiment" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M6.200 3.600v16.800" />
+              <path d="M6.200 4.400h11.200l-2.600 3.600 2.600 3.600H6.200" />
+              <path d="M4.200 20.400h8.400" />
+            </svg>
+            Baseline
+          </div>
+          <div class="shape">
+            <svg class="shape-icon solid look-experiment" viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="3.600" y="5.000" width="6.400" height="14.000" rx="1.400" />
+              <rect x="14.000" y="5.000" width="6.400" height="14.000" rx="1.400" />
+              <path d="M15.800 12.000h2.800M17.200 10.600v2.800" />
+            </svg>
+            Variant
+          </div>
+          <div class="shape">
+            <svg class="shape-icon solid look-experiment" viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12.000" cy="12.000" r="8.200" />
+              <circle cx="12.000" cy="12.000" r="4.400" />
+              <circle cx="12.000" cy="12.000" r="1.200" />
+              <path d="M12.000 3.800v2.200" />
+            </svg>
+            Metric
+          </div>
+          <div class="shape">
+            <svg class="shape-icon solid look-experiment" viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="5.000" y="3.600" width="14.000" height="16.800" rx="1.800" />
+              <path d="M8.400 8.200h1.600M8.400 12.000h1.600M8.400 15.800h1.600" />
+              <path d="M12.000 8.200h4.200M12.000 12.000h4.200M12.000 15.800h3.200" />
+            </svg>
+            Protocol
+          </div>
+          <div class="shape">
+            <svg class="shape-icon plain look-experiment" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 3.300 21.200 12 12 20.700 2.800 12z" />
+              <path d="M8.600 12.000h6.800" />
+            </svg>
+            Decision criterion
+          </div>
+          <div class="shape">
+            <svg class="shape-icon solid look-experiment" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M4.200 18.800h15.600" />
+              <path d="M6.400 18.800V12.400" />
+              <path d="M12.000 18.800V8.200" />
+              <path d="M17.600 18.800V14.600" />
+              <path d="M9.200 6.200 12.000 3.800 14.800 6.200" />
+              <path d="M12.000 3.800v4.400" />
+            </svg>
+            Result
+          </div>
+        </div>
+      </div>
+
+      <div class="stage">
+        <h2>Decision criterion</h2>
+        <div class="canvas-sample">
+          <div class="compare">
+            <figure>
+              <div class="diamond-wrap generic">
+                <svg class="geom" viewBox="0 0 220 132" aria-hidden="true">
+                  <path class="body" d="M110 2L218 66 110 130 2 66z" />
+                </svg>
+                <div class="diamond-text"><span>tem estoque?</span></div>
+              </div>
+              <figcaption>Generic diamond</figcaption>
+            </figure>
+            <figure>
+              <div class="diamond-wrap">
+                <svg class="geom" viewBox="0 0 220 132" aria-hidden="true">
+                  <path class="body" d="M110 2L218 66 110 130 2 66z" />
+                </svg>
+                <div class="diamond-text">
+                  <strong>Decision criterion</strong>
+                  <span>AUC ≥ 0,85 and no<br />guardrail drop</span>
+                </div>
+              </div>
+              <figcaption>Experiment family color</figcaption>
+            </figure>
+          </div>
+          <div class="side-panel">
+            <header>Side panel · criterion</header>
+            <p>Promote only if AUC ≥ 0,85 on the frozen evaluation set, no guardrail drops more than 1 pp, and the lift over baseline is at least the minimum effect of interest. The canvas keeps two lines; the rest stays here.</p>
+          </div>
+        </div>
+
+        <h2>Branch arrows</h2>
+        <div class="canvas-sample branches">
+          <div class="branch">
+            <svg viewBox="0 0 168 28" aria-hidden="true">
+              <path d="M4 14h132" fill="none" stroke="currentColor" stroke-width="2" />
+              <path d="M136 8l16 6-16 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+            <div class="label"><span class="glyph">✓</span> confirma: AUC ≥ 0,85</div>
+          </div>
+          <div class="branch">
+            <svg viewBox="0 0 168 28" aria-hidden="true">
+              <path d="M4 14h132" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="8 5" />
+              <path d="M136 8l16 6-16 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+            <div class="label"><span class="glyph">×</span> refuta: AUC &lt; 0,80</div>
+          </div>
+          <div class="branch">
+            <svg viewBox="0 0 168 28" aria-hidden="true">
+              <path d="M4 14h132" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="0 6" stroke-linecap="round" />
+              <path d="M136 8l16 6-16 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+            <div class="label"><span class="glyph">?</span> inconclusivo</div>
+          </div>
+        </div>
+
+        <h2>Missing verdict</h2>
+        <div class="canvas-sample">
+          <div class="diamond-wrap">
+            <svg class="geom" viewBox="0 0 220 132" aria-hidden="true">
+              <path class="body" d="M110 2L218 66 110 130 2 66z" />
+            </svg>
+            <div class="diamond-text">
+              <strong>Decision criterion</strong>
+              <span>AUC ≥ 0,85 and no guardrail drop</span>
+            </div>
+            <span class="open-mark" title="falta: inconclusivo">?</span>
+            <span class="tooltip">falta: inconclusivo</span>
+          </div>
+          <div class="box" style="margin-top: 14px">
+            <strong>Result</strong>
+            <span>AUC 0,87 · IC 95%</span>
+            <span class="open-mark" title="falta: inconclusivo" style="top: -8px; right: 8px">?</span>
+          </div>
+        </div>
+
+        <h2>Duplicate verdict</h2>
+        <div class="canvas-sample">
+          <div class="box duplicate">
+            <strong>Decision criterion</strong>
+            <span>Two arrows leave with confirma</span>
+          </div>
+          <p class="dup-note">Validation error: duplicate verdict confirma</p>
+          <div class="branch" style="margin-top: 8px; color: var(--alarm)">
+            <svg viewBox="0 0 168 28" aria-hidden="true">
+              <path d="M4 14h132" fill="none" stroke="currentColor" stroke-width="2" />
+              <path d="M136 8l16 6-16 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+            <div class="label"><span class="glyph">✓</span> confirma: AUC ≥ 0,85</div>
+          </div>
+          <div class="branch" style="color: var(--alarm)">
+            <svg viewBox="0 0 168 28" aria-hidden="true">
+              <path d="M4 14h132" fill="none" stroke="currentColor" stroke-width="2" />
+              <path d="M136 8l16 6-16 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+            <div class="label"><span class="glyph">✓</span> confirma: lift ≥ 2 pp</div>
+          </div>
+        </div>
+      </div>
+      <p class="note">Experiment boxes appear only when diagramKind is experiment. The generic diamond stays in Generic. Wiring is ticket #86.</p>
+    </section>
+  </body>
+</html>

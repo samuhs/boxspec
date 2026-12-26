@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+  <!-- A sheet with a time window, distinct from the dataset table. -->
+  <rect x="3.400" y="4.200" width="17.200" height="15.600" rx="1.800" />
+  <path d="M3.400 8.400h17.200" />
+  <path d="M7.200 4.200V2.800M16.800 4.200V2.800" />
+  <path d="M7.000 12.200h10.000M7.000 15.800h7.200" />
+</svg>
