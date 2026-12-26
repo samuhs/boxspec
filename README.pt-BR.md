@@ -16,6 +16,28 @@ Desenhe seus sistemas em caixas e setas e entregue a cada agente de desenvolvime
 
 Quem projeta um sistema costuma descrever o desenho várias vezes: uma para cada projeto e outra para testar a integração entre eles. No Open BoxSpec, você registra cada decisão uma vez, no desenho, e gera todos esses textos a partir dele.
 
+## Por que usar: os agentes constroem o que você desenhou
+
+O export `--format agent-compact` fez os agentes de código chegarem a um sistema que passou em todos os testes de aceite na primeira tentativa, sem perguntas de clarificação e sem rodadas de correção, nos três fluxos.
+
+A configuração usou a saída real do exportador (`--format agent-compact`, 622 palavras) para [`examples/orders`](examples/orders): 3 fluxos de agente (superpowers, pstack, AI Hero) x 3 repetições cada = 9 rodadas; modelo Opus 5.6.
+
+| Medida | Resultado |
+|---|---|
+| Fidelidade | 135/135 testes de aceite HTTP aprovados (15/15 em todas as 9 rodadas), todos na primeira tentativa |
+| Perguntas de clarificação | 0 |
+| Rodadas de correção | 0 |
+| Custo médio por rodada | 101.345 tokens excluindo leituras de cache, 5,0 min |
+| Em relação ao export padrão atual | +0,44 testes de aceite [IC 95% +0,11; +0,78] e -1,22 perguntas [-2,44; 0,00] |
+
+Não se afirma economia de tokens em relação a uma descrição em prosa direta. A média é menor, mas com cache quente o intervalo cruza zero (-64.446 tokens [-151.472; +13.425]).
+
+Limitações: um diagrama de exemplo, um modelo, 3 rodadas por fluxo, e a economia de tokens não está estabelecida.
+
+Gere com `node dist/cli/main.js export <file> --format agent-compact`.
+
+Para reproduzir, veja [`experiments/export-vs-prose`](experiments/export-vs-prose). O protocolo está em [`experiments/export-vs-prose/docs/experiment.md`](experiments/export-vs-prose/docs/experiment.md).
+
 ## Por que exportar em vez de escrever o prompt?
 
 Em um piloto de 27 rodadas (1 desenho, [`examples/orders`](examples/orders); 3 fluxos do Claude Code: superpowers, pstack, AI Hero; modelo `claude-opus-5-6`; 3 rodadas por célula), os agentes que receberam o export do BoxSpec passaram em média **14,8/15** testes de aceite, contra **9,4/15** com uma descrição curta escrita à mão (**+5,3** testes, IC 95% bootstrap **[+4,7; +5,9]**). A diferença se repetiu nos três fluxos (superpowers 15,0 vs 10,0, pstack 14,7 vs 9,3, AI Hero 14,7 vs 9,0).

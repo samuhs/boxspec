@@ -16,6 +16,28 @@ Draw your systems as boxes and arrows and give each development agent a ready te
 
 People who design a system often describe the drawing several times: once for each project, and again to test the integration between them. In Open BoxSpec you record each decision once, in the drawing, and generate those texts from it.
 
+## Why use it: agents build what you drew
+
+The `--format agent-compact` export got coding agents to a system that passed every acceptance test on the first try, with no clarifying questions and no correction rounds, across three workflows.
+
+The setup used real exporter output (`--format agent-compact`, 622 words) for [`examples/orders`](examples/orders): 3 agent workflows (superpowers, pstack, AI Hero) x 3 repetitions each = 9 runs; model Opus 5.6.
+
+| Measure | Result |
+|---|---|
+| Fidelity | 135/135 HTTP acceptance tests passed (15/15 in all 9 runs), all on the first attempt |
+| Clarifying questions | 0 |
+| Correction rounds | 0 |
+| Average cost per run | 101,345 tokens excluding cache reads, 5.0 min |
+| Versus the current default export | +0.44 acceptance tests [95% CI +0.11; +0.78] and -1.22 questions [-2.44; 0.00] |
+
+Token savings versus a direct prose description are not claimed. The mean is lower, but with a warm cache the interval crosses zero (-64,446 tokens [-151,472; +13,425]).
+
+Limitations: one example diagram, one model, 3 runs per workflow, and token savings are not established.
+
+Generate it with `node dist/cli/main.js export <file> --format agent-compact`.
+
+To reproduce, see [`experiments/export-vs-prose`](experiments/export-vs-prose). The protocol is in [`experiments/export-vs-prose/docs/experiment.md`](experiments/export-vs-prose/docs/experiment.md).
+
 ## Why export instead of writing a prompt?
 
 In a 27-run pilot (1 design, [`examples/orders`](examples/orders); 3 Claude Code workflows: superpowers, pstack, AI Hero; model `claude-opus-5-6`; 3 runs per cell), agents given the BoxSpec export passed on average **14.8/15** acceptance tests, against **9.4/15** with a short hand-written description (**+5.3** tests, 95% bootstrap CI **[+4.7, +5.9]**). The gap was consistent in all three workflows (superpowers 15.0 vs 10.0, pstack 14.7 vs 9.3, AI Hero 14.7 vs 9.0).
