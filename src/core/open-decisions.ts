@@ -145,6 +145,9 @@ const FIELD_NAMES: Record<string, string> = {
   "confidence level": "confidenceLevel",
   "compute budget": "computeBudget",
   "primary direction": "primaryDirection",
+  "branch confirma": "verdict",
+  "branch refuta": "verdict",
+  "branch inconclusivo": "verdict",
 };
 
 function undefinedFields({ name: subject, target, involved }: Subject, fields: Fields): OpenDecision[] {
@@ -322,7 +325,30 @@ function experimentDecisions(diagram: Diagram): OpenDecision[] {
     };
     return [...undefinedFields(subject, experimentFields(element)), ...authorQuestions(element, subject)];
   });
-  return [...authorQuestions(diagram), ...missing, ...inBoxes];
+  return [...authorQuestions(diagram), ...missing, ...inBoxes, ...missingBranches(diagram)];
+}
+
+const BRANCH_VERDICTS = ["confirma", "refuta", "inconclusivo"] as const;
+
+function missingBranches(diagram: Diagram): OpenDecision[] {
+  const boxes = diagram.elements.filter(
+    (element) => element.type === "decisionCriterion" || (element.type === "result" && resultIsFilled(element)),
+  );
+  return boxes.flatMap((box) => {
+    const present = new Set(
+      (diagram.relations ?? []).filter((relation) => relation.from === box.id && relation.verdict).map((relation) => relation.verdict),
+    );
+    return BRANCH_VERDICTS.filter((verdict) => !present.has(verdict)).map((verdict) => ({
+      text: `- ${box.name}: branch ${verdict} not defined`,
+      involved: new Set([box]),
+      target: { kind: "element" as const, id: box.id },
+      field: "verdict",
+    }));
+  });
+}
+
+function resultIsFilled(box: { type: string; value?: string; interval?: string; verdict?: string }): boolean {
+  return box.type === "result" && (box.value !== undefined || box.interval !== undefined || box.verdict !== undefined);
 }
 
 function experimentFields(box: ExperimentBox): Fields {

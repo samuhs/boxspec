@@ -32,6 +32,7 @@ export {
 } from "./agent-compact.js";
 export { exportDiagram, OVERVIEW_FILE, SYSTEMS_FOLDER, type ExportFile } from "./export.js";
 export { EXPERIMENT_PIPELINE_FILE, TO_DOC_FILE, exportExperiment } from "./experiment-export.js";
+export { branchAction } from "./branch-action.js";
 export { fileName } from "./file-name.js";
 export { endAt, everythingIn, findById, isArrow, nameOf, resolveRelation, typeOf, type Identified } from "./identified.js";
 export { INTEGRATION_FILE } from "./integration.js";

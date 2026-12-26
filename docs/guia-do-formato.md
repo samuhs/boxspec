@@ -274,6 +274,8 @@ O diagram, os elementos e as relations também aceitam:
 
 Uma relation tem `id` e vai de `from` para `to`, que são ids de systems, itens ou shared resources. Os outros campos são `protocol`, `sync` (`true` se quem chama espera a resposta), `timeout`, `onFailure` (o que acontece em caso de falha) e `scenarios` (os casos a verificar).
 
+Num desenho de experimento, a seta de ramificação é uma relation com `verdict` (`confirma`, `refuta` ou `inconclusivo`) e `condition` opcional de uma linha. Ela só sai do Critério de decisão ou do Resultado. O Critério de decisão precisa de exatamente uma seta por veredito: um veredito sem seta é open decision; duas setas com o mesmo veredito saindo da mesma caixa são erro. A mesma regra vale para o Resultado só quando ele está preenchido. A ação do ramo é o nome da caixa de destino mais a descrição dela, se houver. Na seta, o texto é `confirma: AUC ≥ 0,85` quando há condição.
+
 - **Entre systems, ou com um shared resource**, ela vira um contract, igual nos arquivos dos dois lados. Aponte `to` para o endpoint, e não para o system inteiro: o contract traz a entrada, a saída e os erros dele.
 - **Para uma tool**, `from` é o agente que a chama.
 - **Com uma fila**, `system -> fila` publica e `fila -> system` consome.
@@ -589,6 +591,7 @@ Para cada resposta do autor, encontre a open decision e altere o campo correspon
 | `confidence level not defined` | Em `confidenceLevel` |
 | `compute budget not defined` | Em `computeBudget` |
 | `decision criterion not defined` | Acrescente a caixa `decisionCriterion` |
+| `branch confirma not defined`, `branch refuta not defined` ou `branch inconclusivo not defined` | Acrescente a relation de ramificação com esse `verdict` |
 | `error responses not defined` | Em `errors` |
 | `failure behavior not defined` | Em `onFailure`, na relation |
 | `destination endpoint not defined` | Em `to`, com o id do endpoint; crie o endpoint se ele não existir. Se não houver endpoint, use `"endpoint": { "notApplicable": true }` na relation |

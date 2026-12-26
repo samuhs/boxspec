@@ -96,6 +96,19 @@ describe("the JSON Schema and validate accept", () => {
         relations: [{ id: "r", from: "m", to: "e" }],
       },
     ],
+    [
+      "a branch arrow on an experiment drawing",
+      {
+        formatVersion: 1,
+        name: "Test",
+        diagramKind: "experiment",
+        elements: [
+          { id: "c", type: "decisionCriterion", name: "C", rule: "AP" },
+          { id: "v", type: "variant", name: "V", change: "SMOTE" },
+        ],
+        relations: [{ id: "yes", from: "c", to: "v", verdict: "confirma", condition: "AUC ≥ 0,85" }],
+      },
+    ],
   ])("%s", (_, diagram) => {
     expect(verdicts(diagram)).toEqual({ validate: true, schema: true });
   });
@@ -107,6 +120,8 @@ describe("the JSON Schema and validate reject", () => {
     ["an unknown format version", { ...withElements(), formatVersion: 2 }],
     ["an unknown diagram kind", { ...withElements(), diagramKind: "pipeline" }],
     ['"not applicable" in the statement of a hypothesis', { formatVersion: 1, name: "Test", diagramKind: "experiment", elements: [{ id: "h", type: "hypothesis", name: "H", statement: notApplicable }] }],
+    ["an unknown branch verdict", { formatVersion: 1, name: "Test", diagramKind: "experiment", elements: [{ id: "c", type: "decisionCriterion", name: "C" }, { id: "v", type: "variant", name: "V" }], relations: [{ id: "yes", from: "c", to: "v", verdict: "confirms" }] }],
+    ["a branch condition with a line break", { formatVersion: 1, name: "Test", diagramKind: "experiment", elements: [{ id: "c", type: "decisionCriterion", name: "C" }, { id: "v", type: "variant", name: "V" }], relations: [{ id: "yes", from: "c", to: "v", verdict: "confirma", condition: "AUC\n0.85" }] }],
     ["an unknown field in the diagram", { ...withElements(), $schema: "x" }],
     ["an unknown field in a system", withSystem({ stak: "Go" })],
     ["an unknown field in an item", withItem({ type: "component", stack: "Go" })],

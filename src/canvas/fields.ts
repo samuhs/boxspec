@@ -6,6 +6,7 @@ import {
   MONITORING_MEASURES,
   SERVING_MODES,
   VERDICTS,
+  diagramKindOf,
   elementStatus,
   endAt,
   findById,
@@ -524,6 +525,24 @@ export function sectionsOf(diagram: Diagram, part: Part): Section[] {
 function relationSections(diagram: Diagram, { values }: Part): Section[] {
   const relation = resolveRelation(diagram, values.id as string)!;
   const end: Control = { kind: "choice", options: endsIn(diagram) };
+  if (diagramKindOf(diagram) === "experiment") {
+    return [
+      {
+        title: "Branch",
+        icon: "link",
+        fields: [
+          {
+            field: "verdict",
+            kind: "choice",
+            options: [{ value: undefined, label: "not said" }, ...VERDICTS.map((value) => ({ value, label: value }))],
+          },
+          { field: "condition", kind: "line", hint: "such as AUC ≥ 0,85" },
+          { field: "from", ...end, isRequired: true },
+          { field: "to", ...end, isRequired: true },
+        ],
+      },
+    ];
+  }
   return [
     {
       title: "Contract",

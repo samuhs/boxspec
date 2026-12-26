@@ -2635,6 +2635,19 @@
             "$ref": "#/$defs/line"
           }
         },
+        "verdict": {
+          "description": "On a branch arrow: confirma, refuta or inconclusivo.",
+          "type": "string",
+          "enum": [
+            "confirma",
+            "refuta",
+            "inconclusivo"
+          ]
+        },
+        "condition": {
+          "description": "On a branch arrow: the one-line condition, such as \"AUC ≥ 0,85\".",
+          "$ref": "#/$defs/line"
+        },
         "customFields": {
           "type": "array",
           "items": {

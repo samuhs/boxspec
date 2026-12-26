@@ -75,6 +75,11 @@ const filled = {
     { id: "c", type: "decisionCriterion", name: "Decision criterion", rule: "AP gap entirely above +0.01" },
     { id: "r", type: "result", name: "Result" },
   ],
+  relations: [
+    { id: "yes", from: "c", to: "v", verdict: "confirma", condition: "AUC ≥ 0,85" },
+    { id: "no", from: "c", to: "b", verdict: "refuta" },
+    { id: "maybe", from: "c", to: "pr", verdict: "inconclusivo" },
+  ],
 };
 
 test("a 0.2.0 diagram without diagramKind is read as architecture and the file is not rewritten", () => {
@@ -178,6 +183,9 @@ test("missing required experiment boxes and fields are reported as open decision
     "- D: split not defined",
     "- D: leakage rules not defined",
     "- C: rule not defined",
+    "- C: branch confirma not defined",
+    "- C: branch refuta not defined",
+    "- C: branch inconclusivo not defined",
   ]);
   expect(validated(filled)).toEqual([]);
 });
@@ -218,7 +226,11 @@ test("an empty result is valid and is not an open decision", () => {
         element.id === "r" ? { id: "r", type: "result", name: "Result", value: "0.012", interval: "[0.010, 0.014]", verdict: "confirma" } : element,
       ),
     }),
-  ).toEqual([]);
+  ).toEqual([
+    "- Result: branch confirma not defined",
+    "- Result: branch refuta not defined",
+    "- Result: branch inconclusivo not defined",
+  ]);
 });
 
 test("a second hypothesis, data box or decision criterion is refused, and a second variant is accepted", () => {
