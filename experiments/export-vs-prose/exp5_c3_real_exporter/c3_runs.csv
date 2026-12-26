@@ -1,0 +1,10 @@
+run_id,order,flow,input,rep,attempt_name,prior_attempts,worker_id,ports,total_tokens_excl_cache_read,total_tokens_incl_cache_read,questions_count,resume_rounds,responder_tokens_excl_cache_read,tests_passed,failing_first,num_turns,first_pass_wall_min,correction_rounds,correction_tokens_excl_cache_read,correction_tokens_incl_cache_read,correction_wall_min,final_passed,reached_100,censored,tokens_to_100_excl_cache_read,is_error,hit_max_turns,hit_timeout,models_used
+exp5_aihero_C3_r1,1,aihero,C3,1,exp5_aihero_C3_r1,0,0,8380/8381,58522,248232,0,0,0,15,,6,3.191,0,0,0,0.0,15,True,False,58522,False,False,False,claude-opus-5-6
+exp5_pstack_C3_r3,2,pstack,C3,3,exp5_pstack_C3_r3,0,0,8380/8381,164090,656809,0,0,0,15,,18,7.539,0,0,0,0.0,15,True,False,164090,False,False,False,claude-opus-5-6
+exp5_pstack_C3_r1,3,pstack,C3,1,exp5_pstack_C3_r1,0,0,8380/8381,147271,586850,0,0,0,15,,15,6.386,0,0,0,0.0,15,True,False,147271,False,False,False,claude-opus-5-6
+exp5_aihero_C3_r2,4,aihero,C3,2,exp5_aihero_C3_r2,0,0,8380/8381,69837,279825,0,0,0,15,,6,3.759,0,0,0,0.0,15,True,False,69837,False,False,False,claude-opus-5-6
+exp5_superpowers_C3_r1,5,superpowers,C3,1,exp5_superpowers_C3_r1,0,0,8380/8381,73488,356256,0,0,0,15,,11,3.416,0,0,0,0.0,15,True,False,73488,False,False,False,claude-opus-5-6
+exp5_superpowers_C3_r3,6,superpowers,C3,3,exp5_superpowers_C3_r3,0,0,8380/8381,76762,303504,0,0,0,15,,10,4.452,0,0,0,0.0,15,True,False,76762,False,False,False,claude-opus-5-6
+exp5_pstack_C3_r2,7,pstack,C3,2,exp5_pstack_C3_r2,0,0,8380/8381,192436,1023737,0,0,0,15,,9,7.742,0,0,0,0.0,15,True,False,192436,False,False,False,claude-opus-5-6
+exp5_aihero_C3_r3,8,aihero,C3,3,exp5_aihero_C3_r3,0,0,8380/8381,59756,294389,0,0,0,15,,7,5.023,0,0,0,0.0,15,True,False,59756,False,False,False,claude-opus-5-6
+exp5_superpowers_C3_r2,9,superpowers,C3,2,exp5_superpowers_C3_r2__a2,1,0,8380/8381,69943,292334,0,0,0,15,,10,3.634,0,0,0,0.0,15,True,False,69943,False,False,False,claude-opus-5-6
