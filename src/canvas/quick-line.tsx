@@ -112,7 +112,7 @@ export function QuickLine({ session, state, diagram, selected, isGone, onSelect,
         autoComplete="off"
         autoCapitalize="off"
         spellCheck={false}
-        placeholder={`Quick text, such as ${PLACEHOLDERS[selected?.type ?? "drawing"]}`}
+        placeholder={`Quick text, such as ${PLACEHOLDERS[selected?.type ?? "drawing"] ?? "note: …"}`}
         aria-describedby="quick-text-preview"
         aria-invalid={isRefused}
         value={text}

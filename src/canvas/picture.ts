@@ -5,6 +5,7 @@ import {
   endName,
   flowEndName,
   isContract,
+  isExperimentType,
   isShape,
   isSystem,
   itemStatus,
@@ -14,6 +15,7 @@ import {
   resolveRelations,
   styleOf,
   valueOf,
+  VERDICTS,
   type Diagram,
   type End,
   type FlowEnd,
@@ -25,6 +27,7 @@ import {
   type ExperimentBox,
   type SharedResource,
   type System,
+  type Verdict,
 } from "../core/index.js";
 import { arrowPath, clearBow, textPlace, type ArrowPath, type Route } from "./arrow-path.js";
 import { middleOf, overlaps, type Box } from "./box.js";
@@ -75,7 +78,15 @@ interface PictureFrame extends SpokenBox {
 
 export type SystemData = { system: System; isClosed: boolean; tag: Tag | undefined };
 export type ItemData = { item: Item; system: System };
-export type ResourceData = { resource: SharedResource | ExperimentBox; owner: string | undefined; tag: Tag | undefined };
+export type ResourceData = {
+  resource: SharedResource | ExperimentBox;
+  owner: string | undefined;
+  tag: Tag | undefined;
+  /** Missing branch verdicts, as the tooltip of the ink mark. */
+  missing?: string | undefined;
+  /** Whether this box has two arrows with the same verdict. */
+  duplicate?: boolean | undefined;
+};
 export type ShapeData = { shape: GenericShape; tag: Tag | undefined };
 
 type PictureBox = SpokenBox &
@@ -115,6 +126,8 @@ export type PictureArrow = Spoken & {
         isInside: boolean;
         /** Of the system that its ends in items pass over. */
         fill: string | undefined;
+        verdict?: Verdict | undefined;
+        duplicate?: boolean | undefined;
       }
     | { type: "flow"; path: FlowPath; /** All of its text. */ label: string | undefined }
   );
@@ -172,9 +185,14 @@ function boxesOf(diagram: Diagram, { elements, shapes }: Places, tags: Map<strin
       const status = elementStatus(element);
       if (!isSystem(element)) {
         const owner = "owner" in element ? diagram.elements.find((other) => other.id === element.owner)?.name : undefined;
-        const role = `shared ${element.type}`;
-        const spokenName = `${capitalize(role)} ${name}, ${status}${inProject(tag)}`;
-        return [{ id, type: "resource", data: { resource: element, owner, tag }, spokenName, role, box }];
+        const experiment = isExperimentType(element.type);
+        const role = experiment ? (element.type === "decisionCriterion" ? "decision criterion" : element.type) : `shared ${element.type}`;
+        const spokenName = experiment
+          ? `${SHAPE_OF[element.type as keyof typeof SHAPE_OF]} ${name}, ${status}${inProject(tag)}`
+          : `${capitalize(role)} ${name}, ${status}${inProject(tag)}`;
+        const missing = missingOf(diagram, element);
+        const duplicate = duplicatesOf(diagram).boxes.has(id);
+        return [{ id, type: "resource", data: { resource: element, owner, tag, missing, duplicate }, spokenName, role, box }];
       }
       const isClosed = isCollapsed(diagram, element);
       return [
@@ -268,6 +286,7 @@ function relationArrows(diagram: Diagram, { elements }: Places, write: Write): P
     }
 
     const fillAt = ({ element }: End) => (isSystem(element) ? styleOf(diagram, element.id).fillColor : undefined);
+    const duplicate = duplicatesOf(diagram).arrows.has(details.id);
     return {
       id: details.id,
       type: "relation",
@@ -277,6 +296,8 @@ function relationArrows(diagram: Diagram, { elements }: Places, write: Write): P
       route,
       isInside,
       fill: fillAt(from) ?? fillAt(to),
+      ...(details.verdict && { verdict: details.verdict }),
+      ...(duplicate && { duplicate }),
       ...write(arrowPath(start, end, route), details.verdict || !isInside ? describe(relation) : ""),
     };
   });
@@ -369,4 +390,54 @@ function bowsOf<Arrow>(arrows: Arrow[], endsOf: (arrow: Arrow) => string[], apar
 
 function capitalize(text: string): string {
   return text[0]!.toUpperCase() + text.slice(1);
+}
+
+const SHAPE_OF = {
+  hypothesis: "Hypothesis",
+  premises: "Premises",
+  data: "Data",
+  baseline: "Baseline",
+  variant: "Variant",
+  metric: "Metric",
+  protocol: "Protocol",
+  decisionCriterion: "Decision criterion",
+  result: "Result",
+} as const;
+
+function resultIsFilled(box: ExperimentBox): boolean {
+  return box.type === "result" && (box.value !== undefined || box.interval !== undefined || box.verdict !== undefined);
+}
+
+function missingOf(diagram: Diagram, element: DiagramElement): string | undefined {
+  if (element.type !== "decisionCriterion" && !(element.type === "result" && resultIsFilled(element))) return undefined;
+  const present = new Set(
+    (diagram.relations ?? []).filter((relation) => relation.from === element.id && relation.verdict).map((relation) => relation.verdict),
+  );
+  const missing = VERDICTS.filter((verdict) => !present.has(verdict));
+  return missing.length > 0 ? `falta: ${missing.join(", ")}` : undefined;
+}
+
+const duplicateCache = new WeakMap<Diagram, { boxes: Set<string>; arrows: Set<string> }>();
+
+function duplicatesOf(diagram: Diagram): { boxes: Set<string>; arrows: Set<string> } {
+  const known = duplicateCache.get(diagram);
+  if (known) return known;
+  const seen = new Map<string, string>();
+  const boxes = new Set<string>();
+  const arrows = new Set<string>();
+  for (const relation of diagram.relations ?? []) {
+    if (!relation.verdict) continue;
+    const key = `${relation.from}:${relation.verdict}`;
+    const first = seen.get(key);
+    if (first) {
+      boxes.add(relation.from);
+      arrows.add(first);
+      arrows.add(relation.id);
+    } else {
+      seen.set(key, relation.id);
+    }
+  }
+  const found = { boxes, arrows };
+  duplicateCache.set(diagram, found);
+  return found;
 }

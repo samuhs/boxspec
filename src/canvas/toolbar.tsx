@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import type { Diagram } from "../core/index.js";
+import { diagramKindOf, isExperimentType, type Diagram } from "../core/index.js";
 import { CopyButtons, useCopy, useTexts } from "./copy-buttons.js";
 import { DiagramName } from "./diagram-name.js";
 import { ExportButton } from "./export-button.js";
@@ -64,6 +64,7 @@ export function Toolbar({ state, diagram, about, isNaming, onNaming, ...props }:
         <div className="document">
           <div className="document-line">
             <DiagramName {...{ session, state, diagram }} isEditing={isNaming} onEditing={onNaming} />
+            <DiagramKind session={session} diagram={diagram} stopped={isStopped} />
             <SaveState session={session} state={state} />
             {diagram.objective && (
               <p className="objective" title={diagram.objective}>
@@ -168,6 +169,32 @@ export function Toolbar({ state, diagram, about, isNaming, onNaming, ...props }:
       </div>
       {byHand}
     </header>
+  );
+}
+
+/** Architecture or experiment. Mixing the two kinds of box is refused by the diagram. */
+function DiagramKind({ session, diagram, stopped }: { session: Session; diagram: Diagram; stopped: boolean }) {
+  const kind = diagramKindOf(diagram);
+  return (
+    <select
+      className="diagram-kind"
+      aria-label="Diagram kind"
+      value={kind}
+      disabled={stopped}
+      onChange={(event) => {
+        const next = event.target.value;
+        if (next !== "architecture" && next !== "experiment") return;
+        if (next === kind) return;
+        const mixed = diagram.elements.some((element) =>
+          next === "experiment" ? !isExperimentType(element.type) : isExperimentType(element.type),
+        );
+        if (mixed) return;
+        session.edit([{ op: "set", target: { kind: "diagram" }, field: "diagramKind", value: next }]);
+      }}
+    >
+      <option value="architecture">Architecture</option>
+      <option value="experiment">Experiment</option>
+    </select>
   );
 }
 

@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Optional `diagramKind` (`architecture` when absent, or `experiment`) and the experiment boxes `hypothesis`, `premises`, `data`, `baseline`, `variant`, `metric`, `protocol`, `decisionCriterion` and `result`. They are valid only in an experiment drawing. Mixing architecture and experiment boxes is a validation error. `formatVersion` stays `1`; a 0.2.0 file is read as architecture and is not rewritten. The decision criterion type is `decisionCriterion`, matching the camelCase of `modelRegistry`; the #82 asset id is `decision-criterion`.
 - Branch arrows on an experiment drawing: a relation with `verdict` (`confirma`, `refuta` or `inconclusivo`) and optional one-line `condition`. A missing verdict on the decision criterion is an open decision; a duplicated verdict is a validation error.
 - Experiment export writes `to-doc.md` and `experiment-pipeline.md`. Variants become Experiment Stories; the decision rule goes to Validation Strategy; the Result is never filled by the export. Example: [`examples/smote`](examples/smote).
+- Experiment screen: a selector writes `diagramKind`, the palette shows the Experiment group only on an experiment drawing, each box has its icon and the teal family color, the decision criterion is a diamond with its label and two lines of the rule, and branch arrows show the verdict with a line style and a glyph. A missing verdict uses the ink open-decision mark; a duplicate verdict uses the validation-error style.
 
 ## [0.3.0] - 2026-12-26
 

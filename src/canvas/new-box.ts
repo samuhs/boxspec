@@ -1,7 +1,9 @@
 import {
+  diagramKindOf,
   everythingIn,
   fileName,
   idOfNew,
+  isExperimentType,
   isSystem,
   SHAPE_FORMS,
   type Adding,
@@ -63,6 +65,32 @@ const ML_FAMILIES: ShapeFamily[] = [
   },
 ];
 
+const EXPERIMENT_GROUP: ShapeGroup = {
+  title: "Experiment",
+  shapes: [
+    { id: "hypothesis", words: "claim h0 h1 falsifiable", name: "hypothesis" },
+    { id: "premises", words: "assumption check", name: "premises" },
+    { id: "data", words: "source split leakage target", name: "data" },
+    { id: "baseline", words: "current reference", name: "baseline" },
+    { id: "variant", words: "change treatment", name: "variant" },
+    { id: "metric", words: "primary guardrail score", name: "metric" },
+    { id: "protocol", words: "seeds repetitions bootstrap", name: "protocol" },
+    { id: "decisionCriterion", words: "rule diamond verdict", name: "decision criterion" },
+    { id: "result", words: "value interval outcome", name: "result" },
+  ],
+};
+
+const GENERIC_GROUP: ShapeGroup = {
+  title: "Generic",
+  shapes: [
+    { id: "rectangle", words: "step box process note text", name: "text" },
+    { id: "circle", words: "ellipse start end step note text", name: "text" },
+    { id: "triangle", words: "step note text", name: "text" },
+    { id: "diamond", words: "decision condition if choice rhombus step text", name: "text" },
+    { id: "project", words: "frame group container area boundary repository module", name: "project" },
+  ],
+};
+
 export const SHAPE_GROUPS: ShapeGroup[] = [
   {
     title: "Systems",
@@ -95,17 +123,13 @@ export const SHAPE_GROUPS: ShapeGroup[] = [
       { id: "component", words: "class module part", name: "component" },
     ],
   },
-  {
-    title: "Generic",
-    shapes: [
-      { id: "rectangle", words: "step box process note text", name: "text" },
-      { id: "circle", words: "ellipse start end step note text", name: "text" },
-      { id: "triangle", words: "step note text", name: "text" },
-      { id: "diamond", words: "decision condition if choice rhombus step text", name: "text" },
-      { id: "project", words: "frame group container area boundary repository module", name: "project" },
-    ],
-  },
+  GENERIC_GROUP,
 ];
+
+/** Architecture keeps the groups of today. An experiment drawing shows Experiment, then Generic. */
+export function shapeGroupsOf(diagram: Diagram): ShapeGroup[] {
+  return diagramKindOf(diagram) === "experiment" ? [EXPERIMENT_GROUP, GENERIC_GROUP] : SHAPE_GROUPS;
+}
 
 /** Whether it only says something, wherever it is, and never becomes a part of a system. */
 export function isGeneric({ id }: Shape): boolean {
@@ -143,6 +167,16 @@ function elementOf({ id }: Shape, name: string, system: System | undefined): New
     case "dataset":
     case "modelRegistry":
     case "vectorStore":
+      return system ? undefined : { type: id, name };
+    case "hypothesis":
+    case "premises":
+    case "data":
+    case "baseline":
+    case "variant":
+    case "metric":
+    case "protocol":
+    case "decisionCriterion":
+    case "result":
       return system ? undefined : { type: id, name };
     case "endpoint":
     case "tool":
@@ -185,6 +219,7 @@ export function foresee(diagram: Diagram, shape: Shape, { systemId, projectId }:
     return { reason: `${article} ${label.toLowerCase()} goes inside a system. Drop it on one, or select one first.` };
   }
   if (system) return { result: `${element.kind ? `${label} component` : label} of ${system.name}` };
+  if (isExperimentType(element.type)) return { result: `New ${label}${inProject}` };
   if (element.type !== "system") return { result: `New shared ${element.type}${inProject}` };
   return { result: `${element.kind ? `New ${label} system` : "New system"}${inProject}` };
 }

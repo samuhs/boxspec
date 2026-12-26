@@ -49,6 +49,8 @@ node dist/cli/main.js open examples/orders/orders.boxspec.json
 
 O comando abre o diagram no navegador e mostra o endereço no terminal. `Ctrl+C` encerra. A tela mostra os systems, os itens, as relations, o status e quantas open decisions há. `Copy`, no alto, abre a lista com um botão para cada texto do export e copia sem gravar nada em `export/`.
 
+No alto, **Diagram kind** troca entre arquitetura e experimento e grava `diagramKind`. A paleta mostra só as caixas do tipo escolhido: em um experimento, o grupo Experiment (Hypothesis, Premises, Data, Baseline, Variant, Metric, Protocol, Decision criterion e Result) e as formas Generic. O Critério de decisão é um losango com o rótulo "Decision criterion" e até duas linhas da regra; o texto completo fica no painel. A seta de ramificação mostra o veredito e a condição, como `confirma: AUC ≥ 0,85`, com traço contínuo e ✓, tracejado e ×, ou pontilhado e ?. Se faltar um veredito, o Critério e o Resultado preenchido ganham a marca em tinta das open decisions, com um tooltip como `falta: inconclusivo`. Um Resultado vazio não ganha essa marca. Um veredito duplicado usa o estilo de erro de validação na caixa e nas setas.
+
 ### Exportar pela tela
 
 `Export`, ao lado de `Copy`, grava em `export/`, ao lado do diagram, os mesmos arquivos do comando `export`. Antes, salva o que ainda estiver a caminho, inclusive o campo ou o nome que você está digitando. O resultado aparece abaixo do botão, com a pasta, quantos arquivos foram gravados e as sobras de um export anterior, que são mantidas. `Esc` fecha.

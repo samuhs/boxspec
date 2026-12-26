@@ -22,6 +22,7 @@ export {
   type SharedResource,
   type Status,
   type System,
+  type Verdict,
 } from "./diagram.js";
 export { applyOperations, idOfNew, readOperations, type Adding, type CreatedTarget, type EditResult, type Operation, type Places, type StyleChange, type Target } from "./edit.js";
 export {
@@ -39,7 +40,7 @@ export { INTEGRATION_FILE } from "./integration.js";
 export { diagramJsonSchema } from "./json-schema.js";
 export { drawnOf, entryOf, listStyleWarnings, styleOf, withEntries } from "./layout.js";
 export { listOpenDecisions, renderOpenDecisions, type OpenDecision } from "./open-decisions.js";
-export { parseDiagram, type ParseResult, type Problem } from "./parse.js";
+export { parseDiagram, parseDiagramForCanvas, type ParseResult, type Problem } from "./parse.js";
 export { interpretQuickText, type QuickText } from "./quick-text.js";
 export {
   elementStatus,

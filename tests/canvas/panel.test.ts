@@ -183,10 +183,10 @@ test("the panel of an experiment drawing edits the experiment boxes and the bran
     relations: [{ id: "yes", from: "c", to: "v", verdict: "confirma", condition: "AUC ≥ 0,85" }],
   });
   const { page } = await openCanvas(folder, "test.boxspec.json");
-  await box(page, "Shared hypothesis H, build").click({ position: { x: 20, y: 12 } });
+  await box(page, "Hypothesis H, build").click({ position: { x: 20, y: 12 } });
   await panel(page, "hypothesis H").getByLabel("Statement", { exact: true }).waitFor();
   await panel(page, "hypothesis H").getByLabel("Minimum effect", { exact: true }).waitFor();
-  await box(page, "Shared decisionCriterion C, build").click({ position: { x: 20, y: 12 } });
+  await box(page, "Decision criterion C, build").focus();
   await panel(page, "decisionCriterion C").getByLabel("Rule", { exact: true }).waitFor();
   await box(page, "Relation from C to V").focus();
   await panel(page, "relation C -> V").getByLabel("Verdict", { exact: true }).waitFor();

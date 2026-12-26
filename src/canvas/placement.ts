@@ -21,7 +21,7 @@ import {
 } from "../core/index.js";
 import { union, type Box, type Size } from "./box.js";
 import { around, FRAME_ROOM, LEAST_FRAME, membersIn, NEW_FRAME } from "./frame-box.js";
-import { layoutOf } from "./generic-shape.js";
+import { layoutOf, layoutOfCriterion } from "./generic-shape.js";
 import { Room, type Way } from "./room.js";
 
 /** Arrows of a whole system belong to its heading, and not to the items below it. */
@@ -130,6 +130,10 @@ function sizeOf(diagram: Diagram, element: DiagramElement, relations: ResolvedRe
   const nameWidth = (name: string, letter: number, status: string) => name.length * letter + status.length * 8 + 60;
   const isClosed = isCollapsed(diagram, element);
   const header = HEADING_ICON + nameWidth(element.name, 9.4, elementStatus(element)) + (isClosed ? 70 : 0); // The number of items.
+  if (element.type === "decisionCriterion") {
+    const { width, height } = layoutOfCriterion(element.rule);
+    return { width, height, itemWidth: 0 };
+  }
   if (!isSystem(element)) {
     return { width: clamp(header, MIN_WIDTH, MAX_WIDTH), height: RESOURCE_HEIGHT, itemWidth: 0 };
   }
