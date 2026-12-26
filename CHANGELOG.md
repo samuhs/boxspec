@@ -7,12 +7,33 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-26
+
 ### Added
 
-- Optional `diagramKind` (`architecture` when absent, or `experiment`) and the experiment boxes `hypothesis`, `premises`, `data`, `baseline`, `variant`, `metric`, `protocol`, `decisionCriterion` and `result`. They are valid only in an experiment drawing. Mixing architecture and experiment boxes is a validation error. `formatVersion` stays `1`; a 0.2.0 file is read as architecture and is not rewritten. The decision criterion type is `decisionCriterion`, matching the camelCase of `modelRegistry`; the #82 asset id is `decision-criterion`.
-- Branch arrows on an experiment drawing: a relation with `verdict` (`confirma`, `refuta` or `inconclusivo`) and optional one-line `condition`. A missing verdict on the decision criterion is an open decision; a duplicated verdict is a validation error.
-- Experiment export writes `to-doc.md` and `experiment-pipeline.md`. Variants become Experiment Stories; the decision rule goes to Validation Strategy; the Result is never filled by the export. Example: [`examples/smote`](examples/smote).
-- Experiment screen: a selector writes `diagramKind`, the palette shows the Experiment group only on an experiment drawing, each box has its icon and the teal family color, the decision criterion is a diamond with its label and two lines of the rule, and branch arrows show the verdict with a line style and a glyph. A missing verdict uses the ink open-decision mark; a duplicate verdict uses the validation-error style.
+- Optional `diagramKind` (`architecture` when absent, or `experiment`). `formatVersion` stays `1`; there is no migration, and a file without `diagramKind` is read as architecture and is not rewritten.
+- Experiment boxes, valid only in an experiment drawing: `hypothesis`, `premises`, `data`, `baseline`, `variant`, `metric`, `protocol`, `decisionCriterion` and `result`. The decision criterion type is `decisionCriterion`, matching the camelCase of `modelRegistry`; the #82 asset id is `decision-criterion`.
+- One experiment per drawing: at most one box of each experiment type, except `variant`.
+- Branch arrows on an experiment drawing: a relation with `verdict` (`confirma`, `refuta` or `inconclusivo`) and optional one-line `condition`. A branch arrow leaves only the decision criterion or the result.
+- Experiment export writes `to-doc.md` and `experiment-pipeline.md`. Variants become Experiment Stories; the decision rule goes to Validation Strategy. The export never fills Resultado, and Resultado does not enter the to-doc doc. In the pipeline, E1 is the baseline and each variant is an En with `Blocked by: E1`. Example: [`examples/smote`](examples/smote).
+- Experiment screen: the Diagram kind selector writes `diagramKind`, the palette shows the Experiment group with the nine teal types only on an experiment drawing, the decision criterion is a diamond with the label "Decision criterion", and branch arrows show the verdict with a line style and a glyph (`confirma` solid ✓, `refuta` dashed ×, `inconclusivo` dotted ?). A missing verdict uses the ink open-decision mark; a duplicate verdict uses the validation-error style.
+
+### Validation
+
+- Mixing architecture and experiment boxes is a validation error.
+- The decision criterion needs exactly one arrow per verdict. A missing verdict is an open decision; a duplicated verdict is a validation error. The same branch rule applies to Resultado only when it is filled.
+- Experiment fields do not accept "not applicable". Dataset `pii` is `true` or `false` and never accepts N/A.
+
+### Compatibility
+
+- `formatVersion` stays `1`. Diagrams from 0.3.x parse and export unchanged. Files that use `diagramKind` or an experiment box are not readable by 0.3.x: compatibility is one-way.
+
+### Documentation
+
+- Format guide, JSON Schema and glossary cover `diagramKind`, every experiment box and the branch arrows.
+- Usage guide: [`docs/guides/experiment-diagram.md`](docs/guides/experiment-diagram.md).
+- Example [`examples/smote/smote.boxspec.json`](examples/smote/smote.boxspec.json), with the generated export in [`examples/smote/export`](examples/smote/export).
+- Pre-registered premise test in [`experiments/experiment-diagram-vs-prose`](experiments/experiment-diagram-vs-prose/README.md): first-delivery fidelity A (prose) 0.690 vs C (export) 0.971, C−A +0.281 [95% CI +0.227; +0.335], 3 synthetic scenarios × 2 conditions × 3 reps. Limitations: in C the export is already in the target format, and the frozen checklist is strict and literal.
 
 ## [0.3.0] - 2026-12-26
 
@@ -96,7 +117,8 @@ First version of Open BoxSpec.
 - Social preview images at [`docs/images/social-preview.png`](docs/images/social-preview.png) and [`docs/images/social-preview@2x.png`](docs/images/social-preview@2x.png).
 - Generator at [`docs/images/src/generate.mjs`](docs/images/src/generate.mjs).
 
-[Unreleased]: https://github.com/samuhs/boxspec/compare/v0.3.0...HEAD
+[Unreleased]: https://github.com/samuhs/boxspec/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/samuhs/boxspec/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/samuhs/boxspec/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/samuhs/boxspec/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/samuhs/boxspec/releases/tag/v0.1.0
