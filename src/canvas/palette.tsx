@@ -29,9 +29,12 @@ export function Palette({ diagram, stopped, onAdd, onTarget, onClose }: Props) {
   const { drag, handlersOf } = useShapeDrag({ diagram, stopped, onDrop: onAdd, onTarget });
 
   const isSearching = search.trim() !== "";
-  const groups = SHAPE_GROUPS.map(({ title, shapes }) => ({
+  const groups = SHAPE_GROUPS.map(({ title, shapes, families }) => ({
     title,
     shapes: shapes.filter((shape) => matches(shape, search)),
+    families: families
+      ?.map((family) => ({ ...family, shapes: family.shapes.filter((shape) => matches(shape, search)) }))
+      .filter(({ shapes }) => shapes.length > 0),
     isOpen: isSearching || !closed.includes(title),
   })).filter(({ shapes }) => shapes.length > 0);
   const visible = groups.flatMap(({ isOpen, shapes }) => (isOpen ? shapes : []));
@@ -79,7 +82,7 @@ export function Palette({ diagram, stopped, onAdd, onTarget, onClose }: Props) {
           goTo(direction);
         }}
       >
-        {groups.map(({ title, shapes, isOpen }) => (
+        {groups.map(({ title, shapes, families, isOpen }) => (
           <section key={title} aria-label={title}>
             <button
               type="button"
@@ -89,24 +92,28 @@ export function Palette({ diagram, stopped, onAdd, onTarget, onClose }: Props) {
             >
               {title}
             </button>
-            {isOpen && (
-              <div className="shape-grid">
-                {shapes.map((shape) => (
-                  <button
-                    key={shape.id}
-                    type="button"
-                    className="shape"
-                    tabIndex={shape === inTabOrder ? 0 : -1}
-                    aria-describedby="shapes-hint"
-                    onFocus={() => setCurrent(shape.id)}
-                    {...handlersOf(shape)}
-                  >
-                    <ShapeIcon shape={shape.id} />
-                    {SHAPE_NAMES[shape.id]}
-                  </button>
-                ))}
-              </div>
-            )}
+            {isOpen &&
+              (families ?? [{ title: "", shapes }]).map((family) => (
+                <div key={family.title || title}>
+                  {family.title && <p className="family">{family.title}</p>}
+                  <div className="shape-grid">
+                    {family.shapes.map((shape) => (
+                      <button
+                        key={shape.id}
+                        type="button"
+                        className="shape"
+                        tabIndex={shape.id === inTabOrder?.id ? 0 : -1}
+                        aria-describedby="shapes-hint"
+                        onFocus={() => setCurrent(shape.id)}
+                        {...handlersOf(shape)}
+                      >
+                        <ShapeIcon shape={shape.id} />
+                        {SHAPE_NAMES[shape.id]}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              ))}
           </section>
         ))}
         <p role="status">{groups.length === 0 && `No shape matches “${search.trim()}”.`}</p>

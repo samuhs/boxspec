@@ -63,6 +63,7 @@ async function drag(page: Page, from: Place, to: Place) {
 }
 
 async function dropShape(page: Page, name: string, to: Place) {
+  await shape(page, name).scrollIntoViewIfNeeded();
   const { x, y, width, height } = (await shape(page, name).boundingBox())!;
   await drag(page, { x: x + width / 2, y: y + height / 2 }, to);
 }

@@ -38,6 +38,7 @@ interface Place {
 
 /** Takes a shape from the palette to a place of the screen, with the mouse still down. */
 async function dragShape(page: Page, name: string, to: Place) {
+  await shape(page, name).scrollIntoViewIfNeeded();
   const { x, y, width, height } = (await shape(page, name).boundingBox())!;
   await page.mouse.move(x + width / 2, y + height / 2);
   await page.mouse.down();
@@ -71,6 +72,15 @@ const TABLE: [shape: string, outside: object | undefined, inside: object | undef
   ["System", { type: "system", name: "system" }, undefined],
   ["Database", { type: "database", name: "database" }, { type: "database", name: "database" }],
   ["Queue", { type: "queue", name: "queue" }, { type: "queue", name: "queue" }],
+  ["Dataset / feature store", { type: "dataset", name: "dataset" }, undefined],
+  ["Model registry", { type: "modelRegistry", name: "modelRegistry" }, undefined],
+  ["Vector store", { type: "vectorStore", name: "vectorStore" }, undefined],
+  ["Model", undefined, { type: "model", name: "model" }],
+  ["Training", undefined, { type: "training", name: "training" }],
+  ["Evaluation", undefined, { type: "evaluation", name: "evaluation" }],
+  ["Monitoring", undefined, { type: "monitoring", name: "monitoring" }],
+  ["LLM", undefined, { type: "llm", name: "llm" }],
+  ["Prompt", undefined, { type: "prompt", name: "prompt" }],
   ["Endpoint", undefined, { type: "endpoint", name: "GET /path" }],
   ["Tool", undefined, { type: "tool", name: "tool" }],
   ["Component", undefined, { type: "component", name: "component" }],
@@ -115,6 +125,12 @@ test.each([
   ["Endpoint", `An endpoint ${INSIDE}`],
   ["Tool", `A tool ${INSIDE}`],
   ["Component", `A component ${INSIDE}`],
+  ["Model", `A model ${INSIDE}`],
+  ["Training", `A training ${INSIDE}`],
+  ["Evaluation", `An evaluation ${INSIDE}`],
+  ["Monitoring", `A monitoring ${INSIDE}`],
+  ["LLM", `A llm ${INSIDE}`],
+  ["Prompt", `A prompt ${INSIDE}`],
 ])("a shape that only goes inside a system is refused outside, with the reason: %s", async (name, reason) => {
   const { folder, page } = await openShop();
   await dragShape(page, name, await emptyPlace(page));
@@ -127,6 +143,28 @@ test.each([
   expect(await page.getByRole("alert").count()).toBe(0);
 
   // The same for a click, with nothing selected.
+  await shape(page, name).click();
+  await refusal(page, reason);
+  await page.waitForLoadState("networkidle");
+  expect(textIn(folder)).toBe(JSON.stringify(shop, null, 2));
+});
+
+const SHARED_OUTSIDE = "does not go inside a system. Drop it outside, or select nothing first.";
+
+test.each([
+  ["Dataset / feature store", `A dataset / feature store ${SHARED_OUTSIDE}`],
+  ["Model registry", `A model registry ${SHARED_OUTSIDE}`],
+  ["Vector store", `A vector store ${SHARED_OUTSIDE}`],
+])("an ML shared resource is refused inside a system, with the reason: %s", async (name, reason) => {
+  const { folder, page } = await openShop();
+  await dragShape(page, name, await placeIn(page, SHOP));
+  await page.getByText(reason).waitFor();
+  expect(await page.getByRole("alert").count()).toBe(0);
+  await page.mouse.up();
+  await refusal(page, reason);
+  await page.getByRole("button", { name: "Close message" }).click();
+
+  await box(page, SHOP).focus();
   await shape(page, name).click();
   await refusal(page, reason);
   await page.waitForLoadState("networkidle");
@@ -215,7 +253,8 @@ test("a shape can be added with the keyboard only", async () => {
   // With a system selected, it goes inside. Up and down go from one row to another.
   await tabTo(page, "Worker");
   await page.keyboard.press("ArrowUp"); // There is nothing above.
-  for (const key of ["ArrowDown", "ArrowDown", "ArrowDown", "ArrowLeft"]) await page.keyboard.press(key);
+  // Down through Data and ML / MLOps, then to Inside a system.
+  for (let count = 0; count < 7; count++) await page.keyboard.press("ArrowDown");
   expect(await page.evaluate("document.activeElement.textContent")).toBe("Endpoint");
   await page.keyboard.press("Enter");
   await page.keyboard.type("GET /health");
@@ -352,6 +391,12 @@ test("searching shows only the shapes that match", async () => {
   expect(await names()).toEqual(["Queue"]);
   await search.fill("post"); // By what else the author may call it.
   expect(await names()).toEqual(["Database", "Endpoint"]);
+  await search.fill("feature");
+  expect(await names()).toEqual(["Dataset / feature store"]);
+  await search.fill("tokens");
+  expect(await names()).toEqual(["LLM"]);
+  await search.fill("embed");
+  expect(await names()).toEqual(["Vector store"]);
   await search.fill("nothing like it");
   await palette(page).getByText("No shape matches “nothing like it”.").waitFor();
   expect(await names()).toEqual([]);
@@ -364,6 +409,70 @@ test("searching shows only the shapes that match", async () => {
   await page.keyboard.press("Enter"); // Goes to the shape, and the next one adds it.
   await page.keyboard.press("Enter");
   await expect.poll(() => elementsIn(folder).at(-1)).toEqual({ id: "queue", type: "queue", name: "queue" });
+});
+
+const ML_GROUP = [
+  "Dataset / feature store",
+  "Model registry",
+  "Vector store",
+  "Model",
+  "Training",
+  "Evaluation",
+  "Monitoring",
+  "LLM",
+  "Prompt",
+];
+
+test("the ML / MLOps group lists the new types, grouped by family", async () => {
+  const { page } = await openShop();
+  const group = palette(page).getByRole("region", { name: "ML / MLOps" });
+  await group.waitFor();
+  expect(await palette(page).getByRole("button", { name: "ML / MLOps", exact: true }).getAttribute("aria-expanded")).toBe("true");
+  expect(await group.locator(".shape").allInnerTexts()).toEqual(ML_GROUP);
+  expect(await group.getByText("Data & registry").count()).toBe(1);
+  expect(await group.getByText("Model lifecycle").count()).toBe(1);
+  expect(await group.getByText("GenAI").count()).toBe(1);
+  // Inference stays the existing endpoint, in Inside a system.
+  expect(await palette(page).getByRole("region", { name: "Inside a system" }).locator(".shape").allInnerTexts()).toEqual([
+    "Endpoint",
+    "Tool",
+    "Component",
+  ]);
+  expect(await group.getByRole("button", { name: "Endpoint", exact: true }).count()).toBe(0);
+});
+
+test("each ML type has its own drawing, not the component one", async () => {
+  const items = ["model", "training", "evaluation", "monitoring", "llm", "prompt"].map((type) => ({
+    id: `i-${type}`,
+    type,
+    name: `i-${type}`,
+  }));
+  const elements = [
+    { id: "shop", type: "system", name: "shop", items: [{ id: "part", type: "component", name: "Part" }, ...items] },
+    { id: "ds", type: "dataset", name: "offers" },
+    { id: "reg", type: "modelRegistry", name: "models" },
+    { id: "vs", type: "vectorStore", name: "explanations" },
+  ];
+  const { page } = await openShopAs({ formatVersion: 1, name: "Test", elements }, "System shop, build");
+  const boxAt = (id: string) => page.locator(`.react-flow__node[data-id="${id}"]`);
+  const drawingOf = async (id: string) => {
+    const icon = boxAt(id).getByRole("img");
+    return { name: await icon.getAttribute("aria-label"), icon: await icon.innerHTML(), look: await icon.getAttribute("class") };
+  };
+  const component = await drawingOf("part");
+  expect(component.name).toBe("Component");
+
+  const drawn = await Promise.all(["ds", "reg", "vs", ...items.map(({ id }) => id)].map(drawingOf));
+  expect(drawn.map(({ name }) => name)).toEqual(ML_GROUP);
+  expect(drawn.every(({ icon }) => icon !== component.icon)).toBe(true);
+  expect(new Set(drawn.map(({ icon }) => icon)).size).toBe(9);
+  expect(drawn.slice(0, 3).every(({ look }) => look?.includes("solid"))).toBe(true);
+  expect(drawn.slice(3).every(({ look }) => look?.includes("soft"))).toBe(true);
+
+  const paletteIcons = await Promise.all(ML_GROUP.map(async (name) => shape(page, name).locator("svg").innerHTML()));
+  const componentTile = await shape(page, "Component").locator("svg").innerHTML();
+  expect(paletteIcons).toEqual(drawn.map(({ icon }) => icon));
+  expect(paletteIcons.every((icon) => icon !== componentTile)).toBe(true);
 });
 
 test("each kind of box has its own drawing and name for a screen reader", async () => {
@@ -609,6 +718,7 @@ test("a finger can drag a shape", async () => {
   const page = await newPage({ hasTouch: true });
   await page.goto(url);
   await drawingFitted(page);
+  await shape(page, "DAG").scrollIntoViewIfNeeded();
   const { x, y } = (await shape(page, "DAG").boundingBox())!;
   const to = await placeIn(page, SHOP);
   const touch = await page.context().newCDPSession(page);

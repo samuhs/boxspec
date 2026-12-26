@@ -7,28 +7,11 @@ type KnownKind = (typeof BOX_KINDS)[number];
 /** Everything that has a drawing of its own. A system is drawn as its kind, if boxspec knows it. */
 export type ShapeId =
   | KnownKind
-  | Exclude<
-      (System | SharedResource | Item)["type"],
-      "model" | "training" | "evaluation" | "monitoring" | "llm" | "prompt" | "dataset" | "modelRegistry" | "vectorStore"
-    >
+  | (System | SharedResource | Item)["type"]
   | GenericShape["shape"]
   | "project";
 
 export function shapeOf(element: System | SharedResource | Item): ShapeId {
-  // Provisional: ML items use the component drawing until #80 takes the assets from #75.
-  if (
-    element.type === "model" ||
-    element.type === "training" ||
-    element.type === "evaluation" ||
-    element.type === "monitoring" ||
-    element.type === "llm" ||
-    element.type === "prompt" ||
-    element.type === "dataset" ||
-    element.type === "modelRegistry" ||
-    element.type === "vectorStore"
-  ) {
-    return "component";
-  }
   const kind = "kind" in element ? element.kind?.trim().toLowerCase() : undefined;
   return BOX_KINDS.find((known) => known === kind) ?? (element.type as ShapeId);
 }
@@ -50,6 +33,15 @@ export const SHAPE_NAMES: Record<ShapeId, string> = {
   system: "System",
   database: "Database",
   queue: "Queue",
+  dataset: "Dataset / feature store",
+  modelRegistry: "Model registry",
+  vectorStore: "Vector store",
+  model: "Model",
+  training: "Training",
+  evaluation: "Evaluation",
+  monitoring: "Monitoring",
+  llm: "LLM",
+  prompt: "Prompt",
   endpoint: "Endpoint",
   tool: "Tool",
   component: "Component",
@@ -132,6 +124,81 @@ const ICONS: Record<ShapeId, ReactNode> = {
       <path d="M3.500 7.500h6.500v3H3.500zM3.500 13.500h6.500v3H3.500z" />
     </>
   ),
+  // A table of rows, with a header and a feature column.
+  dataset: (
+    <>
+      <rect x="3.200" y="4.000" width="17.600" height="16.000" rx="1.800" />
+      <path d="M3.200 8.200h17.600M3.200 12.200h17.600M3.200 16.200h17.600M8.800 8.200v11.800" />
+    </>
+  ),
+  // Stacked versions of a model.
+  modelRegistry: (
+    <>
+      <path d="M5.000 8.400 12 4.800l7 3.600-7 3.600z" />
+      <path d="M9.400 8.400h5.200" />
+      <path d="M5.000 12.200 12 15.800l7-3.600" />
+      <path d="M5.000 15.800 12 19.400l7-3.600" />
+    </>
+  ),
+  // Points in a vector space.
+  vectorStore: (
+    <>
+      <path d="M4.200 3.800v16.000h16.000" />
+      <circle cx="8.200" cy="14.600" r="1.350" />
+      <circle cx="11.000" cy="8.600" r="1.350" />
+      <circle cx="14.600" cy="12.200" r="1.350" />
+      <circle cx="17.800" cy="7.000" r="1.350" />
+      <circle cx="13.200" cy="16.200" r="1.350" />
+    </>
+  ),
+  // A learned artifact: a rounded box with a curve, and a lead on each side.
+  model: (
+    <>
+      <path d="M6.400 6.800h11.200a2 2 0 0 1 2 2v6.400a2 2 0 0 1-2 2H6.400a2 2 0 0 1-2-2V8.800a2 2 0 0 1 2-2z" />
+      <path d="M7.600 13.600c1.300-2.800 2.500-2.800 3.800 0s2.500 2.800 4.000 0" />
+      <path d="M2.600 12h1.800M19.600 12h1.800" />
+    </>
+  ),
+  // A loop that updates a model.
+  training: (
+    <>
+      <path d="M18.400 7.800A7.200 7.200 0 1 1 8.400 5.000" />
+      <path d="M8.400 2.600v3.200h3.200" />
+      <rect x="8.400" y="8.400" width="7.200" height="7.200" rx="1.500" />
+    </>
+  ),
+  // A clipboard with a check.
+  evaluation: (
+    <>
+      <rect x="5.200" y="4.800" width="13.600" height="15.400" rx="1.800" />
+      <path d="M9.000 4.800V3.800A1.400 1.400 0 0 1 10.400 2.400h3.200A1.400 1.400 0 0 1 15.000 3.800v1" />
+      <path d="M8.600 12.800 10.800 15.000 15.600 10.000" />
+    </>
+  ),
+  // A screen with a pulse.
+  monitoring: (
+    <>
+      <rect x="2.800" y="3.800" width="18.400" height="13.200" rx="1.800" />
+      <path d="M8.400 20.200h7.200M12 17.000v3.200" />
+      <path d="M5.600 11.000h2.600l1.600-3.400 2.400 6.400 1.600-3.000h4.600" />
+    </>
+  ),
+  // A speech bubble with tokens.
+  llm: (
+    <>
+      <path d="M5.200 4.800h13.600a2.200 2.200 0 0 1 2.200 2.200v6.800a2.200 2.200 0 0 1-2.200 2.200H11.000L7.200 19.600v-3.600H5.200A2.200 2.200 0 0 1 3.000 13.800V7.000A2.200 2.200 0 0 1 5.200 4.800z" />
+      <path d="M8.200 10.400h.01M12.000 10.400h.01M15.800 10.400h.01" />
+    </>
+  ),
+  // A page with a prompt caret.
+  prompt: (
+    <>
+      <path d="M6.000 3.400h8.200L18.800 8.000v12.600H6.000z" />
+      <path d="M14.200 3.400V8.000h4.600" />
+      <path d="M8.800 12.400 11.400 14.800 8.800 17.200" />
+      <path d="M12.600 17.200h3.800" />
+    </>
+  ),
   rectangle: <rect x="2.800" y="6" width="18.400" height="12" rx="1" />,
   circle: <circle cx="12" cy="12" r="8.500" />,
   triangle: <path d="M12 3.800 21 19.500H3z" />,
@@ -149,7 +216,19 @@ export function lookClass(shape: ShapeId): string {
 }
 
 function lookOf(shape: ShapeId): IconLook {
-  if (shape === "endpoint" || shape === "tool" || shape === "component") return "soft";
+  if (
+    shape === "endpoint" ||
+    shape === "tool" ||
+    shape === "component" ||
+    shape === "model" ||
+    shape === "training" ||
+    shape === "evaluation" ||
+    shape === "monitoring" ||
+    shape === "llm" ||
+    shape === "prompt"
+  ) {
+    return "soft";
+  }
   return shape === "project" || SHAPE_FORMS.some((form) => form === shape) ? "plain" : "solid";
 }
 
