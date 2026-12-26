@@ -432,6 +432,16 @@ function itemSummary(item: Item): string | undefined {
       return item.responsibility;
     case "model":
       return item.task;
+    case "training":
+      return item.trigger;
+    case "evaluation":
+      return item.metric;
+    case "monitoring":
+      return item.measures;
+    case "llm":
+      return item.model;
+    case "prompt":
+      return item.version;
     case "tool":
       return valueOf(item.description);
     case "database":

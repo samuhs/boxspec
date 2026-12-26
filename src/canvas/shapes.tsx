@@ -7,13 +7,22 @@ type KnownKind = (typeof BOX_KINDS)[number];
 /** Everything that has a drawing of its own. A system is drawn as its kind, if boxspec knows it. */
 export type ShapeId =
   | KnownKind
-  | Exclude<(System | SharedResource | Item)["type"], "model">
+  | Exclude<(System | SharedResource | Item)["type"], "model" | "training" | "evaluation" | "monitoring" | "llm" | "prompt">
   | GenericShape["shape"]
   | "project";
 
 export function shapeOf(element: System | SharedResource | Item): ShapeId {
-  // Provisional: the Modelo uses the component drawing until #80 takes the assets from #75.
-  if (element.type === "model") return "component";
+  // Provisional: ML items use the component drawing until #80 takes the assets from #75.
+  if (
+    element.type === "model" ||
+    element.type === "training" ||
+    element.type === "evaluation" ||
+    element.type === "monitoring" ||
+    element.type === "llm" ||
+    element.type === "prompt"
+  ) {
+    return "component";
+  }
   const kind = "kind" in element ? element.kind?.trim().toLowerCase() : undefined;
   return BOX_KINDS.find((known) => known === kind) ?? (element.type as ShapeId);
 }

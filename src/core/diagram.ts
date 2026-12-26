@@ -173,6 +173,64 @@ const model = object({
   description: "A machine learning model inside a system, with the task, the typed input and output, and the targets.",
 });
 
+const training = object({
+  ...elementBase,
+  type: z.literal("training"),
+  trigger: line.optional().describe("When the training runs, such as nightly."),
+  inputData: line.optional().describe("The data the training reads."),
+  outputArtifact: line.optional().describe("The artifact the training produces, such as a model version."),
+}).meta({
+  id: "training",
+  description: "The pipeline that trains a model, inside a system.",
+});
+
+const evaluation = object({
+  ...elementBase,
+  type: z.literal("evaluation"),
+  metric: line.optional().describe("The metric used to judge the model, such as NDCG@10."),
+  promotionThreshold: line.optional().describe("The value the metric must reach to promote the model."),
+  evaluationSet: line.optional().describe("The fixed evaluation set, so promotion does not depend on a set that changes."),
+}).meta({
+  id: "evaluation",
+  description: "How a model is judged before it is promoted, inside a system.",
+});
+
+/** What monitoring can measure after a model is deployed. */
+export const MONITORING_MEASURES = ["data-drift", "prediction-drift", "metric-drift"] as const;
+
+const monitoring = object({
+  ...elementBase,
+  type: z.literal("monitoring"),
+  measures: z
+    .enum(MONITORING_MEASURES, { error: `Unknown measure. Use one of: ${MONITORING_MEASURES.join(", ")}.` })
+    .optional()
+    .describe("What it watches: data drift, prediction drift or metric drift."),
+  threshold: line.optional().describe("When the measure is enough to act."),
+  action: line.optional().describe("What happens when the threshold is crossed, such as retrain."),
+}).meta({
+  id: "monitoring",
+  description: "What is watched after a model is deployed, inside a system.",
+});
+
+const llm = object({
+  ...elementBase,
+  type: z.literal("llm"),
+  model: line.optional().describe("The language model, such as gpt-4.1."),
+  parameters: orNotApplicable(line).describe("Such as temperature 0.2. Not applicable when the provider default is used."),
+}).meta({
+  id: "llm",
+  description: "A large language model inside a system, with its name and parameters.",
+});
+
+const prompt = object({
+  ...elementBase,
+  type: z.literal("prompt"),
+  version: line.optional().describe("The version of the prompt."),
+}).meta({
+  id: "prompt",
+  description: "A versioned prompt inside a system.",
+});
+
 const system = object({
   ...elementBase,
   type: z.literal("system"),
@@ -184,7 +242,7 @@ const system = object({
   stack: orNotApplicable(line),
   repository: line.optional(),
   requirements: z.array(requirement).optional(),
-  items: z.array(oneOf([endpoint, component, tool, model, database, queue])).optional(),
+  items: z.array(oneOf([endpoint, component, tool, model, training, evaluation, monitoring, llm, prompt, database, queue])).optional(),
 }).meta({
   id: "system",
   description: "A unit that runs on its own, such as an API, a worker or a front end. A third-party service is an existing system.",
@@ -329,6 +387,12 @@ export type Database = z.infer<typeof database>;
 export type Queue = z.infer<typeof queue>;
 export type Model = z.infer<typeof model>;
 export type ModelType = (typeof MODEL_TYPES)[number];
+export type Training = z.infer<typeof training>;
+export type Evaluation = z.infer<typeof evaluation>;
+export type Monitoring = z.infer<typeof monitoring>;
+export type MonitoringMeasure = (typeof MONITORING_MEASURES)[number];
+export type Llm = z.infer<typeof llm>;
+export type Prompt = z.infer<typeof prompt>;
 export type SharedResource = z.infer<typeof sharedDatabase> | z.infer<typeof sharedQueue>;
 export type Relation = z.infer<typeof relation>;
 export type GenericShape = z.infer<typeof shape>;

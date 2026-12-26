@@ -30,6 +30,26 @@ _Avoid_: Ferramenta, plugin
 Um modelo de Machine Learning dentro de um system. Diz a tarefa, se é próprio ou uma API, a versão, a entrada e a saída tipadas e a latência e o custo alvo. No arquivo, o `type` é `model`.
 _Avoid_: kind de system, component genérico
 
+**Training**:
+O pipeline que gera o modelo, dentro de um system. Diz o gatilho, os dados de entrada e o artefato de saída. No arquivo, o `type` é `training`.
+_Avoid_: kind de system, component genérico
+
+**Evaluation**:
+Como um modelo é julgado antes de ser promovido, dentro de um system. Diz a métrica, o limiar de promoção e o conjunto de avaliação fixo. No arquivo, o `type` é `evaluation`.
+_Avoid_: kind de system, component genérico
+
+**Monitoring**:
+O que é acompanhado depois do deploy, dentro de um system. Diz o que mede (`data-drift`, `prediction-drift` ou `metric-drift`), o limiar e a ação. No arquivo, o `type` é `monitoring`.
+_Avoid_: kind de system, component genérico
+
+**LLM**:
+Um modelo de linguagem dentro de um system. Diz o modelo e os parâmetros. No arquivo, o `type` é `llm`.
+_Avoid_: kind de system, agent
+
+**Prompt**:
+Um prompt versionado dentro de um system. Diz a versão. No arquivo, o `type` é `prompt`.
+_Avoid_: kind de system, component genérico
+
 **Relation**:
 Uma ligação com direção entre dois systems ou entre itens dentro deles.
 _Avoid_: Seta, edge, conexão

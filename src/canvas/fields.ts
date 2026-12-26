@@ -1,6 +1,7 @@
 import {
   BOX_KINDS,
   MODEL_TYPES,
+  MONITORING_MEASURES,
   elementStatus,
   endAt,
   findById,
@@ -219,6 +220,61 @@ export function sectionsOf(diagram: Diagram, part: Part): Section[] {
           { field: "latency", kind: "line", hint: "such as 80 ms", canBeNotApplicable: true },
           { field: "targetCost", kind: "line", hint: "such as 0.002 USD", canBeNotApplicable: true },
         ),
+        ...rest,
+      ];
+    case "training":
+      return [
+        section(
+          "Training",
+          "behavior",
+          { field: "trigger", kind: "line", hint: "such as nightly" },
+          { field: "inputData", kind: "line", hint: "such as offers and clicks" },
+          { field: "outputArtifact", kind: "line", hint: "such as offer-ranker" },
+        ),
+        ...rest,
+      ];
+    case "evaluation":
+      return [
+        section(
+          "Evaluation",
+          "behavior",
+          { field: "metric", kind: "line", hint: "such as NDCG@10" },
+          { field: "promotionThreshold", kind: "line", hint: "such as 0.35" },
+          { field: "evaluationSet", kind: "line", hint: "such as offers-holdout-2026-12" },
+        ),
+        ...rest,
+      ];
+    case "monitoring":
+      return [
+        section(
+          "Monitoring",
+          "behavior",
+          {
+            field: "measures",
+            kind: "choice",
+            options: [
+              { value: undefined, label: "not said" },
+              ...MONITORING_MEASURES.map((value) => ({ value, label: value })),
+            ],
+          },
+          { field: "threshold", kind: "line", hint: "such as 0.1" },
+          { field: "action", kind: "line", hint: "such as retrain" },
+        ),
+        ...rest,
+      ];
+    case "llm":
+      return [
+        section(
+          "LLM",
+          "behavior",
+          { field: "model", kind: "line", hint: "such as gpt-4.1" },
+          { field: "parameters", kind: "line", hint: "such as temperature 0.2", canBeNotApplicable: true },
+        ),
+        ...rest,
+      ];
+    case "prompt":
+      return [
+        section("Prompt", "behavior", { field: "version", kind: "line", hint: "such as 3" }),
         ...rest,
       ];
     case "database": {

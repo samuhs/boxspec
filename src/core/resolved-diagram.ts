@@ -3,20 +3,25 @@ import type {
   Database,
   Diagram,
   Endpoint,
+  Evaluation,
   Flow,
   GenericShape,
+  Llm,
   Project,
   Model,
+  Monitoring,
+  Prompt,
   Queue,
   Relation,
   SharedResource,
   Status,
   System,
   Tool,
+  Training,
 } from "./diagram.js";
 import { shorten } from "./text.js";
 
-export type Item = Endpoint | Component | Tool | Model | Database | Queue;
+export type Item = Endpoint | Component | Tool | Model | Training | Evaluation | Monitoring | Llm | Prompt | Database | Queue;
 
 /** One end of a relation: a whole system, an item inside it, or a shared resource. */
 export interface End {

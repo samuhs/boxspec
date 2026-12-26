@@ -8,8 +8,13 @@ import {
   type Diagram,
   type Endpoint,
   type Field,
+  type Evaluation,
+  type Llm,
   type Model,
+  type Monitoring,
+  type Prompt,
   type Queue,
+  type Training,
   type Requirement,
   type SharedResource,
   type Status,
@@ -379,6 +384,16 @@ function itemFacts(item: Item): string[] {
       return toolFacts(item);
     case "model":
       return modelFacts(item);
+    case "training":
+      return trainingFacts(item);
+    case "evaluation":
+      return evaluationFacts(item);
+    case "monitoring":
+      return monitoringFacts(item);
+    case "llm":
+      return llmFacts(item);
+    case "prompt":
+      return promptFacts(item);
     case "database":
       return databaseFacts(item);
     case "queue":
@@ -416,6 +431,46 @@ function modelFacts({ task, modelType, version, input, output, latency, targetCo
     ...(valueOf(targetCost) ? [`- Target cost: ${valueOf(targetCost)}`] : []),
     ...renderNotApplicable({ latency, "target cost": targetCost }),
   ];
+}
+
+function trainingFacts({ trigger, inputData, outputArtifact }: Training): string[] {
+  return [
+    "- Type: training",
+    ...(trigger ? [`- Trigger: ${trigger}`] : []),
+    ...(inputData ? [`- Input data: ${inputData}`] : []),
+    ...(outputArtifact ? [`- Output artifact: ${outputArtifact}`] : []),
+  ];
+}
+
+function evaluationFacts({ metric, promotionThreshold, evaluationSet }: Evaluation): string[] {
+  return [
+    "- Type: evaluation",
+    ...(metric ? [`- Metric: ${metric}`] : []),
+    ...(promotionThreshold ? [`- Promotion threshold: ${promotionThreshold}`] : []),
+    ...(evaluationSet ? [`- Evaluation set: ${evaluationSet}`] : []),
+  ];
+}
+
+function monitoringFacts({ measures, threshold, action }: Monitoring): string[] {
+  return [
+    "- Type: monitoring",
+    ...(measures ? [`- Measures: ${measures}`] : []),
+    ...(threshold ? [`- Threshold: ${threshold}`] : []),
+    ...(action ? [`- Action: ${action}`] : []),
+  ];
+}
+
+function llmFacts({ model, parameters }: Llm): string[] {
+  return [
+    "- Type: llm",
+    ...(model ? [`- Model: ${model}`] : []),
+    ...(valueOf(parameters) ? [`- Parameters: ${valueOf(parameters)}`] : []),
+    ...renderNotApplicable({ parameters }),
+  ];
+}
+
+function promptFacts({ version }: Prompt): string[] {
+  return ["- Type: prompt", ...(version ? [`- Version: ${version}`] : [])];
 }
 
 function toolFacts({ description, input, output }: Tool): string[] {
