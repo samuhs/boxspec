@@ -20,6 +20,7 @@ import type { Intent } from "./intent.js";
 import { creating, type Place, type Shape } from "./new-box.js";
 import { Notice } from "./notice.js";
 import { Palette } from "./palette.js";
+import { usePanelWidths } from "./panel-size-hook.js";
 import { isCollapsed } from "./placement.js";
 import { Panel, type Wanted } from "./panel.js";
 import { QuickLine } from "./quick-line.js";
@@ -72,6 +73,7 @@ function OpenSheet({ diagram, file, session }: Props) {
   const [showsDecisions, setShowsDecisions] = useState(false);
   const [hasPalette, setHasPalette] = useSidePanel("palette");
   const [hasPanel, setHasPanel] = useSidePanel("panel");
+  const widths = usePanelWidths(hasPalette, hasPanel);
   // With its system, because a file changed outside can give the same id to an item of another one.
   const [selection, setSelection] = useState<{ id: string; systemId: string | undefined }>();
   const [created, setCreated] = useState<Created>();
@@ -195,7 +197,10 @@ function OpenSheet({ diagram, file, session }: Props) {
   }, [session, changeMode]);
 
   return (
-    <div className={`sheet ${hasPalette ? "has-palette" : ""} ${hasPanel ? "has-panel" : ""}`}>
+    <div
+      className={`sheet ${hasPalette ? "has-palette" : ""} ${hasPanel ? "has-panel" : ""}`}
+      style={{ ["--palette" as string]: `${widths.palette}px`, ["--panel" as string]: `${widths.panel}px` }}
+    >
       <Toolbar
         session={session}
         state={state}
@@ -225,6 +230,11 @@ function OpenSheet({ diagram, file, session }: Props) {
           onAdd={add}
           onTarget={setDropTarget}
           onClose={() => setHasPalette(false)}
+          width={widths.palette}
+          minWidth={widths.paletteMin}
+          maxWidth={widths.paletteMax}
+          onWidth={(width) => widths.change("palette", width)}
+          onResetWidth={() => widths.reset("palette")}
         />
       )}
 
@@ -320,6 +330,11 @@ function OpenSheet({ diagram, file, session }: Props) {
         onStyleDetails={setHasStyleDetails}
         onOpen={({ target, field }) => open(target, field)}
         onBack={() => shownId && focusBox(shownId)}
+        width={widths.panel}
+        minWidth={widths.panelMin}
+        maxWidth={widths.panelMax}
+        onWidth={(width) => widths.change("panel", width)}
+        onResetWidth={() => widths.reset("panel")}
       />
 
       <div className="dock">
