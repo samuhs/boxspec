@@ -36,7 +36,7 @@ Limitations: one example diagram, one model, 3 runs per workflow, and token savi
 
 Generate it with `node dist/cli/main.js export <file> --format agent-compact`.
 
-To reproduce, see [`experiments/export-vs-prose`](experiments/export-vs-prose). The protocol is in [`experiments/export-vs-prose/docs/experiment.md`](experiments/export-vs-prose/docs/experiment.md).
+To reproduce, see [`experiments/export-vs-prose/README.md`](experiments/export-vs-prose/README.md).
 
 ## Why export instead of writing a prompt?
 

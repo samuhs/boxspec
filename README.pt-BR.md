@@ -36,7 +36,7 @@ Limitações: um diagrama de exemplo, um modelo, 3 rodadas por fluxo, e a econom
 
 Gere com `node dist/cli/main.js export <file> --format agent-compact`.
 
-Para reproduzir, veja [`experiments/export-vs-prose`](experiments/export-vs-prose). O protocolo está em [`experiments/export-vs-prose/docs/experiment.md`](experiments/export-vs-prose/docs/experiment.md).
+Para reproduzir, veja [`experiments/export-vs-prose/README.md`](experiments/export-vs-prose/README.md).
 
 ## Por que exportar em vez de escrever o prompt?
 
