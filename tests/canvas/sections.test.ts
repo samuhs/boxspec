@@ -63,7 +63,7 @@ test("the fields of each type are in sections, and none is left out", async () =
       );
   const notes = { "Notes and questions": ["notes", "questions"] };
   const expected: [id: string | undefined, sections: Record<string, string[]>][] = [
-    [undefined, { General: ["objective", "name", "customFields"], ...notes }],
+    [undefined, { General: ["objective", "name", "diagramKind", "customFields"], ...notes }],
     ["api", { Technology: ["stack", "kind", "repository"], Requirements: ["requirements"], ...notes, General: ["name", "status", "project", "customFields"] }],
     [
       "e",

@@ -7,8 +7,12 @@ Desenho de sistemas em caixas e setas que vira texto pronto para agentes de dese
 ### Desenho
 
 **Diagram**:
-O conjunto de sistemas, itens e relações de um trabalho, visto em uma única tela. Pode ter partes de mais de um **project**.
+O conjunto de sistemas, itens e relações de um trabalho, visto em uma única tela. Pode ter partes de mais de um **project**. O `diagramKind` diz se é um desenho de arquitetura ou de experimento; ausente, é arquitetura.
 _Avoid_: Canvas (é a tela de edição), board
+
+**Experiment**:
+Um desenho com `diagramKind: "experiment"`. As caixas ficam em `elements` e descrevem hipótese, premissas, dados, baseline, variantes, métricas, protocolo, critério de decisão e resultado. Há um experimento por desenho.
+_Avoid_: pipeline, architecture diagram
 
 **System**:
 Uma unidade que roda sozinha, como uma API, um worker ou um front. Dois systems podem viver no mesmo repositório, e um serviço de terceiros também é um system.

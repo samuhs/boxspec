@@ -1,14 +1,22 @@
 export { append } from "./append.js";
 export {
   BOX_KINDS,
+  DATA_SPLITS,
+  DIAGRAM_KINDS,
+  EXPERIMENT_TYPES,
   MODEL_TYPES,
   MONITORING_MEASURES,
   SERVING_MODES,
+  VERDICTS,
+  diagramKindOf,
   emptyDiagram,
   isEmpty,
+  isExperimentType,
   SHAPE_FORMS,
   valueOf,
   type Diagram,
+  type DiagramElement,
+  type ExperimentBox,
   type GenericShape,
   type Project,
   type SharedResource,
@@ -23,6 +31,7 @@ export {
   exportAgentCompact,
 } from "./agent-compact.js";
 export { exportDiagram, OVERVIEW_FILE, SYSTEMS_FOLDER, type ExportFile } from "./export.js";
+export { EXPERIMENT_PIPELINE_FILE, TO_DOC_FILE, exportExperiment } from "./experiment-export.js";
 export { fileName } from "./file-name.js";
 export { endAt, everythingIn, findById, isArrow, nameOf, resolveRelation, typeOf, type Identified } from "./identified.js";
 export { INTEGRATION_FILE } from "./integration.js";
@@ -39,7 +48,9 @@ export {
   flowEndName,
   isContract,
   isDirectlyUsed,
+  isExperimentBox,
   isShape,
+  isSharedResource,
   isSystem,
   itemStatus,
   nameAmong,

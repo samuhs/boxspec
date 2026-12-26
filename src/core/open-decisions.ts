@@ -1,4 +1,13 @@
-import { valueOf, type Annotations, type Diagram, type SharedResource, type System } from "./diagram.js";
+import {
+  diagramKindOf,
+  valueOf,
+  type Annotations,
+  type Diagram,
+  type DiagramElement,
+  type ExperimentBox,
+  type SharedResource,
+  type System,
+} from "./diagram.js";
 import type { Target } from "./edit.js";
 import { DEFAULT_PROTOCOL, hasDifferentProtocols, relationsWithProtocolOf } from "./protocol.js";
 import {
@@ -8,6 +17,8 @@ import {
   isContract,
   isDirectlyUsed,
   isResponsible,
+  isExperimentBox,
+  isSharedResource,
   isSystem,
   itemStatus,
   partAt,
@@ -23,7 +34,7 @@ export interface OpenDecision {
   /** As Markdown, the same wherever it appears. */
   text: string;
   /** What it is about and, when a contract shows that, both sides of the contract. */
-  involved: Set<System | SharedResource>;
+  involved: Set<DiagramElement>;
   /** Where the answer goes. */
   target: Target;
   field?: string;
@@ -40,10 +51,12 @@ interface Subject {
 
 /** All of them, in the order of the diagram. */
 export function listOpenDecisions(diagram: Diagram): OpenDecision[] {
+  if (diagramKindOf(diagram) === "experiment") return experimentDecisions(diagram);
   const relations = resolveRelations(diagram);
   const contracts = relations.filter(isContract);
   const inElements = diagram.elements.flatMap((element) => {
     if (!isSystem(element)) {
+      if (!isSharedResource(element)) return [];
       const subject: Subject = {
         name: element.name,
         target: { kind: "element", id: element.id },
@@ -124,6 +137,14 @@ const FIELD_NAMES: Record<string, string> = {
   "update frequency": "updateFrequency",
   "promotion rule": "promotionRule",
   "top k": "topK",
+  "minimum effect": "minimumEffect",
+  "time window": "timeWindow",
+  "analysis unit": "analysisUnit",
+  "leakage rules": "leakageRules",
+  "decision criterion": "decisionCriterion",
+  "confidence level": "confidenceLevel",
+  "compute budget": "computeBudget",
+  "primary direction": "primaryDirection",
 };
 
 function undefinedFields({ name: subject, target, involved }: Subject, fields: Fields): OpenDecision[] {
@@ -277,6 +298,65 @@ function contractsOf(part: Item | SharedResource, contracts: ResolvedRelation[])
   );
 }
 
-function sidesOf(contracts: ResolvedRelation[]): (System | SharedResource)[] {
+function sidesOf(contracts: ResolvedRelation[]): DiagramElement[] {
   return contracts.flatMap(({ from, to }) => [from.element, to.element]);
+}
+
+const REQUIRED_EXPERIMENT_BOXES = ["hypothesis", "data", "decisionCriterion"] as const;
+
+function experimentDecisions(diagram: Diagram): OpenDecision[] {
+  const missing = REQUIRED_EXPERIMENT_BOXES.filter(
+    (type) => !diagram.elements.some((element) => element.type === type),
+  ).map((type) => ({
+    text: `- ${diagram.name}: ${type === "decisionCriterion" ? "decision criterion" : type} not defined`,
+    involved: new Set<DiagramElement>(),
+    target: { kind: "diagram" as const },
+    field: type,
+  }));
+  const inBoxes = diagram.elements.flatMap((element) => {
+    if (!isExperimentBox(element)) return [];
+    const subject: Subject = {
+      name: element.name,
+      target: { kind: "element", id: element.id },
+      involved: new Set([element]),
+    };
+    return [...undefinedFields(subject, experimentFields(element)), ...authorQuestions(element, subject)];
+  });
+  return [...authorQuestions(diagram), ...missing, ...inBoxes];
+}
+
+function experimentFields(box: ExperimentBox): Fields {
+  switch (box.type) {
+    case "hypothesis":
+      return { statement: box.statement, h0: box.h0, h1: box.h1, "minimum effect": box.minimumEffect };
+    case "premises":
+      return { premises: box.premises };
+    case "data":
+      return {
+        source: box.source,
+        "time window": box.timeWindow,
+        "analysis unit": box.analysisUnit,
+        target: box.target,
+        split: box.split,
+        "leakage rules": box.leakageRules,
+      };
+    case "baseline":
+      return { current: box.current };
+    case "variant":
+      return { change: box.change };
+    case "metric":
+      return { primary: box.primary, "primary direction": box.primaryDirection };
+    case "protocol":
+      return {
+        seeds: box.seeds,
+        repetitions: box.repetitions,
+        resampling: box.resampling,
+        "confidence level": box.confidenceLevel,
+        "compute budget": box.computeBudget,
+      };
+    case "decisionCriterion":
+      return { rule: box.rule };
+    case "result":
+      return {};
+  }
 }

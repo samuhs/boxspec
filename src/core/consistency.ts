@@ -26,7 +26,61 @@ export function checkConsistency(root: unknown): Finding[] {
     ...checkRelationEndpoints(root, elements, relations),
     ...checkScenarios(root, elements, relations),
     ...checkInferenceFields(root, elements, relations),
+    ...checkDiagramKind(root),
   ];
+}
+
+const ARCHITECTURE_TYPES = ["system", "database", "queue", "dataset", "modelRegistry", "vectorStore"] as const;
+const EXPERIMENT_TYPES = [
+  "hypothesis",
+  "premises",
+  "data",
+  "baseline",
+  "variant",
+  "metric",
+  "protocol",
+  "decisionCriterion",
+  "result",
+] as const;
+const SINGLETON_EXPERIMENT_TYPES = EXPERIMENT_TYPES.filter((type) => type !== "variant");
+
+/** Experiment boxes belong only to an experiment drawing, and architecture boxes only to an architecture one. */
+function checkDiagramKind(root: unknown): Finding[] {
+  const kind = valueAt(root, ["diagramKind"]) ?? "architecture";
+  if (kind !== "architecture" && kind !== "experiment") return [];
+  const elements = pathsIn(root, ["elements"]);
+  const mixed = elements.flatMap((path) => {
+    const type = valueAt(root, [...path, "type"]);
+    if (typeof type !== "string") return [];
+    if (kind === "architecture" && (EXPERIMENT_TYPES as readonly string[]).includes(type)) {
+      return [
+        {
+          path: [...path, "type"],
+          message:
+            'This is an experiment box, and this drawing is architecture. Set "diagramKind" to "experiment", or remove the box.',
+        },
+      ];
+    }
+    if (kind === "experiment" && (ARCHITECTURE_TYPES as readonly string[]).includes(type)) {
+      return [
+        {
+          path: [...path, "type"],
+          message:
+            'This is an architecture box, and this drawing is an experiment. Remove it, or set "diagramKind" to "architecture".',
+        },
+      ];
+    }
+    return [];
+  });
+  if (kind !== "experiment") return mixed;
+  const duplicates = SINGLETON_EXPERIMENT_TYPES.flatMap((type) => {
+    const found = elements.filter((path) => valueAt(root, [...path, "type"]) === type);
+    return found.slice(1).map((path) => ({
+      path: [...path, "type"],
+      message: `This drawing already has a ${type}. An experiment has only one of each box, except variants.`,
+    }));
+  });
+  return [...mixed, ...duplicates];
 }
 
 function checkFileNames(root: unknown): Finding[] {

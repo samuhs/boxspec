@@ -21,6 +21,8 @@ import {
   type Item,
   type ResolvedFlow,
   type ResolvedRelation,
+  type DiagramElement,
+  type ExperimentBox,
   type SharedResource,
   type System,
 } from "../core/index.js";
@@ -73,7 +75,7 @@ interface PictureFrame extends SpokenBox {
 
 export type SystemData = { system: System; isClosed: boolean; tag: Tag | undefined };
 export type ItemData = { item: Item; system: System };
-export type ResourceData = { resource: SharedResource; owner: string | undefined; tag: Tag | undefined };
+export type ResourceData = { resource: SharedResource | ExperimentBox; owner: string | undefined; tag: Tag | undefined };
 export type ShapeData = { shape: GenericShape; tag: Tag | undefined };
 
 type PictureBox = SpokenBox &
@@ -169,7 +171,7 @@ function boxesOf(diagram: Diagram, { elements, shapes }: Places, tags: Map<strin
       const tag = tags.get(id);
       const status = elementStatus(element);
       if (!isSystem(element)) {
-        const owner = diagram.elements.find((other) => other.id === element.owner)?.name;
+        const owner = "owner" in element ? diagram.elements.find((other) => other.id === element.owner)?.name : undefined;
         const role = `shared ${element.type}`;
         const spokenName = `${capitalize(role)} ${name}, ${status}${inProject(tag)}`;
         return [{ id, type: "resource", data: { resource: element, owner, tag }, spokenName, role, box }];

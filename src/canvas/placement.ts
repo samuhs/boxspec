@@ -15,6 +15,7 @@ import {
   type FlowEnd,
   type GenericShape,
   type ResolvedRelation,
+  type DiagramElement,
   type SharedResource,
   type System,
 } from "../core/index.js";
@@ -47,7 +48,7 @@ const FIRST_LANE = 14;
 const LANE = 9;
 
 /** The arrows that stay in one element run beside its items, each in a lane where it touches no other. */
-export function lanesIn(element: System | SharedResource, relations: ResolvedRelation[]): Map<string, number> {
+export function lanesIn(element: DiagramElement, relations: ResolvedRelation[]): Map<string, number> {
   const rowOf = ({ item }: End) => (item && isSystem(element) ? element.items!.indexOf(item) : -1);
   const spans = relations
     .filter((relation) => !isContract(relation) && relation.from.element === element)
@@ -82,7 +83,7 @@ export function itemBox(index: number, width: number): Box {
 }
 
 /** Only its heading is shown, as the author chose. */
-export function isCollapsed(diagram: Diagram, element: System | SharedResource): boolean {
+export function isCollapsed(diagram: Diagram, element: DiagramElement): boolean {
   return isSystem(element) && Boolean(element.items?.length) && drawnOf(diagram, element.id).isCollapsed;
 }
 
@@ -124,7 +125,7 @@ export interface ElementBox extends Box {
 
 type ElementSize = Omit<ElementBox, "x" | "y">;
 
-function sizeOf(diagram: Diagram, element: System | SharedResource, relations: ResolvedRelation[]): ElementSize {
+function sizeOf(diagram: Diagram, element: DiagramElement, relations: ResolvedRelation[]): ElementSize {
   // About the width of a letter in the font of the names, plus the status beside it.
   const nameWidth = (name: string, letter: number, status: string) => name.length * letter + status.length * 8 + 60;
   const isClosed = isCollapsed(diagram, element);
@@ -152,7 +153,7 @@ export function sizeOfNew(diagram: Diagram, adding: Adding): Size {
   switch (adding.op) {
     case "add": {
       const { type, name } = adding.element;
-      return sizeOf(diagram, { id: "", type, name } as System | SharedResource, []);
+      return sizeOf(diagram, { id: "", type, name } as DiagramElement, []);
     }
     case "addShape":
       return layoutOf(adding as Pick<GenericShape, "shape" | "text">);
@@ -433,8 +434,8 @@ function placeShapes(diagram: Diagram, elements: Map<string, ElementBox>): Map<s
 }
 
 /** Whoever starts a relation comes before whoever it reaches, except where the relations go round in a circle. */
-function columnsOf(diagram: Diagram, relations: ResolvedRelation[]): (System | SharedResource)[][] {
-  type Element = System | SharedResource;
+function columnsOf(diagram: Diagram, relations: ResolvedRelation[]): DiagramElement[][] {
+  type Element = DiagramElement;
   const next = new Map<Element, Set<Element>>(diagram.elements.map((element) => [element, new Set()]));
   for (const { from, to } of relations.filter(isContract)) next.get(from.element)!.add(to.element);
 

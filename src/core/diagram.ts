@@ -3,6 +3,31 @@ import { fileName } from "./file-name.js";
 
 export const FORMAT_VERSION = 1;
 
+/** What a drawing is. Absent means architecture, so a 0.2.0 file stays valid. */
+export const DIAGRAM_KINDS = ["architecture", "experiment"] as const;
+
+/** How the data of an experiment is split. */
+export const DATA_SPLITS = ["random", "temporal", "group"] as const;
+
+/** The verdict of a result, and of a branch arrow. */
+export const VERDICTS = ["confirma", "refuta", "inconclusivo"] as const;
+
+/** Boxes that belong only to an experiment drawing. */
+export const EXPERIMENT_TYPES = [
+  "hypothesis",
+  "premises",
+  "data",
+  "baseline",
+  "variant",
+  "metric",
+  "protocol",
+  "decisionCriterion",
+  "result",
+] as const;
+
+/** Boxes of which an experiment drawing has at most one. Variants may repeat. */
+export const SINGLETON_EXPERIMENT_TYPES = EXPERIMENT_TYPES.filter((type) => type !== "variant");
+
 // The published JSON Schema comes from this file. Patterns reach it; a check
 // written as a function does not, so prefer a pattern where one is enough.
 
@@ -306,6 +331,132 @@ const vectorStore = object({
   description: "A vector store shared across systems, with embedding, chunking and top-k.",
 });
 
+const hypothesis = object({
+  ...elementBase,
+  type: z.literal("hypothesis"),
+  ...inProject,
+  statement: text.optional().describe("The falsifiable statement of the hypothesis."),
+  h0: line.optional().describe("The null hypothesis."),
+  h1: line.optional().describe("The alternative hypothesis."),
+  minimumEffect: line.optional().describe("The smallest effect that would matter."),
+}).meta({
+  id: "hypothesis",
+  description: "The falsifiable hypothesis of an experiment, with H0, H1 and the minimum effect of interest.",
+});
+
+const premise = object({
+  assumption: line,
+  check: line.optional().describe("How to check this assumption."),
+}).meta({ id: "premise", description: "One assumption of the experiment, and how to check it." });
+
+const premises = object({
+  ...elementBase,
+  type: z.literal("premises"),
+  ...inProject,
+  premises: z.array(premise).optional().describe("What the experiment assumes, each with how to check it."),
+}).meta({
+  id: "premises",
+  description: "The assumptions of an experiment, each with how to check it.",
+});
+
+const data = object({
+  ...elementBase,
+  type: z.literal("data"),
+  ...inProject,
+  source: line.optional().describe("Where the data comes from."),
+  timeWindow: line.optional().describe("The period the data covers."),
+  analysisUnit: line.optional().describe("What one row is, such as a client."),
+  target: line.optional().describe("The target variable."),
+  split: z
+    .enum(DATA_SPLITS, { error: `Unknown split. Use one of: ${DATA_SPLITS.join(", ")}.` })
+    .optional()
+    .describe("How the data is split: random, temporal or by group."),
+  leakageRules: text.optional().describe("The rules that keep information from leaking across the split."),
+}).meta({
+  id: "data",
+  description: "The data of an experiment: source, window, unit, target, split and leakage rules.",
+});
+
+const baseline = object({
+  ...elementBase,
+  type: z.literal("baseline"),
+  ...inProject,
+  current: line.optional().describe("What wins today."),
+  reference: line.optional().describe("The reference number, if there is one."),
+}).meta({
+  id: "baseline",
+  description: "What the experiment is trying to beat, with a reference number when there is one.",
+});
+
+const variant = object({
+  ...elementBase,
+  type: z.literal("variant"),
+  ...inProject,
+  change: line.optional().describe("The one change this variant makes against the baseline."),
+}).meta({
+  id: "variant",
+  description: "One change against the baseline. Each variant is one experiment story.",
+});
+
+const metricEntry = object({
+  name: line,
+  direction: line.optional().describe("Which way is better, such as higher or lower."),
+  online: z.boolean().optional().describe("Whether this is an online or business metric."),
+}).meta({ id: "metricEntry", description: "One metric, with its direction and whether it is online." });
+
+const metric = object({
+  ...elementBase,
+  type: z.literal("metric"),
+  ...inProject,
+  primary: line.optional().describe("The single primary metric."),
+  primaryDirection: line.optional().describe("Which way is better for the primary metric, such as higher."),
+  primaryOnline: z.boolean().optional().describe("Whether the primary metric is online or a business metric."),
+  secondary: z.array(metricEntry).optional().describe("Secondary metrics. They do not change the verdict."),
+  guardrails: z.array(metricEntry).optional().describe("Guardrail metrics."),
+}).meta({
+  id: "metric",
+  description: "The metrics of an experiment: one primary, the secondaries, the guardrails, each with a direction.",
+});
+
+const protocol = object({
+  ...elementBase,
+  type: z.literal("protocol"),
+  ...inProject,
+  seeds: line.optional().describe("The seeds of the runs."),
+  repetitions: line.optional().describe("How many times the comparison is repeated."),
+  resampling: line.optional().describe("Cross-validation or bootstrap, and how."),
+  confidenceLevel: line.optional().describe("The confidence level of the interval, such as 95%."),
+  computeBudget: line.optional().describe("The compute or token budget."),
+}).meta({
+  id: "protocol",
+  description: "How the experiment is run: seeds, repetitions, resampling, confidence level and budget.",
+});
+
+const decisionCriterion = object({
+  ...elementBase,
+  type: z.literal("decisionCriterion"),
+  ...inProject,
+  rule: text.optional().describe("The pre-registered decision rule."),
+}).meta({
+  id: "decisionCriterion",
+  description: "The pre-registered rule that turns the result into a verdict.",
+});
+
+const result = object({
+  ...elementBase,
+  type: z.literal("result"),
+  ...inProject,
+  value: line.optional().describe("The observed value. Filled after the run; the export never invents it."),
+  interval: line.optional().describe("The confidence interval of the value."),
+  verdict: z
+    .enum(VERDICTS, { error: `Unknown verdict. Use one of: ${VERDICTS.join(", ")}.` })
+    .optional()
+    .describe("confirma, refuta or inconclusivo."),
+}).meta({
+  id: "result",
+  description: "The result of the experiment, filled after the run: value, interval and verdict.",
+});
+
 const relation = object({
   id,
   from: line.describe("Id of the system, item or shared resource where it starts. From a queue, it means consuming."),
@@ -386,11 +537,33 @@ export const diagramSchema = object({
   formatVersion: z.literal(FORMAT_VERSION),
   name: line,
   objective: text.optional(),
+  diagramKind: z
+    .enum(DIAGRAM_KINDS, { error: `Unknown diagram kind. Use one of: ${DIAGRAM_KINDS.join(", ")}.` })
+    .optional()
+    .describe("architecture when absent, or experiment. Experiment boxes are valid only with experiment."),
   ...annotations,
   projects: z.array(project).optional(),
   elements: z
-    .array(oneOf([system, sharedDatabase, sharedQueue, dataset, modelRegistry, vectorStore]))
-    .describe("Systems and shared resources. Everything else goes in the items of a system."),
+    .array(
+      oneOf([
+        system,
+        sharedDatabase,
+        sharedQueue,
+        dataset,
+        modelRegistry,
+        vectorStore,
+        hypothesis,
+        premises,
+        data,
+        baseline,
+        variant,
+        metric,
+        protocol,
+        decisionCriterion,
+        result,
+      ]),
+    )
+    .describe("Systems and shared resources, or the boxes of an experiment. Everything else goes in the items of a system."),
   relations: z.array(relation).optional(),
   shapes: z.array(shape).optional(),
   flows: z.array(flow).optional(),
@@ -444,12 +617,46 @@ export type Prompt = z.infer<typeof prompt>;
 export type Dataset = z.infer<typeof dataset>;
 export type ModelRegistry = z.infer<typeof modelRegistry>;
 export type VectorStore = z.infer<typeof vectorStore>;
+export type Hypothesis = z.infer<typeof hypothesis>;
+export type Premises = z.infer<typeof premises>;
+export type Data = z.infer<typeof data>;
+export type Baseline = z.infer<typeof baseline>;
+export type Variant = z.infer<typeof variant>;
+export type Metric = z.infer<typeof metric>;
+export type MetricEntry = z.infer<typeof metricEntry>;
+export type Protocol = z.infer<typeof protocol>;
+export type DecisionCriterion = z.infer<typeof decisionCriterion>;
+export type Result = z.infer<typeof result>;
+export type ExperimentBox =
+  | Hypothesis
+  | Premises
+  | Data
+  | Baseline
+  | Variant
+  | Metric
+  | Protocol
+  | DecisionCriterion
+  | Result;
+export type DiagramKind = (typeof DIAGRAM_KINDS)[number];
+export type DataSplit = (typeof DATA_SPLITS)[number];
+export type Verdict = (typeof VERDICTS)[number];
+export type ExperimentType = (typeof EXPERIMENT_TYPES)[number];
 export type SharedResource =
   | z.infer<typeof sharedDatabase>
   | z.infer<typeof sharedQueue>
   | Dataset
   | ModelRegistry
   | VectorStore;
+export type DiagramElement = System | SharedResource | ExperimentBox;
+
+/** The kind of a drawing. Absent is architecture, so an old file is unchanged. */
+export function diagramKindOf({ diagramKind }: { diagramKind?: DiagramKind }): DiagramKind {
+  return diagramKind ?? "architecture";
+}
+
+export function isExperimentType(type: string): type is ExperimentType {
+  return (EXPERIMENT_TYPES as readonly string[]).includes(type);
+}
 export type Relation = z.infer<typeof relation>;
 export type GenericShape = z.infer<typeof shape>;
 export type Flow = z.infer<typeof flow>;

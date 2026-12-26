@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { BOX_KINDS, SHAPE_FORMS, type GenericShape, type Item, type SharedResource, type System } from "../core/index.js";
+import { BOX_KINDS, SHAPE_FORMS, isExperimentType, type DiagramElement, type GenericShape, type Item } from "../core/index.js";
 import type { Part } from "./fields.js";
 
 type KnownKind = (typeof BOX_KINDS)[number];
@@ -7,18 +7,20 @@ type KnownKind = (typeof BOX_KINDS)[number];
 /** Everything that has a drawing of its own. A system is drawn as its kind, if boxspec knows it. */
 export type ShapeId =
   | KnownKind
-  | (System | SharedResource | Item)["type"]
+  | (DiagramElement | Item)["type"]
   | GenericShape["shape"]
   | "project";
 
-export function shapeOf(element: System | SharedResource | Item): ShapeId {
+export function shapeOf(element: DiagramElement | Item): ShapeId {
+  if (element.type === "decisionCriterion") return "diamond";
+  if (isExperimentType(element.type)) return "rectangle";
   const kind = "kind" in element ? element.kind?.trim().toLowerCase() : undefined;
   return BOX_KINDS.find((known) => known === kind) ?? (element.type as ShapeId);
 }
 
 /** Of what is selected. An arrow and the diagram have none. */
 export function shapeOfPart({ target, values }: Pick<Part, "target" | "values">): ShapeId | undefined {
-  if (target.kind === "element") return shapeOf(values as unknown as System | SharedResource | Item);
+  if (target.kind === "element") return shapeOf(values as unknown as DiagramElement | Item);
   if (target.kind === "shape") return (values as unknown as GenericShape).shape;
   return target.kind === "project" ? "project" : undefined;
 }
@@ -50,6 +52,15 @@ export const SHAPE_NAMES: Record<ShapeId, string> = {
   triangle: "Triangle",
   diamond: "Diamond",
   project: "Project",
+  hypothesis: "Hypothesis",
+  premises: "Premises",
+  data: "Data",
+  baseline: "Baseline",
+  variant: "Variant",
+  metric: "Metric",
+  protocol: "Protocol",
+  decisionCriterion: "Decision criterion",
+  result: "Result",
 };
 
 /** Lines on a square of 24, without colours of their own. */
@@ -200,6 +211,15 @@ const ICONS: Record<ShapeId, ReactNode> = {
     </>
   ),
   rectangle: <rect x="2.800" y="6" width="18.400" height="12" rx="1" />,
+  hypothesis: <rect x="2.800" y="6" width="18.400" height="12" rx="1" />,
+  premises: <rect x="2.800" y="6" width="18.400" height="12" rx="1" />,
+  data: <rect x="2.800" y="6" width="18.400" height="12" rx="1" />,
+  baseline: <rect x="2.800" y="6" width="18.400" height="12" rx="1" />,
+  variant: <rect x="2.800" y="6" width="18.400" height="12" rx="1" />,
+  metric: <rect x="2.800" y="6" width="18.400" height="12" rx="1" />,
+  protocol: <rect x="2.800" y="6" width="18.400" height="12" rx="1" />,
+  decisionCriterion: <path d="M12 3.300 21.200 12 12 20.700 2.800 12z" />,
+  result: <rect x="2.800" y="6" width="18.400" height="12" rx="1" />,
   circle: <circle cx="12" cy="12" r="8.500" />,
   triangle: <path d="M12 3.800 21 19.500H3z" />,
   diamond: <path d="M12 3.300 21.200 12 12 20.700 2.800 12z" />,

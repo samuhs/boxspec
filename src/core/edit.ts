@@ -316,7 +316,7 @@ function remove(diagram: Diagram, target: Target): Done {
   for (const other of diagram.elements) {
     if (isSystem(other)) {
       if (other.items) other.items = other.items.filter((item) => item !== element);
-    } else if (other.owner === element.id) {
+    } else if ("owner" in other && other.owner === element.id) {
       delete other.owner;
       unowned.push(other.name);
     }

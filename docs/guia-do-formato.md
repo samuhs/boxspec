@@ -208,7 +208,7 @@ Quem desenvolve o Open BoxSpec precisa do Chromium dos testes, instalado uma vez
 
 ## Estrutura
 
-O diagram tem `formatVersion` (sempre `1`), `name`, `objective`, `elements`, `relations`, `shapes`, `flows` e `projects`. Em `layout` ficam as posições visuais, o tamanho das molduras, os systems recolhidos e a [aparência](#aparência), que não entram no export. Mexa só na aparência, se o autor pedir.
+O diagram tem `formatVersion` (sempre `1`), `name`, `objective`, `diagramKind`, `elements`, `relations`, `shapes`, `flows` e `projects`. `diagramKind` é opcional: `architecture` quando está ausente, ou `experiment`. Em `layout` ficam as posições visuais, o tamanho das molduras, os systems recolhidos e a [aparência](#aparência), que não entram no export. Mexa só na aparência, se o autor pedir.
 
 Todo elemento tem `id`, `type` e `name`. O resto é opcional, então um desenho incompleto é válido.
 
@@ -229,6 +229,15 @@ Todo elemento tem `id`, `type` e `name`. O resto é opcional, então um desenho 
 | `dataset` | Dataset ou feature store (uma caixa só) | `elements`, como shared resource | `schema` (lista de campos), `updateFrequency`, `pii` (`true` ou `false`), `owner` |
 | `modelRegistry` | Onde as versões do modelo ficam guardadas | `elements`, como shared resource | `stages`, `promotionRule`, `owner` |
 | `vectorStore` | Vector store | `elements`, como shared resource | `embedding`, `chunking`, `topK`, `owner` |
+| `hypothesis` | Hipótese do experimento | `elements`, só com `diagramKind: "experiment"` | `statement`, `h0`, `h1`, `minimumEffect` |
+| `premises` | Premissas do experimento | igual a `hypothesis` | `premises`, cada uma com `assumption` e `check` |
+| `data` | Dados do experimento | igual a `hypothesis` | `source`, `timeWindow`, `analysisUnit`, `target`, `split` (`random`, `temporal` ou `group`), `leakageRules` |
+| `baseline` | O que vence hoje | igual a `hypothesis` | `current`, `reference` |
+| `variant` | Uma mudança em relação ao baseline | igual a `hypothesis` | `change` |
+| `metric` | Métricas do experimento | igual a `hypothesis` | `primary`, `primaryDirection`, `primaryOnline`, `secondary`, `guardrails`; cada secundária e cada guardrail tem `name`, `direction` e `online` |
+| `protocol` | Como o experimento roda | igual a `hypothesis` | `seeds`, `repetitions`, `resampling`, `confidenceLevel`, `computeBudget` |
+| `decisionCriterion` | Critério de decisão pré-registrado | igual a `hypothesis` | `rule`. O `type` segue o camelCase do formato, como `modelRegistry`; o asset de #82 chama o ícone de `decision-criterion` |
+| `result` | Resultado, preenchido depois da execução | igual a `hypothesis` | `value`, `interval`, `verdict` (`confirma`, `refuta` ou `inconclusivo`) |
 
 Cada caixa de ML, o shared resource novo e os campos de inferência têm um exemplo curto:
 
@@ -242,6 +251,12 @@ Cada caixa de ML, o shared resource novo e os campos de inferência têm um exem
 - **`modelRegistry`:** `{ "id": "models", "type": "modelRegistry", "name": "models", "owner": "ranker", "stages": ["staging", "production"], "promotionRule": "NDCG@10 >= 0.35 on the fixed holdout" }`
 - **`vectorStore`:** `{ "id": "explanations", "type": "vectorStore", "name": "explanations", "owner": "ranker", "embedding": "text-embedding-3-small", "chunking": "512 tokens, 64 overlap", "topK": "8" }`
 - **Endpoint de inferência:** o `endpoint` de sempre, com `"serving": "online"`, `"sla": "80 ms"` e `"fallback": "devolver a lista sem rank"`, e uma relation com o `model`, em qualquer sentido. Sem essa relation, esses três campos são erro.
+
+Um desenho de experimento usa `diagramKind: "experiment"` e só as caixas da tabela acima. Misturar caixa de arquitetura e de experimento é erro. Há um experimento por desenho: no máximo uma caixa de cada tipo, salvo `variant`. Os campos das caixas de experimento não aceitam "não se aplica".
+
+- **`hypothesis`:** `{ "id": "h", "type": "hypothesis", "name": "SMOTE raises AP", "statement": "SMOTE raises average precision by more than 0.01.", "h0": "The AP gap is at most 0.01.", "h1": "The AP gap is greater than 0.01.", "minimumEffect": "0.01 AP" }`
+- **`data`:** `{ "id": "d", "type": "data", "name": "Credit default", "source": "UCI Default of Credit Card Clients", "timeWindow": "2005", "analysisUnit": "client", "target": "default payment next month", "split": "temporal", "leakageRules": "Fit SMOTE only inside the training fold." }`
+- **`decisionCriterion`:** `{ "id": "c", "type": "decisionCriterion", "name": "Decision criterion", "rule": "AP gap entirely above +0.01" }`
 
 - **Listas de campos** (`input`, `output`, `fields` e `schema`): cada campo tem `name`, `type`, `required` e `note`. Não há objetos aninhados; explique-os em uma nota.
 - **Listas de textos** (`errors`, `entities` e `stages`): um texto por erro, como `404: sku desconhecido`, por entidade ou por estágio.
@@ -548,7 +563,7 @@ Uma open decision é algo importante que o diagram ainda não define. `validate`
 - **Não se aplica:** `{ "notApplicable": true }` no lugar do valor. O autor decidiu que o campo não existe ali, como a autenticação de um `GET /health`. `notApplicable` só aceita `true`; para voltar atrás, troque o objeto pelo valor do campo.
 - **Não definido:** o campo está ausente ou é uma lista vazia. Se for um campo importante, vira uma open decision.
 
-"Não se aplica" só vale em `stack`, `input`, `output`, `errors`, `authentication`, `description`, `technology` e `owner` e, em uma relation, em `protocol`, `endpoint` e `onFailure`. No `model`, só `latency` e `targetCost` aceitam "não se aplica"; `task`, `modelType`, `version`, `input` e `output` não. No `llm`, só `parameters` aceita "não se aplica"; `model` não. Os campos de `training`, `evaluation`, `monitoring` e `prompt` não aceitam "não se aplica". No `dataset`, só `updateFrequency` e `owner` aceitam "não se aplica"; `schema` e `pii` não. Os campos de `modelRegistry` e `vectorStore` não aceitam "não se aplica", salvo `owner`. No `endpoint` ligado a um `model`, `sla` e `fallback` aceitam "não se aplica"; `serving` não. Sem essa relation, `serving`, `sla` e `fallback` são erro. Se `to` já aponta para um endpoint, `endpoint` não pode dizer que ele não existe.
+"Não se aplica" só vale em `stack`, `input`, `output`, `errors`, `authentication`, `description`, `technology` e `owner` e, em uma relation, em `protocol`, `endpoint` e `onFailure`. No `model`, só `latency` e `targetCost` aceitam "não se aplica"; `task`, `modelType`, `version`, `input` e `output` não. No `llm`, só `parameters` aceita "não se aplica"; `model` não. Os campos de `training`, `evaluation`, `monitoring` e `prompt` não aceitam "não se aplica". No `dataset`, só `updateFrequency` e `owner` aceitam "não se aplica"; `schema` e `pii` não. Os campos de `modelRegistry` e `vectorStore` não aceitam "não se aplica", salvo `owner`. No `endpoint` ligado a um `model`, `sla` e `fallback` aceitam "não se aplica"; `serving` não. Sem essa relation, `serving`, `sla` e `fallback` são erro. Se `to` já aponta para um endpoint, `endpoint` não pode dizer que ele não existe. Os campos das caixas de experimento não aceitam "não se aplica". Um Resultado vazio não gera open decision.
 
 ### Registrar as respostas de um grilling
 
@@ -556,7 +571,7 @@ Para cada resposta do autor, encontre a open decision e altere o campo correspon
 
 | Texto da open decision | Onde registrar |
 |---|---|
-| `stack`, `input`, `output`, `authentication`, `description`, `technology`, `owner`, `protocol`, `task`, `version`, `latency`, `trigger`, `metric`, `measures`, `threshold`, `action`, `model`, `parameters`, `schema`, `pii`, `stages`, `embedding`, `chunking`, `serving`, `sla` ou `fallback` not defined | No campo de mesmo nome |
+| `stack`, `input`, `output`, `authentication`, `description`, `technology`, `owner`, `protocol`, `task`, `version`, `latency`, `trigger`, `metric`, `measures`, `threshold`, `action`, `model`, `parameters`, `schema`, `pii`, `stages`, `embedding`, `chunking`, `serving`, `sla`, `fallback`, `statement`, `h0`, `h1`, `source`, `target`, `split`, `current`, `change`, `primary`, `seeds`, `repetitions`, `resampling`, `rule`, `hypothesis`, `data` ou `premises` not defined | No campo de mesmo nome, ou na caixa do mesmo nome quando a caixa falta |
 | `model type not defined` | Em `modelType` |
 | `target cost not defined` | Em `targetCost` |
 | `input data not defined` | Em `inputData` |
@@ -566,6 +581,14 @@ Para cada resposta do autor, encontre a open decision e altere o campo correspon
 | `update frequency not defined` | Em `updateFrequency` |
 | `promotion rule not defined` | Em `promotionRule` |
 | `top k not defined` | Em `topK` |
+| `minimum effect not defined` | Em `minimumEffect` |
+| `time window not defined` | Em `timeWindow` |
+| `analysis unit not defined` | Em `analysisUnit` |
+| `leakage rules not defined` | Em `leakageRules` |
+| `primary direction not defined` | Em `primaryDirection` |
+| `confidence level not defined` | Em `confidenceLevel` |
+| `compute budget not defined` | Em `computeBudget` |
+| `decision criterion not defined` | Acrescente a caixa `decisionCriterion` |
 | `error responses not defined` | Em `errors` |
 | `failure behavior not defined` | Em `onFailure`, na relation |
 | `destination endpoint not defined` | Em `to`, com o id do endpoint; crie o endpoint se ele não existir. Se não houver endpoint, use `"endpoint": { "notApplicable": true }` na relation |

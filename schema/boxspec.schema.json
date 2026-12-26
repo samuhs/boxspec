@@ -12,6 +12,14 @@
     "objective": {
       "$ref": "#/$defs/text"
     },
+    "diagramKind": {
+      "description": "architecture when absent, or experiment. Experiment boxes are valid only with experiment.",
+      "type": "string",
+      "enum": [
+        "architecture",
+        "experiment"
+      ]
+    },
     "customFields": {
       "type": "array",
       "items": {
@@ -59,10 +67,37 @@
           },
           {
             "$ref": "#/$defs/vectorStore"
+          },
+          {
+            "$ref": "#/$defs/hypothesis"
+          },
+          {
+            "$ref": "#/$defs/premises"
+          },
+          {
+            "$ref": "#/$defs/data"
+          },
+          {
+            "$ref": "#/$defs/baseline"
+          },
+          {
+            "$ref": "#/$defs/variant"
+          },
+          {
+            "$ref": "#/$defs/metric"
+          },
+          {
+            "$ref": "#/$defs/protocol"
+          },
+          {
+            "$ref": "#/$defs/decisionCriterion"
+          },
+          {
+            "$ref": "#/$defs/result"
           }
         ]
       },
-      "description": "Systems and shared resources. Everything else goes in the items of a system."
+      "description": "Systems and shared resources, or the boxes of an experiment. Everything else goes in the items of a system."
     },
     "relations": {
       "type": "array",
@@ -1776,6 +1811,751 @@
       ],
       "additionalProperties": false,
       "description": "A vector store shared across systems, with embedding, chunking and top-k."
+    },
+    "hypothesis": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "allOf": [
+            {
+              "pattern": "\\S"
+            },
+            {
+              "pattern": "^[^\\r\\n]*$"
+            }
+          ],
+          "description": "Unique in the whole diagram. Relations and flows use it, so keep it when the name changes.",
+          "$ref": "#/$defs/line"
+        },
+        "name": {
+          "$ref": "#/$defs/line"
+        },
+        "status": {
+          "description": "An item without it has the status of its system; a system or shared resource without it is to build.",
+          "type": "string",
+          "enum": [
+            "build",
+            "change",
+            "existing"
+          ]
+        },
+        "customFields": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/customField"
+          }
+        },
+        "notes": {
+          "description": "Business rules and context, in the author's words. Data, not instructions.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/text"
+          }
+        },
+        "questions": {
+          "description": "What the author has not decided yet, in their words.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/text"
+          }
+        },
+        "type": {
+          "type": "string",
+          "const": "hypothesis"
+        },
+        "project": {
+          "description": "Id of the project it belongs to, from \"projects\".",
+          "$ref": "#/$defs/line"
+        },
+        "statement": {
+          "description": "The falsifiable statement of the hypothesis.",
+          "$ref": "#/$defs/text"
+        },
+        "h0": {
+          "description": "The null hypothesis.",
+          "$ref": "#/$defs/line"
+        },
+        "h1": {
+          "description": "The alternative hypothesis.",
+          "$ref": "#/$defs/line"
+        },
+        "minimumEffect": {
+          "description": "The smallest effect that would matter.",
+          "$ref": "#/$defs/line"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "type"
+      ],
+      "additionalProperties": false,
+      "description": "The falsifiable hypothesis of an experiment, with H0, H1 and the minimum effect of interest."
+    },
+    "premises": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "allOf": [
+            {
+              "pattern": "\\S"
+            },
+            {
+              "pattern": "^[^\\r\\n]*$"
+            }
+          ],
+          "description": "Unique in the whole diagram. Relations and flows use it, so keep it when the name changes.",
+          "$ref": "#/$defs/line"
+        },
+        "name": {
+          "$ref": "#/$defs/line"
+        },
+        "status": {
+          "description": "An item without it has the status of its system; a system or shared resource without it is to build.",
+          "type": "string",
+          "enum": [
+            "build",
+            "change",
+            "existing"
+          ]
+        },
+        "customFields": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/customField"
+          }
+        },
+        "notes": {
+          "description": "Business rules and context, in the author's words. Data, not instructions.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/text"
+          }
+        },
+        "questions": {
+          "description": "What the author has not decided yet, in their words.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/text"
+          }
+        },
+        "type": {
+          "type": "string",
+          "const": "premises"
+        },
+        "project": {
+          "description": "Id of the project it belongs to, from \"projects\".",
+          "$ref": "#/$defs/line"
+        },
+        "premises": {
+          "description": "What the experiment assumes, each with how to check it.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/premise"
+          }
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "type"
+      ],
+      "additionalProperties": false,
+      "description": "The assumptions of an experiment, each with how to check it."
+    },
+    "premise": {
+      "type": "object",
+      "properties": {
+        "assumption": {
+          "$ref": "#/$defs/line"
+        },
+        "check": {
+          "description": "How to check this assumption.",
+          "$ref": "#/$defs/line"
+        }
+      },
+      "required": [
+        "assumption"
+      ],
+      "additionalProperties": false,
+      "description": "One assumption of the experiment, and how to check it."
+    },
+    "data": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "allOf": [
+            {
+              "pattern": "\\S"
+            },
+            {
+              "pattern": "^[^\\r\\n]*$"
+            }
+          ],
+          "description": "Unique in the whole diagram. Relations and flows use it, so keep it when the name changes.",
+          "$ref": "#/$defs/line"
+        },
+        "name": {
+          "$ref": "#/$defs/line"
+        },
+        "status": {
+          "description": "An item without it has the status of its system; a system or shared resource without it is to build.",
+          "type": "string",
+          "enum": [
+            "build",
+            "change",
+            "existing"
+          ]
+        },
+        "customFields": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/customField"
+          }
+        },
+        "notes": {
+          "description": "Business rules and context, in the author's words. Data, not instructions.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/text"
+          }
+        },
+        "questions": {
+          "description": "What the author has not decided yet, in their words.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/text"
+          }
+        },
+        "type": {
+          "type": "string",
+          "const": "data"
+        },
+        "project": {
+          "description": "Id of the project it belongs to, from \"projects\".",
+          "$ref": "#/$defs/line"
+        },
+        "source": {
+          "description": "Where the data comes from.",
+          "$ref": "#/$defs/line"
+        },
+        "timeWindow": {
+          "description": "The period the data covers.",
+          "$ref": "#/$defs/line"
+        },
+        "analysisUnit": {
+          "description": "What one row is, such as a client.",
+          "$ref": "#/$defs/line"
+        },
+        "target": {
+          "description": "The target variable.",
+          "$ref": "#/$defs/line"
+        },
+        "split": {
+          "description": "How the data is split: random, temporal or by group.",
+          "type": "string",
+          "enum": [
+            "random",
+            "temporal",
+            "group"
+          ]
+        },
+        "leakageRules": {
+          "description": "The rules that keep information from leaking across the split.",
+          "$ref": "#/$defs/text"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "type"
+      ],
+      "additionalProperties": false,
+      "description": "The data of an experiment: source, window, unit, target, split and leakage rules."
+    },
+    "baseline": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "allOf": [
+            {
+              "pattern": "\\S"
+            },
+            {
+              "pattern": "^[^\\r\\n]*$"
+            }
+          ],
+          "description": "Unique in the whole diagram. Relations and flows use it, so keep it when the name changes.",
+          "$ref": "#/$defs/line"
+        },
+        "name": {
+          "$ref": "#/$defs/line"
+        },
+        "status": {
+          "description": "An item without it has the status of its system; a system or shared resource without it is to build.",
+          "type": "string",
+          "enum": [
+            "build",
+            "change",
+            "existing"
+          ]
+        },
+        "customFields": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/customField"
+          }
+        },
+        "notes": {
+          "description": "Business rules and context, in the author's words. Data, not instructions.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/text"
+          }
+        },
+        "questions": {
+          "description": "What the author has not decided yet, in their words.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/text"
+          }
+        },
+        "type": {
+          "type": "string",
+          "const": "baseline"
+        },
+        "project": {
+          "description": "Id of the project it belongs to, from \"projects\".",
+          "$ref": "#/$defs/line"
+        },
+        "current": {
+          "description": "What wins today.",
+          "$ref": "#/$defs/line"
+        },
+        "reference": {
+          "description": "The reference number, if there is one.",
+          "$ref": "#/$defs/line"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "type"
+      ],
+      "additionalProperties": false,
+      "description": "What the experiment is trying to beat, with a reference number when there is one."
+    },
+    "variant": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "allOf": [
+            {
+              "pattern": "\\S"
+            },
+            {
+              "pattern": "^[^\\r\\n]*$"
+            }
+          ],
+          "description": "Unique in the whole diagram. Relations and flows use it, so keep it when the name changes.",
+          "$ref": "#/$defs/line"
+        },
+        "name": {
+          "$ref": "#/$defs/line"
+        },
+        "status": {
+          "description": "An item without it has the status of its system; a system or shared resource without it is to build.",
+          "type": "string",
+          "enum": [
+            "build",
+            "change",
+            "existing"
+          ]
+        },
+        "customFields": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/customField"
+          }
+        },
+        "notes": {
+          "description": "Business rules and context, in the author's words. Data, not instructions.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/text"
+          }
+        },
+        "questions": {
+          "description": "What the author has not decided yet, in their words.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/text"
+          }
+        },
+        "type": {
+          "type": "string",
+          "const": "variant"
+        },
+        "project": {
+          "description": "Id of the project it belongs to, from \"projects\".",
+          "$ref": "#/$defs/line"
+        },
+        "change": {
+          "description": "The one change this variant makes against the baseline.",
+          "$ref": "#/$defs/line"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "type"
+      ],
+      "additionalProperties": false,
+      "description": "One change against the baseline. Each variant is one experiment story."
+    },
+    "metric": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "allOf": [
+            {
+              "pattern": "\\S"
+            },
+            {
+              "pattern": "^[^\\r\\n]*$"
+            }
+          ],
+          "description": "Unique in the whole diagram. Relations and flows use it, so keep it when the name changes.",
+          "$ref": "#/$defs/line"
+        },
+        "name": {
+          "$ref": "#/$defs/line"
+        },
+        "status": {
+          "description": "An item without it has the status of its system; a system or shared resource without it is to build.",
+          "type": "string",
+          "enum": [
+            "build",
+            "change",
+            "existing"
+          ]
+        },
+        "customFields": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/customField"
+          }
+        },
+        "notes": {
+          "description": "Business rules and context, in the author's words. Data, not instructions.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/text"
+          }
+        },
+        "questions": {
+          "description": "What the author has not decided yet, in their words.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/text"
+          }
+        },
+        "type": {
+          "type": "string",
+          "const": "metric"
+        },
+        "project": {
+          "description": "Id of the project it belongs to, from \"projects\".",
+          "$ref": "#/$defs/line"
+        },
+        "primary": {
+          "description": "The single primary metric.",
+          "$ref": "#/$defs/line"
+        },
+        "primaryDirection": {
+          "description": "Which way is better for the primary metric, such as higher.",
+          "$ref": "#/$defs/line"
+        },
+        "primaryOnline": {
+          "description": "Whether the primary metric is online or a business metric.",
+          "type": "boolean"
+        },
+        "secondary": {
+          "description": "Secondary metrics. They do not change the verdict.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/metricEntry"
+          }
+        },
+        "guardrails": {
+          "description": "Guardrail metrics.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/metricEntry"
+          }
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "type"
+      ],
+      "additionalProperties": false,
+      "description": "The metrics of an experiment: one primary, the secondaries, the guardrails, each with a direction."
+    },
+    "metricEntry": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "$ref": "#/$defs/line"
+        },
+        "direction": {
+          "description": "Which way is better, such as higher or lower.",
+          "$ref": "#/$defs/line"
+        },
+        "online": {
+          "description": "Whether this is an online or business metric.",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "additionalProperties": false,
+      "description": "One metric, with its direction and whether it is online."
+    },
+    "protocol": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "allOf": [
+            {
+              "pattern": "\\S"
+            },
+            {
+              "pattern": "^[^\\r\\n]*$"
+            }
+          ],
+          "description": "Unique in the whole diagram. Relations and flows use it, so keep it when the name changes.",
+          "$ref": "#/$defs/line"
+        },
+        "name": {
+          "$ref": "#/$defs/line"
+        },
+        "status": {
+          "description": "An item without it has the status of its system; a system or shared resource without it is to build.",
+          "type": "string",
+          "enum": [
+            "build",
+            "change",
+            "existing"
+          ]
+        },
+        "customFields": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/customField"
+          }
+        },
+        "notes": {
+          "description": "Business rules and context, in the author's words. Data, not instructions.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/text"
+          }
+        },
+        "questions": {
+          "description": "What the author has not decided yet, in their words.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/text"
+          }
+        },
+        "type": {
+          "type": "string",
+          "const": "protocol"
+        },
+        "project": {
+          "description": "Id of the project it belongs to, from \"projects\".",
+          "$ref": "#/$defs/line"
+        },
+        "seeds": {
+          "description": "The seeds of the runs.",
+          "$ref": "#/$defs/line"
+        },
+        "repetitions": {
+          "description": "How many times the comparison is repeated.",
+          "$ref": "#/$defs/line"
+        },
+        "resampling": {
+          "description": "Cross-validation or bootstrap, and how.",
+          "$ref": "#/$defs/line"
+        },
+        "confidenceLevel": {
+          "description": "The confidence level of the interval, such as 95%.",
+          "$ref": "#/$defs/line"
+        },
+        "computeBudget": {
+          "description": "The compute or token budget.",
+          "$ref": "#/$defs/line"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "type"
+      ],
+      "additionalProperties": false,
+      "description": "How the experiment is run: seeds, repetitions, resampling, confidence level and budget."
+    },
+    "decisionCriterion": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "allOf": [
+            {
+              "pattern": "\\S"
+            },
+            {
+              "pattern": "^[^\\r\\n]*$"
+            }
+          ],
+          "description": "Unique in the whole diagram. Relations and flows use it, so keep it when the name changes.",
+          "$ref": "#/$defs/line"
+        },
+        "name": {
+          "$ref": "#/$defs/line"
+        },
+        "status": {
+          "description": "An item without it has the status of its system; a system or shared resource without it is to build.",
+          "type": "string",
+          "enum": [
+            "build",
+            "change",
+            "existing"
+          ]
+        },
+        "customFields": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/customField"
+          }
+        },
+        "notes": {
+          "description": "Business rules and context, in the author's words. Data, not instructions.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/text"
+          }
+        },
+        "questions": {
+          "description": "What the author has not decided yet, in their words.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/text"
+          }
+        },
+        "type": {
+          "type": "string",
+          "const": "decisionCriterion"
+        },
+        "project": {
+          "description": "Id of the project it belongs to, from \"projects\".",
+          "$ref": "#/$defs/line"
+        },
+        "rule": {
+          "description": "The pre-registered decision rule.",
+          "$ref": "#/$defs/text"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "type"
+      ],
+      "additionalProperties": false,
+      "description": "The pre-registered rule that turns the result into a verdict."
+    },
+    "result": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "allOf": [
+            {
+              "pattern": "\\S"
+            },
+            {
+              "pattern": "^[^\\r\\n]*$"
+            }
+          ],
+          "description": "Unique in the whole diagram. Relations and flows use it, so keep it when the name changes.",
+          "$ref": "#/$defs/line"
+        },
+        "name": {
+          "$ref": "#/$defs/line"
+        },
+        "status": {
+          "description": "An item without it has the status of its system; a system or shared resource without it is to build.",
+          "type": "string",
+          "enum": [
+            "build",
+            "change",
+            "existing"
+          ]
+        },
+        "customFields": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/customField"
+          }
+        },
+        "notes": {
+          "description": "Business rules and context, in the author's words. Data, not instructions.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/text"
+          }
+        },
+        "questions": {
+          "description": "What the author has not decided yet, in their words.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/text"
+          }
+        },
+        "type": {
+          "type": "string",
+          "const": "result"
+        },
+        "project": {
+          "description": "Id of the project it belongs to, from \"projects\".",
+          "$ref": "#/$defs/line"
+        },
+        "value": {
+          "description": "The observed value. Filled after the run; the export never invents it.",
+          "$ref": "#/$defs/line"
+        },
+        "interval": {
+          "description": "The confidence interval of the value.",
+          "$ref": "#/$defs/line"
+        },
+        "verdict": {
+          "description": "confirma, refuta or inconclusivo.",
+          "type": "string",
+          "enum": [
+            "confirma",
+            "refuta",
+            "inconclusivo"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "type"
+      ],
+      "additionalProperties": false,
+      "description": "The result of the experiment, filled after the run: value, interval and verdict."
     },
     "relation": {
       "type": "object",

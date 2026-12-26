@@ -1,4 +1,5 @@
 import {
+  diagramKindOf,
   isEmpty,
   isNotApplicable,
   valueOf,
@@ -11,6 +12,7 @@ import {
   type Status,
   type System,
 } from "./diagram.js";
+import { exportExperiment } from "./experiment-export.js";
 import { joinBlocks, renderSection, type ExportFile } from "./export.js";
 import { Logic } from "./logic.js";
 import { listOpenDecisions, renderOpenDecisions } from "./open-decisions.js";
@@ -21,6 +23,7 @@ import {
   endName,
   isContract,
   isDirectlyUsed,
+  isSharedResource,
   isSystem,
   itemStatus,
   partAt,
@@ -47,6 +50,7 @@ const UNDECIDED = 'see "Open decisions"';
 
 /** One Markdown file, or nothing when the diagram is empty. */
 export function exportAgentCompact(diagram: Diagram): ExportFile[] {
+  if (diagramKindOf(diagram) === "experiment") return exportExperiment(diagram);
   if (isEmpty(diagram)) return [];
   return [{ path: AGENT_COMPACT_FILE, content: renderAgentCompact(diagram) }];
 }
@@ -57,7 +61,7 @@ export function renderAgentCompact(diagram: Diagram): string {
   const logic = new Logic(diagram);
   const contracts = relations.filter(isContract);
   const systems = diagram.elements.filter(isSystem);
-  const resources = diagram.elements.filter((element) => !isSystem(element));
+  const resources = diagram.elements.filter(isSharedResource);
   const notes = logic.elsewhere();
   const facts = [
     ...(diagram.objective ? [renderText("Objective", diagram.objective)] : []),
@@ -506,7 +510,7 @@ function relationDetails(relation: ResolvedRelation): string[] {
   ];
 }
 
-function usersOf(item: Item | SharedResource, relations: ResolvedRelation[]): string[] {
+function usersOf(item: Item | SharedResource | import("./diagram.js").ExperimentBox, relations: ResolvedRelation[]): string[] {
   if (item.type !== "tool" && !isDirectlyUsed(item)) return [];
   return [
     ...new Set(
