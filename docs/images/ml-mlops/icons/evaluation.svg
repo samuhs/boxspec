@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+  <!-- A clipboard with a check. -->
+  <rect x="5.200" y="4.800" width="13.600" height="15.400" rx="1.800" />
+  <path d="M9.000 4.800V3.800A1.400 1.400 0 0 1 10.400 2.400h3.200A1.400 1.400 0 0 1 15.000 3.800v1" />
+  <path d="M8.600 12.800 10.800 15.000 15.600 10.000" />
+</svg>

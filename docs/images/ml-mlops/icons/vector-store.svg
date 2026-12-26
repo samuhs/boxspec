@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+  <!-- Points in a vector space. -->
+  <path d="M4.200 3.800v16.000h16.000" />
+  <circle cx="8.200" cy="14.600" r="1.350" />
+  <circle cx="11.000" cy="8.600" r="1.350" />
+  <circle cx="14.600" cy="12.200" r="1.350" />
+  <circle cx="17.800" cy="7.000" r="1.350" />
+  <circle cx="13.200" cy="16.200" r="1.350" />
+</svg>

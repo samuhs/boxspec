@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+  <!-- Stacked versions of a model. -->
+  <path d="M5.000 8.400 12 4.800l7 3.600-7 3.600z" />
+  <path d="M9.400 8.400h5.200" />
+  <path d="M5.000 12.200 12 15.800l7-3.600" />
+  <path d="M5.000 15.800 12 19.400l7-3.600" />
+</svg>

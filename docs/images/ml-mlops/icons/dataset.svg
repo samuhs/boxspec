@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+  <!-- A table of rows, with a header and a feature column. -->
+  <rect x="3.200" y="4.000" width="17.600" height="16.000" rx="1.800" />
+  <path d="M3.200 8.200h17.600M3.200 12.200h17.600M3.200 16.200h17.600M8.800 8.200v11.800" />
+</svg>

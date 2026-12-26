@@ -1,0 +1,121 @@
+{
+  "group": "ML / MLOps",
+  "note": "One color per family, not per box. Inference endpoint is not listed: it reuses the existing endpoint icon. Wiring into the palette is ticket #80.",
+  "families": {
+    "data-registry": {
+      "name": "Data & registry",
+      "role": "Shared resources at the top level, like database.",
+      "look": "solid",
+      "color": "light-dark(#2c5a32, #8ec9a0)",
+      "light": "#2c5a32",
+      "dark": "#8ec9a0",
+      "soft": "light-dark(#e4f0dc, #24351c)",
+      "softLight": "#e4f0dc",
+      "softDark": "#24351c"
+    },
+    "model-lifecycle": {
+      "name": "Model lifecycle",
+      "role": "Items inside a system.",
+      "look": "soft",
+      "color": "light-dark(#734018, #e6b070)",
+      "light": "#734018",
+      "dark": "#e6b070",
+      "soft": "light-dark(#f8ead8, #3a2c1c)",
+      "softLight": "#f8ead8",
+      "softDark": "#3a2c1c"
+    },
+    "genai": {
+      "name": "GenAI",
+      "role": "Items inside a system. Vector store stays in Data & registry because it is a shared resource.",
+      "look": "soft",
+      "color": "light-dark(#245878, #96c2de)",
+      "light": "#245878",
+      "dark": "#96c2de",
+      "soft": "light-dark(#dceaf3, #1c2c38)",
+      "softLight": "#dceaf3",
+      "softDark": "#1c2c38"
+    }
+  },
+  "boxes": [
+    {
+      "id": "dataset",
+      "name": "Dataset / feature store",
+      "family": "data-registry",
+      "icon": "icons/dataset.svg",
+      "placement": "shared resource",
+      "look": "solid"
+    },
+    {
+      "id": "model-registry",
+      "name": "Model registry",
+      "family": "data-registry",
+      "icon": "icons/model-registry.svg",
+      "placement": "shared resource",
+      "look": "solid"
+    },
+    {
+      "id": "vector-store",
+      "name": "Vector store",
+      "family": "data-registry",
+      "icon": "icons/vector-store.svg",
+      "placement": "shared resource",
+      "look": "solid"
+    },
+    {
+      "id": "model",
+      "name": "Model",
+      "family": "model-lifecycle",
+      "icon": "icons/model.svg",
+      "placement": "item",
+      "look": "soft"
+    },
+    {
+      "id": "training",
+      "name": "Training",
+      "family": "model-lifecycle",
+      "icon": "icons/training.svg",
+      "placement": "item",
+      "look": "soft"
+    },
+    {
+      "id": "evaluation",
+      "name": "Evaluation",
+      "family": "model-lifecycle",
+      "icon": "icons/evaluation.svg",
+      "placement": "item",
+      "look": "soft"
+    },
+    {
+      "id": "monitoring",
+      "name": "Monitoring",
+      "family": "model-lifecycle",
+      "icon": "icons/monitoring.svg",
+      "placement": "item",
+      "look": "soft"
+    },
+    {
+      "id": "llm",
+      "name": "LLM",
+      "family": "genai",
+      "icon": "icons/llm.svg",
+      "placement": "item",
+      "look": "soft"
+    },
+    {
+      "id": "prompt",
+      "name": "Prompt",
+      "family": "genai",
+      "icon": "icons/prompt.svg",
+      "placement": "item",
+      "look": "soft"
+    }
+  ],
+  "reused": [
+    {
+      "id": "endpoint",
+      "name": "Inference endpoint",
+      "icon": "existing endpoint icon",
+      "note": "Not a new type. An endpoint with a relation to a Model."
+    }
+  ]
+}

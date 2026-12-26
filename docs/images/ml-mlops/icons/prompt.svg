@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+  <!-- A page with a prompt caret. -->
+  <path d="M6.000 3.400h8.200L18.800 8.000v12.600H6.000z" />
+  <path d="M14.200 3.400V8.000h4.600" />
+  <path d="M8.800 12.400 11.400 14.800 8.800 17.200" />
+  <path d="M12.600 17.200h3.800" />
+</svg>

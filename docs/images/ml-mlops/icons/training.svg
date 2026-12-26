@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+  <!-- A loop that updates a model. -->
+  <path d="M18.400 7.800A7.200 7.200 0 1 1 8.400 5.000" />
+  <path d="M8.400 2.600v3.200h3.200" />
+  <rect x="8.400" y="8.400" width="7.200" height="7.200" rx="1.500" />
+</svg>
