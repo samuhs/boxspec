@@ -6,13 +6,13 @@
       "name": "Experiment",
       "role": "Top-level boxes of an experiment diagram. Distinct from the generic diamond and from the three ML / MLOps families.",
       "look": "solid",
-      "color": "light-dark(#6e2a38, #e8a8b4)",
-      "light": "#6e2a38",
-      "dark": "#e8a8b4",
-      "soft": "light-dark(#f6e4e8, #3a2228)",
-      "softLight": "#f6e4e8",
-      "softDark": "#3a2228",
-      "hueNote": "Wine / burgundy. Not violet, lavender, or indigo. Distinct from pine #2c5a32, umber #734018, ink-blue #245878, alarm #b3261e, and agent #b8326f."
+      "color": "light-dark(#155e5a, #86cfc6)",
+      "light": "#155e5a",
+      "dark": "#86cfc6",
+      "soft": "light-dark(#dcefec, #1a3331)",
+      "softLight": "#dcefec",
+      "softDark": "#1a3331",
+      "hueNote": "Deep teal. Not violet, lavender, or indigo. Far from alarm red so a validation error stays unmistakable. Distinct from pine #2c5a32, umber #734018, and ink-blue #245878."
     }
   },
   "boxes": [
@@ -149,13 +149,13 @@
       "shapeDark": "#2c2a26"
     },
     "pairs": {
-      "experimentTileVsCanvas": { "light": 9.00, "dark": 9.21 },
-      "experimentOnLookIconVsTile": { "light": 10.24, "dark": 8.84 },
-      "experimentIconVsSoftTile": { "light": 8.38, "dark": 7.43 },
-      "experimentStrokeVsCanvas": { "light": 9.00, "dark": 9.21 },
-      "experimentStrokeVsShape": { "light": 10.06, "dark": 7.29 },
+      "experimentTileVsCanvas": { "light": 6.64, "dark": 10.12 },
+      "experimentOnLookIconVsTile": { "light": 7.55, "dark": 9.72 },
+      "experimentIconVsSoftTile": { "light": 6.33, "dark": 7.53 },
+      "experimentStrokeVsCanvas": { "light": 6.64, "dark": 10.12 },
+      "experimentStrokeVsShape": { "light": 7.42, "dark": 8.02 },
       "labelTextVsPaletteSurface": { "light": 15.81, "dark": 13.76 },
-      "inkVsSoftTile": { "light": 12.94, "dark": 12.50 },
+      "inkVsSoftTile": { "light": 13.25, "dark": 11.52 },
       "inkVsCanvas": { "light": 13.90, "dark": 15.50 },
       "openDecisionMark": { "light": 15.81, "dark": 14.88 },
       "alarmTextVsAlarmSoft": { "light": 5.72, "dark": 7.08 },
