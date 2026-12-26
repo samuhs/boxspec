@@ -3,6 +3,7 @@
 Um diagram é um arquivo `*.boxspec.json` que descreve systems e o que os liga. Ele é a **fonte da verdade**. O export, em Markdown, é gerado a partir dele e nunca é editado: para mudar o export, mude o diagram e exporte de novo.
 
 - **Exemplo completo:** [`examples/orders/orders.boxspec.json`](../examples/orders/orders.boxspec.json), com o seu [export](../examples/orders/export/overview.md).
+- **Exemplo de experimento:** [`examples/smote/smote.boxspec.json`](../examples/smote/smote.boxspec.json), com o [to-doc](../examples/smote/export/to-doc.md) e o [pipeline](../examples/smote/export/experiment-pipeline.md).
 - **Exemplo com caixas de ML:** [`examples/ranking/ranking.boxspec.json`](../examples/ranking/ranking.boxspec.json), com o seu [export](../examples/ranking/export/overview.md).
 - **Campos e valores aceitos:** [`schema/boxspec.schema.json`](../schema/boxspec.schema.json), um JSON Schema. Associe-o a `*.boxspec.json` na configuração do editor, porque o diagram não aceita o campo `$schema`.
 - **Termos:** [`GLOSSARY.md`](../GLOSSARY.md).
@@ -31,6 +32,8 @@ node dist/cli/main.js export examples/orders/orders.boxspec.json --format agent-
 ```
 
 O export padrão tem uma visão geral (`overview.md`), um arquivo por system a construir ou alterar (`systems/`) e, se houver uma relation entre systems ou com um shared resource, o texto para testar a integração (`integration.md`). Só este último mostra os `scenarios`.
+
+Um desenho com `diagramKind: "experiment"` gera `to-doc.md` e `experiment-pipeline.md`, no formato das skills `to-doc` e `experiment-pipeline`. O Resultado nunca entra no `to-doc`. No pipeline, E1 é o baseline e cada variante é um En com `Blocked by: E1`. O `Result` só aparece quando o Resultado está preenchido.
 
 `--format agent-compact` grava um único arquivo, `export/agent-compact.md`, para um agente. O contrato de cada endpoint (entrada, saída, erros, autenticação, requisitos e campos livres) aparece uma vez, no system dono. As integrações resolvem `relation.to` pelo `id` e só apontam para esse contrato, sem repetir campos. Relations e open decisions também aparecem uma vez. Os metadados ficam em linhas compactas, com `|`, sem perder nome, tipo, obrigatoriedade ou nota.
 
