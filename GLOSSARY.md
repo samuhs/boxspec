@@ -100,8 +100,8 @@ Exemplo: `{ "type": "vectorStore", "name": "explanations", "embedding": "text-em
 _Avoid_: database genérico
 
 **Table**:
-Uma tabela com colunas. Cada coluna tem `name`, `type` e `key` (`PK`, `FK` ou `none`). O `owner` é opcional e pode ser o `id` de qualquer caixa de dados, como um database, um dataset ou um warehouse. Uma tabela sem owner é válida e não precisa pertencer a um database. `source` é um texto livre opcional, como `bigquery: proj.dataset.table`. No arquivo, o `type` é `table`. Só vale em desenho de arquitetura.
-Exemplo: `{ "type": "table", "name": "orders", "owner": "shop-db", "columns": [{ "name": "order_id", "type": "string", "key": "PK" }], "source": "bigquery: shop.sales.orders" }`.
+Uma tabela com colunas. Cada coluna tem `name`, `type` e `key` (`PK`, `FK` ou `none`). O `owner` é opcional e pode ser o `id` de qualquer caixa de dados, como um database, um dataset ou um warehouse. Uma tabela sem owner é válida e não precisa pertencer a um database. `source` é opcional: `{ "kind": "database" | "datalake" | "warehouse" | "other", "location"?: string }`. Um `source` em texto, escrito depois do #109, é lido como `kind: "other"`. Sem `owner` e sem `source`, falta a origem e isso vira open decision. No arquivo, o `type` é `table`. Só vale em desenho de arquitetura.
+Exemplo: `{ "type": "table", "name": "orders", "owner": "shop-db", "columns": [{ "name": "order_id", "type": "string", "key": "PK" }], "source": { "kind": "warehouse", "location": "bigquery: shop.sales.orders" } }`.
 _Avoid_: database genérico, item de system
 
 **Owner**:

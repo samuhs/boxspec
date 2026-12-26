@@ -486,7 +486,7 @@ function resourceSummary(resource: {
   rule?: string;
   change?: string;
   current?: string;
-  source?: string;
+  source?: unknown;
   value?: string;
   primary?: string;
   seeds?: string;
@@ -494,12 +494,21 @@ function resourceSummary(resource: {
   if (resource.type === "dataset") return valueOf(resource.updateFrequency as string | undefined);
   if (resource.type === "modelRegistry") return resource.promotionRule;
   if (resource.type === "vectorStore") return resource.embedding;
-  if (resource.type === "table") return resource.source;
+  if (resource.type === "table") {
+    const source = resource.source;
+    if (!source) return undefined;
+    if (typeof source === "string") return source;
+    if (typeof source === "object" && source !== null && "kind" in source) {
+      const { kind, location } = source as { kind: string; location?: string };
+      return location ? `${kind}: ${location}` : kind;
+    }
+    return undefined;
+  }
   if (resource.type === "hypothesis") return resource.statement;
   if (resource.type === "decisionCriterion") return resource.rule;
   if (resource.type === "variant") return resource.change;
   if (resource.type === "baseline") return resource.current;
-  if (resource.type === "data") return resource.source;
+  if (resource.type === "data") return typeof resource.source === "string" ? resource.source : undefined;
   if (resource.type === "result") return resource.value;
   if (resource.type === "metric") return resource.primary;
   if (resource.type === "protocol") return resource.seeds;

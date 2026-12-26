@@ -2,6 +2,7 @@ export { append } from "./append.js";
 export {
   BOX_KINDS,
   COLUMN_KEYS,
+  TABLE_SOURCE_KINDS,
   DATA_SPLITS,
   DIAGRAM_KINDS,
   EXPERIMENT_TYPES,

@@ -145,6 +145,7 @@ const FIELD_NAMES: Record<string, string> = {
   "confidence level": "confidenceLevel",
   "compute budget": "computeBudget",
   "primary direction": "primaryDirection",
+  "owner or source": "source",
   "branch confirma": "verdict",
   "branch refuta": "verdict",
   "branch inconclusivo": "verdict",
@@ -268,7 +269,10 @@ function sharedResourceFields(resource: SharedResource): Fields {
     case "vectorStore":
       return { embedding: resource.embedding, chunking: resource.chunking, "top k": resource.topK, ...owner };
     case "table":
-      return { columns: resource.columns };
+      return {
+        columns: resource.columns,
+        ...(resource.owner === undefined && resource.source === undefined ? { "owner or source": undefined } : {}),
+      };
   }
 }
 

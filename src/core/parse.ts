@@ -32,6 +32,8 @@ export function parseDiagram(source: string): ParseResult {
     return { ...position(source, offset), path: formatPath(path), message, offset };
   };
 
+  coerceTableSources(value);
+
   const version = valueAt(value, ["formatVersion"]);
   if (version !== undefined && version !== FORMAT_VERSION) {
     const shown = JSON.stringify(version);
@@ -48,6 +50,17 @@ export function parseDiagram(source: string): ParseResult {
     .sort((a, b) => a.offset - b.offset)
     .map(({ offset, ...problem }) => problem);
   return { ok: false, problems };
+}
+
+/** A table source written as a string since #109 is read as kind other, with that string as location. */
+function coerceTableSources(root: unknown): void {
+  if (typeof root !== "object" || root === null || !("elements" in root) || !Array.isArray(root.elements)) return;
+  for (const element of root.elements) {
+    if (typeof element !== "object" || element === null || !("type" in element) || element.type !== "table") continue;
+    if ("source" in element && typeof element.source === "string") {
+      element.source = { kind: "other", location: element.source };
+    }
+  }
 }
 
 const DUPLICATE_VERDICT = /already has a branch with verdict/;

@@ -547,11 +547,18 @@ function vectorStoreFacts({ embedding, chunking, topK }: VectorStore): string[] 
 }
 
 function tableFacts({ columns, source }: Table): string[] {
+  const shown = formatTableSource(source);
   return [
     "- Type: table",
     ...renderColumns(columns),
-    ...(source ? [`- Source: ${source}`] : []),
+    ...(shown ? [`- Source: ${shown}`] : []),
   ];
+}
+
+export function formatTableSource(source: Table["source"]): string | undefined {
+  if (!source) return undefined;
+  if (typeof source === "string") return source;
+  return source.location ? `${source.kind}: ${source.location}` : source.kind;
 }
 
 function renderColumns(columns: Table["columns"] = []): string[] {

@@ -1882,8 +1882,15 @@
           }
         },
         "source": {
-          "description": "Where the table lives, such as bigquery: proj.dataset.table.",
-          "$ref": "#/$defs/line"
+          "description": "Where the table lives: { \"kind\": \"database\" | \"datalake\" | \"warehouse\" | \"other\", \"location\"?: string }. A plain string is read as kind other.",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/tableSource"
+            },
+            {
+              "$ref": "#/$defs/line"
+            }
+          ]
         }
       },
       "required": [
@@ -1918,6 +1925,30 @@
       ],
       "additionalProperties": false,
       "description": "A column of a table, with its name, type and key."
+    },
+    "tableSource": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "database",
+            "datalake",
+            "warehouse",
+            "other"
+          ],
+          "description": "database, datalake, warehouse, or other."
+        },
+        "location": {
+          "description": "Where it lives, such as bigquery: proj.dataset.table.",
+          "$ref": "#/$defs/line"
+        }
+      },
+      "required": [
+        "kind"
+      ],
+      "additionalProperties": false,
+      "description": "The origin of a table: a kind, and an optional free-text location."
     },
     "hypothesis": {
       "type": "object",

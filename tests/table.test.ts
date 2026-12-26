@@ -36,7 +36,7 @@ const orders = {
     { name: "customer_id", type: "string", key: "FK" },
     { name: "total", type: "number", key: "none" },
   ],
-  source: "bigquery: shop.sales.orders",
+  source: { kind: "warehouse", location: "bigquery: shop.sales.orders" },
 };
 
 test("validate accepts a table with an owner, without an owner, and with only a name", () => {
@@ -87,14 +87,52 @@ test("validate refuses an unknown field, a table inside a system, a bad key, and
   ).toEqual({ validate: false, schema: true });
 });
 
-test("a table without columns is an open decision, and a missing owner is not", () => {
-  expect(validated({ elements: [{ id: "t", type: "table", name: "orders" }] })).toEqual(["- orders: columns not defined"]);
+test("a table without columns is an open decision, and a table with neither owner nor source is too", () => {
+  expect(validated({ elements: [{ id: "t", type: "table", name: "orders" }] })).toEqual([
+    "- orders: columns not defined",
+    "- orders: owner or source not defined",
+  ]);
   expect(validated({ elements: [shop, database, orders] })).toEqual([]);
   expect(
     validated({
       elements: [{ id: "t", type: "table", name: "orders", columns: [{ name: "id", type: "string", key: "PK" }] }],
     }),
+  ).toEqual(["- orders: owner or source not defined"]);
+  expect(
+    validated({
+      elements: [
+        {
+          id: "t",
+          type: "table",
+          name: "orders",
+          columns: [{ name: "id", type: "string", key: "PK" }],
+          source: { kind: "datalake", location: "s3://lake/orders" },
+        },
+      ],
+    }),
   ).toEqual([]);
+});
+
+test("a string source from #109 is accepted and exported as kind other", () => {
+  expect(
+    verdicts({
+      formatVersion: 1,
+      name: "Test",
+      elements: [{ id: "t", type: "table", name: "orders", columns: [{ name: "id" }], source: "bigquery: shop.sales.orders" }],
+    }),
+  ).toEqual({ validate: true, schema: true });
+  const files = exportedFiles({
+    elements: [{ id: "t", type: "table", name: "orders", columns: [{ name: "id" }], source: "bigquery: shop.sales.orders" }],
+  });
+  expect(block(files["overview.md"], "### orders")).toContain("- Source: other: bigquery: shop.sales.orders");
+});
+
+test("an unknown source kind is refused", () => {
+  expect(
+    invalid({
+      elements: [{ id: "t", type: "table", name: "orders", source: { kind: "bucket", location: "x" } }],
+    }).join("\n"),
+  ).toMatch(/Unknown source kind|database, datalake/);
 });
 
 test("the default export shows a table with and without an owner", () => {
@@ -107,7 +145,7 @@ test("the default export shows a table with and without an owner", () => {
       "Status: build | Owner: shop-db",
       "- Type: table",
       "- Columns: order_id (string, PK), customer_id (string, FK), total (number, none)",
-      "- Source: bigquery: shop.sales.orders",
+      "- Source: warehouse: bigquery: shop.sales.orders",
     ].join("\n"),
   );
   expect(block(files["overview.md"], "### bare")).toBe("### bare\nStatus: build\n- Type: table");
