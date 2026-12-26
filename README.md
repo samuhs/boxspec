@@ -34,7 +34,7 @@ A hand-written prose spec carrying exactly the same information (737 words, chec
 
 Values are acceptance tests passed, mean ± sd, out of 15.
 
-The shipped export v2 (`--format agent-compact`) used real exporter output (622 words) for [`examples/orders`](examples/orders): 3 agent workflows (superpowers, pstack, AI Hero) x 3 repetitions each = 9 runs; model Opus 5.6.
+The shipped export v2 (`--format agent-compact`) used real exporter output (622 words) for [`examples/orders`](examples/orders): 3 agent workflows (superpowers, pstack, AI Hero) x 3 repetitions each = 9 runs; model Opus 5.6. C3 results: [`experiments/export-vs-prose/exp5_c3_real_exporter/RESULTS.md`](experiments/export-vs-prose/exp5_c3_real_exporter/RESULTS.md).
 
 | Measure | Result |
 |---|---|
@@ -44,9 +44,9 @@ The shipped export v2 (`--format agent-compact`) used real exporter output (622 
 | Average cost per run | 101,345 tokens excluding cache reads, 5.0 min |
 | Versus the current default export | +0.44 acceptance tests [95% CI +0.11; +0.78] and -1.22 questions [-2.44; 0.00] |
 
-Token savings versus a direct prose description are not claimed. The mean is lower, but with a warm cache the interval crosses zero (-64,446 tokens [-151,472; +13,425]).
+Token savings versus a direct prose description are not claimed. The mean is lower, but with a warm cache the interval crosses zero (-64,446 tokens [-151,472; +13,425]). See [`experiments/export-vs-prose/exp4_warm_cache/RESULTS.md`](experiments/export-vs-prose/exp4_warm_cache/RESULTS.md).
 
-Limitations: one example diagram, one model, 3 runs per workflow, and token savings are not established.
+Limitations: one example diagram, one model, 3 runs per workflow, and token savings are not established. Published aggregates can be checked, but the analysis cannot be recomputed from the repo because raw run logs are not published.
 
 Generate it with `node dist/cli/main.js export <file> --format agent-compact`.
 
