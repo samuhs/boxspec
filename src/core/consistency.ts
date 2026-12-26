@@ -27,7 +27,53 @@ export function checkConsistency(root: unknown): Finding[] {
     ...checkScenarios(root, elements, relations),
     ...checkInferenceFields(root, elements, relations),
     ...checkDiagramKind(root),
+    ...checkBranchArrows(root, relations),
   ];
+}
+
+const VERDICTS = ["confirma", "refuta", "inconclusivo"] as const;
+
+/** Branch arrows leave only the decision criterion or the result, and each verdict at most once. */
+function checkBranchArrows(root: unknown, relations: Path[]): Finding[] {
+  const kind = valueAt(root, ["diagramKind"]) ?? "architecture";
+  const typeOf = (id: unknown) => {
+    const path = pathsIn(root, ["elements"]).find((element) => valueAt(root, [...element, "id"]) === id);
+    return path ? valueAt(root, [...path, "type"]) : undefined;
+  };
+  const findings: Finding[] = [];
+  const seen = new Map<string, Path>();
+  for (const relation of relations) {
+    const verdict = valueAt(root, [...relation, "verdict"]);
+    const condition = valueAt(root, [...relation, "condition"]);
+    if (verdict === undefined && condition === undefined) continue;
+    if (kind !== "experiment") {
+      findings.push({
+        path: [...relation, verdict === undefined ? "condition" : "verdict"],
+        message: 'A branch arrow belongs only to an experiment drawing. Remove "verdict" and "condition", or set "diagramKind" to "experiment".',
+      });
+      continue;
+    }
+    const from = valueAt(root, [...relation, "from"]);
+    const fromType = typeOf(from);
+    if (fromType !== "decisionCriterion" && fromType !== "result") {
+      findings.push({
+        path: [...relation, "from"],
+        message: "A branch arrow leaves only the decision criterion or the result. Change \"from\", or remove the verdict.",
+      });
+    }
+    if (typeof verdict !== "string" || !(VERDICTS as readonly string[]).includes(verdict)) continue;
+    const key = `${String(from)}:${verdict}`;
+    const first = seen.get(key);
+    if (first) {
+      findings.push({
+        path: [...relation, "verdict"],
+        message: `This box already has a branch with verdict ${JSON.stringify(verdict)}. Keep only one arrow per verdict.`,
+      });
+    } else {
+      seen.set(key, relation);
+    }
+  }
+  return findings;
 }
 
 const ARCHITECTURE_TYPES = ["system", "database", "queue", "dataset", "modelRegistry", "vectorStore"] as const;

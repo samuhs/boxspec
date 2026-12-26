@@ -97,6 +97,8 @@ test("the panel can edit every field of the format", async () => {
   const check = async (fields: Locator, properties: object, nameOf: (field: string) => string) => {
     for (const [field, property] of Object.entries(properties)) {
       if (NOT_IN_PANEL.includes(field) && nameOf("") === "") continue;
+      // Branch fields belong to an experiment drawing; the architecture panel leaves them out.
+      if (field === "verdict" || field === "condition") continue;
       const name = nameOf(field);
       const options = property.anyOf ?? [property];
       const isNotApplicable = (option: any) => option.$ref?.endsWith("/notApplicable");
@@ -159,6 +161,36 @@ test("the panel can edit every field of the format", async () => {
     await check(panel(page, title), schema.$defs[definition].properties, label);
     await checkMarks(panel(page, title), schema.$defs[definition].properties);
   }
+});
+
+test("the panel of an experiment drawing edits the experiment boxes and the branch fields", async () => {
+  const folder = tempFolder();
+  writeDiagram(folder, {
+    formatVersion: 1,
+    name: "Test",
+    diagramKind: "experiment",
+    elements: [
+      { id: "h", type: "hypothesis", name: "H" },
+      { id: "p", type: "premises", name: "P" },
+      { id: "d", type: "data", name: "D" },
+      { id: "b", type: "baseline", name: "B" },
+      { id: "v", type: "variant", name: "V" },
+      { id: "m", type: "metric", name: "M" },
+      { id: "pr", type: "protocol", name: "Protocol" },
+      { id: "c", type: "decisionCriterion", name: "C" },
+      { id: "r", type: "result", name: "R" },
+    ],
+    relations: [{ id: "yes", from: "c", to: "v", verdict: "confirma", condition: "AUC ≥ 0,85" }],
+  });
+  const { page } = await openCanvas(folder, "test.boxspec.json");
+  await box(page, "Shared hypothesis H, build").click({ position: { x: 20, y: 12 } });
+  await panel(page, "hypothesis H").getByLabel("Statement", { exact: true }).waitFor();
+  await panel(page, "hypothesis H").getByLabel("Minimum effect", { exact: true }).waitFor();
+  await box(page, "Shared decisionCriterion C, build").click({ position: { x: 20, y: 12 } });
+  await panel(page, "decisionCriterion C").getByLabel("Rule", { exact: true }).waitFor();
+  await box(page, "Relation from C to V").focus();
+  await panel(page, "relation C -> V").getByLabel("Verdict", { exact: true }).waitFor();
+  await panel(page, "relation C -> V").getByLabel("Condition", { exact: true }).waitFor();
 });
 
 test("each kind of field is saved as the format expects", async () => {

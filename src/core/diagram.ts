@@ -472,6 +472,13 @@ const relation = object({
     .array(line)
     .optional()
     .describe("Cases to verify, each with its expected result. Only for a relation that does not stay inside one system."),
+  verdict: z
+    .enum(VERDICTS, { error: `Unknown verdict. Use one of: ${VERDICTS.join(", ")}.` })
+    .optional()
+    .describe("On a branch arrow: confirma, refuta or inconclusivo."),
+  condition: line
+    .optional()
+    .describe('On a branch arrow: the one-line condition, such as "AUC ≥ 0,85".'),
   ...annotations,
 }).meta({ id: "relation" });
 

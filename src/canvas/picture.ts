@@ -277,12 +277,13 @@ function relationArrows(diagram: Diagram, { elements }: Places, write: Write): P
       route,
       isInside,
       fill: fillAt(from) ?? fillAt(to),
-      ...write(arrowPath(start, end, route), isInside ? "" : describe(relation)),
+      ...write(arrowPath(start, end, route), details.verdict || !isInside ? describe(relation) : ""),
     };
   });
 }
 
 function describe({ details }: ResolvedRelation): string {
+  if (details.verdict) return details.condition ? `${details.verdict}: ${details.condition}` : details.verdict;
   const mode = details.sync === undefined ? undefined : details.sync ? "sync" : "async";
   return [valueOf(details.protocol), mode].filter(Boolean).join(", ");
 }
