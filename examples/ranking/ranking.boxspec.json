@@ -1,0 +1,189 @@
+{
+  "formatVersion": 1,
+  "name": "Offer ranking",
+  "objective": "ordenar ofertas para cada visita, com treino, avaliação e monitoramento",
+  "notes": ["o ranker próprio é a fonte da ordem; a loja só pede a lista"],
+  "elements": [
+    {
+      "id": "shop-api",
+      "type": "system",
+      "name": "shop-api",
+      "kind": "api",
+      "stack": "TypeScript",
+      "repository": "shop-api",
+      "items": [
+        {
+          "id": "rank-offers",
+          "type": "endpoint",
+          "name": "POST /rank",
+          "input": [
+            { "name": "user_id", "type": "string", "required": true },
+            { "name": "offer_ids", "type": "string[]", "required": true }
+          ],
+          "output": [{ "name": "ranked_ids", "type": "string[]", "required": true }],
+          "errors": ["502: ranker fora do ar"],
+          "authentication": "Bearer JWT"
+        }
+      ]
+    },
+    {
+      "id": "ranker",
+      "type": "system",
+      "name": "ranker",
+      "kind": "api",
+      "stack": "Python",
+      "repository": "ranker",
+      "items": [
+        {
+          "id": "score",
+          "type": "endpoint",
+          "name": "POST /score",
+          "input": [
+            { "name": "user_id", "type": "string", "required": true },
+            { "name": "offer_ids", "type": "string[]", "required": true }
+          ],
+          "output": [{ "name": "ranked_ids", "type": "string[]", "required": true }],
+          "errors": ["400: pedido inválido"],
+          "authentication": "API key",
+          "serving": "online",
+          "sla": "80 ms",
+          "fallback": "devolver a lista sem rank"
+        },
+        {
+          "id": "offer-ranker",
+          "type": "model",
+          "name": "offer-ranker",
+          "task": "ordenar ofertas",
+          "modelType": "own",
+          "version": "2026-12-01",
+          "input": [
+            { "name": "user_id", "type": "string", "required": true },
+            { "name": "offer_ids", "type": "string[]", "required": true }
+          ],
+          "output": [{ "name": "ranked_ids", "type": "string[]", "required": true }],
+          "latency": "80 ms",
+          "targetCost": "0.002 USD",
+          "notes": ["usa só features já calculadas"]
+        },
+        {
+          "id": "fit-ranker",
+          "type": "training",
+          "name": "fit-ranker",
+          "trigger": "nightly",
+          "inputData": "offers and clicks",
+          "outputArtifact": "offer-ranker"
+        },
+        {
+          "id": "holdout",
+          "type": "evaluation",
+          "name": "holdout",
+          "metric": "NDCG@10",
+          "promotionThreshold": "0.35",
+          "evaluationSet": "offers-holdout-2026-12"
+        },
+        {
+          "id": "ranker-drift",
+          "type": "monitoring",
+          "name": "ranker-drift",
+          "measures": "prediction-drift",
+          "threshold": "0.1",
+          "action": "retrain"
+        },
+        {
+          "id": "writer",
+          "type": "llm",
+          "name": "writer",
+          "model": "gpt-4.1",
+          "parameters": "temperature 0.2"
+        },
+        {
+          "id": "rank-explain",
+          "type": "prompt",
+          "name": "rank-explain",
+          "version": "3"
+        }
+      ]
+    },
+    {
+      "id": "offers",
+      "type": "dataset",
+      "name": "offers",
+      "owner": "ranker",
+      "schema": [
+        { "name": "offer_id", "type": "string", "required": true },
+        { "name": "user_id", "type": "string", "required": true },
+        { "name": "clicked", "type": "boolean", "required": true }
+      ],
+      "updateFrequency": "hourly",
+      "pii": false
+    },
+    {
+      "id": "models",
+      "type": "modelRegistry",
+      "name": "models",
+      "owner": "ranker",
+      "stages": ["staging", "production"],
+      "promotionRule": "NDCG@10 >= 0.35 on the fixed holdout"
+    },
+    {
+      "id": "explanations",
+      "type": "vectorStore",
+      "name": "explanations",
+      "owner": "ranker",
+      "embedding": "text-embedding-3-small",
+      "chunking": "512 tokens, 64 overlap",
+      "topK": "8"
+    }
+  ],
+  "relations": [
+    {
+      "id": "shop-calls-score",
+      "from": "rank-offers",
+      "to": "score",
+      "protocol": "HTTP/JSON",
+      "sync": true,
+      "timeout": "80 ms",
+      "onFailure": "devolve a lista sem rank",
+      "scenarios": ["ranker no ar: lista ordenada", "ranker fora do ar: lista sem rank"]
+    },
+    { "id": "score-uses-model", "from": "score", "to": "offer-ranker" },
+    {
+      "id": "train-reads-offers",
+      "from": "fit-ranker",
+      "to": "offers",
+      "protocol": "SQL",
+      "onFailure": "aborta o treino e avisa"
+    },
+    {
+      "id": "train-writes-models",
+      "from": "fit-ranker",
+      "to": "models",
+      "protocol": "MLflow",
+      "onFailure": "mantém a versão em produção"
+    },
+    { "id": "eval-reads-model", "from": "holdout", "to": "offer-ranker" },
+    {
+      "id": "eval-reads-models",
+      "from": "holdout",
+      "to": "models",
+      "protocol": "MLflow",
+      "onFailure": "não promove"
+    },
+    { "id": "monitor-watches-score", "from": "ranker-drift", "to": "score" },
+    { "id": "writer-uses-prompt", "from": "writer", "to": "rank-explain" },
+    {
+      "id": "writer-reads-vectors",
+      "from": "writer",
+      "to": "explanations",
+      "protocol": "HTTP",
+      "onFailure": "explica sem recuperar trechos"
+    }
+  ],
+  "layout": {
+    "shop-api": { "x": 40, "y": 80 },
+    "ranker": { "x": 360, "y": 40 },
+    "offers": { "x": 40, "y": 360 },
+    "models": { "x": 280, "y": 360 },
+    "explanations": { "x": 520, "y": 360 }
+  }
+}

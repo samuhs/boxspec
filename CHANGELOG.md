@@ -7,6 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-26
+
+### Added
+
+- ML/MLOps boxes: `model`, `training`, `evaluation`, `monitoring`, `llm` and `prompt` as items inside a system; `dataset`, `modelRegistry` and `vectorStore` as shared resources with `owner`.
+- Palette group `ML / MLOps`, with one color per family (data and registry, model lifecycle, GenAI).
+- Endpoint inference fields `serving` (`online` or `batch`), `sla` and `fallback`, valid only when the endpoint has a relation with a `model`.
+
+### Compatibility
+
+- `formatVersion` stays `1`. Diagrams from 0.2.0 parse and export unchanged. Files that use the new types are not readable by 0.2.0: compatibility is one-way.
+
+### Documentation
+
+- Format guide, JSON Schema and glossary cover every new ML type, shared resource and endpoint inference field, each with a short example.
+- Example [`examples/ranking/ranking.boxspec.json`](examples/ranking/ranking.boxspec.json), with the generated export in [`examples/ranking/export`](examples/ranking/export).
+
 ## [0.2.0] - 2026-12-26
 
 ### Export format
@@ -72,6 +89,7 @@ First version of Open BoxSpec.
 - Social preview images at [`docs/images/social-preview.png`](docs/images/social-preview.png) and [`docs/images/social-preview@2x.png`](docs/images/social-preview@2x.png).
 - Generator at [`docs/images/src/generate.mjs`](docs/images/src/generate.mjs).
 
-[Unreleased]: https://github.com/samuhs/boxspec/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/samuhs/boxspec/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/samuhs/boxspec/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/samuhs/boxspec/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/samuhs/boxspec/releases/tag/v0.1.0
