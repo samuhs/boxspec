@@ -44,6 +44,7 @@ test("the fields of each type are in sections, and none is left out", async () =
       { id: "ds", type: "dataset", name: "offers" },
       { id: "reg", type: "modelRegistry", name: "models" },
       { id: "vs", type: "vectorStore", name: "explanations" },
+      { id: "tb", type: "table", name: "orders" },
     ],
     relations: [{ id: "r", from: "api", to: "q" }],
     shapes: [{ id: "s", shape: "rectangle", text: "check" }],
@@ -94,6 +95,7 @@ test("the fields of each type are in sections, and none is left out", async () =
     ["ds", { Data: ["schema", "updateFrequency", "pii", "owner"], ...notes, General: ["name", "status", "project", "customFields"] }],
     ["reg", { Registry: ["stages", "promotionRule", "owner"], ...notes, General: ["name", "status", "project", "customFields"] }],
     ["vs", { Vectors: ["embedding", "chunking", "topK", "owner"], ...notes, General: ["name", "status", "project", "customFields"] }],
+    ["tb", { Data: ["columns", "source", "owner"], ...notes, General: ["name", "status", "project", "customFields"] }],
     [
       "r",
       {

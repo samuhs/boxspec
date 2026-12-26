@@ -46,6 +46,7 @@ const KINDS = {
   "shared dataset": "a shared dataset",
   "shared modelRegistry": "a shared model registry",
   "shared vectorStore": "a shared vector store",
+  "shared table": "a shared table",
   relation: "a relation",
   shape: "a shape",
   flow: "a flow",
@@ -108,8 +109,23 @@ const WORDS: Record<string, Word> = {
   owner: {
     ...replacing("owner", ownerIn),
     acceptsNotApplicable: true,
-    on: ["shared database", "shared queue", "shared dataset", "shared modelRegistry", "shared vectorStore"],
-    options: ({ diagram }) => diagram.elements.filter(isSystem).map(({ name }) => name),
+    on: ["shared database", "shared queue", "shared dataset", "shared modelRegistry", "shared vectorStore", "shared table"],
+    options: ({ diagram, kind }) =>
+      kind === "shared table"
+        ? diagram.elements.flatMap((element) => {
+            if (isSystem(element)) {
+              return [
+                element.name,
+                ...(element.items ?? [])
+                  .filter((item) => item.type === "database" || item.type === "queue" || item.type === "component")
+                  .map(({ name }) => name),
+              ];
+            }
+            return ["database", "queue", "dataset", "modelRegistry", "vectorStore", "table"].includes(element.type)
+              ? [element.name]
+              : [];
+          })
+        : diagram.elements.filter(isSystem).map(({ name }) => name),
   },
   req: { takesName: true, on: ["system", "endpoint"], read: readRequirement },
   status: {
@@ -123,7 +139,7 @@ const WORDS: Record<string, Word> = {
   timeout: { ...replacing("timeout", textIn), on: ["relation"] },
   fail: { ...replacing("onFailure", textIn), acceptsNotApplicable: true, on: ["relation"] },
   project: {
-    on: ["drawing", "system", "shared database", "shared queue", "shared dataset", "shared modelRegistry", "shared vectorStore", "shape", ...ITEMS],
+    on: ["drawing", "system", "shared database", "shared queue", "shared dataset", "shared modelRegistry", "shared vectorStore", "shared table", "shape", ...ITEMS],
     refusal: ({ kind, name }) =>
       ITEMS.includes(kind) ? `${name} is in the project of its system. Select the system to change it.` : undefined,
     options: ({ kind, diagram: { projects = [] } }) =>
@@ -198,7 +214,7 @@ function read(subject: Subject, line: string): Change {
     if (known.takesName && !rest) throw new Refusal(`Write a name after "${word}", such as "${word} name: value".`);
     if (!known.takesName && !known.standsAlone && !value) throw new Refusal(`Write a value after "${word}:".`);
     const isNotApplicable = value.toLowerCase() === "n/a" && word !== "note";
-    if (isNotApplicable && !known.acceptsNotApplicable) {
+    if (isNotApplicable && (!known.acceptsNotApplicable || (word === "owner" && subject.kind === "shared table"))) {
       throw new Refusal(`"${word}" cannot be "n/a". Write its value, or leave it out.`);
     }
     return known.read(subject, isNotApplicable ? { notApplicable: true } : value || undefined, rest);
@@ -504,12 +520,31 @@ function textIn(value: string): string {
   return value;
 }
 
-function ownerIn(wanted: string, { diagram }: Subject): string {
+function ownerIn(wanted: string, { diagram, kind }: Subject): string {
+  if (kind === "shared table") return tableOwnerIn(wanted, diagram);
   const systems = diagram.elements.filter(isSystem);
   const found = findNamed(systems, wanted, "systems");
   if (found) return found.id;
   if (systems.length === 0) throw new Refusal("There is no system yet to be the owner.");
   throw new Refusal(`No system is named ${wanted}. There is: ${systems.map(({ name }) => name).join(", ")}.`);
+}
+
+function tableOwnerIn(wanted: string, diagram: Diagram): string {
+  const boxes = diagram.elements.flatMap((element): { id: string; name: string }[] => {
+    if (isSystem(element)) {
+      const items = (element.items ?? [])
+        .filter((item) => item.type === "database" || item.type === "queue" || item.type === "component")
+        .map(({ id, name }) => ({ id, name }));
+      return [{ id: element.id, name: element.name }, ...items];
+    }
+    return ["database", "queue", "dataset", "modelRegistry", "vectorStore", "table"].includes(element.type)
+      ? [{ id: element.id, name: element.name }]
+      : [];
+  });
+  const found = findNamed(boxes, wanted, "data boxes");
+  if (found) return found.id;
+  if (boxes.length === 0) throw new Refusal("There is no data box yet to be the owner.");
+  throw new Refusal(`No data box is named ${wanted}. There is: ${boxes.map(({ name }) => name).join(", ")}.`);
 }
 
 /** By name, as the author sees it, or by id. `what` says what they are, for when the name is not enough. */

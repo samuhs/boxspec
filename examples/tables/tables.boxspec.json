@@ -1,0 +1,46 @@
+{
+  "formatVersion": 1,
+  "name": "Shop tables",
+  "objective": "mostrar pedidos e clientes, com uma tabela no warehouse e outra sem dono",
+  "elements": [
+    {
+      "id": "shop",
+      "type": "system",
+      "name": "shop-api",
+      "stack": "Go"
+    },
+    {
+      "id": "shop-db",
+      "type": "database",
+      "name": "shop-db",
+      "owner": "shop",
+      "technology": "PostgreSQL",
+      "entities": ["orders", "customers"]
+    },
+    {
+      "id": "orders",
+      "type": "table",
+      "name": "orders",
+      "owner": "shop-db",
+      "columns": [
+        { "name": "order_id", "type": "string", "key": "PK" },
+        { "name": "customer_id", "type": "string", "key": "FK" },
+        { "name": "total", "type": "number", "key": "none" }
+      ],
+      "source": "postgres: shop.orders"
+    },
+    {
+      "id": "events",
+      "type": "table",
+      "name": "events",
+      "columns": [
+        { "name": "event_id", "type": "string", "key": "PK" },
+        { "name": "payload", "type": "json", "key": "none" }
+      ],
+      "source": "bigquery: shop.analytics.events"
+    }
+  ],
+  "relations": [
+    { "id": "shop-reads-orders", "from": "shop", "to": "orders", "protocol": "SQL", "onFailure": "devolve 503" }
+  ]
+}

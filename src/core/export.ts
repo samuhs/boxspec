@@ -18,6 +18,7 @@ import {
   type Prompt,
   type Queue,
   type Training,
+  type Table,
   type VectorStore,
   type Requirement,
   type SharedResource,
@@ -40,6 +41,7 @@ import {
   isResponsible,
   isSharedResource,
   isSystem,
+  nameOfId,
   itemStatus,
   partAt,
   projectName,
@@ -238,8 +240,8 @@ function renderSystem(
 ): string {
   const contracts = relations
     .filter(isContract)
-    .filter(({ from, to }) => isResponsible(system, from.element) || isResponsible(system, to.element));
-  const owned = diagram.elements.filter(isSharedResource).filter((resource) => isResponsible(system, resource));
+    .filter(({ from, to }) => isResponsible(system, from.element, diagram) || isResponsible(system, to.element, diagram));
+  const owned = diagram.elements.filter(isSharedResource).filter((resource) => isResponsible(system, resource, diagram));
   const workWith = (status: Status) => [
     ...(system.items ?? [])
       .filter((item) => itemStatus(item, system) === status)
@@ -263,7 +265,7 @@ function renderSystem(
       ...renderCounterparts(system, diagram, contracts),
     ]),
     renderSection("Contracts", contracts.map((relation) => renderContract(relation, relations))),
-    renderDecisions(decisions.filter((decision) => involves(decision, system))),
+    renderDecisions(decisions.filter((decision) => involves(decision, system, diagram))),
   ]);
 }
 
@@ -275,7 +277,7 @@ function renderSystem(
 function renderCounterparts(system: System, diagram: Diagram, contracts: ResolvedRelation[]): string[] {
   const ends = contracts.flatMap(({ from, to }) => [from, to]);
   return diagram.elements
-    .filter((other) => !isResponsible(system, other) && ends.some((end) => end.element === other))
+    .filter((other) => !isResponsible(system, other, diagram) && ends.some((end) => end.element === other))
     .flatMap((other) => {
       if (isSharedResource(other)) return [sharedResourceSummary(other, diagram)];
       if (!isSystem(other)) return [];
@@ -358,8 +360,11 @@ export function renderSharedResource(
 }
 
 function sharedResourceSummary(resource: SharedResource, diagram: Diagram): string {
-  const owner = diagram.elements.find(({ id }) => id === resource.owner);
-  const facts = [...statusAndProject(resource, diagram), ...(owner ? [`Owner: ${owner.name}`] : [])];
+  const ownerName =
+    resource.type === "table"
+      ? nameOfId(diagram, resource.owner)
+      : diagram.elements.find(({ id }) => id === resource.owner)?.name;
+  const facts = [...statusAndProject(resource, diagram), ...(ownerName ? [`Owner: ${ownerName}`] : [])];
   return joinLines([
     `### ${resource.name}`,
     facts.join(" | "),
@@ -412,6 +417,8 @@ function itemFacts(item: Item | SharedResource | import("./diagram.js").Experime
       return modelRegistryFacts(item);
     case "vectorStore":
       return vectorStoreFacts(item);
+    case "table":
+      return tableFacts(item);
     default:
       return [];
   }
@@ -537,6 +544,24 @@ function vectorStoreFacts({ embedding, chunking, topK }: VectorStore): string[] 
     ...(chunking ? [`- Chunking: ${chunking}`] : []),
     ...(topK ? [`- Top k: ${topK}`] : []),
   ];
+}
+
+function tableFacts({ columns, source }: Table): string[] {
+  return [
+    "- Type: table",
+    ...renderColumns(columns),
+    ...(source ? [`- Source: ${source}`] : []),
+  ];
+}
+
+function renderColumns(columns: Table["columns"] = []): string[] {
+  if (!columns?.length) return [];
+  return [`- Columns: ${columns.map(renderColumn).join(", ")}`];
+}
+
+function renderColumn({ name, type, key }: { name: string; type?: string; key?: string }): string {
+  const details = [type, key].filter(Boolean);
+  return details.length ? `${name} (${details.join(", ")})` : name;
 }
 
 function queueFacts({ technology, topics = [] }: Queue): string[] {

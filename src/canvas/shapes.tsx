@@ -36,6 +36,7 @@ export const SHAPE_NAMES: Record<ShapeId, string> = {
   dataset: "Dataset / feature store",
   modelRegistry: "Model registry",
   vectorStore: "Vector store",
+  table: "Table",
   model: "Model",
   training: "Training",
   evaluation: "Evaluation",
@@ -147,6 +148,13 @@ const ICONS: Record<ShapeId, ReactNode> = {
       <path d="M9.400 8.400h5.200" />
       <path d="M5.000 12.200 12 15.800l7-3.600" />
       <path d="M5.000 15.800 12 19.400l7-3.600" />
+    </>
+  ),
+  // Provisional: the same table drawing as the dataset, until a dedicated icon lands.
+  table: (
+    <>
+      <rect x="3.200" y="4.000" width="17.600" height="16.000" rx="1.800" />
+      <path d="M3.200 8.200h17.600M3.200 12.200h17.600M3.200 16.200h17.600M8.800 8.200v11.800" />
     </>
   ),
   // Points in a vector space.

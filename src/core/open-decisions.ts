@@ -105,8 +105,8 @@ export function renderOpenDecisions(decisions: OpenDecision[]): string {
   return joinLines(decisions.map(({ text }) => text));
 }
 
-export function involves(decision: OpenDecision, system: System): boolean {
-  return [...decision.involved].some((element) => isResponsible(system, element));
+export function involves(decision: OpenDecision, system: System, diagram?: Diagram): boolean {
+  return [...decision.involved].some((element) => isResponsible(system, element, diagram));
 }
 
 /** Whether it goes to the overview: all but those that a single system's file is enough for. */
@@ -267,6 +267,8 @@ function sharedResourceFields(resource: SharedResource): Fields {
       return { stages: resource.stages, "promotion rule": resource.promotionRule, ...owner };
     case "vectorStore":
       return { embedding: resource.embedding, chunking: resource.chunking, "top k": resource.topK, ...owner };
+    case "table":
+      return { columns: resource.columns };
   }
 }
 

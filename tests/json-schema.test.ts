@@ -68,6 +68,14 @@ describe("the JSON Schema and validate accept", () => {
     ['"not applicable" in update frequency of a dataset', withElements({ id: "ds", type: "dataset", name: "offers", updateFrequency: notApplicable })],
     ["a model registry as a shared resource", withElements({ id: "reg", type: "modelRegistry", name: "models", stages: ["staging"], promotionRule: "holdout" })],
     ["a vector store as a shared resource", withElements({ id: "vs", type: "vectorStore", name: "explanations", embedding: "e5", chunking: "512", topK: "8" })],
+    ["a table without an owner", withElements({ id: "t", type: "table", name: "orders", columns: [{ name: "id", type: "string", key: "PK" }] })],
+    [
+      "a table owned by a database",
+      withElements(
+        { id: "db", type: "database", name: "shop-db" },
+        { id: "t", type: "table", name: "orders", owner: "db", columns: [{ name: "id", key: "PK" }], source: "bigquery: shop.sales.orders" },
+      ),
+    ],
     [
       "an experiment drawing with a hypothesis",
       {
@@ -144,6 +152,10 @@ describe("the JSON Schema and validate reject", () => {
     ['"not applicable" in the model of an llm', withItem({ type: "llm", model: notApplicable })],
     ['"not applicable" in the version of a prompt', withItem({ type: "prompt", version: notApplicable })],
     ["a dataset inside a system", withItem({ type: "dataset" })],
+    ["a table inside a system", withItem({ type: "table" })],
+    ["an unknown field in a table", withElements({ id: "t", type: "table", name: "orders", pii: false })],
+    ["an unknown column key", withElements({ id: "t", type: "table", name: "orders", columns: [{ name: "id", key: "pk" }] })],
+    ['"not applicable" in columns of a table', withElements({ id: "t", type: "table", name: "orders", columns: notApplicable })],
     ["an unknown field in a dataset", withElements({ id: "ds", type: "dataset", name: "offers", framework: "feast" })],
     ['"not applicable" in pii of a dataset', withElements({ id: "ds", type: "dataset", name: "offers", pii: notApplicable })],
     ['"not applicable" in serving of an endpoint', withItem({ type: "endpoint", serving: notApplicable })],
@@ -176,6 +188,7 @@ describe("only validate rejects", () => {
     ["scenarios inside one system", withRelation({ to: "a", scenarios: ["caso: resultado"] })],
     ["an unknown owner", withElements({ id: "q", type: "queue", name: "q", owner: "s" })],
     ["an unknown owner of a model registry", withElements({ id: "reg", type: "modelRegistry", name: "models", owner: "s" })],
+    ["an unknown owner of a table", withElements({ id: "t", type: "table", name: "orders", owner: "missing" })],
     ["inference fields on an endpoint with no relation to a model", withItem({ type: "endpoint", serving: "online" })],
     ["an experiment box in an architecture diagram", withElements({ id: "h", type: "hypothesis", name: "H" })],
     [

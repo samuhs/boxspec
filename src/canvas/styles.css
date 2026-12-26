@@ -167,7 +167,8 @@
   --look-soft: var(--system-soft);
 }
 
-.look-database {
+.look-database,
+.look-table {
   --look: var(--database);
   --look-soft: var(--database-soft);
 }

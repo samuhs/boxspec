@@ -494,6 +494,7 @@ function resourceSummary(resource: {
   if (resource.type === "dataset") return valueOf(resource.updateFrequency as string | undefined);
   if (resource.type === "modelRegistry") return resource.promotionRule;
   if (resource.type === "vectorStore") return resource.embedding;
+  if (resource.type === "table") return resource.source;
   if (resource.type === "hypothesis") return resource.statement;
   if (resource.type === "decisionCriterion") return resource.rule;
   if (resource.type === "variant") return resource.change;

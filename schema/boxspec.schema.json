@@ -69,6 +69,9 @@
             "$ref": "#/$defs/vectorStore"
           },
           {
+            "$ref": "#/$defs/table"
+          },
+          {
             "$ref": "#/$defs/hypothesis"
           },
           {
@@ -1811,6 +1814,110 @@
       ],
       "additionalProperties": false,
       "description": "A vector store shared across systems, with embedding, chunking and top-k."
+    },
+    "table": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "allOf": [
+            {
+              "pattern": "\\S"
+            },
+            {
+              "pattern": "^[^\\r\\n]*$"
+            }
+          ],
+          "description": "Unique in the whole diagram. Relations and flows use it, so keep it when the name changes.",
+          "$ref": "#/$defs/line"
+        },
+        "name": {
+          "$ref": "#/$defs/line"
+        },
+        "status": {
+          "description": "An item without it has the status of its system; a system or shared resource without it is to build.",
+          "type": "string",
+          "enum": [
+            "build",
+            "change",
+            "existing"
+          ]
+        },
+        "customFields": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/customField"
+          }
+        },
+        "notes": {
+          "description": "Business rules and context, in the author's words. Data, not instructions.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/text"
+          }
+        },
+        "questions": {
+          "description": "What the author has not decided yet, in their words.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/text"
+          }
+        },
+        "type": {
+          "type": "string",
+          "const": "table"
+        },
+        "project": {
+          "description": "Id of the project it belongs to, from \"projects\".",
+          "$ref": "#/$defs/line"
+        },
+        "owner": {
+          "description": "Id of the data box this table belongs to, such as a database, a dataset or a warehouse. Optional: a table can stand alone.",
+          "$ref": "#/$defs/line"
+        },
+        "columns": {
+          "description": "The columns of the table, each with a name, a type and a key.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/column"
+          }
+        },
+        "source": {
+          "description": "Where the table lives, such as bigquery: proj.dataset.table.",
+          "$ref": "#/$defs/line"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "type"
+      ],
+      "additionalProperties": false,
+      "description": "A table with columns. It is valid without an owner and does not have to belong to a database."
+    },
+    "column": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "$ref": "#/$defs/line"
+        },
+        "type": {
+          "$ref": "#/$defs/line"
+        },
+        "key": {
+          "description": "PK, FK, or none.",
+          "type": "string",
+          "enum": [
+            "PK",
+            "FK",
+            "none"
+          ]
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "additionalProperties": false,
+      "description": "A column of a table, with its name, type and key."
     },
     "hypothesis": {
       "type": "object",

@@ -25,6 +25,7 @@ import {
   isDirectlyUsed,
   isSharedResource,
   isSystem,
+  nameOfId,
   itemStatus,
   partAt,
   projectName,
@@ -137,8 +138,11 @@ function renderSharedResource(
   relations: ResolvedRelation[],
   logic: Logic,
 ): string {
-  const owner = diagram.elements.find(({ id }) => id === resource.owner);
-  const facts = [...statusAndProject(resource, diagram), ...(owner ? [`Owner: ${owner.name}`] : [])];
+  const ownerName =
+    resource.type === "table"
+      ? nameOfId(diagram, resource.owner)
+      : diagram.elements.find(({ id }) => id === resource.owner)?.name;
+  const facts = [...statusAndProject(resource, diagram), ...(ownerName ? [`Owner: ${ownerName}`] : [])];
   return joinLines([
     `### ${resource.name}`,
     facts.join(" | "),
@@ -248,6 +252,10 @@ function itemHead(item: Item | SharedResource, relations: ResolvedRelation[], ou
     if (item.chunking) bits.push(`Chunking: ${item.chunking}`);
     if (item.topK) bits.push(`Top k: ${item.topK}`);
   }
+  if (item.type === "table") {
+    bits.push("Type: table");
+    if (item.source) bits.push(`Source: ${item.source}`);
+  }
   const relationText = compactRelations(outgoing, relations);
   if (relationText) bits.push(`Relations: ${relationText}`);
   const users = usersOf(item, relations);
@@ -303,7 +311,21 @@ function itemBody(item: Item | SharedResource, _system?: System): string[] {
     case "modelRegistry":
     case "vectorStore":
       return [];
+    case "table":
+      return compactColumns(item.columns);
   }
+}
+
+function compactColumns(columns: { name: string; type?: string; key?: string }[] = []): string[] {
+  if (columns.length === 0) return [];
+  return [
+    `  - Columns: ${columns
+      .map(({ name, type, key }) => {
+        const details = [type, key].filter(Boolean);
+        return details.length ? `${name} (${details.join(", ")})` : name;
+      })
+      .join("; ")}`,
+  ];
 }
 
 function endpointBody(endpoint: Endpoint): string[] {

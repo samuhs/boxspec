@@ -167,6 +167,7 @@ function elementOf({ id }: Shape, name: string, system: System | undefined): New
     case "dataset":
     case "modelRegistry":
     case "vectorStore":
+    case "table":
       return system ? undefined : { type: id, name };
     case "hypothesis":
     case "premises":
