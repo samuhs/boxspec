@@ -92,6 +92,7 @@ const GENERIC_GROUP: ShapeGroup = {
 };
 
 export const SHAPE_GROUPS: ShapeGroup[] = [
+  GENERIC_GROUP,
   {
     title: "Systems",
     shapes: [
@@ -123,12 +124,11 @@ export const SHAPE_GROUPS: ShapeGroup[] = [
       { id: "component", words: "class module part", name: "component" },
     ],
   },
-  GENERIC_GROUP,
 ];
 
-/** Architecture keeps the groups of today. An experiment drawing shows Experiment, then Generic. */
+/** Generic is first. An experiment drawing then shows Experiment; architecture keeps the other groups. */
 export function shapeGroupsOf(diagram: Diagram): ShapeGroup[] {
-  return diagramKindOf(diagram) === "experiment" ? [EXPERIMENT_GROUP, GENERIC_GROUP] : SHAPE_GROUPS;
+  return diagramKindOf(diagram) === "experiment" ? [GENERIC_GROUP, EXPERIMENT_GROUP] : SHAPE_GROUPS;
 }
 
 /** Whether it only says something, wherever it is, and never becomes a part of a system. */
