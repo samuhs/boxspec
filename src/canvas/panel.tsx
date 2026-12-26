@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState, type FocusEvent, type KeyboardEvent, type ReactNode } from "react";
-import { isStyleField, type Diagram, type OpenDecision, type Target } from "../core/index.js";
+import { isStyleField, TABLE_SOURCE_KINDS, type Diagram, type OpenDecision, type Target } from "../core/index.js";
 import {
   keyOf,
   labelOf,
@@ -286,7 +286,12 @@ function Field({ spec, part, draft, session, isAlone, isOpenDecision, isStopped 
     if (!event.currentTarget.contains(event.relatedTarget)) finish();
   };
 
-  const isEmpty = !isNotApplicable && (shown === undefined || shown === "" || isEmptyList);
+  const isEmpty =
+    !isNotApplicable &&
+    (shown === undefined ||
+      shown === "" ||
+      isEmptyList ||
+      (spec.kind === "source" && !(shown as { kind?: string; location?: string }).kind && !(shown as { location?: string }).location));
   const isBeside = !isAlone && (isNotApplicable || isEmptyList || SHORT.includes(spec.kind));
   const reason = isNotApplicable ? "Does not apply" : spec.kind === "closed" || spec.kind === "mark" ? spec.reason : undefined;
   return (
@@ -425,6 +430,39 @@ function Value(props: ValueProps) {
         <div className="line-list">
           <LongText {...common} text={text} placeholder={`${spec.hint}, one per line`} readOnly={isStopped} onType={onType} />
           {text.trim() !== "" && <LinesView text={text} split={spec.split} />}
+        </div>
+      );
+    }
+    case "source": {
+      const source = (shown as { kind?: string; location?: string } | undefined) ?? { kind: "", location: "" };
+      return (
+        <div className="source-fields">
+          <select
+            aria-label={`${label} kind`}
+            data-path={`${path}.kind`}
+            value={source.kind ?? ""}
+            disabled={isStopped}
+            onChange={(event) => {
+              onType({ ...source, kind: event.target.value });
+              onFinish();
+            }}
+          >
+            <option value="">not said</option>
+            {TABLE_SOURCE_KINDS.map((kind) => (
+              <option key={kind} value={kind}>
+                {kind}
+              </option>
+            ))}
+          </select>
+          <input
+            aria-label={`${label} location`}
+            data-path={`${path}.location`}
+            value={source.location ?? ""}
+            placeholder="such as bigquery: proj.dataset.table"
+            readOnly={isStopped}
+            onChange={(event) => onType({ ...source, location: event.target.value })}
+            onKeyDown={(event) => isEnter(event) && onFinish()}
+          />
         </div>
       );
     }
