@@ -9,7 +9,7 @@ import {
   systemSummary,
 } from "./export.js";
 import { belongsInIntegration, listOpenDecisions } from "./open-decisions.js";
-import { isContract, isSystem, resolveRelations } from "./resolved-diagram.js";
+import { isContract, isSharedResource, isSystem, resolveRelations } from "./resolved-diagram.js";
 import { joinLines, renderText } from "./text.js";
 
 export const INTEGRATION_FILE = "integration.md";
@@ -21,7 +21,7 @@ export function renderIntegration(diagram: Diagram): string | undefined {
   if (integrations.length === 0) return undefined;
   const linked = new Set(integrations.flatMap(({ from, to }) => [from.element, to.element]));
   const elements = diagram.elements.filter((element) => linked.has(element));
-  const resources = elements.filter((element) => !isSystem(element));
+  const resources = elements.filter(isSharedResource);
   return joinBlocks([
     `# ${diagram.name}: integration\n${HEADER}`,
     joinLines(diagram.objective ? [renderText("Objective", diagram.objective)] : []),

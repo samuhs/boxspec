@@ -1,4 +1,5 @@
 import {
+  diagramKindOf,
   isEmpty,
   isNotApplicable,
   valueOf,
@@ -24,6 +25,7 @@ import {
   type System,
   type Tool,
 } from "./diagram.js";
+import { exportExperiment } from "./experiment-export.js";
 import { fileName } from "./file-name.js";
 import { INTEGRATION_FILE, renderIntegration } from "./integration.js";
 import { Logic } from "./logic.js";
@@ -36,6 +38,7 @@ import {
   isContract,
   isDirectlyUsed,
   isResponsible,
+  isSharedResource,
   isSystem,
   itemStatus,
   partAt,
@@ -68,6 +71,7 @@ const UNDECIDED = 'see "Open decisions"';
  * integrated, the integration text; nothing when the diagram is empty.
  */
 export function exportDiagram(diagram: Diagram): ExportFile[] {
+  if (diagramKindOf(diagram) === "experiment") return exportExperiment(diagram);
   if (isEmpty(diagram)) return [];
   const systems = diagram.elements.filter(isSystem);
   const relations = resolveRelations(diagram);
@@ -98,7 +102,7 @@ function renderOverview(
   ];
   const notes = logic.elsewhere();
   const systems = diagram.elements.filter(isSystem);
-  const resources = diagram.elements.filter((element) => !isSystem(element));
+  const resources = diagram.elements.filter(isSharedResource);
   const systemEntries = systems.map((system) =>
     elementStatus(system) === "existing" ? renderExistingSystem(system, diagram, relations, logic) : systemSummary(system, diagram),
   );
@@ -197,7 +201,7 @@ function renderUsers(names: string[]): string[] {
 }
 
 /** Who uses a tool, a database or a queue. Whoever consumes from a queue is where a relation from it arrives. */
-function usersOf(item: Item | SharedResource, relations: ResolvedRelation[]): string[] {
+function usersOf(item: Item | SharedResource | import("./diagram.js").ExperimentBox, relations: ResolvedRelation[]): string[] {
   if (item.type !== "tool" && !isDirectlyUsed(item)) return [];
   return relations.flatMap((relation) => {
     if (partAt(relation.to) === item) return [sourceName(relation)];
@@ -235,7 +239,7 @@ function renderSystem(
   const contracts = relations
     .filter(isContract)
     .filter(({ from, to }) => isResponsible(system, from.element) || isResponsible(system, to.element));
-  const owned = diagram.elements.filter((element) => !isSystem(element)).filter((resource) => isResponsible(system, resource));
+  const owned = diagram.elements.filter(isSharedResource).filter((resource) => isResponsible(system, resource));
   const workWith = (status: Status) => [
     ...(system.items ?? [])
       .filter((item) => itemStatus(item, system) === status)
@@ -273,7 +277,8 @@ function renderCounterparts(system: System, diagram: Diagram, contracts: Resolve
   return diagram.elements
     .filter((other) => !isResponsible(system, other) && ends.some((end) => end.element === other))
     .flatMap((other) => {
-      if (!isSystem(other)) return [sharedResourceSummary(other, diagram)];
+      if (isSharedResource(other)) return [sharedResourceSummary(other, diagram)];
+      if (!isSystem(other)) return [];
       if (elementStatus(other) === "existing") return [systemSummary(other, diagram)];
       return (other.items ?? [])
         .filter((item) => itemStatus(item, other) === "existing" && ends.some((end) => end.item === item))
@@ -362,7 +367,7 @@ function sharedResourceSummary(resource: SharedResource, diagram: Diagram): stri
   ]);
 }
 
-function itemDetails(item: Item | SharedResource, relations: ResolvedRelation[]): string[] {
+function itemDetails(item: Item | SharedResource | import("./diagram.js").ExperimentBox, relations: ResolvedRelation[]): string[] {
   const isUndecided = protocolConflicts(item, relations).length > 0;
   return [
     ...(item.type === "endpoint"
@@ -377,7 +382,7 @@ function itemDetails(item: Item | SharedResource, relations: ResolvedRelation[])
 }
 
 /** Everything but what depends on where it is shown: the protocol and the requirements. */
-function itemFacts(item: Item | SharedResource): string[] {
+function itemFacts(item: Item | SharedResource | import("./diagram.js").ExperimentBox): string[] {
   switch (item.type) {
     case "endpoint":
       return endpointFacts(item);
@@ -407,6 +412,8 @@ function itemFacts(item: Item | SharedResource): string[] {
       return modelRegistryFacts(item);
     case "vectorStore":
       return vectorStoreFacts(item);
+    default:
+      return [];
   }
 }
 

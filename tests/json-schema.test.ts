@@ -64,6 +64,15 @@ describe("the JSON Schema and validate accept", () => {
     ["a model registry as a shared resource", withElements({ id: "reg", type: "modelRegistry", name: "models", stages: ["staging"], promotionRule: "holdout" })],
     ["a vector store as a shared resource", withElements({ id: "vs", type: "vectorStore", name: "explanations", embedding: "e5", chunking: "512", topK: "8" })],
     [
+      "an experiment drawing with a hypothesis",
+      {
+        formatVersion: 1,
+        name: "Test",
+        diagramKind: "experiment",
+        elements: [{ id: "h", type: "hypothesis", name: "H", statement: "S", h0: "H0", h1: "H1", minimumEffect: "0.01" }],
+      },
+    ],
+    [
       "inference fields on an endpoint related to a model",
       {
         ...withSystem({
@@ -96,6 +105,8 @@ describe("the JSON Schema and validate reject", () => {
   test.each<[string, object]>([
     ["a missing format version", { name: "Test", elements: [] }],
     ["an unknown format version", { ...withElements(), formatVersion: 2 }],
+    ["an unknown diagram kind", { ...withElements(), diagramKind: "pipeline" }],
+    ['"not applicable" in the statement of a hypothesis', { formatVersion: 1, name: "Test", diagramKind: "experiment", elements: [{ id: "h", type: "hypothesis", name: "H", statement: notApplicable }] }],
     ["an unknown field in the diagram", { ...withElements(), $schema: "x" }],
     ["an unknown field in a system", withSystem({ stak: "Go" })],
     ["an unknown field in an item", withItem({ type: "component", stack: "Go" })],
@@ -146,6 +157,11 @@ describe("only validate rejects", () => {
     ["an unknown owner", withElements({ id: "q", type: "queue", name: "q", owner: "s" })],
     ["an unknown owner of a model registry", withElements({ id: "reg", type: "modelRegistry", name: "models", owner: "s" })],
     ["inference fields on an endpoint with no relation to a model", withItem({ type: "endpoint", serving: "online" })],
+    ["an experiment box in an architecture diagram", withElements({ id: "h", type: "hypothesis", name: "H" })],
+    [
+      "an architecture box in an experiment diagram",
+      { formatVersion: 1, name: "Test", diagramKind: "experiment", elements: [{ id: "s", type: "system", name: "api" }] },
+    ],
     ["work inside an existing system", withSystem({ status: "existing", items: [{ id: "c", type: "component", name: "C", status: "build" }] })],
     ["a system name without letters or digits", withSystem({ name: "???" })],
   ])("%s", (_, diagram) => {

@@ -2,8 +2,10 @@ import type {
   Component,
   Database,
   Diagram,
+  DiagramElement,
   Endpoint,
   Evaluation,
+  ExperimentBox,
   Flow,
   GenericShape,
   Llm,
@@ -19,27 +21,36 @@ import type {
   Tool,
   Training,
 } from "./diagram.js";
+import { isExperimentType } from "./diagram.js";
 import { shorten } from "./text.js";
 
 export type Item = Endpoint | Component | Tool | Model | Training | Evaluation | Monitoring | Llm | Prompt | Database | Queue;
 
-/** One end of a relation: a whole system, an item inside it, or a shared resource. */
+/** One end of a relation: a whole system, an item inside it, a shared resource, or an experiment box. */
 export interface End {
-  element: System | SharedResource;
+  element: DiagramElement;
   item?: Item;
 }
 
-export function isSystem(element: System | SharedResource): element is System {
+export function isSystem(element: DiagramElement): element is System {
   return element.type === "system";
 }
 
+export function isExperimentBox(element: DiagramElement): element is ExperimentBox {
+  return isExperimentType(element.type);
+}
+
+export function isSharedResource(element: DiagramElement): element is SharedResource {
+  return !isSystem(element) && !isExperimentBox(element);
+}
+
 /** Only a system has them. */
-export function itemsOf(element: System | SharedResource): Item[] {
+export function itemsOf(element: DiagramElement): Item[] {
   return isSystem(element) ? (element.items ?? []) : [];
 }
 
 /** What an end is, unless it is a whole system. */
-export function partAt({ element, item }: End): Item | SharedResource | undefined {
+export function partAt({ element, item }: End): Item | SharedResource | ExperimentBox | undefined {
   return isSystem(element) ? item : element;
 }
 
@@ -114,17 +125,22 @@ export function relationTitle({ from, to }: ResolvedRelation): string {
 }
 
 export function isContract({ from, to }: ResolvedRelation): boolean {
+  if (isExperimentBox(from.element) || isExperimentBox(to.element)) return false;
   return from.element !== to.element;
 }
 
-export function isDatabaseOrQueue(item: Item | SharedResource): item is Database | Queue {
+export function isDatabaseOrQueue(item: Item | SharedResource | ExperimentBox): item is Database | Queue {
   return item.type === "database" || item.type === "queue";
 }
 
-/** A database, a queue or an ML shared resource is used directly, without an endpoint. */
-export function isDirectlyUsed(part: Item | SharedResource): boolean {
+/** A database, a queue, an ML shared resource or an experiment box is used directly, without an endpoint. */
+export function isDirectlyUsed(part: Item | SharedResource | ExperimentBox): boolean {
   return (
-    isDatabaseOrQueue(part) || part.type === "dataset" || part.type === "modelRegistry" || part.type === "vectorStore"
+    isDatabaseOrQueue(part) ||
+    part.type === "dataset" ||
+    part.type === "modelRegistry" ||
+    part.type === "vectorStore" ||
+    isExperimentType(part.type)
   );
 }
 
@@ -155,11 +171,13 @@ export function projectName(diagram: Diagram, box: { project?: unknown }): strin
 }
 
 /** For itself and for the shared resources it owns. */
-export function isResponsible(system: System, element: System | SharedResource): boolean {
-  return isSystem(element) ? element === system : element.owner === system.id;
+export function isResponsible(system: System, element: DiagramElement): boolean {
+  if (isSystem(element)) return element === system;
+  if (isExperimentBox(element)) return false;
+  return element.owner === system.id;
 }
 
-export function elementStatus(element: System | SharedResource): Status {
+export function elementStatus(element: DiagramElement): Status {
   return element.status ?? "build";
 }
 

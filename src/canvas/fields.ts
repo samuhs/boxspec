@@ -1,14 +1,18 @@
 import {
   BOX_KINDS,
+  DATA_SPLITS,
+  DIAGRAM_KINDS,
   MODEL_TYPES,
   MONITORING_MEASURES,
   SERVING_MODES,
+  VERDICTS,
   elementStatus,
   endAt,
   findById,
   flowEndName,
   isArrow,
   isContract,
+  isExperimentBox,
   isSystem,
   nameAmong,
   nameOf,
@@ -169,7 +173,21 @@ export function sectionsOf(diagram: Diagram, part: Part): Section[] {
   const rest = [notes, general(NAME, statusOf(part), ...project)];
   switch (part.type) {
     case "diagram":
-      return [general({ field: "objective", kind: "text" }, NAME), notes];
+      return [
+        general(
+          { field: "objective", kind: "text" },
+          NAME,
+          {
+            field: "diagramKind",
+            kind: "choice",
+            options: [
+              { value: undefined, label: "architecture, the default" },
+              ...DIAGRAM_KINDS.map((value) => ({ value, label: value })),
+            ],
+          },
+        ),
+        notes,
+      ];
     case "system":
       return [
         section(
@@ -344,6 +362,133 @@ export function sectionsOf(diagram: Diagram, part: Part): Section[] {
         ),
         ...rest,
       ];
+    case "hypothesis":
+      return [
+        section(
+          "Hypothesis",
+          "behavior",
+          { field: "statement", kind: "text" },
+          { field: "h0", kind: "line", hint: "the null hypothesis" },
+          { field: "h1", kind: "line", hint: "the alternative hypothesis" },
+          { field: "minimumEffect", kind: "line", hint: "such as 0.01 AP" },
+        ),
+        ...rest,
+      ];
+    case "premises":
+      return [
+        section("Premises", "behavior", {
+          field: "premises",
+          kind: "rows",
+          columns: [
+            { field: "assumption", kind: "line", isRequired: true },
+            { field: "check", kind: "line" },
+          ],
+        }),
+        ...rest,
+      ];
+    case "data":
+      return [
+        section(
+          "Data",
+          "technology",
+          { field: "source", kind: "line", hint: "such as UCI credit default" },
+          { field: "timeWindow", kind: "line", hint: "such as 2005" },
+          { field: "analysisUnit", kind: "line", hint: "such as client" },
+          { field: "target", kind: "line", hint: "such as default next month" },
+          {
+            field: "split",
+            kind: "choice",
+            options: [{ value: undefined, label: "not said" }, ...DATA_SPLITS.map((value) => ({ value, label: value }))],
+          },
+          { field: "leakageRules", kind: "text" },
+        ),
+        ...rest,
+      ];
+    case "baseline":
+      return [
+        section(
+          "Baseline",
+          "behavior",
+          { field: "current", kind: "line", hint: "what wins today" },
+          { field: "reference", kind: "line", hint: "such as AP 0.553" },
+        ),
+        ...rest,
+      ];
+    case "variant":
+      return [
+        section("Variant", "behavior", { field: "change", kind: "line", hint: "the one change against the baseline" }),
+        ...rest,
+      ];
+    case "metric":
+      return [
+        section(
+          "Metrics",
+          "behavior",
+          { field: "primary", kind: "line", hint: "such as AP" },
+          { field: "primaryDirection", kind: "line", hint: "such as higher" },
+          {
+            field: "primaryOnline",
+            kind: "choice",
+            options: [
+              { value: undefined, label: "not said" },
+              { value: true, label: "yes" },
+              { value: false, label: "no" },
+            ],
+          },
+          {
+            field: "secondary",
+            kind: "rows",
+            columns: [
+              NAME,
+              { field: "direction", kind: "line" },
+              { field: "online", kind: "flag", words: { yes: "online", no: "offline", unknown: "online?" } },
+            ],
+          },
+          {
+            field: "guardrails",
+            kind: "rows",
+            columns: [
+              NAME,
+              { field: "direction", kind: "line" },
+              { field: "online", kind: "flag", words: { yes: "online", no: "offline", unknown: "online?" } },
+            ],
+          },
+        ),
+        ...rest,
+      ];
+    case "protocol":
+      return [
+        section(
+          "Protocol",
+          "behavior",
+          { field: "seeds", kind: "line", hint: "such as 42 to 46" },
+          { field: "repetitions", kind: "line", hint: "such as 5" },
+          { field: "resampling", kind: "line", hint: "such as StratifiedKFold, 5 folds" },
+          { field: "confidenceLevel", kind: "line", hint: "such as 95%" },
+          { field: "computeBudget", kind: "line", hint: "such as one CPU hour" },
+        ),
+        ...rest,
+      ];
+    case "decisionCriterion":
+      return [
+        section("Decision criterion", "behavior", { field: "rule", kind: "text" }),
+        ...rest,
+      ];
+    case "result":
+      return [
+        section(
+          "Result",
+          "behavior",
+          { field: "value", kind: "line", hint: "filled after the run" },
+          { field: "interval", kind: "line", hint: "such as [0.010, 0.014]" },
+          {
+            field: "verdict",
+            kind: "choice",
+            options: [{ value: undefined, label: "not said" }, ...VERDICTS.map((value) => ({ value, label: value }))],
+          },
+        ),
+        ...rest,
+      ];
     case "shape": {
       const options = SHAPE_FORMS.map((form) => ({ value: form, label: form }));
       return [
@@ -450,7 +595,9 @@ function projectIn({ projects = [] }: Diagram): FieldSpec[] {
 /** Everything that a relation can link. */
 function endsIn(diagram: Diagram): Option[] {
   return diagram.elements.flatMap((element) => {
-    if (!isSystem(element)) return [{ value: element.id, label: element.name, group: "Shared resources" }];
+    if (!isSystem(element)) {
+      return [{ value: element.id, label: element.name, group: isExperimentBox(element) ? "Experiment" : "Shared resources" }];
+    }
     const items = (element.items ?? []).map(({ id, name }) => ({ value: id, label: name, group: element.name }));
     return [{ value: element.id, label: `${element.name}, the whole system`, group: element.name }, ...items];
   });

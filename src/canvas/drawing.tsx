@@ -425,10 +425,26 @@ function Summary({ label, text }: { label?: string | undefined; text: string | u
   );
 }
 
-function resourceSummary(resource: { type: string; technology?: unknown; updateFrequency?: unknown; promotionRule?: string; embedding?: string }): string | undefined {
+function resourceSummary(resource: {
+  type: string;
+  technology?: unknown;
+  updateFrequency?: unknown;
+  promotionRule?: string;
+  embedding?: string;
+  statement?: string;
+  rule?: string;
+  change?: string;
+  current?: string;
+  source?: string;
+}): string | undefined {
   if (resource.type === "dataset") return valueOf(resource.updateFrequency as string | undefined);
   if (resource.type === "modelRegistry") return resource.promotionRule;
   if (resource.type === "vectorStore") return resource.embedding;
+  if (resource.type === "hypothesis") return resource.statement;
+  if (resource.type === "decisionCriterion") return resource.rule;
+  if (resource.type === "variant") return resource.change;
+  if (resource.type === "baseline") return resource.current;
+  if (resource.type === "data") return resource.source;
   return valueOf(resource.technology as string | undefined);
 }
 

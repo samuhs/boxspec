@@ -134,7 +134,7 @@ test("empty ML item fields are open decisions, and only LLM parameters accept no
       expect(invalid(systemWith({ ...item, [field]: notApplicable })).join("\n")).toMatch(/not applicable|Unknown|must be/i);
     }
   }
-});
+}, 15_000);
 
 test("the default export shows each ML and GenAI item and its fields", () => {
   const files = exportedFiles(

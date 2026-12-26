@@ -7,6 +7,8 @@ import {
   INTEGRATION_FILE,
   OVERVIEW_FILE,
   SYSTEMS_FOLDER,
+  TO_DOC_FILE,
+  EXPERIMENT_PIPELINE_FILE,
   type Diagram,
 } from "../core/index.js";
 
@@ -155,6 +157,8 @@ function leftovers(folder: string, written: string[]): string[] {
     join(folder, OVERVIEW_FILE),
     join(folder, INTEGRATION_FILE),
     join(folder, AGENT_COMPACT_FILE),
+    join(folder, TO_DOC_FILE),
+    join(folder, EXPERIMENT_PIPELINE_FILE),
     ...(existsSync(systems) ? readdirSync(systems) : [])
       .filter((name) => name.endsWith(".md"))
       .sort()

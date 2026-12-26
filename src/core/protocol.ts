@@ -1,6 +1,5 @@
-import { valueOf } from "./diagram.js";
+import { valueOf, type ExperimentBox, type SharedResource } from "./diagram.js";
 import type { Item, ResolvedRelation } from "./resolved-diagram.js";
-import type { SharedResource } from "./diagram.js";
 
 export const DEFAULT_PROTOCOL = "HTTP";
 
@@ -12,7 +11,10 @@ export function hasDifferentProtocols({ details, to }: ResolvedRelation): boolea
 }
 
 /** The relations that contradict the protocol of an endpoint. */
-export function protocolConflicts(item: Item | SharedResource | undefined, relations: ResolvedRelation[]): ResolvedRelation[] {
+export function protocolConflicts(
+  item: Item | SharedResource | ExperimentBox | undefined,
+  relations: ResolvedRelation[],
+): ResolvedRelation[] {
   return relations.filter((relation) => relation.to.item === item && hasDifferentProtocols(relation));
 }
 

@@ -1,4 +1,4 @@
-import type { Diagram, SharedResource, System } from "./diagram.js";
+import type { Diagram, DiagramElement, System } from "./diagram.js";
 import {
   flowTitle,
   isSystem,
@@ -31,7 +31,7 @@ const OTHER_LISTS = (Object.keys(KIND_OF) as ListName[]).filter((list): list is 
 
 /** Anything that has an id. `details` is what the diagram has about it, and `system` is the one that holds an item. */
 export type Identified =
-  | { kind: "element"; details: System | SharedResource; system?: undefined }
+  | { kind: "element"; details: DiagramElement; system?: undefined }
   | { kind: "element"; details: Item; system: System }
   | { [List in OtherList]: { kind: (typeof KIND_OF)[List]; details: Entry<Diagram[List]>; system?: undefined } }[OtherList];
 
@@ -58,7 +58,7 @@ export function findById(diagram: Diagram, id: string): Identified | undefined {
   return undefined;
 }
 
-function inElement(element: System | SharedResource, item?: Item): Identified {
+function inElement(element: DiagramElement, item?: Item): Identified {
   return item ? { kind: "element", details: item, system: element as System } : { kind: "element", details: element };
 }
 
