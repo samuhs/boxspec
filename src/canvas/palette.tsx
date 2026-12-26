@@ -2,7 +2,7 @@ import { useViewport } from "@xyflow/react";
 import { useRef, useState, type KeyboardEvent } from "react";
 import type { Diagram } from "../core/index.js";
 import { Icon, IconButton } from "./icon-button.js";
-import { SHAPE_GROUPS, type Place, type Shape } from "./new-box.js";
+import { shapeGroupsOf, type Place, type Shape } from "./new-box.js";
 import "./palette.css";
 import { DropPreview, useShapeDrag } from "./shape-drag.js";
 import { SHAPE_NAMES, ShapeIcon } from "./shapes.js";
@@ -29,7 +29,7 @@ export function Palette({ diagram, stopped, onAdd, onTarget, onClose }: Props) {
   const { drag, handlersOf } = useShapeDrag({ diagram, stopped, onDrop: onAdd, onTarget });
 
   const isSearching = search.trim() !== "";
-  const groups = SHAPE_GROUPS.map(({ title, shapes, families }) => ({
+  const groups = shapeGroupsOf(diagram).map(({ title, shapes, families }) => ({
     title,
     shapes: shapes.filter((shape) => matches(shape, search)),
     families: families

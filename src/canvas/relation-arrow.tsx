@@ -9,11 +9,15 @@ export type Arrow = ArrowLook & {
   /** What is written on it, and where: from 0, at the start, to 1. */
   text: string;
   textAt: number;
+  verdict?: "confirma" | "refuta" | "inconclusivo" | undefined;
+  duplicate?: boolean | undefined;
 };
+
+const GLYPH = { confirma: "✓", refuta: "×", inconclusivo: "?" } as const;
 
 export function RelationArrow(props: EdgeProps<Edge<Arrow>>) {
   const { id, sourceX, sourceY, targetX, targetY, targetPosition, data } = props;
-  const { route, isInside, text, textAt, paint, lineWidth, textColor } = data!;
+  const { route, isInside, text, textAt, paint, lineWidth, textColor, verdict, duplicate } = data!;
   const path = arrowPath({ x: sourceX, y: sourceY }, { x: targetX, y: targetY }, route);
   const { x, y } = path.pointAt(textAt);
   const back = targetPosition === Position.Left ? -1 : 1;
@@ -22,15 +26,24 @@ export function RelationArrow(props: EdgeProps<Edge<Arrow>>) {
   const end = { x: targetX + (lineWidth === undefined ? 0 : back * head * 0.7), y: targetY };
   const line = arrowPath({ x: sourceX, y: sourceY }, end, route);
   return (
-    <g className={isInside ? "arrow inside" : "arrow contract"} style={paint}>
+    <g
+      className={`${isInside ? "arrow inside" : "arrow contract"}${duplicate ? " duplicate-verdict" : ""}`}
+      style={paint}
+      {...(verdict && { "data-verdict": verdict })}
+    >
       <ArrowLine id={id} d={line.d} look={data!} />
       <path className="arrow-head" d={`M${targetX},${targetY} l${back * head},${-head / 2} v${head} z`} />
       {text && (
         <EdgeLabelRenderer>
           <span
-            className="arrow-text"
+            className={`arrow-text${duplicate ? " duplicate-verdict" : ""}`}
             style={{ transform: `translate(-50%, -50%) translate(${x}px, ${y}px)`, color: textColor }}
           >
+            {verdict && (
+              <span className="verdict-glyph" aria-hidden="true">
+                {GLYPH[verdict]}
+              </span>
+            )}
             {text}
           </span>
         </EdgeLabelRenderer>

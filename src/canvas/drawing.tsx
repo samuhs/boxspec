@@ -30,7 +30,7 @@ import type { Box, Point } from "./box.js";
 import { boxesUnder } from "./box-under.js";
 import { FlowArrow, type FlowData } from "./flow-arrow.js";
 import { arrowPaint, boxPaint, isFilled, lineOver } from "./paint.js";
-import { layoutOf, portsOf } from "./generic-shape.js";
+import { layoutOf, layoutOfCriterion, portsOf } from "./generic-shape.js";
 import type { Move } from "./intent.js";
 import {
   ENDS,
@@ -305,7 +305,11 @@ function edgeOf(arrow: PictureArrow, style: Style, hasFill: boolean): Edge<Arrow
     textColor,
     halo: fill ? (isInside ? "selected" : "always") : undefined,
   };
-  return { ...ends, type: "relation", data: { route, isInside, text, textAt, ...look } };
+  return {
+    ...ends,
+    type: "relation",
+    data: { route, isInside, text, textAt, verdict: arrow.verdict, duplicate: arrow.duplicate, ...look },
+  };
 }
 
 function lookProps({ paint, isOverFill }: Look, classes: string) {
@@ -339,19 +343,66 @@ function ItemBox({ data: { item, system, role, look } }: NodeProps<ItemNode>) {
   );
 }
 
-function ResourceBox({ data: { resource, owner, tag, role, look }, width = 0, height = 0 }: NodeProps<ResourceNode>) {
+function ResourceBox({ data: { resource, owner, tag, role, look, missing, duplicate }, width = 0, height = 0 }: NodeProps<ResourceNode>) {
+  if (resource.type === "decisionCriterion") {
+    return <CriterionBox resource={resource} tag={tag} look={look} missing={missing} duplicate={duplicate} width={width} height={height} />;
+  }
   const shape = shapeOf(resource);
   return (
-    <div {...lookProps(look, `resource ${resource.type} ${elementStatus(resource)}`)}>
+    <div {...lookProps(look, `resource ${resource.type} ${elementStatus(resource)} ${lookClass(shape)}${duplicate ? " duplicate-verdict" : ""}`)}>
       <Outline shape={shape} width={width} height={height} />
       <BoxIcon shape={shape} />
       <Heading name={resource.name} status={elementStatus(resource)} />
       <Summary label={role} text={resourceSummary(resource)} />
       <Summary text={owner && `Owner: ${owner}`} />
       <ProjectTag tag={tag} />
+      <MissingVerdict missing={missing} />
       <Ends />
     </div>
   );
+}
+
+function CriterionBox({
+  resource,
+  tag,
+  look,
+  missing,
+  duplicate,
+  width,
+  height,
+}: {
+  resource: Extract<ResourceData["resource"], { type: "decisionCriterion" }>;
+  tag: ResourceData["tag"];
+  look: Look;
+  missing: string | undefined;
+  duplicate: boolean | undefined;
+  width: number;
+  height: number;
+}) {
+  const { lines, textTop } = layoutOfCriterion(resource.rule);
+  const [label, ...rule] = lines;
+  return (
+    <div {...lookProps(look, `criterion look-decisionCriterion${duplicate ? " duplicate-verdict" : ""}`)}>
+      <Outline shape="decisionCriterion" width={width} height={height} />
+      <BoxIcon shape="decisionCriterion" look="plain" />
+      <p className="criterion-label" style={{ top: textTop }}>
+        {label}
+      </p>
+      {rule.length > 0 && (
+        <p className="criterion-text" style={{ top: textTop + 18 }} title={resource.rule}>
+          {rule.join("\n")}
+        </p>
+      )}
+      <ProjectTag tag={tag} />
+      <MissingVerdict missing={missing} />
+      <Ends />
+    </div>
+  );
+}
+
+function MissingVerdict({ missing }: { missing: string | undefined }) {
+  if (!missing) return null;
+  return <span className="missing-verdict" title={missing} />;
 }
 
 /** The text is in lines that fit in the shape, and only those: the browser breaks none. */
@@ -436,6 +487,9 @@ function resourceSummary(resource: {
   change?: string;
   current?: string;
   source?: string;
+  value?: string;
+  primary?: string;
+  seeds?: string;
 }): string | undefined {
   if (resource.type === "dataset") return valueOf(resource.updateFrequency as string | undefined);
   if (resource.type === "modelRegistry") return resource.promotionRule;
@@ -445,6 +499,9 @@ function resourceSummary(resource: {
   if (resource.type === "variant") return resource.change;
   if (resource.type === "baseline") return resource.current;
   if (resource.type === "data") return resource.source;
+  if (resource.type === "result") return resource.value;
+  if (resource.type === "metric") return resource.primary;
+  if (resource.type === "protocol") return resource.seeds;
   return valueOf(resource.technology as string | undefined);
 }
 

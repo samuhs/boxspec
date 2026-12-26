@@ -50,6 +50,28 @@ export function parseDiagram(source: string): ParseResult {
   return { ok: false, problems };
 }
 
+const DUPLICATE_VERDICT = /already has a branch with verdict/;
+
+/**
+ * The canvas still draws a file whose only problem is a duplicated branch verdict, so the box and
+ * the arrows can show the validation-error style. `validate` and `export` keep using `parseDiagram`.
+ */
+export function parseDiagramForCanvas(source: string): ParseResult {
+  const parsed = parseDiagram(source);
+  if (parsed.ok) return parsed;
+  let value: unknown;
+  try {
+    value = JSON.parse(source);
+  } catch {
+    return parsed;
+  }
+  const result = diagramSchema.safeParse(value);
+  if (result.success && parsed.problems.length > 0 && parsed.problems.every(({ message }) => DUPLICATE_VERDICT.test(message))) {
+    return { ok: true, diagram: result.data };
+  }
+  return parsed;
+}
+
 function explain(issue: Issue, root: unknown): Finding[] {
   const { path } = issue;
   const value = valueAt(root, path);

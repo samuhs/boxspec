@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
-import { parseDiagram } from "../core/index.js";
+import { parseDiagramForCanvas } from "../core/index.js";
 import * as server from "./api.js";
 import { Notice } from "./notice.js";
 import { Problems } from "./problems.js";
@@ -46,7 +46,7 @@ export function App() {
 }
 
 function OpenFile({ session, file, source }: { session: Session; file: string; source: string }) {
-  const result = useMemo(() => parseDiagram(source), [source]);
+  const result = useMemo(() => parseDiagramForCanvas(source), [source]);
   useEffect(() => {
     document.title = `${file} - Open BoxSpec`;
   }, [file]);

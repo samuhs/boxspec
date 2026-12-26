@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { BOX_KINDS, SHAPE_FORMS, isExperimentType, type DiagramElement, type GenericShape, type Item } from "../core/index.js";
+import { BOX_KINDS, SHAPE_FORMS, type DiagramElement, type GenericShape, type Item } from "../core/index.js";
 import type { Part } from "./fields.js";
 
 type KnownKind = (typeof BOX_KINDS)[number];
@@ -12,8 +12,6 @@ export type ShapeId =
   | "project";
 
 export function shapeOf(element: DiagramElement | Item): ShapeId {
-  if (element.type === "decisionCriterion") return "diamond";
-  if (isExperimentType(element.type)) return "rectangle";
   const kind = "kind" in element ? element.kind?.trim().toLowerCase() : undefined;
   return BOX_KINDS.find((known) => known === kind) ?? (element.type as ShapeId);
 }
@@ -211,15 +209,83 @@ const ICONS: Record<ShapeId, ReactNode> = {
     </>
   ),
   rectangle: <rect x="2.800" y="6" width="18.400" height="12" rx="1" />,
-  hypothesis: <rect x="2.800" y="6" width="18.400" height="12" rx="1" />,
-  premises: <rect x="2.800" y="6" width="18.400" height="12" rx="1" />,
-  data: <rect x="2.800" y="6" width="18.400" height="12" rx="1" />,
-  baseline: <rect x="2.800" y="6" width="18.400" height="12" rx="1" />,
-  variant: <rect x="2.800" y="6" width="18.400" height="12" rx="1" />,
-  metric: <rect x="2.800" y="6" width="18.400" height="12" rx="1" />,
-  protocol: <rect x="2.800" y="6" width="18.400" height="12" rx="1" />,
-  decisionCriterion: <path d="M12 3.300 21.200 12 12 20.700 2.800 12z" />,
-  result: <rect x="2.800" y="6" width="18.400" height="12" rx="1" />,
+  // A flask: the claim under test.
+  hypothesis: (
+    <>
+      <path d="M9.200 3.400h5.600" />
+      <path d="M10.400 3.400v5.400L5.800 18.400A2.200 2.200 0 0 0 7.800 21.400h8.400a2.200 2.200 0 0 0 2-3L13.600 8.800V3.400" />
+      <path d="M8.400 15.200h7.200" />
+    </>
+  ),
+  // Assumptions stacked as a foundation.
+  premises: (
+    <>
+      <path d="M3.800 16.600h16.400v3.200H3.800z" />
+      <path d="M5.800 12.200h12.400v3.200H5.800z" />
+      <path d="M7.800 7.800h8.400v3.200H7.800z" />
+      <path d="M12.000 4.200v3.600" />
+    </>
+  ),
+  // A sheet with a time window, distinct from the dataset table.
+  data: (
+    <>
+      <rect x="3.400" y="4.200" width="17.200" height="15.600" rx="1.800" />
+      <path d="M3.400 8.400h17.200" />
+      <path d="M7.200 4.200V2.800M16.800 4.200V2.800" />
+      <path d="M7.000 12.200h10.000M7.000 15.800h7.200" />
+    </>
+  ),
+  // A flag on the reference of what wins today.
+  baseline: (
+    <>
+      <path d="M6.200 3.600v16.800" />
+      <path d="M6.200 4.400h11.200l-2.600 3.600 2.600 3.600H6.200" />
+      <path d="M4.200 20.400h8.400" />
+    </>
+  ),
+  // Two runs: the second one is the change.
+  variant: (
+    <>
+      <rect x="3.600" y="5.000" width="6.400" height="14.000" rx="1.400" />
+      <rect x="14.000" y="5.000" width="6.400" height="14.000" rx="1.400" />
+      <path d="M15.800 12.000h2.800M17.200 10.600v2.800" />
+    </>
+  ),
+  // A target with a threshold.
+  metric: (
+    <>
+      <circle cx="12.000" cy="12.000" r="8.200" />
+      <circle cx="12.000" cy="12.000" r="4.400" />
+      <circle cx="12.000" cy="12.000" r="1.200" />
+      <path d="M12.000 3.800v2.200" />
+    </>
+  ),
+  // Numbered steps of a run.
+  protocol: (
+    <>
+      <rect x="5.000" y="3.600" width="14.000" height="16.800" rx="1.800" />
+      <path d="M8.400 8.200h1.600M8.400 12.000h1.600M8.400 15.800h1.600" />
+      <path d="M12.000 8.200h4.200M12.000 12.000h4.200M12.000 15.800h3.200" />
+    </>
+  ),
+  // The existing diamond geometry, as its own type.
+  decisionCriterion: (
+    <>
+      <path d="M12 3.300 21.200 12 12 20.700 2.800 12z" />
+      <path d="M8.600 12.000h6.800" />
+    </>
+  ),
+  // A measured score, filled after the run.
+  result: (
+    <>
+      <path d="M4.200 18.800h15.600" />
+      <path d="M6.400 18.800V12.400" />
+      <path d="M12.000 18.800V8.200" />
+      <path d="M17.600 18.800V14.600" />
+      <path d="M9.200 6.200 12.000 3.800 14.800 6.200" />
+      <path d="M12.000 3.800v4.400" />
+    </>
+  ),
   circle: <circle cx="12" cy="12" r="8.500" />,
   triangle: <path d="M12 3.800 21 19.500H3z" />,
   diamond: <path d="M12 3.300 21.200 12 12 20.700 2.800 12z" />,
@@ -249,6 +315,7 @@ function lookOf(shape: ShapeId): IconLook {
   ) {
     return "soft";
   }
+  if (shape === "decisionCriterion") return "plain";
   return shape === "project" || SHAPE_FORMS.some((form) => form === shape) ? "plain" : "solid";
 }
 
@@ -348,6 +415,7 @@ function outline(shape: ShapeId, w: number, h: number): ReactNode {
     case "triangle":
       return <path className="body" d={`M${w / 2} 0L${w} ${h}H0z`} />;
     case "diamond":
+    case "decisionCriterion":
       return <path className="body" d={`M${w / 2} 0L${w} ${h / 2}L${w / 2} ${h}L0 ${h / 2}z`} />;
     default:
       return <rect className="body" width={w} height={h} rx="12" />;

@@ -82,6 +82,9 @@
   --ml-life-soft: light-dark(#f8ead8, #3a2c1c);
   --ml-genai: light-dark(#245878, #96c2de);
   --ml-genai-soft: light-dark(#dceaf3, #1c2c38);
+  /* One color for the experiment family, from the assets of #82. */
+  --experiment: light-dark(#155e5a, #86cfc6);
+  --experiment-soft: light-dark(#dcefec, #1a3331);
   --on-look: light-dark(#ffffff, #1c1a17);
 
   --prose: "Figtree", system-ui, "Segoe UI", "Helvetica Neue", sans-serif;
@@ -193,6 +196,19 @@
 .look-prompt {
   --look: var(--ml-genai);
   --look-soft: var(--ml-genai-soft);
+}
+
+.look-hypothesis,
+.look-premises,
+.look-data,
+.look-baseline,
+.look-variant,
+.look-metric,
+.look-protocol,
+.look-decisionCriterion,
+.look-result {
+  --look: var(--experiment);
+  --look-soft: var(--experiment-soft);
 }
 
 :is(.look-rectangle, .look-circle, .look-triangle, .look-diamond, .look-project) {

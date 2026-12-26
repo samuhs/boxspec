@@ -26,6 +26,15 @@ export interface ShapeLayout {
   textTop: number;
 }
 
+/** The decision criterion reuses the diamond, with its label and at most two lines of the rule. */
+export function layoutOfCriterion(rule: string | undefined): ShapeLayout {
+  const criterion = (rule ?? "").trim();
+  const ruleLines = criterion ? wrap(criterion, LINES.diamond).slice(0, 2) : [];
+  const lines = ["Decision criterion", ...ruleLines];
+  const text = { width: Math.max(...lines.map(widthOf)) * LETTER, height: lines.length * LINE };
+  return { lines, isInLines: true, ...sizeAround("diamond", text) };
+}
+
 const layouts = new WeakMap<object, ShapeLayout>();
 
 /**
