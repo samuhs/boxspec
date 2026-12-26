@@ -1,0 +1,37 @@
+{
+  "formatVersion": 1,
+  "name": "Holiday features for demand forecasting",
+  "diagramKind": "experiment",
+  "objective": "See whether adding holiday and payday features lowers the forecast error of weekly store demand over the same model without those features.",
+  "elements": [
+    { "id": "h", "type": "hypothesis", "name": "Holiday features lower WAPE",
+      "statement": "Holiday and payday features lower WAPE by more than 1.5 percentage points over the baseline.",
+      "h0": "The WAPE reduction is at most 1.5 percentage points.",
+      "h1": "The WAPE reduction is greater than 1.5 percentage points.",
+      "minimumEffect": "1.5 percentage points of WAPE" },
+    { "id": "p", "type": "premises", "name": "Premises", "premises": [
+      { "assumption": "One row is one store-week.", "check": "Count distinct store and week pairs." },
+      { "assumption": "Holiday calendars are known before the forecast week.", "check": "Every holiday feature uses only dates published before the forecast week." },
+      { "assumption": "Stores opened after the training window are excluded.", "check": "No store in the test weeks has its first sale inside the test weeks." } ] },
+    { "id": "d", "type": "data", "name": "Store sales", "source": "Synthetic grocery store weekly sales",
+      "timeWindow": "2023-W01 to 2025-W52", "analysisUnit": "store-week", "target": "units sold in the next week",
+      "split": "temporal", "leakageRules": "Lag features use only weeks before the forecast week." },
+    { "id": "b", "type": "baseline", "name": "No calendar features", "current": "gradient boosting with lag and price features only", "reference": "WAPE 14.2%" },
+    { "id": "v1", "type": "variant", "name": "Holiday features", "change": "add holiday indicator features" },
+    { "id": "v2", "type": "variant", "name": "Holiday and payday features", "change": "add holiday and payday indicator features" },
+    { "id": "m", "type": "metric", "name": "Metrics", "primary": "WAPE", "primaryDirection": "lower",
+      "secondary": [{ "name": "MAE", "direction": "lower" }],
+      "guardrails": [{ "name": "forecast latency", "direction": "lower", "online": true }, { "name": "bias", "direction": "lower" }] },
+    { "id": "pr", "type": "protocol", "name": "Protocol", "seeds": "7, 8 and 9", "repetitions": "3",
+      "resampling": "rolling origin, 4 folds of 8 weeks", "confidenceLevel": "90%", "computeBudget": "four CPU hours" },
+    { "id": "c", "type": "decisionCriterion", "name": "Decision criterion", "rule": "WAPE reduction entirely above 1.5 percentage points" },
+    { "id": "ship", "type": "variant", "name": "Adopt calendar features", "change": "promote the best calendar-feature model" },
+    { "id": "keep", "type": "variant", "name": "Keep baseline", "change": "keep the model without calendar features" },
+    { "id": "more", "type": "variant", "name": "Collect another season", "change": "repeat the comparison after one more season" }
+  ],
+  "relations": [
+    { "id": "yes", "from": "c", "to": "ship", "verdict": "confirma", "condition": "bias not worse than baseline" },
+    { "id": "no", "from": "c", "to": "keep", "verdict": "refuta" },
+    { "id": "maybe", "from": "c", "to": "more", "verdict": "inconclusivo" }
+  ]
+}

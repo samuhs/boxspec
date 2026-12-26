@@ -1,0 +1,35 @@
+{
+  "formatVersion": 1,
+  "name": "Sentence embeddings for ticket routing",
+  "diagramKind": "experiment",
+  "objective": "See whether replacing bag-of-words features with sentence embeddings raises macro F1 of support ticket routing.",
+  "elements": [
+    { "id": "h", "type": "hypothesis", "name": "Embeddings raise macro F1",
+      "statement": "Sentence embeddings raise macro F1 by more than 0.02 over the bag-of-words baseline.",
+      "h0": "The macro F1 gap is at most 0.02.",
+      "h1": "The macro F1 gap is greater than 0.02.",
+      "minimumEffect": "0.02 macro F1" },
+    { "id": "p", "type": "premises", "name": "Premises", "premises": [
+      { "assumption": "One row is one ticket.", "check": "Count distinct ticket ids." },
+      { "assumption": "Tickets from the same customer stay in the same fold.", "check": "No customer id appears in both train and test of a fold." } ] },
+    { "id": "d", "type": "data", "name": "Support tickets", "source": "Synthetic support ticket archive",
+      "timeWindow": "March to August 2026", "analysisUnit": "ticket", "target": "routing queue, 12 classes",
+      "split": "group", "leakageRules": "Group folds by customer id; fit the vectorizer only on training folds." },
+    { "id": "b", "type": "baseline", "name": "Bag of words", "current": "logistic regression on TF-IDF bag-of-words", "reference": "macro F1 0.74" },
+    { "id": "v", "type": "variant", "name": "Sentence embeddings", "change": "replace TF-IDF with frozen sentence embeddings" },
+    { "id": "m", "type": "metric", "name": "Metrics", "primary": "macro F1", "primaryDirection": "higher",
+      "secondary": [{ "name": "accuracy", "direction": "higher" }],
+      "guardrails": [{ "name": "p95 inference latency", "direction": "lower", "online": true }] },
+    { "id": "pr", "type": "protocol", "name": "Protocol", "seeds": "100 to 109", "repetitions": "10",
+      "resampling": "GroupKFold by customer, 5 folds", "confidenceLevel": "95%", "computeBudget": "six CPU hours" },
+    { "id": "c", "type": "decisionCriterion", "name": "Decision criterion", "rule": "Macro F1 gap entirely above +0.02" },
+    { "id": "ship", "type": "variant", "name": "Adopt embeddings", "change": "promote the embedding model" },
+    { "id": "keep", "type": "variant", "name": "Keep bag of words", "change": "keep the TF-IDF model" },
+    { "id": "more", "type": "variant", "name": "Label more tickets", "change": "repeat with more labeled tickets" }
+  ],
+  "relations": [
+    { "id": "yes", "from": "c", "to": "ship", "verdict": "confirma", "condition": "p95 latency ≤ 150 ms" },
+    { "id": "no", "from": "c", "to": "keep", "verdict": "refuta" },
+    { "id": "maybe", "from": "c", "to": "more", "verdict": "inconclusivo" }
+  ]
+}

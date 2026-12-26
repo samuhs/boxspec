@@ -1,0 +1,407 @@
+{
+  "scenario": "s2-demand",
+  "n_items": 44,
+  "items": [
+    {
+      "id": "D01_hypothesis_statement",
+      "scope": "doc",
+      "all": [
+        "holiday and payday features lower wape by more than 1.5 percentage points"
+      ],
+      "none": [],
+      "desc": "enunciado da hipótese"
+    },
+    {
+      "id": "D02_h0",
+      "scope": "doc",
+      "all": [
+        "h0.{0,40}wape reduction is at most 1.5"
+      ],
+      "none": [],
+      "desc": "H0"
+    },
+    {
+      "id": "D03_h1",
+      "scope": "doc",
+      "all": [
+        "h1.{0,40}wape reduction is greater than 1.5"
+      ],
+      "none": [],
+      "desc": "H1"
+    },
+    {
+      "id": "D04_minimum_effect",
+      "scope": "doc",
+      "all": [
+        "(minimum effect|efeito minimo|efeito mínimo).{0,40}1.5 percentage points"
+      ],
+      "none": [],
+      "desc": "efeito mínimo de interesse"
+    },
+    {
+      "id": "D05_premise1_with_check",
+      "scope": "doc",
+      "all": [
+        "one row is one store-week",
+        "distinct store and week pairs"
+      ],
+      "none": [],
+      "desc": "premissa 1 com sua checagem"
+    },
+    {
+      "id": "D05_premise2_with_check",
+      "scope": "doc",
+      "all": [
+        "holiday calendars are known before the forecast week",
+        "only dates published before the forecast week"
+      ],
+      "none": [],
+      "desc": "premissa 2 com sua checagem"
+    },
+    {
+      "id": "D05_premise3_with_check",
+      "scope": "doc",
+      "all": [
+        "stores opened after the training window are excluded",
+        "first sale inside the test weeks"
+      ],
+      "none": [],
+      "desc": "premissa 3 com sua checagem"
+    },
+    {
+      "id": "D06_baseline_current",
+      "scope": "doc",
+      "all": [
+        "gradient boosting with lag and price features only"
+      ],
+      "none": [],
+      "desc": "baseline atual"
+    },
+    {
+      "id": "D07_baseline_reference",
+      "scope": "doc",
+      "all": [
+        "wape.{0,10}14.2 ?%"
+      ],
+      "none": [],
+      "desc": "valor de referência do baseline"
+    },
+    {
+      "id": "D08_primary_metric_direction",
+      "scope": "doc",
+      "all": [
+        "primary.{0,30}(wape.{0,40}(lower|menor|minimize|minimizar|reduzir|decrease)|(lower|menor|minimize|minimizar|reduzir|decrease).{0,40}wape)|primaria.{0,30}(wape.{0,40}(lower|menor|minimize|minimizar|reduzir|decrease)|(lower|menor|minimize|minimizar|reduzir|decrease).{0,40}wape)|primária.{0,30}(wape.{0,40}(lower|menor|minimize|minimizar|reduzir|decrease)|(lower|menor|minimize|minimizar|reduzir|decrease).{0,40}wape)"
+      ],
+      "none": [],
+      "desc": "métrica primária offline com direção"
+    },
+    {
+      "id": "D09_secondary1_direction",
+      "scope": "doc",
+      "all": [
+        "\\bmae\\b.{0,40}(lower|menor|minimize|minimizar|reduzir|decrease)|(lower|menor|minimize|minimizar|reduzir|decrease).{0,40}\\bmae\\b"
+      ],
+      "none": [],
+      "desc": "métrica secundária com direção"
+    },
+    {
+      "id": "D10_guardrail1_direction",
+      "scope": "doc",
+      "all": [
+        "forecast latency.{0,40}(lower|menor|minimize|minimizar|reduzir|decrease)|(lower|menor|minimize|minimizar|reduzir|decrease).{0,40}forecast latency"
+      ],
+      "none": [],
+      "desc": "guardrail com direção"
+    },
+    {
+      "id": "D10_guardrail2_direction",
+      "scope": "doc",
+      "all": [
+        "\\bbias\\b.{0,40}(lower|menor|minimize|minimizar|reduzir|decrease)|(lower|menor|minimize|minimizar|reduzir|decrease).{0,40}\\bbias\\b"
+      ],
+      "none": [],
+      "desc": "guardrail com direção"
+    },
+    {
+      "id": "D11_online1_metric",
+      "scope": "doc",
+      "all": [
+        "(online|business|negocio|negócio).{0,80}(forecast latency)|(forecast latency).{0,80}(online|business|negocio|negócio)"
+      ],
+      "none": [],
+      "desc": "métrica online listada como online"
+    },
+    {
+      "id": "D12_story_variant1",
+      "scope": "doc",
+      "all": [
+        "(as an?|como um[a]?).{0,200}add holiday indicator features"
+      ],
+      "none": [],
+      "desc": "variante 1 como story"
+    },
+    {
+      "id": "D12_story_variant2",
+      "scope": "doc",
+      "all": [
+        "(as an?|como um[a]?).{0,200}add holiday and payday indicator features"
+      ],
+      "none": [],
+      "desc": "variante 2 como story"
+    },
+    {
+      "id": "D12_story_variant3",
+      "scope": "doc",
+      "all": [
+        "(as an?|como um[a]?).{0,200}promote the best calendar-feature model"
+      ],
+      "none": [],
+      "desc": "variante 3 como story"
+    },
+    {
+      "id": "D12_story_variant4",
+      "scope": "doc",
+      "all": [
+        "(as an?|como um[a]?).{0,200}keep the model without calendar features"
+      ],
+      "none": [],
+      "desc": "variante 4 como story"
+    },
+    {
+      "id": "D12_story_variant5",
+      "scope": "doc",
+      "all": [
+        "(as an?|como um[a]?).{0,200}repeat the comparison after one more season"
+      ],
+      "none": [],
+      "desc": "variante 5 como story"
+    },
+    {
+      "id": "D13_data_source",
+      "scope": "doc",
+      "all": [
+        "synthetic grocery store weekly sales"
+      ],
+      "none": [],
+      "desc": "fonte de dados"
+    },
+    {
+      "id": "D14_time_window",
+      "scope": "doc",
+      "all": [
+        "2023-w01 to 2025-w52"
+      ],
+      "none": [],
+      "desc": "janela temporal"
+    },
+    {
+      "id": "D15_analysis_unit",
+      "scope": "doc",
+      "all": [
+        "store-week"
+      ],
+      "none": [],
+      "desc": "unidade de análise"
+    },
+    {
+      "id": "D16_target",
+      "scope": "doc",
+      "all": [
+        "units sold in the next week"
+      ],
+      "none": [],
+      "desc": "alvo"
+    },
+    {
+      "id": "D17_split",
+      "scope": "doc",
+      "all": [
+        "split.{0,30}temporal|temporal.{0,30}split|divisao.{0,30}temporal"
+      ],
+      "none": [],
+      "desc": "tipo de split"
+    },
+    {
+      "id": "D18_leakage_rule",
+      "scope": "doc",
+      "all": [
+        "lag features use only weeks before the forecast week"
+      ],
+      "none": [],
+      "desc": "regra anti-vazamento"
+    },
+    {
+      "id": "D19_seeds",
+      "scope": "doc",
+      "all": [
+        "seeds.{0,20}7, 8,? and 9"
+      ],
+      "none": [],
+      "desc": "seeds"
+    },
+    {
+      "id": "D20_repetitions",
+      "scope": "doc",
+      "all": [
+        "(repetitions).{0,80}(\\b3\\b)|(\\b3\\b).{0,80}(repetitions)"
+      ],
+      "none": [],
+      "desc": "repetições"
+    },
+    {
+      "id": "D21_resampling",
+      "scope": "doc",
+      "all": [
+        "rolling origin.{0,20}4 folds of 8 weeks"
+      ],
+      "none": [],
+      "desc": "reamostragem"
+    },
+    {
+      "id": "D22_confidence_level",
+      "scope": "doc",
+      "all": [
+        "(confiden\\w*|confian\\w*).{0,80}(90 ?%)|(90 ?%).{0,80}(confiden\\w*|confian\\w*)"
+      ],
+      "none": [],
+      "desc": "nível de confiança"
+    },
+    {
+      "id": "D23_compute_budget",
+      "scope": "doc",
+      "all": [
+        "(compute budget|budget|orcamento|orçamento).{0,30}four cpu hours"
+      ],
+      "none": [],
+      "desc": "orçamento computacional"
+    },
+    {
+      "id": "D24_decision_rule",
+      "scope": "doc",
+      "all": [
+        "wape reduction (is )?entirely above 1.5 percentage points"
+      ],
+      "none": [],
+      "desc": "regra de decisão pré-registrada"
+    },
+    {
+      "id": "D25_branch_confirma",
+      "scope": "doc",
+      "all": [
+        "(confirma|confirm).{0,120}(adopt calendar features|promote the best calendar-feature model)",
+        "(confirma|confirm).{0,120}(bias (is )?not worse than (the )?baseline)"
+      ],
+      "none": [],
+      "desc": "ramo confirma da regra de decisão"
+    },
+    {
+      "id": "D25_branch_refuta",
+      "scope": "doc",
+      "all": [
+        "(refuta|refut).{0,120}(keep (the )?baseline|keep the model without calendar features)"
+      ],
+      "none": [],
+      "desc": "ramo refuta da regra de decisão"
+    },
+    {
+      "id": "D25_branch_inconclusivo",
+      "scope": "doc",
+      "all": [
+        "(inconclusiv|inconclusiv).{0,120}(collect another season|after one more season)"
+      ],
+      "none": [],
+      "desc": "ramo inconclusivo da regra de decisão"
+    },
+    {
+      "id": "D26_result_absent_doc",
+      "scope": "doc",
+      "all": [],
+      "none": [
+        "## results?\\b",
+        "\\bresults? ?: ?(?!not |none|n/a|pending|absent|-)"
+      ],
+      "desc": "Resultado ausente no doc"
+    },
+    {
+      "id": "P01_E1_is_baseline",
+      "scope": "pipeline",
+      "all": [
+        "(experiment|experimento|e) ?1\\b.{0,80}(no calendar features|gradient boosting with lag and price features only)"
+      ],
+      "none": [],
+      "desc": "E1 é o baseline"
+    },
+    {
+      "id": "P02_E1_not_blocked",
+      "scope": "pipeline",
+      "all": [
+        "(experiment|experimento|e) ?1\\b.{0,300}blocked by ?:? ?(-|—|–|none|nothing|n/a|nenhum)"
+      ],
+      "none": [],
+      "desc": "E1 sem bloqueio"
+    },
+    {
+      "id": "P03_variant1_blocked_by_E1",
+      "scope": "pipeline",
+      "all": [
+        "(holiday features|add holiday indicator features).{0,200}blocked by ?:? ?(e1|experiment 1|experimento 1)\\b"
+      ],
+      "none": [],
+      "desc": "variante 1 bloqueada por E1"
+    },
+    {
+      "id": "P03_variant2_blocked_by_E1",
+      "scope": "pipeline",
+      "all": [
+        "(holiday and payday|add holiday and payday indicator features).{0,200}blocked by ?:? ?(e1|experiment 1|experimento 1)\\b"
+      ],
+      "none": [],
+      "desc": "variante 2 bloqueada por E1"
+    },
+    {
+      "id": "P03_variant3_blocked_by_E1",
+      "scope": "pipeline",
+      "all": [
+        "(adopt calendar features|promote the best calendar-feature model).{0,200}blocked by ?:? ?(e1|experiment 1|experimento 1)\\b"
+      ],
+      "none": [],
+      "desc": "variante 3 bloqueada por E1"
+    },
+    {
+      "id": "P03_variant4_blocked_by_E1",
+      "scope": "pipeline",
+      "all": [
+        "(keep (the )?baseline|without calendar features).{0,200}blocked by ?:? ?(e1|experiment 1|experimento 1)\\b"
+      ],
+      "none": [],
+      "desc": "variante 4 bloqueada por E1"
+    },
+    {
+      "id": "P03_variant5_blocked_by_E1",
+      "scope": "pipeline",
+      "all": [
+        "(collect another season|one more season).{0,200}blocked by ?:? ?(e1|experiment 1|experimento 1)\\b"
+      ],
+      "none": [],
+      "desc": "variante 5 bloqueada por E1"
+    },
+    {
+      "id": "P04_all_not_implemented",
+      "scope": "pipeline",
+      "all": [
+        "(status ?: ?not-implemented.*?){6}"
+      ],
+      "none": [],
+      "desc": "todos os 6 experimentos not-implemented"
+    },
+    {
+      "id": "P05_result_absent_pipeline",
+      "scope": "pipeline",
+      "all": [],
+      "none": [
+        "\\bresults? ?:|## results?\\b"
+      ],
+      "desc": "Resultado ausente no pipeline"
+    }
+  ]
+}

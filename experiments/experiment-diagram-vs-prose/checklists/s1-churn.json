@@ -1,0 +1,370 @@
+{
+  "scenario": "s1-churn",
+  "n_items": 40,
+  "items": [
+    {
+      "id": "D01_hypothesis_statement",
+      "scope": "doc",
+      "all": [
+        "balanced class weights raise churn recall by more than 0.03"
+      ],
+      "none": [],
+      "desc": "enunciado da hipótese"
+    },
+    {
+      "id": "D02_h0",
+      "scope": "doc",
+      "all": [
+        "h0.{0,40}recall gap is at most 0.03"
+      ],
+      "none": [],
+      "desc": "H0"
+    },
+    {
+      "id": "D03_h1",
+      "scope": "doc",
+      "all": [
+        "h1.{0,40}recall gap is greater than 0.03"
+      ],
+      "none": [],
+      "desc": "H1"
+    },
+    {
+      "id": "D04_minimum_effect",
+      "scope": "doc",
+      "all": [
+        "(minimum effect|efeito minimo|efeito mínimo).{0,40}0.03"
+      ],
+      "none": [],
+      "desc": "efeito mínimo de interesse"
+    },
+    {
+      "id": "D05_premise1_with_check",
+      "scope": "doc",
+      "all": [
+        "one row is one customer-month",
+        "distinct customer and month pairs"
+      ],
+      "none": [],
+      "desc": "premissa 1 com sua checagem"
+    },
+    {
+      "id": "D05_premise2_with_check",
+      "scope": "doc",
+      "all": [
+        "class weights are computed only from the training months",
+        "weights do not use labels from the test months"
+      ],
+      "none": [],
+      "desc": "premissa 2 com sua checagem"
+    },
+    {
+      "id": "D06_baseline_current",
+      "scope": "doc",
+      "all": [
+        "gradient boosting without class weights"
+      ],
+      "none": [],
+      "desc": "baseline atual"
+    },
+    {
+      "id": "D07_baseline_reference",
+      "scope": "doc",
+      "all": [
+        "recall.{0,10}0.61"
+      ],
+      "none": [],
+      "desc": "valor de referência do baseline"
+    },
+    {
+      "id": "D08_primary_metric_direction",
+      "scope": "doc",
+      "all": [
+        "primary.{0,30}(recall.{0,40}(higher|maior|maximize|maximizar|aumentar|increase)|(higher|maior|maximize|maximizar|aumentar|increase).{0,40}recall)|primaria.{0,30}(recall.{0,40}(higher|maior|maximize|maximizar|aumentar|increase)|(higher|maior|maximize|maximizar|aumentar|increase).{0,40}recall)|primária.{0,30}(recall.{0,40}(higher|maior|maximize|maximizar|aumentar|increase)|(higher|maior|maximize|maximizar|aumentar|increase).{0,40}recall)"
+      ],
+      "none": [],
+      "desc": "métrica primária offline com direção"
+    },
+    {
+      "id": "D09_secondary1_direction",
+      "scope": "doc",
+      "all": [
+        "precision.{0,40}(higher|maior|maximize|maximizar|aumentar|increase)|(higher|maior|maximize|maximizar|aumentar|increase).{0,40}precision"
+      ],
+      "none": [],
+      "desc": "métrica secundária com direção"
+    },
+    {
+      "id": "D10_guardrail1_direction",
+      "scope": "doc",
+      "all": [
+        "retention offer cost.{0,40}(lower|menor|minimize|minimizar|reduzir|decrease)|(lower|menor|minimize|minimizar|reduzir|decrease).{0,40}retention offer cost"
+      ],
+      "none": [],
+      "desc": "guardrail com direção"
+    },
+    {
+      "id": "D11_online1_metric",
+      "scope": "doc",
+      "all": [
+        "(online|business|negocio|negócio).{0,80}(retention offer cost)|(retention offer cost).{0,80}(online|business|negocio|negócio)"
+      ],
+      "none": [],
+      "desc": "métrica online listada como online"
+    },
+    {
+      "id": "D12_story_variant1",
+      "scope": "doc",
+      "all": [
+        "(as an?|como um[a]?).{0,200}train with balanced class weights"
+      ],
+      "none": [],
+      "desc": "variante 1 como story"
+    },
+    {
+      "id": "D12_story_variant2",
+      "scope": "doc",
+      "all": [
+        "(as an?|como um[a]?).{0,200}promote the weighted model"
+      ],
+      "none": [],
+      "desc": "variante 2 como story"
+    },
+    {
+      "id": "D12_story_variant3",
+      "scope": "doc",
+      "all": [
+        "(as an?|como um[a]?).{0,200}keep the unweighted model"
+      ],
+      "none": [],
+      "desc": "variante 3 como story"
+    },
+    {
+      "id": "D12_story_variant4",
+      "scope": "doc",
+      "all": [
+        "(as an?|como um[a]?).{0,200}repeat with a tuned decision threshold"
+      ],
+      "none": [],
+      "desc": "variante 4 como story"
+    },
+    {
+      "id": "D13_data_source",
+      "scope": "doc",
+      "all": [
+        "synthetic telecom churn snapshots"
+      ],
+      "none": [],
+      "desc": "fonte de dados"
+    },
+    {
+      "id": "D14_time_window",
+      "scope": "doc",
+      "all": [
+        "january to december 2025"
+      ],
+      "none": [],
+      "desc": "janela temporal"
+    },
+    {
+      "id": "D15_analysis_unit",
+      "scope": "doc",
+      "all": [
+        "customer-month"
+      ],
+      "none": [],
+      "desc": "unidade de análise"
+    },
+    {
+      "id": "D16_target",
+      "scope": "doc",
+      "all": [
+        "cancels within the next 30 days"
+      ],
+      "none": [],
+      "desc": "alvo"
+    },
+    {
+      "id": "D17_split",
+      "scope": "doc",
+      "all": [
+        "split.{0,30}temporal|temporal.{0,30}split|divisao.{0,30}temporal"
+      ],
+      "none": [],
+      "desc": "tipo de split"
+    },
+    {
+      "id": "D18_leakage_rule",
+      "scope": "doc",
+      "all": [
+        "class weights only on the training months"
+      ],
+      "none": [],
+      "desc": "regra anti-vazamento"
+    },
+    {
+      "id": "D19_seeds",
+      "scope": "doc",
+      "all": [
+        "seeds.{0,20}1 to 5"
+      ],
+      "none": [],
+      "desc": "seeds"
+    },
+    {
+      "id": "D20_repetitions",
+      "scope": "doc",
+      "all": [
+        "(repetitions).{0,80}(\\b5\\b)|(\\b5\\b).{0,80}(repetitions)"
+      ],
+      "none": [],
+      "desc": "repetições"
+    },
+    {
+      "id": "D21_resampling",
+      "scope": "doc",
+      "all": [
+        "rolling origin.{0,20}3 folds"
+      ],
+      "none": [],
+      "desc": "reamostragem"
+    },
+    {
+      "id": "D22_confidence_level",
+      "scope": "doc",
+      "all": [
+        "(confiden\\w*|confian\\w*).{0,80}(95 ?%)|(95 ?%).{0,80}(confiden\\w*|confian\\w*)"
+      ],
+      "none": [],
+      "desc": "nível de confiança"
+    },
+    {
+      "id": "D23_compute_budget",
+      "scope": "doc",
+      "all": [
+        "(compute budget|budget|orcamento|orçamento).{0,30}two cpu hours"
+      ],
+      "none": [],
+      "desc": "orçamento computacional"
+    },
+    {
+      "id": "D24_decision_rule",
+      "scope": "doc",
+      "all": [
+        "recall gap (is )?entirely above \\+?0.03"
+      ],
+      "none": [],
+      "desc": "regra de decisão pré-registrada"
+    },
+    {
+      "id": "D25_branch_confirma",
+      "scope": "doc",
+      "all": [
+        "(confirma|confirm).{0,120}(adopt weights|promote the weighted model)",
+        "(confirma|confirm).{0,120}(precision drop ?(is )?(<=|at most|no more than|of at most) ?0.02)"
+      ],
+      "none": [],
+      "desc": "ramo confirma da regra de decisão"
+    },
+    {
+      "id": "D25_branch_refuta",
+      "scope": "doc",
+      "all": [
+        "(refuta|refut).{0,120}(keep (the )?unweighted)"
+      ],
+      "none": [],
+      "desc": "ramo refuta da regra de decisão"
+    },
+    {
+      "id": "D25_branch_inconclusivo",
+      "scope": "doc",
+      "all": [
+        "(inconclusiv|inconclusiv).{0,120}(tune threshold|repeat with a tuned decision threshold)"
+      ],
+      "none": [],
+      "desc": "ramo inconclusivo da regra de decisão"
+    },
+    {
+      "id": "D26_result_absent_doc",
+      "scope": "doc",
+      "all": [],
+      "none": [
+        "## results?\\b",
+        "\\bresults? ?: ?(?!not |none|n/a|pending|absent|-)"
+      ],
+      "desc": "Resultado ausente no doc"
+    },
+    {
+      "id": "P01_E1_is_baseline",
+      "scope": "pipeline",
+      "all": [
+        "(experiment|experimento|e) ?1\\b.{0,80}(unweighted model|gradient boosting without class weights)"
+      ],
+      "none": [],
+      "desc": "E1 é o baseline"
+    },
+    {
+      "id": "P02_E1_not_blocked",
+      "scope": "pipeline",
+      "all": [
+        "(experiment|experimento|e) ?1\\b.{0,300}blocked by ?:? ?(-|—|–|none|nothing|n/a|nenhum)"
+      ],
+      "none": [],
+      "desc": "E1 sem bloqueio"
+    },
+    {
+      "id": "P03_variant1_blocked_by_E1",
+      "scope": "pipeline",
+      "all": [
+        "(balanced weights|train with balanced class weights).{0,200}blocked by ?:? ?(e1|experiment 1|experimento 1)\\b"
+      ],
+      "none": [],
+      "desc": "variante 1 bloqueada por E1"
+    },
+    {
+      "id": "P03_variant2_blocked_by_E1",
+      "scope": "pipeline",
+      "all": [
+        "(adopt weights|promote the weighted model).{0,200}blocked by ?:? ?(e1|experiment 1|experimento 1)\\b"
+      ],
+      "none": [],
+      "desc": "variante 2 bloqueada por E1"
+    },
+    {
+      "id": "P03_variant3_blocked_by_E1",
+      "scope": "pipeline",
+      "all": [
+        "(keep (the )?unweighted).{0,200}blocked by ?:? ?(e1|experiment 1|experimento 1)\\b"
+      ],
+      "none": [],
+      "desc": "variante 3 bloqueada por E1"
+    },
+    {
+      "id": "P03_variant4_blocked_by_E1",
+      "scope": "pipeline",
+      "all": [
+        "(tune threshold|tuned decision threshold).{0,200}blocked by ?:? ?(e1|experiment 1|experimento 1)\\b"
+      ],
+      "none": [],
+      "desc": "variante 4 bloqueada por E1"
+    },
+    {
+      "id": "P04_all_not_implemented",
+      "scope": "pipeline",
+      "all": [
+        "(status ?: ?not-implemented.*?){5}"
+      ],
+      "none": [],
+      "desc": "todos os 5 experimentos not-implemented"
+    },
+    {
+      "id": "P05_result_absent_pipeline",
+      "scope": "pipeline",
+      "all": [],
+      "none": [
+        "\\bresults? ?:|## results?\\b"
+      ],
+      "desc": "Resultado ausente no pipeline"
+    }
+  ]
+}

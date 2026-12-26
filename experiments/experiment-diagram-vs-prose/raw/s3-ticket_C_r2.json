@@ -1,0 +1,250 @@
+{
+  "scenario": "s3-ticket",
+  "condition": "C",
+  "rep": 2,
+  "order": 9,
+  "run_id": "s3-ticket_C_r2",
+  "attempt": "s3-ticket_C_r2",
+  "model": "claude-opus-5-6",
+  "worker": 1,
+  "prior_attempts": [],
+  "started_at": "2026-12-26T22:32:30.885295+00:00",
+  "status": "done",
+  "agent_rounds": [
+    {
+      "round": 0,
+      "timestamp": "2026-12-26T22:33:13.088044+00:00",
+      "hit_timeout": false,
+      "returncode": 0,
+      "payload": {
+        "duration_api_ms": 40740,
+        "stop_reason": "end_turn",
+        "session_id": "077d1bfe-1837-4bef-8052-a34273f24dbb",
+        "total_cost_usd": 0.232589,
+        "usage": {
+          "input_tokens": 8,
+          "cache_creation_input_tokens": 15088,
+          "cache_read_input_tokens": 78165,
+          "output_tokens": 4811,
+          "output_tokens_details": {
+            "thinking_tokens": 1387
+          },
+          "server_tool_use": {
+            "web_search_requests": 0,
+            "web_fetch_requests": 0
+          },
+          "service_tier": "standard",
+          "cache_creation": {
+            "ephemeral_1h_input_tokens": 15088,
+            "ephemeral_5m_input_tokens": 0
+          },
+          "inference_geo": "global",
+          "iterations": [
+            {
+              "input_tokens": 2,
+              "output_tokens": 635,
+              "cache_read_input_tokens": 24283,
+              "cache_creation_input_tokens": 2589,
+              "cache_creation": {
+                "ephemeral_5m_input_tokens": 0,
+                "ephemeral_1h_input_tokens": 2589
+              },
+              "type": "message"
+            }
+          ],
+          "speed": "standard",
+          "fallback_credit": null
+        },
+        "modelUsage": {
+          "claude-opus-5-6": {
+            "inputTokens": 8,
+            "outputTokens": 4811,
+            "cacheReadInputTokens": 78165,
+            "cacheCreationInputTokens": 15088,
+            "webSearchRequests": 0,
+            "costUSD": 0.232589,
+            "contextWindow": 1000000,
+            "maxOutputTokens": 128000,
+            "thinkingTokens": 1387,
+            "cacheCreationEphemeral5mInputTokens": 0,
+            "cacheCreationEphemeral1hInputTokens": 15088,
+            "canonicalModel": "claude-opus-5-6",
+            "provider": "firstParty",
+            "costBasis": "list"
+          }
+        },
+        "permission_denials": [],
+        "terminal_reason": "completed",
+        "fast_mode_state": "off",
+        "fast_mode_disabled_reason": "sdk_opt_in_required",
+        "subagent_stats": {
+          "spawned": 0,
+          "requested": {
+            "background": 0,
+            "foreground": 0,
+            "unset": 0
+          },
+          "started_in_background": 0,
+          "max_depth": 0,
+          "spawned_by_subagents": 0,
+          "completed": 0,
+          "failed": 0,
+          "killed": {
+            "parent": 0,
+            "user": 0,
+            "system": 0
+          },
+          "refused": {
+            "depth_limit": 0,
+            "concurrency_limit": 0,
+            "budget": 0
+          },
+          "by_type": {}
+        },
+        "safety_stops": 0,
+        "is_error": false,
+        "num_turns": 4,
+        "subtype": "success",
+        "api_error_status": null,
+        "result": "I wrote both files, using the skills' own templates that I found on this machine. The experiment is recorded as not run, and all pipeline items are `not-implemented`.\n\n- **Experiment doc:** `docs/experiments-doc/experiment.md`\n- **Pipeline:** `docs/experiments-pipeline/experiment.md`\n\n**Where I departed from your spec**\n- **Dependencies:** your spec has E3, E4 and E5 blocked only by E1. Your decision rule picks one of them based on E2's result, so I made them blocked by E1 and E2. I also moved them to a new Phase 2, marked as alternatives.\n- **Stories 2–4:** these repeated \"improves macro F1 ≥ 0.02 vs baseline\", which can't apply to keeping the baseline itself. I reworded them as follow-ups to a confirmed, refuted or inconclusive result.\n- **Threshold in story 1:** I changed \"≥ 0.02\" to \"more than 0.02\" to match your H1.\n- **Smaller edits:** I put the Portuguese labels into English and filled the empty Implementation Decisions section from facts elsewhere in the spec. I also added accuracy and latency checks to the pipeline.\n\n**Questions to settle before the run**\n\nYour spec doesn't answer these, so I listed them under \"Open decisions\" in the doc:\n1. What separates a refuted result from an inconclusive one? Only the confirmation criterion is defined.\n2. What happens if the macro F1 gap is confirmed but p95 latency is above 150 ms?\n3. How is the 95% interval computed across folds and repetitions?\n4. What do the seeds change? If the fold assignment is deterministic, all 10 repetitions use the same folds.\n5. Which embedding model will you use, and which classifier goes on top of it?\n\nThe first two matter most, because the decision rule is pre-registered and can't fairly be changed once you've seen results.",
+        "ttft_ms": 13398,
+        "type": "result",
+        "duration_ms": 41651,
+        "uuid": "92b3267f-cede-46bc-b9c9-abc9827d77b3",
+        "ttft_stream_ms": 1722,
+        "time_to_request_ms": 62,
+        "first_content_frame_ms": 1722,
+        "queued_turn_count": 0,
+        "result_index": 0
+      },
+      "stderr_tail": "",
+      "stdout_tail": ""
+    }
+  ],
+  "responder_rounds": [
+    {
+      "round": 0,
+      "timestamp": "2026-12-26T22:33:15.527566+00:00",
+      "decision": {
+        "needs_answer": false,
+        "question_count": 0,
+        "answer": ""
+      },
+      "payload": {
+        "duration_api_ms": 1839,
+        "stop_reason": "end_turn",
+        "session_id": "51e0fc5e-0942-4dc1-8565-872e99fa7a8d",
+        "total_cost_usd": 0.07623279999999999,
+        "usage": {
+          "input_tokens": 2,
+          "cache_creation_input_tokens": 9026,
+          "cache_read_input_tokens": 11784,
+          "output_tokens": 83,
+          "output_tokens_details": {
+            "thinking_tokens": 56
+          },
+          "server_tool_use": {
+            "web_search_requests": 0,
+            "web_fetch_requests": 0
+          },
+          "service_tier": "standard",
+          "cache_creation": {
+            "ephemeral_1h_input_tokens": 9026,
+            "ephemeral_5m_input_tokens": 0
+          },
+          "inference_geo": "global",
+          "iterations": [
+            {
+              "input_tokens": 2,
+              "output_tokens": 83,
+              "cache_read_input_tokens": 11784,
+              "cache_creation_input_tokens": 9026,
+              "cache_creation": {
+                "ephemeral_5m_input_tokens": 0,
+                "ephemeral_1h_input_tokens": 9026
+              },
+              "type": "message"
+            }
+          ],
+          "speed": "standard",
+          "fallback_credit": null
+        },
+        "modelUsage": {
+          "claude-opus-5-6": {
+            "inputTokens": 2,
+            "outputTokens": 83,
+            "cacheReadInputTokens": 11784,
+            "cacheCreationInputTokens": 9026,
+            "webSearchRequests": 0,
+            "costUSD": 0.07623279999999999,
+            "contextWindow": 1000000,
+            "maxOutputTokens": 128000,
+            "thinkingTokens": 56,
+            "cacheCreationEphemeral5mInputTokens": 0,
+            "cacheCreationEphemeral1hInputTokens": 9026,
+            "canonicalModel": "claude-opus-5-6",
+            "provider": "firstParty",
+            "costBasis": "list"
+          }
+        },
+        "permission_denials": [],
+        "terminal_reason": "completed",
+        "fast_mode_state": "off",
+        "fast_mode_disabled_reason": "sdk_opt_in_required",
+        "subagent_stats": {
+          "spawned": 0,
+          "requested": {
+            "background": 0,
+            "foreground": 0,
+            "unset": 0
+          },
+          "started_in_background": 0,
+          "max_depth": 0,
+          "spawned_by_subagents": 0,
+          "completed": 0,
+          "failed": 0,
+          "killed": {
+            "parent": 0,
+            "user": 0,
+            "system": 0
+          },
+          "refused": {
+            "depth_limit": 0,
+            "concurrency_limit": 0,
+            "budget": 0
+          },
+          "by_type": {}
+        },
+        "safety_stops": 0,
+        "is_error": false,
+        "num_turns": 1,
+        "subtype": "success",
+        "api_error_status": null,
+        "result": "{\"needs_answer\": false, \"question_count\": 0, \"answer\": \"\"}",
+        "ttft_ms": 1878,
+        "type": "result",
+        "duration_ms": 1892,
+        "uuid": "413f1df8-3bc5-4d29-8551-ddf305812ddd",
+        "ttft_stream_ms": 1179,
+        "time_to_request_ms": 52,
+        "first_content_frame_ms": 1179,
+        "queued_turn_count": 0,
+        "result_index": 0
+      }
+    }
+  ],
+  "questions_count": 0,
+  "resume_rounds": 0,
+  "session_id": "077d1bfe-1837-4bef-8052-a34273f24dbb",
+  "is_error": false,
+  "hit_timeout": false,
+  "hit_max_turns": false,
+  "wall_s": 44.642,
+  "finished_at": "2026-12-26T22:33:15.528959+00:00",
+  "files": {
+    "docs/experiments-doc/experiment.md": "# Sentence embeddings for ticket routing\n\n**Objective:** See whether replacing bag-of-words features with sentence embeddings raises macro F1 of support ticket routing.\n\n**Status:** Not run yet.\n\n## Hypothesis\n\nSentence embeddings raise macro F1 by more than 0.02 over the bag-of-words baseline.\n\n- **H0:** The macro F1 gap is at most 0.02.\n- **H1:** The macro F1 gap is greater than 0.02.\n- **Minimum effect of interest:** 0.02 macro F1\n\nThe gap is the macro F1 of the embedding model minus that of the baseline.\n\n## Premises\n\n- One row is one ticket.\n  - Check: count distinct ticket ids.\n- Tickets from the same customer stay in the same fold.\n  - Check: no customer id appears in both train and test of a fold.\n\n## Baseline & Current State\n\n- **Model:** logistic regression on TF-IDF bag-of-words\n- **Reference:** macro F1 0.74\n\n## Success Metrics & Goals\n\n### Offline Metrics\n\n| Role | Metric | Better |\n|---|---|---|\n| Primary | macro F1 | higher |\n| Secondary | accuracy | higher |\n| Guardrail | p95 inference latency | lower |\n\n### Online/Business Metrics\n\n- p95 inference latency (lower is better)\n\n## Experiment Stories\n\n1. As a Data Scientist, I want to test replacing TF-IDF with frozen sentence embeddings against the baseline, so that I can see if it raises macro F1 by more than 0.02.\n\nStories 2 to 4 are the follow-ups to story 1. The decision rule selects one of them.\n\n2. As a Data Scientist, I want to promote the embedding model if the hypothesis is confirmed, so that ticket routing gains the macro F1 improvement.\n3. As a Data Scientist, I want to keep the TF-IDF model if the hypothesis is refuted, so that routing changes only for a gain above the 0.02 minimum effect.\n4. As a Data Scientist, I want to repeat the comparison with more labeled tickets if the result is inconclusive, so that I can see if the macro F1 gap is greater than 0.02.\n\n## Data Sources & Target Definition\n\n- **Source:** Synthetic support ticket archive\n- **Time window:** March to August 2026\n- **Analysis unit:** ticket\n- **Target:** routing queue, 12 classes\n\n## Validation Strategy\n\n- **Split:** group\n- **Resampling:** GroupKFold by customer, 5 folds\n- **Repetitions:** 10\n- **Seeds:** 100 to 109\n- **Confidence level:** 95%\n- **Leakage rules:**\n  - Group folds by customer id.\n  - Fit the vectorizer only on training folds.\n\n### Decision rule (pre-registered)\n\nCriterion: macro F1 gap entirely above +0.02, at the 95% confidence level.\n\n| Outcome | Decision | Action |\n|---|---|---|\n| Confirmed | Adopt embeddings | Promote the embedding model (p95 latency ≤ 150 ms) |\n| Refuted | Keep bag of words | Keep the TF-IDF model |\n| Inconclusive | Label more tickets | Repeat with more labeled tickets |\n\n## Implementation Decisions\n\n- The baseline is logistic regression on TF-IDF bag-of-words.\n- The variant replaces the TF-IDF features with sentence embeddings.\n- The embeddings are frozen.\n\n## Risks, Constraints & Caveats\n\n- **Compute budget:** six CPU hours\n- **Latency:** promotion requires p95 inference latency ≤ 150 ms.\n\n## Further Notes\n\n### Open decisions\n\nThe specification does not settle these points. Settle them before the run, because the decision rule is pre-registered.\n\n- **Refuted vs. inconclusive:** only the confirmation criterion is defined. What result counts as refuted, and what counts as inconclusive?\n- **Latency failure:** what happens if the macro F1 gap is confirmed but p95 latency is above 150 ms?\n- **Interval method:** how is the 95% interval for the gap computed across folds and repetitions?\n- **Use of seeds:** what does the seed change in each repetition? If fold assignment is deterministic, the 10 repetitions reuse the same folds.\n- **Embedding model:** which sentence embedding model is used, and which classifier is trained on its embeddings?\n",
+    "docs/experiments-pipeline/experiment.md": "# Pipeline: Sentence embeddings for ticket routing\n\nExperiment doc: [experiment.md](../experiments-doc/experiment.md)\n\n### Experiment Stage 1\n\nSee whether replacing bag-of-words features with sentence embeddings raises macro F1 of support ticket routing.\n\n#### Phase 1\n\nBaseline and variant.\n\n#### Experiment 1\n\n**title**: Bag of words  \n**Goals**: Run the baseline, logistic regression on TF-IDF bag-of-words. Check macro F1 (reference 0.74), accuracy and p95 inference latency.  \n**Status**: not-implemented  \n**Blocked by**: —\n\n#### Experiment 2\n\n**title**: Sentence embeddings  \n**Goals**: Replace TF-IDF with frozen sentence embeddings. Check whether the macro F1 gap over E1 is entirely above +0.02. Also check accuracy and p95 inference latency.  \n**Status**: not-implemented  \n**Blocked by**: E1\n\n#### Phase 2\n\nFollow-up chosen by the pre-registered decision rule. Only one of E3, E4 and E5 runs, depending on the result of E2.\n\n#### Experiment 3\n\n**title**: Adopt embeddings  \n**Goals**: If E2 confirms the hypothesis, promote the embedding model. Check macro F1 and p95 inference latency ≤ 150 ms.  \n**Status**: not-implemented  \n**Blocked by**: E1, E2 (confirmed)\n\n#### Experiment 4\n\n**title**: Keep bag of words  \n**Goals**: If E2 refutes the hypothesis, keep the TF-IDF model. Check macro F1.  \n**Status**: not-implemented  \n**Blocked by**: E1, E2 (refuted)\n\n#### Experiment 5\n\n**title**: Label more tickets  \n**Goals**: If E2 is inconclusive, repeat with more labeled tickets. Check macro F1.  \n**Status**: not-implemented  \n**Blocked by**: E1, E2 (inconclusive)\n"
+  },
+  "doc_path": "docs/experiments-doc/experiment.md",
+  "pipeline_path": "docs/experiments-pipeline/experiment.md"
+}

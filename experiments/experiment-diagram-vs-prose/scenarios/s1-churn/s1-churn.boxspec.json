@@ -1,0 +1,35 @@
+{
+  "formatVersion": 1,
+  "name": "Class weights for churn",
+  "diagramKind": "experiment",
+  "objective": "See whether training the churn model with balanced class weights raises recall over the same model trained without weights.",
+  "elements": [
+    { "id": "h", "type": "hypothesis", "name": "Class weights raise recall",
+      "statement": "Balanced class weights raise churn recall by more than 0.03 over the unweighted baseline.",
+      "h0": "The recall gap is at most 0.03.",
+      "h1": "The recall gap is greater than 0.03.",
+      "minimumEffect": "0.03 recall" },
+    { "id": "p", "type": "premises", "name": "Premises", "premises": [
+      { "assumption": "One row is one customer-month.", "check": "Count distinct customer and month pairs." },
+      { "assumption": "Class weights are computed only from the training months.", "check": "Weights do not use labels from the test months." } ] },
+    { "id": "d", "type": "data", "name": "Churn snapshots", "source": "Synthetic telecom churn snapshots",
+      "timeWindow": "January to December 2025", "analysisUnit": "customer-month", "target": "customer cancels within the next 30 days",
+      "split": "temporal", "leakageRules": "Compute class weights only on the training months." },
+    { "id": "b", "type": "baseline", "name": "Unweighted model", "current": "gradient boosting without class weights", "reference": "recall 0.61" },
+    { "id": "v", "type": "variant", "name": "Balanced weights", "change": "train with balanced class weights" },
+    { "id": "m", "type": "metric", "name": "Metrics", "primary": "recall", "primaryDirection": "higher",
+      "secondary": [{ "name": "precision", "direction": "higher" }],
+      "guardrails": [{ "name": "retention offer cost", "direction": "lower", "online": true }] },
+    { "id": "pr", "type": "protocol", "name": "Protocol", "seeds": "1 to 5", "repetitions": "5",
+      "resampling": "rolling origin, 3 folds", "confidenceLevel": "95%", "computeBudget": "two CPU hours" },
+    { "id": "c", "type": "decisionCriterion", "name": "Decision criterion", "rule": "Recall gap entirely above +0.03" },
+    { "id": "ship", "type": "variant", "name": "Adopt weights", "change": "promote the weighted model" },
+    { "id": "keep", "type": "variant", "name": "Keep unweighted", "change": "keep the unweighted model" },
+    { "id": "more", "type": "variant", "name": "Tune threshold", "change": "repeat with a tuned decision threshold" }
+  ],
+  "relations": [
+    { "id": "yes", "from": "c", "to": "ship", "verdict": "confirma", "condition": "precision drop ≤ 0.02" },
+    { "id": "no", "from": "c", "to": "keep", "verdict": "refuta" },
+    { "id": "maybe", "from": "c", "to": "more", "verdict": "inconclusivo" }
+  ]
+}
