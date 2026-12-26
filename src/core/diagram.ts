@@ -259,6 +259,44 @@ const sharedQueue = object({ ...queue.shape, ...inProject, ...owner }).meta({
   description: "A queue that does not belong to a single system.",
 });
 
+const dataset = object({
+  ...elementBase,
+  type: z.literal("dataset"),
+  ...inProject,
+  ...owner,
+  schema: z.array(field).optional().describe("The fields of the dataset or feature store."),
+  updateFrequency: orNotApplicable(line).describe("How often it is refreshed. Not applicable for a static dataset."),
+  pii: z.boolean().optional().describe("Whether it holds personal data. True or false; never not applicable."),
+}).meta({
+  id: "dataset",
+  description: "A dataset or feature store shared across systems, with its schema, refresh, owner and whether it holds PII.",
+});
+
+const modelRegistry = object({
+  ...elementBase,
+  type: z.literal("modelRegistry"),
+  ...inProject,
+  ...owner,
+  stages: z.array(line).optional().describe('The stages a version goes through, such as "staging".'),
+  promotionRule: line.optional().describe("How a version reaches production."),
+}).meta({
+  id: "modelRegistry",
+  description: "Where model versions are stored, with the stages and the promotion rule.",
+});
+
+const vectorStore = object({
+  ...elementBase,
+  type: z.literal("vectorStore"),
+  ...inProject,
+  ...owner,
+  embedding: line.optional().describe("The embedding model or method."),
+  chunking: line.optional().describe("How documents are split before they are stored."),
+  topK: line.optional().describe("How many neighbours a search returns."),
+}).meta({
+  id: "vectorStore",
+  description: "A vector store shared across systems, with embedding, chunking and top-k.",
+});
+
 const relation = object({
   id,
   from: line.describe("Id of the system, item or shared resource where it starts. From a queue, it means consuming."),
@@ -342,7 +380,7 @@ export const diagramSchema = object({
   ...annotations,
   projects: z.array(project).optional(),
   elements: z
-    .array(oneOf([system, sharedDatabase, sharedQueue]))
+    .array(oneOf([system, sharedDatabase, sharedQueue, dataset, modelRegistry, vectorStore]))
     .describe("Systems and shared resources. Everything else goes in the items of a system."),
   relations: z.array(relation).optional(),
   shapes: z.array(shape).optional(),
@@ -393,7 +431,15 @@ export type Monitoring = z.infer<typeof monitoring>;
 export type MonitoringMeasure = (typeof MONITORING_MEASURES)[number];
 export type Llm = z.infer<typeof llm>;
 export type Prompt = z.infer<typeof prompt>;
-export type SharedResource = z.infer<typeof sharedDatabase> | z.infer<typeof sharedQueue>;
+export type Dataset = z.infer<typeof dataset>;
+export type ModelRegistry = z.infer<typeof modelRegistry>;
+export type VectorStore = z.infer<typeof vectorStore>;
+export type SharedResource =
+  | z.infer<typeof sharedDatabase>
+  | z.infer<typeof sharedQueue>
+  | Dataset
+  | ModelRegistry
+  | VectorStore;
 export type Relation = z.infer<typeof relation>;
 export type GenericShape = z.infer<typeof shape>;
 export type Flow = z.infer<typeof flow>;

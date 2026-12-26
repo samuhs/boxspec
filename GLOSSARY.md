@@ -66,8 +66,20 @@ _Avoid_: Relation, fluxograma, seta, transição
 A situação de uma parte do desenho em relação ao trabalho pedido: **build** (construir), **change** (alterar) ou **existing** (já existe). Um item herda o status do seu system, salvo indicação contrária.
 
 **Shared resource**:
-Um banco ou fila que não pertence a um único system.
+Um banco, uma fila, um dataset / feature store, um registro de modelos ou um vector store que não pertence a um único system.
 _Avoid_: Banco externo
+
+**Dataset**:
+Um dataset ou feature store compartilhado. Diz o esquema, a frequência de atualização, o owner e se há PII. No arquivo, o `type` é `dataset`.
+_Avoid_: database genérico, dois tipos separados para dataset e feature store
+
+**Model registry**:
+Onde as versões do modelo ficam guardadas. Diz os estágios e a regra de promoção. No arquivo, o `type` é `modelRegistry`.
+_Avoid_: database genérico
+
+**Vector store**:
+Um vector store compartilhado. Diz o embedding, o chunking e o top-k. No arquivo, o `type` é `vectorStore`.
+_Avoid_: database genérico
 
 **Owner**:
 O system responsável por criar e alterar um shared resource.

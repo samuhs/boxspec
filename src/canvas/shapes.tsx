@@ -7,7 +7,10 @@ type KnownKind = (typeof BOX_KINDS)[number];
 /** Everything that has a drawing of its own. A system is drawn as its kind, if boxspec knows it. */
 export type ShapeId =
   | KnownKind
-  | Exclude<(System | SharedResource | Item)["type"], "model" | "training" | "evaluation" | "monitoring" | "llm" | "prompt">
+  | Exclude<
+      (System | SharedResource | Item)["type"],
+      "model" | "training" | "evaluation" | "monitoring" | "llm" | "prompt" | "dataset" | "modelRegistry" | "vectorStore"
+    >
   | GenericShape["shape"]
   | "project";
 
@@ -19,7 +22,10 @@ export function shapeOf(element: System | SharedResource | Item): ShapeId {
     element.type === "evaluation" ||
     element.type === "monitoring" ||
     element.type === "llm" ||
-    element.type === "prompt"
+    element.type === "prompt" ||
+    element.type === "dataset" ||
+    element.type === "modelRegistry" ||
+    element.type === "vectorStore"
   ) {
     return "component";
   }

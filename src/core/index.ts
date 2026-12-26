@@ -37,6 +37,7 @@ export {
   endsIn,
   flowEndName,
   isContract,
+  isDirectlyUsed,
   isShape,
   isSystem,
   itemStatus,

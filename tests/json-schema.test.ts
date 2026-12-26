@@ -59,6 +59,10 @@ describe("the JSON Schema and validate accept", () => {
     ["an llm inside a system", withItem({ type: "llm", model: "gpt-4.1", parameters: "temperature 0.2" })],
     ['"not applicable" in parameters of an llm', withItem({ type: "llm", parameters: notApplicable })],
     ["a prompt inside a system", withItem({ type: "prompt", version: "3" })],
+    ["a dataset as a shared resource", withElements({ id: "ds", type: "dataset", name: "offers", schema: [{ name: "id" }], updateFrequency: "hourly", pii: false })],
+    ['"not applicable" in update frequency of a dataset', withElements({ id: "ds", type: "dataset", name: "offers", updateFrequency: notApplicable })],
+    ["a model registry as a shared resource", withElements({ id: "reg", type: "modelRegistry", name: "models", stages: ["staging"], promotionRule: "holdout" })],
+    ["a vector store as a shared resource", withElements({ id: "vs", type: "vectorStore", name: "explanations", embedding: "e5", chunking: "512", topK: "8" })],
   ])("%s", (_, diagram) => {
     expect(verdicts(diagram)).toEqual({ validate: true, schema: true });
   });
@@ -84,6 +88,9 @@ describe("the JSON Schema and validate reject", () => {
     ["an unknown monitoring measure", withItem({ type: "monitoring", measures: "latency" })],
     ['"not applicable" in the model of an llm', withItem({ type: "llm", model: notApplicable })],
     ['"not applicable" in the version of a prompt', withItem({ type: "prompt", version: notApplicable })],
+    ["a dataset inside a system", withItem({ type: "dataset" })],
+    ["an unknown field in a dataset", withElements({ id: "ds", type: "dataset", name: "offers", framework: "feast" })],
+    ['"not applicable" in pii of a dataset', withElements({ id: "ds", type: "dataset", name: "offers", pii: notApplicable })],
     ["an unknown status", withSystem({ status: "done" })],
     ["a missing name", withElements({ id: "s", type: "system" })],
     ["a kind in an endpoint", withItem({ type: "endpoint", kind: "api" })],
@@ -111,6 +118,7 @@ describe("only validate rejects", () => {
     ["a relation to an unknown id", withRelation({ to: "c" })],
     ["scenarios inside one system", withRelation({ to: "a", scenarios: ["caso: resultado"] })],
     ["an unknown owner", withElements({ id: "q", type: "queue", name: "q", owner: "s" })],
+    ["an unknown owner of a model registry", withElements({ id: "reg", type: "modelRegistry", name: "models", owner: "s" })],
     ["work inside an existing system", withSystem({ status: "existing", items: [{ id: "c", type: "component", name: "C", status: "build" }] })],
     ["a system name without letters or digits", withSystem({ name: "???" })],
   ])("%s", (_, diagram) => {

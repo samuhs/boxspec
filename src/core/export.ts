@@ -5,16 +5,19 @@ import {
   type Annotations,
   type Component,
   type Database,
+  type Dataset,
   type Diagram,
   type Endpoint,
   type Field,
   type Evaluation,
   type Llm,
   type Model,
+  type ModelRegistry,
   type Monitoring,
   type Prompt,
   type Queue,
   type Training,
+  type VectorStore,
   type Requirement,
   type SharedResource,
   type Status,
@@ -31,7 +34,7 @@ import {
   elementStatus,
   endName,
   isContract,
-  isDatabaseOrQueue,
+  isDirectlyUsed,
   isResponsible,
   isSystem,
   itemStatus,
@@ -151,7 +154,7 @@ export function renderContract(
     ...renderNotApplicable({ protocol, "destination endpoint": endpoint, "failure behavior": onFailure }),
     ...renderAnnotations(relation.details),
     // Who consumes from a queue needs its topics as much as who publishes to it.
-    ...(source && isDatabaseOrQueue(source) ? [...itemFacts(source), ...renderAnnotations(source)] : []),
+    ...(source && isDirectlyUsed(source) ? [...itemFacts(source), ...renderAnnotations(source)] : []),
     ...(target?.type === "tool" ? renderUsers([sourceName(relation)]) : []),
     ...(target ? itemFacts(target) : []),
     ...renderRequirements(requirementsFor(relation.to)).map((line) => `- ${line}`),
@@ -194,11 +197,11 @@ function renderUsers(names: string[]): string[] {
 }
 
 /** Who uses a tool, a database or a queue. Whoever consumes from a queue is where a relation from it arrives. */
-function usersOf(item: Item, relations: ResolvedRelation[]): string[] {
-  if (item.type !== "tool" && !isDatabaseOrQueue(item)) return [];
+function usersOf(item: Item | SharedResource, relations: ResolvedRelation[]): string[] {
+  if (item.type !== "tool" && !isDirectlyUsed(item)) return [];
   return relations.flatMap((relation) => {
     if (partAt(relation.to) === item) return [sourceName(relation)];
-    return isDatabaseOrQueue(item) && partAt(relation.from) === item ? [targetName(relation)] : [];
+    return isDirectlyUsed(item) && partAt(relation.from) === item ? [targetName(relation)] : [];
   });
 }
 
@@ -359,7 +362,7 @@ function sharedResourceSummary(resource: SharedResource, diagram: Diagram): stri
   ]);
 }
 
-function itemDetails(item: Item, relations: ResolvedRelation[]): string[] {
+function itemDetails(item: Item | SharedResource, relations: ResolvedRelation[]): string[] {
   const isUndecided = protocolConflicts(item, relations).length > 0;
   return [
     ...(item.type === "endpoint"
@@ -374,7 +377,7 @@ function itemDetails(item: Item, relations: ResolvedRelation[]): string[] {
 }
 
 /** Everything but what depends on where it is shown: the protocol and the requirements. */
-function itemFacts(item: Item): string[] {
+function itemFacts(item: Item | SharedResource): string[] {
   switch (item.type) {
     case "endpoint":
       return endpointFacts(item);
@@ -398,6 +401,12 @@ function itemFacts(item: Item): string[] {
       return databaseFacts(item);
     case "queue":
       return queueFacts(item);
+    case "dataset":
+      return datasetFacts(item);
+    case "modelRegistry":
+      return modelRegistryFacts(item);
+    case "vectorStore":
+      return vectorStoreFacts(item);
   }
 }
 
@@ -490,6 +499,33 @@ function databaseFacts({ technology, entities }: Database): string[] {
     ...(valueOf(technology) ? [`- Technology: ${valueOf(technology)}`] : []),
     ...(entities?.length ? [`- Entities: ${entities.join("; ")}`] : []),
     ...renderNotApplicable({ technology }),
+  ];
+}
+
+function datasetFacts({ schema, updateFrequency, pii }: Dataset): string[] {
+  return [
+    "- Type: dataset",
+    ...renderFields("Schema", schema),
+    ...(valueOf(updateFrequency) ? [`- Update frequency: ${valueOf(updateFrequency)}`] : []),
+    ...(pii === undefined ? [] : [`- PII: ${pii ? "yes" : "no"}`]),
+    ...renderNotApplicable({ "update frequency": updateFrequency }),
+  ];
+}
+
+function modelRegistryFacts({ stages, promotionRule }: ModelRegistry): string[] {
+  return [
+    "- Type: modelRegistry",
+    ...(stages?.length ? [`- Stages: ${stages.join("; ")}`] : []),
+    ...(promotionRule ? [`- Promotion rule: ${promotionRule}`] : []),
+  ];
+}
+
+function vectorStoreFacts({ embedding, chunking, topK }: VectorStore): string[] {
+  return [
+    "- Type: vectorStore",
+    ...(embedding ? [`- Embedding: ${embedding}`] : []),
+    ...(chunking ? [`- Chunking: ${chunking}`] : []),
+    ...(topK ? [`- Top k: ${topK}`] : []),
   ];
 }
 
