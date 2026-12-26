@@ -1,0 +1,37 @@
+run_id,flow,input,rep,order,status,attempt_name,n_prior_attempts,first_pass_passed,questions_count,responder_resume_rounds,hit_max_turns,first_pass_tokens_excl_cache_read,first_pass_cache_read,responder_tokens_excl_cache_read,first_pass_wall_s,needed_correction,correction_rounds,final_passed,reached_100,censored,correction_tokens_excl_cache_read,correction_cache_read,correction_wall_s,gap_first_score_to_corr_s,session_changed,round_trace,total_tokens_excl_cache_read,total_cache_read,total_tokens_incl_cache_read,total_wall_s,rounds_censored_as_6,first_corr_call_cache_read,first_corr_call_cache_creation,cold_by_exp3_posthoc_rule
+exp4_aihero_C2_r1,aihero,C2,1,1,done,exp4_aihero_C2_r1,0,15,0,0,False,53790,103500,0,168.1,False,0,15,True,False,0,0,0,,False,15,53790,103500,157290,168.1,0,,,
+exp4_pstack_B_r3,pstack,B,3,2,done,exp4_pstack_B_r3,0,15,0,0,False,154072,520507,10587,287.8,False,0,15,True,False,0,0,0,,False,15,154072,520507,674579,287.8,0,,,
+exp4_pstack_B_r1,pstack,B,1,3,done,exp4_pstack_B_r1,0,15,0,0,False,159663,611578,10215,425.3,False,0,15,True,False,0,0,0,,False,15,159663,611578,771241,425.3,0,,,
+exp4_aihero_B_r3,aihero,B,3,4,done,exp4_aihero_B_r3,0,15,0,0,False,55744,70656,10277,141.8,False,0,15,True,False,0,0,0,,False,15,55744,70656,126400,141.8,0,,,
+exp4_pstack_C_r3,pstack,C,3,5,done,exp4_pstack_C_r3,0,15,0,0,False,150161,619975,11299,343.9,False,0,15,True,False,0,0,0,,False,15,150161,619975,770136,343.9,0,,,
+exp4_pstack_C2_r3,pstack,C2,3,6,done,exp4_pstack_C2_r3,0,15,0,0,False,170512,561656,10390,517.6,False,0,15,True,False,0,0,0,,False,15,170512,561656,732168,517.6,0,,,
+exp4_superpowers_B_r2,superpowers,B,2,7,done,exp4_superpowers_B_r2,0,15,0,0,False,86503,512476,10077,224.7,False,0,15,True,False,0,0,0,,False,15,86503,512476,598979,224.7,0,,,
+exp4_aihero_C2_r3,aihero,C2,3,8,done,exp4_aihero_C2_r3,0,15,0,0,False,65393,101403,0,182.2,False,0,15,True,False,0,0,0,,False,15,65393,101403,166796,182.2,0,,,
+exp4_superpowers_C2_r1,superpowers,C2,1,9,done,exp4_superpowers_C2_r1,0,15,0,0,False,69303,300242,0,227.3,False,0,15,True,False,0,0,0,,False,15,69303,300242,369545,227.3,0,,,
+exp4_superpowers_C2_r3,superpowers,C2,3,10,done,exp4_superpowers_C2_r3,0,15,0,0,False,68244,165076,0,199.2,False,0,15,True,False,0,0,0,,False,15,68244,165076,233320,199.2,0,,,
+exp4_pstack_B_r2,pstack,B,2,11,done,exp4_pstack_B_r2,0,15,0,0,False,188088,913386,10607,554.5,False,0,15,True,False,0,0,0,,False,15,188088,913386,1101474,554.5,0,,,
+exp4_superpowers_C_r3,superpowers,C,3,12,done,exp4_superpowers_C_r3,0,15,0,0,False,67646,281989,11357,201.4,False,0,15,True,False,0,0,0,,False,15,67646,281989,349635,201.4,0,,,
+exp4_aihero_C2_r2,aihero,C2,2,13,done,exp4_aihero_C2_r2,0,15,0,0,False,51294,71853,0,141.7,False,0,15,True,False,0,0,0,,False,15,51294,71853,123147,141.7,0,,,
+exp4_pstack_C_r1,pstack,C,1,14,done,exp4_pstack_C_r1,0,15,0,0,False,151701,687395,11561,449.1,False,0,15,True,False,0,0,0,,False,15,151701,687395,839096,449.1,0,,,
+exp4_aihero_A_r1,aihero,A,1,15,done,exp4_aihero_A_r1,0,9,0,0,False,59373,200641,8650,239.5,True,1,15,True,False,14506,97316,53.4,0.001,False,9 > 15,73879,297957,371836,292.9,1,48008,1300,False
+exp4_superpowers_B_r3,superpowers,B,3,16,done,exp4_superpowers_B_r3,0,15,0,0,False,73978,352569,10235,250.1,False,0,15,True,False,0,0,0,,False,15,73978,352569,426547,250.1,0,,,
+exp4_aihero_C_r1,aihero,C,1,17,done,exp4_aihero_C_r1,0,15,3,1,False,95336,306792,11859,306.3,False,0,15,True,False,0,0,0,,False,15,95336,306792,402128,306.3,0,,,
+exp4_aihero_B_r2,aihero,B,2,18,done,exp4_aihero_B_r2,0,14,0,0,False,68160,256387,10321,309.6,True,1,15,True,False,5880,115767,20.2,0.001,False,14 > 15,74040,372154,446194,329.8,1,57295,1177,False
+exp4_pstack_C2_r1,pstack,C2,1,19,done,exp4_pstack_C2_r1,0,15,0,0,False,181619,543736,0,491.8,False,0,15,True,False,0,0,0,,False,15,181619,543736,725355,491.8,0,,,
+exp4_superpowers_A_r1,superpowers,A,1,20,done,exp4_superpowers_A_r1,0,9,0,0,False,79466,287324,0,330.8,True,1,15,True,False,27596,350386,88.4,0.0,False,9 > 15,107062,637710,744772,419.2,1,63246,1352,False
+exp4_pstack_C2_r2,pstack,C2,2,21,done,exp4_pstack_C2_r2,0,15,0,0,False,176636,695045,10464,473.3,False,0,15,True,False,0,0,0,,False,15,176636,695045,871681,473.3,0,,,
+exp4_pstack_A_r2,pstack,A,2,22,done,exp4_pstack_A_r2__a2,1,9,0,0,False,182250,590261,8665,545.7,True,1,15,True,False,39571,405361,117.4,0.001,False,9 > 15,221821,995622,1217443,663.1,1,86982,9342,False
+exp4_pstack_A_r3,pstack,A,3,23,done,exp4_pstack_A_r3__a2,1,10,0,0,False,225436,909469,8938,319.0,True,2,15,True,False,197947,1534508,438.8,0.001,False,10 > 14 > 15,423383,2443977,2867360,757.8,2,77618,9588,False
+exp4_aihero_A_r3,aihero,A,3,24,done,exp4_aihero_A_r3,0,9,0,0,False,85496,472235,0,720.4,True,1,15,True,False,14648,135126,53.2,0.001,False,9 > 15,100144,607361,707505,773.6,1,66897,1332,False
+exp4_superpowers_A_r2,superpowers,A,2,25,done,exp4_superpowers_A_r2,0,12,2,1,False,93737,311463,9198,276.1,True,1,15,True,False,13788,217367,59.6,0.001,False,12 > 15,107525,528830,636355,335.7,1,69629,1009,False
+exp4_aihero_C_r2,aihero,C,2,26,done,exp4_aihero_C_r2,0,14,3,1,False,101209,295483,11937,337.5,True,1,15,True,False,11244,217259,38.2,0.001,False,14 > 15,112453,512742,625195,375.7,1,71023,1221,False
+exp4_aihero_C_r3,aihero,C,3,27,done,exp4_aihero_C_r3,0,13,4,1,False,90641,290742,12060,363.1,True,1,15,True,False,11256,199479,39.6,0.001,False,13 > 15,101897,490221,592118,402.7,1,65005,1001,False
+exp4_pstack_A_r1,pstack,A,1,28,done,exp4_pstack_A_r1,0,10,0,0,False,148830,461417,8894,356.3,True,1,15,True,False,143429,941468,284.5,0.001,False,10 > 15,292259,1402885,1695144,640.8,1,62189,9528,False
+exp4_superpowers_B_r1,superpowers,B,1,29,done,exp4_superpowers_B_r1,0,14,0,0,False,81768,285302,10168,214.6,True,1,15,True,False,6048,139295,25.2,0.001,False,14 > 15,87816,424597,512413,239.8,1,69142,1011,False
+exp4_superpowers_C_r1,superpowers,C,1,30,done,exp4_superpowers_C_r1,0,15,0,0,False,71076,349060,11524,267.5,False,0,15,True,False,0,0,0,,False,15,71076,349060,420136,267.5,0,,,
+exp4_superpowers_A_r3,superpowers,A,3,31,done,exp4_superpowers_A_r3,0,10,0,0,False,73675,159180,0,198.3,True,1,15,True,False,18165,119421,56.2,0.001,False,10 > 15,91840,278601,370441,254.5,1,59167,1087,False
+exp4_aihero_A_r2,aihero,A,2,32,done,exp4_aihero_A_r2,0,10,0,0,False,49195,107296,8821,247.3,True,1,15,True,False,18564,133636,64.8,0.001,False,10 > 15,67759,240932,308691,312.1,1,41409,1457,False
+exp4_pstack_C_r2,pstack,C,2,33,done,exp4_pstack_C_r2,0,14,0,0,False,160140,513563,11434,300.1,True,1,15,True,False,17783,252337,35.0,0.001,False,14 > 15,177923,765900,943823,335.1,1,76861,9112,False
+exp4_aihero_B_r1,aihero,B,1,34,done,exp4_aihero_B_r1,0,14,0,0,False,56452,268351,10208,205.1,True,1,15,True,False,5426,95623,20.0,0.001,False,14 > 15,61878,363974,425852,225.1,1,47292,1039,False
+exp4_superpowers_C_r2,superpowers,C,2,35,done,exp4_superpowers_C_r2,0,15,0,0,False,61424,164886,11297,162.3,False,0,15,True,False,0,0,0,,False,15,61424,164886,226310,162.3,0,,,
+exp4_superpowers_C2_r2,superpowers,C2,2,36,done,exp4_superpowers_C2_r2,0,15,0,0,False,68868,165663,0,193.1,False,0,15,True,False,0,0,0,,False,15,68868,165663,234531,193.1,0,,,

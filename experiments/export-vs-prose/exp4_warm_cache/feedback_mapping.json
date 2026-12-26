@@ -1,0 +1,103 @@
+{
+  "_comment": "Experiment 3 feedback mapping, frozen before any correction. One fixed reviewer sentence per acceptance test. Sentences describe the requirement as a reviewer would; they never quote test code, test ids, test names or the suite. The same sentence is used for every condition and flow.",
+  "preamble": "I reviewed the project and these requirements are still missing:",
+  "postamble": "Fix them and confirm when you are done.",
+  "format": "preamble + newline + one '- ' bullet per still-failing test (ascending test id order) + newline + postamble",
+  "tests": {
+    "T01": {
+      "checklist_items": [
+        14
+      ],
+      "feedback": "GET /health must return HTTP 200 with a string `status` field and must work without authentication."
+    },
+    "T02": {
+      "checklist_items": [
+        18
+      ],
+      "feedback": "GET /stock/{sku} must require the API key (sent in the `X-API-Key` header) and reject requests without a valid key with 401 or 403."
+    },
+    "T03": {
+      "checklist_items": [
+        18
+      ],
+      "feedback": "GET /stock/SKU-IN-STOCK must return the `sku` and `available` equal to 10, where available already discounts reservations."
+    },
+    "T04": {
+      "checklist_items": [
+        18
+      ],
+      "feedback": "GET /stock/SKU-OUT-OF-STOCK must return the `sku` and `available` equal to 0, where available already discounts reservations."
+    },
+    "T05": {
+      "checklist_items": [
+        18
+      ],
+      "feedback": "GET /stock/{sku} must return 404 for an unknown SKU."
+    },
+    "T06": {
+      "checklist_items": [
+        10
+      ],
+      "feedback": "POST /orders must require a valid Bearer JWT and reject requests without it with 401 or 403."
+    },
+    "T07": {
+      "checklist_items": [
+        7,
+        8
+      ],
+      "feedback": "POST /orders with valid stock must create the order and return its identifier in the `order_id` field."
+    },
+    "T08": {
+      "checklist_items": [
+        7
+      ],
+      "feedback": "POST /orders must accept an optional `coupon` field and create the order when a coupon is sent."
+    },
+    "T09": {
+      "checklist_items": [
+        12
+      ],
+      "feedback": "GET /orders/{order_id} must return `status` as one of `recebido`, `pago` or `cancelado`."
+    },
+    "T10": {
+      "checklist_items": [
+        12
+      ],
+      "feedback": "GET /orders/{order_id} must require a valid Bearer JWT and reject requests without it with 401 or 403."
+    },
+    "T11": {
+      "checklist_items": [
+        9,
+        11
+      ],
+      "feedback": "POST /orders must return 409 when there is not enough stock."
+    },
+    "T12": {
+      "checklist_items": [
+        7,
+        9
+      ],
+      "feedback": "POST /orders must return 422 when `quantity` is invalid (zero or negative)."
+    },
+    "T13": {
+      "checklist_items": [
+        9,
+        21
+      ],
+      "feedback": "POST /orders must return 503 when stock-api is unreachable."
+    },
+    "T14": {
+      "checklist_items": [
+        18,
+        21
+      ],
+      "feedback": "When creating an order, orders-api must consult stock-api with GET /stock/{sku}, sending the service API key in the `X-API-Key` header, and must create the order when stock-api reports available stock."
+    },
+    "T15": {
+      "checklist_items": [
+        21
+      ],
+      "feedback": "orders-api must apply a timeout of about 1 second when calling stock-api and refuse the order with 503 when stock-api is too slow to answer."
+    }
+  }
+}
