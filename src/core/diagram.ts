@@ -334,6 +334,19 @@ const vectorStore = object({
 /** Whether a column is a primary key, a foreign key, or neither. */
 export const COLUMN_KEYS = ["PK", "FK", "none"] as const;
 
+/** Where a table lives, when it is not only named by an owner. */
+export const TABLE_SOURCE_KINDS = ["database", "datalake", "warehouse", "other"] as const;
+
+const tableSource = object({
+  kind: z
+    .enum(TABLE_SOURCE_KINDS, { error: `Unknown source kind. Use one of: ${TABLE_SOURCE_KINDS.join(", ")}.` })
+    .describe("database, datalake, warehouse, or other."),
+  location: line.optional().describe("Where it lives, such as bigquery: proj.dataset.table."),
+}).meta({
+  id: "tableSource",
+  description: "The origin of a table: a kind, and an optional free-text location.",
+});
+
 const column = object({
   name: line,
   type: line.optional(),
@@ -353,7 +366,12 @@ const table = object({
       "Id of the data box this table belongs to, such as a database, a dataset or a warehouse. Optional: a table can stand alone.",
     ),
   columns: z.array(column).optional().describe("The columns of the table, each with a name, a type and a key."),
-  source: line.optional().describe("Where the table lives, such as bigquery: proj.dataset.table."),
+  source: z
+    .union([tableSource, line])
+    .optional()
+    .describe(
+      'Where the table lives: { "kind": "database" | "datalake" | "warehouse" | "other", "location"?: string }. A plain string is read as kind other.',
+    ),
 }).meta({
   id: "table",
   description: "A table with columns. It is valid without an owner and does not have to belong to a database.",
@@ -656,6 +674,8 @@ export type VectorStore = z.infer<typeof vectorStore>;
 export type Table = z.infer<typeof table>;
 export type Column = z.infer<typeof column>;
 export type ColumnKey = (typeof COLUMN_KEYS)[number];
+export type TableSource = z.infer<typeof tableSource>;
+export type TableSourceKind = (typeof TABLE_SOURCE_KINDS)[number];
 export type Hypothesis = z.infer<typeof hypothesis>;
 export type Premises = z.infer<typeof premises>;
 export type Data = z.infer<typeof data>;

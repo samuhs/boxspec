@@ -69,11 +69,19 @@ describe("the JSON Schema and validate accept", () => {
     ["a model registry as a shared resource", withElements({ id: "reg", type: "modelRegistry", name: "models", stages: ["staging"], promotionRule: "holdout" })],
     ["a vector store as a shared resource", withElements({ id: "vs", type: "vectorStore", name: "explanations", embedding: "e5", chunking: "512", topK: "8" })],
     ["a table without an owner", withElements({ id: "t", type: "table", name: "orders", columns: [{ name: "id", type: "string", key: "PK" }] })],
+    ["a table source written as a string", withElements({ id: "t", type: "table", name: "orders", source: "bigquery: shop.sales.orders" })],
     [
       "a table owned by a database",
       withElements(
         { id: "db", type: "database", name: "shop-db" },
-        { id: "t", type: "table", name: "orders", owner: "db", columns: [{ name: "id", key: "PK" }], source: "bigquery: shop.sales.orders" },
+        {
+          id: "t",
+          type: "table",
+          name: "orders",
+          owner: "db",
+          columns: [{ name: "id", key: "PK" }],
+          source: { kind: "warehouse", location: "bigquery: shop.sales.orders" },
+        },
       ),
     ],
     [

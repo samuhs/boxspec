@@ -18,14 +18,14 @@ Status: build | Owner: shop-api
 Status: build | Owner: shop-db
 - Type: table
 - Columns: order_id (string, PK), customer_id (string, FK), total (number, none)
-- Source: postgres: shop.orders
+- Source: database: postgres: shop.orders
 - Used by: shop-api
 
 ### events
 Status: build
 - Type: table
 - Columns: event_id (string, PK), payload (json, none)
-- Source: bigquery: shop.analytics.events
+- Source: warehouse: bigquery: shop.analytics.events
 
 ## Relations
 - shop-api -> orders
@@ -36,4 +36,4 @@ Status: build
 - On failure: devolve 503
 - Type: table
 - Columns: order_id (string, PK), customer_id (string, FK), total (number, none)
-- Source: postgres: shop.orders
+- Source: database: postgres: shop.orders

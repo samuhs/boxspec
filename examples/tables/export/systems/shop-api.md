@@ -16,7 +16,7 @@ Status: build | Owner: shop-api
 Status: build | Owner: shop-db
 - Type: table
 - Columns: order_id (string, PK), customer_id (string, FK), total (number, none)
-- Source: postgres: shop.orders
+- Source: database: postgres: shop.orders
 - Used by: shop-api
 
 ## Contracts
@@ -25,4 +25,4 @@ Status: build | Owner: shop-db
 - On failure: devolve 503
 - Type: table
 - Columns: order_id (string, PK), customer_id (string, FK), total (number, none)
-- Source: postgres: shop.orders
+- Source: database: postgres: shop.orders

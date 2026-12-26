@@ -27,7 +27,7 @@
         { "name": "customer_id", "type": "string", "key": "FK" },
         { "name": "total", "type": "number", "key": "none" }
       ],
-      "source": "postgres: shop.orders"
+      "source": { "kind": "database", "location": "postgres: shop.orders" }
     },
     {
       "id": "events",
@@ -37,7 +37,7 @@
         { "name": "event_id", "type": "string", "key": "PK" },
         { "name": "payload", "type": "json", "key": "none" }
       ],
-      "source": "bigquery: shop.analytics.events"
+      "source": { "kind": "warehouse", "location": "bigquery: shop.analytics.events" }
     }
   ],
   "relations": [

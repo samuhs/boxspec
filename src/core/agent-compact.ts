@@ -13,7 +13,7 @@ import {
   type System,
 } from "./diagram.js";
 import { exportExperiment } from "./experiment-export.js";
-import { joinBlocks, renderSection, type ExportFile } from "./export.js";
+import { formatTableSource, joinBlocks, renderSection, type ExportFile } from "./export.js";
 import { Logic } from "./logic.js";
 import { listOpenDecisions, renderOpenDecisions } from "./open-decisions.js";
 import { DEFAULT_PROTOCOL, hasDifferentProtocols, protocolConflicts } from "./protocol.js";
@@ -254,7 +254,8 @@ function itemHead(item: Item | SharedResource, relations: ResolvedRelation[], ou
   }
   if (item.type === "table") {
     bits.push("Type: table");
-    if (item.source) bits.push(`Source: ${item.source}`);
+    const source = formatTableSource(item.source);
+    if (source) bits.push(`Source: ${source}`);
   }
   const relationText = compactRelations(outgoing, relations);
   if (relationText) bits.push(`Relations: ${relationText}`);

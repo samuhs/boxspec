@@ -16,12 +16,12 @@ Status: build | Owner: shop-api
 
 ### orders
 Status: build | Owner: shop-db
-**orders** | Type: table | Source: postgres: shop.orders | Used by: shop-api
+**orders** | Type: table | Source: database: postgres: shop.orders | Used by: shop-api
   - Columns: order_id (string, PK); customer_id (string, FK); total (number, none)
 
 ### events
 Status: build
-**events** | Type: table | Source: bigquery: shop.analytics.events
+**events** | Type: table | Source: warehouse: bigquery: shop.analytics.events
   - Columns: event_id (string, PK); payload (json, none)
 
 ## Integrations
