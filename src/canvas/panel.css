@@ -12,6 +12,15 @@
   overflow-y: auto;
 }
 
+/* The handle stays on the inner edge while the fields scroll. */
+.panel > .resize-handle {
+  position: sticky;
+  top: 0;
+  float: left;
+  height: 100%;
+  margin-left: -10px;
+}
+
 .panel > header {
   z-index: 2;
   position: sticky;

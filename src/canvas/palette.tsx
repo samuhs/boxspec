@@ -4,6 +4,7 @@ import type { Diagram } from "../core/index.js";
 import { Icon, IconButton } from "./icon-button.js";
 import { shapeGroupsOf, type Place, type Shape } from "./new-box.js";
 import "./palette.css";
+import { ResizeHandle } from "./resize-handle.js";
 import { DropPreview, useShapeDrag } from "./shape-drag.js";
 import { SHAPE_NAMES, ShapeIcon } from "./shapes.js";
 
@@ -16,10 +17,15 @@ interface Props {
   /** The system or project that a shape is over, if it can go there. */
   onTarget: (id: string | undefined) => void;
   onClose: () => void;
+  width: number;
+  minWidth: number;
+  maxWidth: number;
+  onWidth: (width: number) => void;
+  onResetWidth: () => void;
 }
 
 /** What can be drawn. Each shape is dragged to its place, or added with a click or a key. */
-export function Palette({ diagram, stopped, onAdd, onTarget, onClose }: Props) {
+export function Palette({ diagram, stopped, onAdd, onTarget, onClose, width, minWidth, maxWidth, onWidth, onResetWidth }: Props) {
   const [search, setSearch] = useState("");
   const [closed, setClosed] = useState<string[]>([]);
   /** The one that Tab goes to. The arrows go to the others. */
@@ -122,6 +128,14 @@ export function Palette({ diagram, stopped, onAdd, onTarget, onClose }: Props) {
         Drag a shape to the drawing or into a system. A click adds it to what is selected.
       </p>
       {drag && <DropPreview drag={drag} diagram={diagram} zoom={zoom} />}
+      <ResizeHandle
+        side="palette"
+        value={width}
+        min={minWidth}
+        max={maxWidth}
+        onChange={onWidth}
+        onReset={onResetWidth}
+      />
     </section>
   );
 }

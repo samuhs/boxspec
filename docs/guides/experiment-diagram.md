@@ -21,7 +21,7 @@ On the screen, **Diagram kind** switches between Architecture and Experiment and
 node dist/cli/main.js open examples/smote/smote.boxspec.json
 ```
 
-On an experiment drawing the palette shows the **Experiment** group, then Generic. The nine types, all in the teal experiment color, are:
+On an experiment drawing the palette shows **Generic** first, then the **Experiment** group. The nine types, all in the teal experiment color, are:
 
 | Palette | `type` | Role |
 |---|---|---|

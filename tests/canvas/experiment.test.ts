@@ -12,6 +12,11 @@ const edge = (page: Page, id: string) => page.locator(`.react-flow__edge[data-id
 const textIn = (folder: string) => readFileSync(join(folder, "test.boxspec.json"), "utf8");
 
 const ARCHITECTURE = [
+  "Rectangle",
+  "Circle",
+  "Triangle",
+  "Diamond",
+  "Project",
   "API",
   "Worker",
   "DAG",
@@ -32,11 +37,6 @@ const ARCHITECTURE = [
   "Endpoint",
   "Tool",
   "Component",
-  "Rectangle",
-  "Circle",
-  "Triangle",
-  "Diamond",
-  "Project",
 ];
 
 const EXPERIMENT = [
@@ -104,6 +104,10 @@ test("an architecture drawing keeps the current palette, without the Experiment 
   expect(await palette(page).locator(".shape").allInnerTexts()).toEqual(ARCHITECTURE);
   expect(await palette(page).getByRole("region", { name: "Experiment" }).count()).toBe(0);
   expect(await palette(page).getByRole("region", { name: "ML / MLOps" }).count()).toBe(1);
+  const titles = await palette(page)
+    .locator("section[aria-label]")
+    .evaluateAll((all) => all.map((one) => one.getAttribute("aria-label")));
+  expect(titles[0]).toBe("Generic");
 });
 
 test("an experiment drawing shows only the Experiment group of nine types", async () => {
@@ -114,6 +118,10 @@ test("an experiment drawing shows only the Experiment group of nine types", asyn
   expect(await palette(page).getByRole("region", { name: "Systems" }).count()).toBe(0);
   expect(await palette(page).getByRole("region", { name: "ML / MLOps" }).count()).toBe(0);
   expect(await palette(page).getByRole("region", { name: "Generic" }).locator(".shape").allInnerTexts()).toEqual(GENERIC);
+  const titles = await palette(page)
+    .locator("section[aria-label]")
+    .evaluateAll((all) => all.map((one) => one.getAttribute("aria-label")));
+  expect(titles).toEqual(["Generic", "Experiment"]);
 });
 
 test("the selector at the top switches the palette and writes diagramKind", async () => {
@@ -124,7 +132,7 @@ test("the selector at the top switches the palette and writes diagramKind", asyn
   await kind.selectOption("experiment");
   await palette(page).getByRole("region", { name: "Experiment" }).waitFor();
   await expect.poll(() => JSON.parse(textIn(folder)).diagramKind).toBe("experiment");
-  expect(await palette(page).locator(".shape").allInnerTexts()).toEqual([...EXPERIMENT, ...GENERIC]);
+  expect(await palette(page).locator(".shape").allInnerTexts()).toEqual([...GENERIC, ...EXPERIMENT]);
 
   await kind.selectOption("architecture");
   await palette(page).getByRole("region", { name: "ML / MLOps" }).waitFor();

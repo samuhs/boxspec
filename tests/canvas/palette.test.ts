@@ -240,7 +240,10 @@ async function tabTo(page: Page, name: string) {
 
 test("a shape can be added with the keyboard only", async () => {
   const { folder, page } = await openShop();
-  await tabTo(page, "API");
+  await tabTo(page, "Rectangle");
+  // Generic is first: Rectangle, Circle, Triangle, Diamond, Project, then API, Worker.
+  for (const key of ["ArrowRight", "ArrowRight", "ArrowRight", "ArrowRight", "ArrowDown"]) await page.keyboard.press(key);
+  expect(await page.evaluate("document.activeElement.textContent")).toBe("API");
   await page.keyboard.press("ArrowRight");
   await page.keyboard.press("Enter");
   // The name is ready to be typed, over the one that it has for now.
@@ -252,7 +255,15 @@ test("a shape can be added with the keyboard only", async () => {
 
   // With a system selected, it goes inside. Up and down go from one row to another.
   await tabTo(page, "Worker");
-  await page.keyboard.press("ArrowUp"); // There is nothing above.
+  await page.keyboard.press("ArrowUp"); // Generic is the first group, above Systems.
+  expect(["Rectangle", "Circle", "Triangle", "Diamond", "Project"]).toContain(
+    await page.evaluate("document.activeElement.textContent"),
+  );
+  await page.keyboard.press("ArrowDown");
+  for (let step = 0; step < 6 && (await page.evaluate("document.activeElement.textContent")) !== "Worker"; step++) {
+    await page.keyboard.press("ArrowRight");
+  }
+  expect(await page.evaluate("document.activeElement.textContent")).toBe("Worker");
   // Down through Data and ML / MLOps, then to Inside a system.
   for (let count = 0; count < 7; count++) await page.keyboard.press("ArrowDown");
   expect(await page.evaluate("document.activeElement.textContent")).toBe("Endpoint");
@@ -382,11 +393,26 @@ async function openShopAs(diagram: object, name: string) {
   return { folder, page };
 }
 
+test("Generic is the first group, then the other groups keep their order", async () => {
+  const { page } = await openShop();
+  const titles = await palette(page)
+    .locator("section[aria-label]")
+    .evaluateAll((all) => all.map((one) => one.getAttribute("aria-label")));
+  expect(titles).toEqual(["Generic", "Systems", "Data", "ML / MLOps", "Inside a system"]);
+  expect(await palette(page).getByRole("region", { name: "Generic" }).locator(".shape").allInnerTexts()).toEqual([
+    "Rectangle",
+    "Circle",
+    "Triangle",
+    "Diamond",
+    "Project",
+  ]);
+});
+
 test("searching shows only the shapes that match", async () => {
   const { folder, page } = await openShop();
   const search = palette(page).getByRole("searchbox", { name: "Search shapes" });
   const names = () => palette(page).locator(".shape").allInnerTexts();
-  expect(await names()).toEqual([...TABLE.map(([name]) => name), "Rectangle", "Circle", "Triangle", "Diamond", "Project"]);
+  expect(await names()).toEqual(["Rectangle", "Circle", "Triangle", "Diamond", "Project", ...TABLE.map(([name]) => name)]);
   await search.fill("que");
   expect(await names()).toEqual(["Queue"]);
   await search.fill("post"); // By what else the author may call it.

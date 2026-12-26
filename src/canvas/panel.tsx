@@ -18,6 +18,7 @@ import {
 import { Icon, IconButton } from "./icon-button.js";
 import "./panel.css";
 import { Refused } from "./refused.js";
+import { ResizeHandle } from "./resize-handle.js";
 import { ShapeIcon, shapeOfPart } from "./shapes.js";
 import { StyleBar, StyleDetails } from "./style-bar.js";
 import { isDraftOf, type FieldDraft, type Session, type SessionState } from "./session.js";
@@ -48,10 +49,32 @@ interface Props {
   onBack: () => void;
   /** Whether a name is being typed in the header, where it can be seen. */
   isNaming: boolean;
+  width: number;
+  minWidth: number;
+  maxWidth: number;
+  onWidth: (width: number) => void;
+  onResetWidth: () => void;
 }
 
 /** All the fields of what is selected. Each one is saved when the author leaves it. */
-export function Panel({ session, state, diagram, part, decisions, isOpen, onClose, wanted, onOpen, onBack, ...props }: Props) {
+export function Panel({
+  session,
+  state,
+  diagram,
+  part,
+  decisions,
+  isOpen,
+  onClose,
+  wanted,
+  onOpen,
+  onBack,
+  width,
+  minWidth,
+  maxWidth,
+  onWidth,
+  onResetWidth,
+  ...props
+}: Props) {
   const panel = useRef<HTMLElement>(null);
   const { target, title, type, name, system } = part;
   const key = keyOf(target);
@@ -165,6 +188,14 @@ export function Panel({ session, state, diagram, part, decisions, isOpen, onClos
           </FieldSection>
         );
       })}
+      <ResizeHandle
+        side="panel"
+        value={width}
+        min={minWidth}
+        max={maxWidth}
+        onChange={onWidth}
+        onReset={onResetWidth}
+      />
     </aside>
   );
 }
