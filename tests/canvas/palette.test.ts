@@ -72,6 +72,7 @@ const TABLE: [shape: string, outside: object | undefined, inside: object | undef
   ["System", { type: "system", name: "system" }, undefined],
   ["Database", { type: "database", name: "database" }, { type: "database", name: "database" }],
   ["Queue", { type: "queue", name: "queue" }, { type: "queue", name: "queue" }],
+  ["Table", { type: "table", name: "table" }, undefined],
   ["Dataset / feature store", { type: "dataset", name: "dataset" }, undefined],
   ["Model registry", { type: "modelRegistry", name: "modelRegistry" }, undefined],
   ["Vector store", { type: "vectorStore", name: "vectorStore" }, undefined],
@@ -155,6 +156,7 @@ test.each([
   ["Dataset / feature store", `A dataset / feature store ${SHARED_OUTSIDE}`],
   ["Model registry", `A model registry ${SHARED_OUTSIDE}`],
   ["Vector store", `A vector store ${SHARED_OUTSIDE}`],
+  ["Table", `A table ${SHARED_OUTSIDE}`],
 ])("an ML shared resource is refused inside a system, with the reason: %s", async (name, reason) => {
   const { folder, page } = await openShop();
   await dragShape(page, name, await placeIn(page, SHOP));
@@ -423,6 +425,8 @@ test("searching shows only the shapes that match", async () => {
   expect(await names()).toEqual(["LLM"]);
   await search.fill("embed");
   expect(await names()).toEqual(["Vector store"]);
+  await search.fill("dataframe");
+  expect(await names()).toEqual(["Table"]);
   await search.fill("nothing like it");
   await palette(page).getByText("No shape matches “nothing like it”.").waitFor();
   expect(await names()).toEqual([]);
@@ -465,6 +469,41 @@ test("the ML / MLOps group lists the new types, grouped by family", async () => 
     "Component",
   ]);
   expect(await group.getByRole("button", { name: "Endpoint", exact: true }).count()).toBe(0);
+});
+
+test("the table has its own grid drawing, not the dataset one", async () => {
+  const { page } = await openShopAs(
+    {
+      formatVersion: 1,
+      name: "Test",
+      elements: [
+        { id: "shop", type: "system", name: "shop" },
+        { id: "ds", type: "dataset", name: "offers" },
+        { id: "tb", type: "table", name: "orders" },
+      ],
+    },
+    "System shop, build",
+  );
+  const drawingOf = async (id: string) => {
+    const icon = page.locator(`.react-flow__node[data-id="${id}"]`).getByRole("img");
+    return { name: await icon.getAttribute("aria-label"), icon: await icon.innerHTML(), look: await icon.getAttribute("class") };
+  };
+  const dataset = await drawingOf("ds");
+  const table = await drawingOf("tb");
+  expect(table.name).toBe("Table");
+  expect(table.icon).not.toBe(dataset.icon);
+  expect(table.look).toContain("solid");
+  expect(table.look).toContain("look-table");
+
+  const data = palette(page).getByRole("region", { name: "Data" });
+  expect(await data.locator(".shape").allInnerTexts()).toEqual(["Database", "Queue", "Table"]);
+  expect(await shape(page, "Table").locator("svg").innerHTML()).toBe(table.icon);
+  expect(await shape(page, "Table").locator("svg").innerHTML()).not.toBe(await shape(page, "Dataset / feature store").locator("svg").innerHTML());
+
+  await page.locator('.react-flow__node[data-id="tb"]').focus();
+  const inspector = page.getByRole("complementary").locator("header .shape-icon");
+  expect(await inspector.innerHTML()).toBe(table.icon);
+  expect(await inspector.getAttribute("class")).toContain("look-table");
 });
 
 test("each ML type has its own drawing, not the component one", async () => {

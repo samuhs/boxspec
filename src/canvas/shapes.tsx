@@ -150,11 +150,12 @@ const ICONS: Record<ShapeId, ReactNode> = {
       <path d="M5.000 15.800 12 19.400l7-3.600" />
     </>
   ),
-  // Provisional: the same table drawing as the dataset, until a dedicated icon lands.
+  // A grid with a header row: three columns, not the dataset feature column.
   table: (
     <>
       <rect x="3.200" y="4.000" width="17.600" height="16.000" rx="1.800" />
-      <path d="M3.200 8.200h17.600M3.200 12.200h17.600M3.200 16.200h17.600M8.800 8.200v11.800" />
+      <path className="thick" d="M3.200 8.400h17.600" />
+      <path d="M9.067 8.400v11.600M14.933 8.400v11.600M3.200 12.267h17.600M3.200 16.133h17.600" />
     </>
   ),
   // Points in a vector space.
