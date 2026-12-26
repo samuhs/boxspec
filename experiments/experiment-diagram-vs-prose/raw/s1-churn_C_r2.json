@@ -1,0 +1,139 @@
+{
+  "scenario": "s1-churn",
+  "condition": "C",
+  "rep": 2,
+  "order": 15,
+  "run_id": "s1-churn_C_r2",
+  "attempt": "s1-churn_C_r2",
+  "model": "claude-opus-5-6",
+  "worker": 1,
+  "prior_attempts": [],
+  "started_at": "2026-12-26T22:33:50.379832+00:00",
+  "status": "done",
+  "agent_rounds": [
+    {
+      "round": 0,
+      "timestamp": "2026-12-26T22:34:13.599675+00:00",
+      "hit_timeout": false,
+      "returncode": 0,
+      "payload": {
+        "duration_api_ms": 22602,
+        "stop_reason": "end_turn",
+        "session_id": "1d499217-7909-4e11-ab79-d01f659d8b40",
+        "total_cost_usd": 0.1533252,
+        "usage": {
+          "input_tokens": 4,
+          "cache_creation_input_tokens": 10813,
+          "cache_read_input_tokens": 31826,
+          "output_tokens": 3022,
+          "output_tokens_details": {
+            "thinking_tokens": 844
+          },
+          "server_tool_use": {
+            "web_search_requests": 0,
+            "web_fetch_requests": 0
+          },
+          "service_tier": "standard",
+          "cache_creation": {
+            "ephemeral_1h_input_tokens": 10813,
+            "ephemeral_5m_input_tokens": 0
+          },
+          "inference_geo": "global",
+          "iterations": [
+            {
+              "input_tokens": 2,
+              "output_tokens": 509,
+              "cache_read_input_tokens": 20042,
+              "cache_creation_input_tokens": 2555,
+              "cache_creation": {
+                "ephemeral_5m_input_tokens": 0,
+                "ephemeral_1h_input_tokens": 2555
+              },
+              "type": "message"
+            }
+          ],
+          "speed": "standard",
+          "fallback_credit": null
+        },
+        "modelUsage": {
+          "claude-opus-5-6": {
+            "inputTokens": 4,
+            "outputTokens": 3022,
+            "cacheReadInputTokens": 31826,
+            "cacheCreationInputTokens": 10813,
+            "webSearchRequests": 0,
+            "costUSD": 0.1533252,
+            "contextWindow": 1000000,
+            "maxOutputTokens": 128000,
+            "thinkingTokens": 844,
+            "cacheCreationEphemeral5mInputTokens": 0,
+            "cacheCreationEphemeral1hInputTokens": 10813,
+            "canonicalModel": "claude-opus-5-6",
+            "provider": "firstParty",
+            "costBasis": "list"
+          }
+        },
+        "permission_denials": [],
+        "terminal_reason": "completed",
+        "fast_mode_state": "off",
+        "fast_mode_disabled_reason": "sdk_opt_in_required",
+        "subagent_stats": {
+          "spawned": 0,
+          "requested": {
+            "background": 0,
+            "foreground": 0,
+            "unset": 0
+          },
+          "started_in_background": 0,
+          "max_depth": 0,
+          "spawned_by_subagents": 0,
+          "completed": 0,
+          "failed": 0,
+          "killed": {
+            "parent": 0,
+            "user": 0,
+            "system": 0
+          },
+          "refused": {
+            "depth_limit": 0,
+            "concurrency_limit": 0,
+            "budget": 0
+          },
+          "by_type": {}
+        },
+        "safety_stops": 0,
+        "is_error": false,
+        "num_turns": 2,
+        "subtype": "success",
+        "api_error_status": null,
+        "result": "I wrote both files. The `to-doc` and `experiment-pipeline` skills aren't available in this session, so I followed the layout of the two files in your specification.\n\n- **`docs/experiments-doc/experiment.md`**: the experiment doc, marked as not run yet.\n- **`docs/experiments-pipeline/experiment.md`**: one stage, one phase and five experiments, all `not-implemented`.\n\n**What I added to your text**\n- In both files, I noted that adopting weights, keeping the unweighted model and tuning the threshold are the three possible outcomes of the decision rule. Only the one matching the result gets followed. The specification listed them as ordinary experiments alongside the real comparison.\n- I left out the \"Ask only about 'Open decisions'\" line, since it was an instruction to me and no such section exists.\n\n**To settle before running** (the first three are also listed under Further Notes)\n1. **Refuted or inconclusive:** the rule only defines \"entirely above +0.03\". It doesn't say how to tell the other two outcomes apart.\n2. **Precision:** no outcome is given if recall passes but precision drops by more than 0.02.\n3. **Cost guardrail:** retention offer cost has no limit.\n4. **Dependencies:** I kept E3 to E5 as \"Blocked by: E1\", as specified. They actually depend on E2's result, so E2 is probably the right blocker.\n5. **Threshold wording:** the stories say \"≥ 0.03\", but the hypothesis says \"greater than 0.03\". I left both as written.",
+        "ttft_ms": 8090,
+        "type": "result",
+        "duration_ms": 22738,
+        "uuid": "a2c18b50-5771-4be9-b08d-e31fcfb0a4d1",
+        "ttft_stream_ms": 699,
+        "time_to_request_ms": 72,
+        "first_content_frame_ms": 700,
+        "queued_turn_count": 0,
+        "result_index": 0
+      },
+      "stderr_tail": "",
+      "stdout_tail": ""
+    }
+  ],
+  "responder_rounds": [],
+  "questions_count": 0,
+  "resume_rounds": 0,
+  "session_id": "1d499217-7909-4e11-ab79-d01f659d8b40",
+  "is_error": false,
+  "hit_timeout": false,
+  "hit_max_turns": false,
+  "wall_s": 23.22,
+  "finished_at": "2026-12-26T22:34:13.600947+00:00",
+  "files": {
+    "docs/experiments-doc/experiment.md": "# Class weights for churn\n\n- Objective: See whether training the churn model with balanced class weights raises recall over the same model trained without weights.\n- Status: not run yet\n\n## Hypothesis\nBalanced class weights raise churn recall by more than 0.03 over the unweighted baseline.\n- H0: The recall gap is at most 0.03.\n- H1: The recall gap is greater than 0.03.\n- Minimum effect of interest: 0.03 recall\n\n## Premises\n- One row is one customer-month.\n  checagem: Count distinct customer and month pairs.\n- Class weights are computed only from the training months.\n  checagem: Weights do not use labels from the test months.\n\n## Baseline & Current State\n- gradient boosting without class weights\n- Reference: recall 0.61\n\n## Success Metrics & Goals\n### Offline Metrics\n- Primary: recall (higher)\n- Secondary: precision (higher)\n- Guardrail: retention offer cost (lower)\n\n### Online/Business Metrics\n- retention offer cost (lower)\n\n## Experiment Stories\n1. As a Data Scientist, I want to test train with balanced class weights vs baseline, so that recall melhora ≥ 0.03 recall\n2. As a Data Scientist, I want to test promote the weighted model vs baseline, so that recall melhora ≥ 0.03 recall\n3. As a Data Scientist, I want to test keep the unweighted model vs baseline, so that recall melhora ≥ 0.03 recall\n4. As a Data Scientist, I want to test repeat with a tuned decision threshold vs baseline, so that recall melhora ≥ 0.03 recall\n\nStory 1 is the comparison itself. Stories 2 to 4 are the three outcomes of the decision rule below; only the one matching the result of story 1 is followed.\n\n## Data Sources & Target Definition\n- Source: Synthetic telecom churn snapshots\n- Time window: January to December 2025\n- Analysis unit: customer-month\n- Target: customer cancels within the next 30 days\n\n## Validation Strategy\n- Split: temporal\n- Leakage rules: Compute class weights only on the training months.\n- Seeds: 1 to 5\n- Repetitions: 5\n- Resampling: rolling origin, 3 folds\n- Confidence level: 95%\n\n### Decision rule (pre-registered)\nRecall gap entirely above +0.03\n- confirma: Adopt weights: promote the weighted model (precision drop ≤ 0.02)\n- refuta: Keep unweighted: keep the unweighted model\n- inconclusivo: Tune threshold: repeat with a tuned decision threshold\n\n## Implementation Decisions\nNone specified.\n\n## Risks, Constraints & Caveats\n- Compute budget: two CPU hours\n\n## Further Notes\nNot specified; settle before running:\n- What separates refuta from inconclusivo when the recall gap is not entirely above +0.03.\n- Which outcome applies if the recall gap is confirmed but precision drops by more than 0.02.\n- The limit on the retention offer cost guardrail.\n",
+    "docs/experiments-pipeline/experiment.md": "# Pipeline: Class weights for churn\n\n### Experiment Stage 1\n\nSee whether training the churn model with balanced class weights raises recall over the same model trained without weights.\n\n#### Phase 1\n\nBaseline and variants.\n\n#### Experiment 1\n\n**title**: Unweighted model\n**Goals**: gradient boosting without class weights\n**Status**: not-implemented\n**Blocked by**: —\n\n#### Experiment 2\n\n**title**: Balanced weights\n**Goals**: train with balanced class weights. Check recall.\n**Status**: not-implemented\n**Blocked by**: E1\n\n#### Experiment 3\n\n**title**: Adopt weights\n**Goals**: promote the weighted model. Check recall. Only if the decision rule on E2 vs E1 gives confirma.\n**Status**: not-implemented\n**Blocked by**: E1\n\n#### Experiment 4\n\n**title**: Keep unweighted\n**Goals**: keep the unweighted model. Check recall. Only if the decision rule on E2 vs E1 gives refuta.\n**Status**: not-implemented\n**Blocked by**: E1\n\n#### Experiment 5\n\n**title**: Tune threshold\n**Goals**: repeat with a tuned decision threshold. Check recall. Only if the decision rule on E2 vs E1 gives inconclusivo.\n**Status**: not-implemented\n**Blocked by**: E1\n"
+  },
+  "doc_path": "docs/experiments-doc/experiment.md",
+  "pipeline_path": "docs/experiments-pipeline/experiment.md"
+}

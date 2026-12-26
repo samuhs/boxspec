@@ -1,0 +1,139 @@
+{
+  "scenario": "s2-demand",
+  "condition": "C",
+  "rep": 1,
+  "order": 8,
+  "run_id": "s2-demand_C_r1",
+  "attempt": "s2-demand_C_r1",
+  "model": "claude-opus-5-6",
+  "worker": 0,
+  "prior_attempts": [],
+  "started_at": "2026-12-26T22:32:21.895372+00:00",
+  "status": "done",
+  "agent_rounds": [
+    {
+      "round": 0,
+      "timestamp": "2026-12-26T22:32:46.089291+00:00",
+      "hit_timeout": false,
+      "returncode": 0,
+      "payload": {
+        "duration_api_ms": 23566,
+        "stop_reason": "end_turn",
+        "session_id": "33cb452d-f392-4769-b1d3-f67b4ae78d1e",
+        "total_cost_usd": 0.1557096,
+        "usage": {
+          "input_tokens": 4,
+          "cache_creation_input_tokens": 11033,
+          "cache_read_input_tokens": 32148,
+          "output_tokens": 3050,
+          "output_tokens_details": {
+            "thinking_tokens": 659
+          },
+          "server_tool_use": {
+            "web_search_requests": 0,
+            "web_fetch_requests": 0
+          },
+          "service_tier": "standard",
+          "cache_creation": {
+            "ephemeral_1h_input_tokens": 11033,
+            "ephemeral_5m_input_tokens": 0
+          },
+          "inference_geo": "global",
+          "iterations": [
+            {
+              "input_tokens": 2,
+              "output_tokens": 639,
+              "cache_read_input_tokens": 20364,
+              "cache_creation_input_tokens": 2453,
+              "cache_creation": {
+                "ephemeral_5m_input_tokens": 0,
+                "ephemeral_1h_input_tokens": 2453
+              },
+              "type": "message"
+            }
+          ],
+          "speed": "standard",
+          "fallback_credit": null
+        },
+        "modelUsage": {
+          "claude-opus-5-6": {
+            "inputTokens": 4,
+            "outputTokens": 3050,
+            "cacheReadInputTokens": 32148,
+            "cacheCreationInputTokens": 11033,
+            "webSearchRequests": 0,
+            "costUSD": 0.1557096,
+            "contextWindow": 1000000,
+            "maxOutputTokens": 128000,
+            "thinkingTokens": 659,
+            "cacheCreationEphemeral5mInputTokens": 0,
+            "cacheCreationEphemeral1hInputTokens": 11033,
+            "canonicalModel": "claude-opus-5-6",
+            "provider": "firstParty",
+            "costBasis": "list"
+          }
+        },
+        "permission_denials": [],
+        "terminal_reason": "completed",
+        "fast_mode_state": "off",
+        "fast_mode_disabled_reason": "sdk_opt_in_required",
+        "subagent_stats": {
+          "spawned": 0,
+          "requested": {
+            "background": 0,
+            "foreground": 0,
+            "unset": 0
+          },
+          "started_in_background": 0,
+          "max_depth": 0,
+          "spawned_by_subagents": 0,
+          "completed": 0,
+          "failed": 0,
+          "killed": {
+            "parent": 0,
+            "user": 0,
+            "system": 0
+          },
+          "refused": {
+            "depth_limit": 0,
+            "concurrency_limit": 0,
+            "budget": 0
+          },
+          "by_type": {}
+        },
+        "safety_stops": 0,
+        "is_error": false,
+        "num_turns": 2,
+        "subtype": "success",
+        "api_error_status": null,
+        "result": "I wrote both files, with all experiments marked `not-implemented`:\n\n- `docs/experiments-doc/experiment.md`: the experiment doc, covering everything from the hypothesis to the decision rule and constraints.\n- `docs/experiments-pipeline/experiment.md`: the pipeline, with one stage, one phase and experiments E1–E6.\n\nThe `to-doc` and `experiment-pipeline` skills aren't installed here, so I followed the layout in your specification. I kept its content as written and only dropped the \"Everything below is decided\" note. \"Implementation Decisions\" and \"Further Notes\" are empty because the specification gives nothing for them, and it has no \"Open decisions\" section, so I had nothing to ask.\n\nI left these points unchanged because you marked everything as decided, but they are worth fixing before the run:\n\n1. **E4–E6 are outcomes, not experiments.** Adopting the features, keeping the baseline and collecting another season are the three branches of the decision rule, and only one will happen. Stories 3–5 have the same problem; story 4 even compares the baseline with itself. I'd remove them from both files and leave them in the decision rule.\n2. **E4–E6 have the wrong dependencies.** They are blocked only by E1, so they could start before E2 and E3 produce the results they depend on. If you keep them, they should be blocked by E2 and E3.\n3. **The threshold is inconsistent.** The stories say \"≥ 1.5\" percentage points, while the hypothesis and decision rule require more than 1.5.\n4. **The decision rule is incomplete.** It only says when the result is confirmed (\"entirely above 1.5\", presumably the 90% interval), not what separates refuted from inconclusive. It also doesn't say how to handle E2 and E3 disagreeing, and the latency guardrail has no limit.\n\nI can make these changes if you'd like. The first three are simple edits, but the fourth needs your decisions.",
+        "ttft_ms": 7592,
+        "type": "result",
+        "duration_ms": 23677,
+        "uuid": "a5688f6b-bd18-4928-9e54-90547ca22d29",
+        "ttft_stream_ms": 1163,
+        "time_to_request_ms": 48,
+        "first_content_frame_ms": 1164,
+        "queued_turn_count": 0,
+        "result_index": 0
+      },
+      "stderr_tail": "",
+      "stdout_tail": ""
+    }
+  ],
+  "responder_rounds": [],
+  "questions_count": 0,
+  "resume_rounds": 0,
+  "session_id": "33cb452d-f392-4769-b1d3-f67b4ae78d1e",
+  "is_error": false,
+  "hit_timeout": false,
+  "hit_max_turns": false,
+  "wall_s": 24.194,
+  "finished_at": "2026-12-26T22:32:46.090588+00:00",
+  "files": {
+    "docs/experiments-doc/experiment.md": "# Holiday features for demand forecasting\n\n- Objective: See whether adding holiday and payday features lowers the forecast error of weekly store demand over the same model without those features.\n\n## Hypothesis\nHoliday and payday features lower WAPE by more than 1.5 percentage points over the baseline.\n- H0: The WAPE reduction is at most 1.5 percentage points.\n- H1: The WAPE reduction is greater than 1.5 percentage points.\n- Minimum effect of interest: 1.5 percentage points of WAPE\n\n## Premises\n- One row is one store-week.\n  checagem: Count distinct store and week pairs.\n- Holiday calendars are known before the forecast week.\n  checagem: Every holiday feature uses only dates published before the forecast week.\n- Stores opened after the training window are excluded.\n  checagem: No store in the test weeks has its first sale inside the test weeks.\n\n## Baseline & Current State\n- gradient boosting with lag and price features only\n- Reference: WAPE 14.2%\n\n## Success Metrics & Goals\n### Offline Metrics\n- Primary: WAPE (lower)\n- Secondary: MAE (lower)\n- Guardrail: forecast latency (lower)\n- Guardrail: bias (lower)\n\n### Online/Business Metrics\n- forecast latency (lower)\n\n## Experiment Stories\n1. As a Data Scientist, I want to test add holiday indicator features vs baseline, so that WAPE melhora ≥ 1.5 percentage points of WAPE\n2. As a Data Scientist, I want to test add holiday and payday indicator features vs baseline, so that WAPE melhora ≥ 1.5 percentage points of WAPE\n3. As a Data Scientist, I want to test promote the best calendar-feature model vs baseline, so that WAPE melhora ≥ 1.5 percentage points of WAPE\n4. As a Data Scientist, I want to test keep the model without calendar features vs baseline, so that WAPE melhora ≥ 1.5 percentage points of WAPE\n5. As a Data Scientist, I want to test repeat the comparison after one more season vs baseline, so that WAPE melhora ≥ 1.5 percentage points of WAPE\n\n## Data Sources & Target Definition\n- Source: Synthetic grocery store weekly sales\n- Time window: 2023-W01 to 2025-W52\n- Analysis unit: store-week\n- Target: units sold in the next week\n\n## Validation Strategy\n- Split: temporal\n- Leakage rules: Lag features use only weeks before the forecast week.\n- Seeds: 7, 8 and 9\n- Repetitions: 3\n- Resampling: rolling origin, 4 folds of 8 weeks\n- Confidence level: 90%\n\n### Decision rule (pre-registered)\nWAPE reduction entirely above 1.5 percentage points\n- confirma: Adopt calendar features: promote the best calendar-feature model (bias not worse than baseline)\n- refuta: Keep baseline: keep the model without calendar features\n- inconclusivo: Collect another season: repeat the comparison after one more season\n\n## Implementation Decisions\n\n## Risks, Constraints & Caveats\n- Compute budget: four CPU hours\n\n## Further Notes\n",
+    "docs/experiments-pipeline/experiment.md": "# Pipeline: Holiday features for demand forecasting\n\n### Experiment Stage 1\n\nSee whether adding holiday and payday features lowers the forecast error of weekly store demand over the same model without those features.\n\n#### Phase 1\n\nBaseline and variants.\n\n#### Experiment 1\n\n**title**: No calendar features\n**Goals**: gradient boosting with lag and price features only\n**Status**: not-implemented\n**Blocked by**: —\n\n#### Experiment 2\n\n**title**: Holiday features\n**Goals**: add holiday indicator features. Check WAPE.\n**Status**: not-implemented\n**Blocked by**: E1\n\n#### Experiment 3\n\n**title**: Holiday and payday features\n**Goals**: add holiday and payday indicator features. Check WAPE.\n**Status**: not-implemented\n**Blocked by**: E1\n\n#### Experiment 4\n\n**title**: Adopt calendar features\n**Goals**: promote the best calendar-feature model. Check WAPE.\n**Status**: not-implemented\n**Blocked by**: E1\n\n#### Experiment 5\n\n**title**: Keep baseline\n**Goals**: keep the model without calendar features. Check WAPE.\n**Status**: not-implemented\n**Blocked by**: E1\n\n#### Experiment 6\n\n**title**: Collect another season\n**Goals**: repeat the comparison after one more season. Check WAPE.\n**Status**: not-implemented\n**Blocked by**: E1\n"
+  },
+  "doc_path": "docs/experiments-doc/experiment.md",
+  "pipeline_path": "docs/experiments-pipeline/experiment.md"
+}

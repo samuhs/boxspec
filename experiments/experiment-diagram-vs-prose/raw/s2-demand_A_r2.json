@@ -1,0 +1,139 @@
+{
+  "scenario": "s2-demand",
+  "condition": "A",
+  "rep": 2,
+  "order": 3,
+  "run_id": "s2-demand_A_r2",
+  "attempt": "s2-demand_A_r2",
+  "model": "claude-opus-5-6",
+  "worker": 2,
+  "prior_attempts": [],
+  "started_at": "2026-12-26T22:31:01.501888+00:00",
+  "status": "done",
+  "agent_rounds": [
+    {
+      "round": 0,
+      "timestamp": "2026-12-26T22:31:54.533749+00:00",
+      "hit_timeout": false,
+      "returncode": 0,
+      "payload": {
+        "duration_api_ms": 51189,
+        "stop_reason": "end_turn",
+        "session_id": "3224cdd7-061b-489c-a891-83a26ebbb7d4",
+        "total_cost_usd": 0.2981808,
+        "usage": {
+          "input_tokens": 8,
+          "cache_creation_input_tokens": 18258,
+          "cache_read_input_tokens": 76824,
+          "output_tokens": 6836,
+          "output_tokens_details": {
+            "thinking_tokens": 878
+          },
+          "server_tool_use": {
+            "web_search_requests": 0,
+            "web_fetch_requests": 0
+          },
+          "service_tier": "standard",
+          "cache_creation": {
+            "ephemeral_1h_input_tokens": 18258,
+            "ephemeral_5m_input_tokens": 0
+          },
+          "inference_geo": "global",
+          "iterations": [
+            {
+              "input_tokens": 2,
+              "output_tokens": 508,
+              "cache_read_input_tokens": 24184,
+              "cache_creation_input_tokens": 5858,
+              "cache_creation": {
+                "ephemeral_5m_input_tokens": 0,
+                "ephemeral_1h_input_tokens": 5858
+              },
+              "type": "message"
+            }
+          ],
+          "speed": "standard",
+          "fallback_credit": null
+        },
+        "modelUsage": {
+          "claude-opus-5-6": {
+            "inputTokens": 8,
+            "outputTokens": 6836,
+            "cacheReadInputTokens": 76824,
+            "cacheCreationInputTokens": 18258,
+            "webSearchRequests": 0,
+            "costUSD": 0.2981808,
+            "contextWindow": 1000000,
+            "maxOutputTokens": 128000,
+            "thinkingTokens": 878,
+            "cacheCreationEphemeral5mInputTokens": 0,
+            "cacheCreationEphemeral1hInputTokens": 18258,
+            "canonicalModel": "claude-opus-5-6",
+            "provider": "firstParty",
+            "costBasis": "list"
+          }
+        },
+        "permission_denials": [],
+        "terminal_reason": "completed",
+        "fast_mode_state": "off",
+        "fast_mode_disabled_reason": "sdk_opt_in_required",
+        "subagent_stats": {
+          "spawned": 0,
+          "requested": {
+            "background": 0,
+            "foreground": 0,
+            "unset": 0
+          },
+          "started_in_background": 0,
+          "max_depth": 0,
+          "spawned_by_subagents": 0,
+          "completed": 0,
+          "failed": 0,
+          "killed": {
+            "parent": 0,
+            "user": 0,
+            "system": 0
+          },
+          "refused": {
+            "depth_limit": 0,
+            "concurrency_limit": 0,
+            "budget": 0
+          },
+          "by_type": {}
+        },
+        "safety_stops": 0,
+        "is_error": false,
+        "num_turns": 5,
+        "subtype": "success",
+        "api_error_status": null,
+        "result": "I wrote both files, and nothing in them is presented as a result:\n\n- **`docs/experiments-doc/experiment.md`**: the experiment doc, with every section of the `to-doc` template, including 22 experiment stories and the pre-registered decision rule.\n- **`docs/experiments-pipeline/experiment.md`**: the pipeline, with 6 experiments in 4 stages. The two variants can run in parallel once the baseline is done. All experiments are marked `not-implemented`.\n\n**Skill format:** `to-doc` and `experiment-pipeline` weren't available as skills in this session. I followed their definitions in `/workspace/mad-science-ro/skills` instead. I skipped the steps where they ask for your confirmation before saving, because you gave exact paths and asked for the files directly.\n\n**To settle before results are seen:** the specification leaves these points open, and I listed them under \"Further Notes\" in the doc:\n- **Refuted or inconclusive:** only the confirmation condition is defined. The doc suggests a boundary, marked as a reading rather than a decision.\n- **Which variant decides:** the hypothesis names holiday and payday features together, but the action promotes the best calendar-feature model. It isn't stated what happens if only the holiday variant clears 1.5 points.\n- **Confidence interval:** the 90% level is given, but not how to compute the interval.\n- **Repetitions:** I read the 3 repetitions as one per seed.\n- **Payday dates:** the \"known before the forecast week\" check covers only holiday features.",
+        "ttft_ms": 886,
+        "type": "result",
+        "duration_ms": 52451,
+        "uuid": "e7607fad-e6d0-4829-8a31-2c7167dc750e",
+        "ttft_stream_ms": 637,
+        "time_to_request_ms": 63,
+        "first_content_frame_ms": 638,
+        "queued_turn_count": 0,
+        "result_index": 0
+      },
+      "stderr_tail": "",
+      "stdout_tail": ""
+    }
+  ],
+  "responder_rounds": [],
+  "questions_count": 0,
+  "resume_rounds": 0,
+  "session_id": "3224cdd7-061b-489c-a891-83a26ebbb7d4",
+  "is_error": false,
+  "hit_timeout": false,
+  "hit_max_turns": false,
+  "wall_s": 53.032,
+  "finished_at": "2026-12-26T22:31:54.535045+00:00",
+  "files": {
+    "docs/experiments-doc/experiment.md": "# Holiday features for demand forecasting\n\n**Status:** not run yet; there are no results.\n\n**Objective:** find out whether adding holiday and payday features lowers the forecast error of weekly store demand, compared with the same model without those features.\n\n## Hypothesis\n\nHoliday and payday features lower WAPE by more than 1.5 percentage points (pp) over the baseline.\n\n- **H0:** the WAPE reduction is at most 1.5 pp.\n- **H1:** the WAPE reduction is greater than 1.5 pp.\n- **Minimum effect of interest:** 1.5 pp of WAPE.\n\nWAPE reduction means baseline WAPE minus variant WAPE, so a positive value is an improvement.\n\n## Premises\n\n| # | Assumption | How we check it |\n|---|---|---|\n| P1 | One row is one store-week. | Count distinct store and week pairs. |\n| P2 | Holiday calendars are known before the forecast week. | Confirm that every holiday feature uses only dates published before the forecast week. |\n| P3 | Stores opened after the training window are excluded. | Confirm that no store in the test weeks has its first sale inside the test weeks. |\n\n## Baseline & Current State\n\nThe baseline is gradient boosting with lag and price features only. Its reference value is **WAPE 14.2%**.\n\n| Model | Lag and price features | Holiday indicators | Payday indicators |\n|---|---|---|---|\n| Baseline | Yes | No | No |\n| Variant A: holiday | Yes | Yes | No |\n| Variant B: holiday and payday | Yes | Yes | Yes |\n\n## Success Metrics & Goals\n\n### Offline Metrics\n\n| Role | Metric | Better | Use |\n|---|---|---|---|\n| Primary | WAPE | Lower | Drives the decision rule |\n| Secondary | MAE | Lower | Supporting evidence only |\n| Guardrail | Bias | Lower | Must not be worse than baseline for adoption |\n\n### Online/Business Metrics\n\n| Role | Metric | Better | Use |\n|---|---|---|---|\n| Guardrail | Forecast latency | Lower | Monitored; no limit is specified |\n\n### Decision rule (pre-registered)\n\nThe hypothesis is confirmed when the WAPE reduction is **entirely above 1.5 pp**, read at the 90% confidence level: the whole confidence interval must be above 1.5 pp, not only the point estimate.\n\n| Outcome | Decision | Action |\n|---|---|---|\n| Confirmed | Adopt calendar features | Promote the best calendar-feature model, provided that bias is not worse than baseline |\n| Refuted | Keep the baseline | Keep the model without calendar features |\n| Inconclusive | Collect another season | Repeat the comparison after one more season |\n\n## Experiment Stories\n\n**Data and premises**\n\n1. As a data scientist, I want to count distinct store and week pairs, so that I know one row is one store-week.\n2. As a data scientist, I want to confirm that every holiday feature uses only dates published before the forecast week, so that the variants use nothing unknown at forecast time.\n3. As a data scientist, I want to confirm that no store in the test weeks has its first sale inside the test weeks, so that stores opened after the training window are excluded.\n4. As a data scientist, I want to confirm that lag features use only weeks before the forecast week, so that no model benefits from leakage.\n5. As a data scientist, I want one set of rolling origin folds shared by all models, so that differences in error come from the features and not from the split.\n\n**Baseline**\n\n6. As a data scientist, I want to evaluate gradient boosting with lag and price features only, so that the variants have a comparator measured under the same protocol.\n7. As a data scientist, I want to compare the measured baseline WAPE with the 14.2% reference value, so that I notice a setup problem before testing variants.\n8. As a data scientist, I want to record baseline MAE, bias and forecast latency, so that the secondary metric and guardrails have a reference.\n\n**Variants**\n\n9. As a data scientist, I want to add holiday indicators to the baseline, so that I can measure the WAPE reduction from holidays alone.\n10. As a data scientist, I want to add holiday and payday indicators to the baseline, so that I can test whether together they lower WAPE by more than 1.5 pp.\n11. As a data scientist, I want to compare the two variants, so that I can see what payday indicators add to holiday indicators.\n12. As a data scientist, I want everything except the calendar features to match the baseline, so that any change in error can be attributed to those features.\n\n**Robustness and guardrails**\n\n13. As a data scientist, I want to repeat each model with seeds 7, 8 and 9, so that the result does not depend on one random seed.\n14. As a data scientist, I want to see results for each of the 4 folds, so that I can tell whether a gain is limited to some test weeks.\n15. As a data scientist, I want to report MAE next to WAPE, so that I can see whether both error metrics agree.\n16. As a user of the forecasts, I want bias to be no worse than baseline, so that lower WAPE does not come with more systematic over- or under-forecasting.\n17. As a user of the forecasts, I want forecast latency to be monitored, so that extra features do not slow forecasts unnoticed.\n18. As the experiment owner, I want all runs to fit in four CPU hours, so that the experiment stays within budget.\n\n**Decision**\n\n19. As a decision maker, I want the WAPE reduction with its 90% confidence interval, so that I can apply the pre-registered rule.\n20. As a decision maker, I want the best calendar-feature model promoted only if the hypothesis is confirmed and bias is not worse than baseline, so that adoption is justified.\n21. As a decision maker, I want to keep the model without calendar features if the hypothesis is refuted, so that we do not add features without enough benefit.\n22. As a decision maker, I want to repeat the comparison after one more season if the result is inconclusive, so that the decision rests on enough evidence.\n\n## Data Sources & Target Definition\n\n- **Data source:** synthetic grocery store weekly sales.\n- **Period:** 2023-W01 to 2025-W52.\n- **Analysis unit:** store-week.\n- **Target definition:** units sold in the next week, for each store.\n\n## Validation Strategy\n\n- **Split:** temporal.\n- **Resampling:** rolling origin with 4 folds of 8 weeks.\n- **Leakage rule:** lag features use only weeks before the forecast week.\n- **Seeds:** 7, 8 and 9.\n- **Repetitions:** 3.\n- **Confidence level:** 90%.\n\nCheckpoints:\n\n1. **Before training:** premises P1 to P3 and the leakage rule are checked. A failed check stops the experiment until it is fixed.\n2. **Evaluation:** one shared evaluation step scores all three models on the same folds and seeds for WAPE, MAE and bias.\n3. **Decision:** the pre-registered rule is applied once, after all runs are complete.\n\n## Implementation Decisions\n\n- All three models use gradient boosting, so only the feature set changes.\n- Holiday and payday features are indicator features.\n- The variants are cumulative: Variant B is Variant A plus payday indicators.\n- All models share the same data, folds, seeds and evaluation step.\n- The decision rule is fixed before any run and does not change after results are seen.\n\n## Risks, Constraints & Caveats\n\n- **Compute:** the budget is four CPU hours for the whole experiment.\n- **External validity:** the data is synthetic, so a gain here may not carry over to real stores.\n- **New stores:** stores opened after the training window are excluded, so the result says nothing about them.\n- **Leakage:** calendar dates published late, or lags that reach into the forecast week, would make results look better than they are.\n- **Latency:** this is an online metric, so offline evaluation alone cannot settle it.\n\n## Further Notes\n\nThese points are not settled by the specification. They do not block the setup work, but should be settled before results are seen.\n\n- **Refuted versus inconclusive:** only the confirmation condition is defined. A natural reading is that an interval entirely at or below 1.5 pp refutes the hypothesis, and one that crosses 1.5 pp is inconclusive.\n- **Variant that decides:** the hypothesis names holiday and payday features together, which points to Variant B, while the adoption action promotes the best calendar-feature model. What happens if only Variant A clears 1.5 pp is not stated.\n- **Interval method:** the 90% level is given, but not how the interval is computed.\n- **Seeds and repetitions:** this doc reads the 3 repetitions as one per seed.\n- **Payday dates:** premise P2 covers holiday features only; no equivalent check is specified for payday features.\n",
+    "docs/experiments-pipeline/experiment.md": "# Experiment pipeline: Holiday features for demand forecasting\n\nSource: [experiment doc](../experiments-doc/experiment.md)\n\nThe experiment has not been run yet, so every slice is **not-implemented** and has no result.\n\n## Workflow order\n\n| Experiment | Title | Status | Blocked by | Can run in parallel with |\n|---|---|---|---|---|\n| 1 | Check data premises | not-implemented | None | None |\n| 2 | Build folds and check leakage | not-implemented | 1 | None |\n| 3 | Baseline | not-implemented | 2 | None |\n| 4 | Holiday variant | not-implemented | 3 | 5 |\n| 5 | Holiday and payday variant | not-implemented | 3 | 4 |\n| 6 | Compare models and decide | not-implemented | 3, 4, 5 | None |\n\n**Shared protocol for Experiments 3 to 5:** temporal split, rolling origin with 4 folds of 8 weeks, seeds 7, 8 and 9, 3 repetitions. All runs together must fit in four CPU hours.\n\n### Experiment Stage 1\n\nMake sure the data and the evaluation setup can be trusted before any model is trained.\n\n#### Phase 1\n\nCheck the premises and fix the splits on the synthetic grocery store weekly sales, 2023-W01 to 2025-W52.\n\n#### Experiment 1\n\n**title**: Check data premises  \n**Goals**: Confirm the two premises that concern the data rows and the calendar.  \n- One row is one store-week: count distinct store and week pairs.\n- Holiday calendars are known before the forecast week: every holiday feature uses only dates published before that week.\n\n**Status**: **not-implemented**  \n**Blocked by**: None  \n**Result**: Pending\n\n#### Experiment 2\n\n**title**: Build folds and check leakage  \n**Goals**: Create the rolling origin folds that all models share, then confirm:  \n- No store in the test weeks has its first sale inside the test weeks.\n- Lag features use only weeks before the forecast week.\n\n**Status**: **not-implemented**  \n**Blocked by**: Experiment 1  \n**Result**: Pending\n\n### Experiment Stage 2\n\nMeasure the comparator that the variants have to beat.\n\n#### Phase 1\n\nRun the model without calendar features under the shared protocol.\n\n#### Experiment 3\n\n**title**: Baseline  \n**Goals**: Evaluate gradient boosting with lag and price features only. Check WAPE against the 14.2% reference value, and record MAE, bias and forecast latency for later comparison.  \n**Status**: **not-implemented**  \n**Blocked by**: Experiment 2  \n**Result**: Pending\n\n### Experiment Stage 3\n\nMeasure the effect of calendar features. Only the feature set changes from the baseline.\n\n#### Phase 1\n\nRun the two variants. They do not depend on each other, so they can run in parallel.\n\n#### Experiment 4\n\n**title**: Holiday variant  \n**Goals**: Add holiday indicator features to the baseline and measure the WAPE reduction. Also record MAE, bias and forecast latency.  \n**Status**: **not-implemented**  \n**Blocked by**: Experiment 3  \n**Result**: Pending\n\n#### Experiment 5\n\n**title**: Holiday and payday variant  \n**Goals**: Add holiday and payday indicator features to the baseline and measure the WAPE reduction, which the hypothesis expects to be greater than 1.5 percentage points. Also record MAE, bias and forecast latency.  \n**Status**: **not-implemented**  \n**Blocked by**: Experiment 3  \n**Result**: Pending\n\n### Experiment Stage 4\n\nTurn the measurements into one decision.\n\n#### Phase 1\n\nApply the pre-registered decision rule once, after all runs are complete.\n\n#### Experiment 6\n\n**title**: Compare models and decide  \n**Goals**: Compute the WAPE reduction of each variant over the baseline at the 90% confidence level, and check whether it is entirely above 1.5 percentage points. Compare bias with the baseline, and report MAE and forecast latency.  \n- **Confirmed:** adopt calendar features by promoting the best calendar-feature model, provided that bias is not worse than baseline.\n- **Refuted:** keep the baseline, the model without calendar features.\n- **Inconclusive:** collect another season, then repeat the comparison.\n\n**Status**: **not-implemented**  \n**Blocked by**: Experiments 3, 4 and 5  \n**Result**: Pending\n\nBefore this experiment starts, settle the open points listed under Further Notes in the experiment doc, especially the boundary between refuted and inconclusive.\n"
+  },
+  "doc_path": "docs/experiments-doc/experiment.md",
+  "pipeline_path": "docs/experiments-pipeline/experiment.md"
+}

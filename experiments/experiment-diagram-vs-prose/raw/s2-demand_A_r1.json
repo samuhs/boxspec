@@ -1,0 +1,250 @@
+{
+  "scenario": "s2-demand",
+  "condition": "A",
+  "rep": 1,
+  "order": 11,
+  "run_id": "s2-demand_A_r1",
+  "attempt": "s2-demand_A_r1",
+  "model": "claude-opus-5-6",
+  "worker": 0,
+  "prior_attempts": [],
+  "started_at": "2026-12-26T22:32:46.094065+00:00",
+  "status": "done",
+  "agent_rounds": [
+    {
+      "round": 0,
+      "timestamp": "2026-12-26T22:33:39.280226+00:00",
+      "hit_timeout": false,
+      "returncode": 0,
+      "payload": {
+        "duration_api_ms": 51756,
+        "stop_reason": "end_turn",
+        "session_id": "e5b7dc05-51df-4d4e-88a1-56158f1eaa01",
+        "total_cost_usd": 0.3093782,
+        "usage": {
+          "input_tokens": 8,
+          "cache_creation_input_tokens": 19111,
+          "cache_read_input_tokens": 78891,
+          "output_tokens": 7034,
+          "output_tokens_details": {
+            "thinking_tokens": 884
+          },
+          "server_tool_use": {
+            "web_search_requests": 0,
+            "web_fetch_requests": 0
+          },
+          "service_tier": "standard",
+          "cache_creation": {
+            "ephemeral_1h_input_tokens": 19111,
+            "ephemeral_5m_input_tokens": 0
+          },
+          "inference_geo": "global",
+          "iterations": [
+            {
+              "input_tokens": 2,
+              "output_tokens": 495,
+              "cache_read_input_tokens": 25142,
+              "cache_creation_input_tokens": 5753,
+              "cache_creation": {
+                "ephemeral_5m_input_tokens": 0,
+                "ephemeral_1h_input_tokens": 5753
+              },
+              "type": "message"
+            }
+          ],
+          "speed": "standard",
+          "fallback_credit": null
+        },
+        "modelUsage": {
+          "claude-opus-5-6": {
+            "inputTokens": 8,
+            "outputTokens": 7034,
+            "cacheReadInputTokens": 78891,
+            "cacheCreationInputTokens": 19111,
+            "webSearchRequests": 0,
+            "costUSD": 0.3093782,
+            "contextWindow": 1000000,
+            "maxOutputTokens": 128000,
+            "thinkingTokens": 884,
+            "cacheCreationEphemeral5mInputTokens": 0,
+            "cacheCreationEphemeral1hInputTokens": 19111,
+            "canonicalModel": "claude-opus-5-6",
+            "provider": "firstParty",
+            "costBasis": "list"
+          }
+        },
+        "permission_denials": [],
+        "terminal_reason": "completed",
+        "fast_mode_state": "off",
+        "fast_mode_disabled_reason": "sdk_opt_in_required",
+        "subagent_stats": {
+          "spawned": 0,
+          "requested": {
+            "background": 0,
+            "foreground": 0,
+            "unset": 0
+          },
+          "started_in_background": 0,
+          "max_depth": 0,
+          "spawned_by_subagents": 0,
+          "completed": 0,
+          "failed": 0,
+          "killed": {
+            "parent": 0,
+            "user": 0,
+            "system": 0
+          },
+          "refused": {
+            "depth_limit": 0,
+            "concurrency_limit": 0,
+            "budget": 0
+          },
+          "by_type": {}
+        },
+        "safety_stops": 0,
+        "is_error": false,
+        "num_turns": 5,
+        "subtype": "success",
+        "api_error_status": null,
+        "result": "I wrote both files. All statuses are `not-implemented`, and no results are filled in.\n\n- **`docs/experiments-doc/experiment.md`**: the experiment doc, with every section of the `to-doc` template and 15 experiment stories.\n- **`docs/experiments-pipeline/experiment.md`**: 10 experiments in 3 stages, with goals, metrics, status and dependencies. The four data checks can run in parallel, then the baseline and two variants, then the comparisons and the decision.\n\n**How I got the formats:** neither skill was installed in this session. I followed the definitions in `/workspace/mad-science-ro/skills`. Both skills ask for confirmation before saving, which I skipped because you had already told me to write the files. My search for them also listed reference answers for this scenario and other runs' outputs; I didn't open any of those.\n\n**Points to settle before the run:** the specification leaves these open, and I listed them under Further Notes instead of guessing:\n1. Can the holiday-only variant confirm the hypothesis, or only the holiday and payday variant?\n2. What separates a refuted result from an inconclusive one? I suggested a reading, marked as such.\n3. What happens if the hypothesis is confirmed but bias is worse than baseline?\n4. How is the 90% interval computed?\n5. Are the 3 repetitions the three seeds, or 3 per seed?\n6. Is bias compared as a signed value or by magnitude?\n7. What is the latency limit, and how is latency measured?",
+        "ttft_ms": 1308,
+        "type": "result",
+        "duration_ms": 52654,
+        "uuid": "f6b8fd2e-21c1-431c-9830-3eeb4b652e52",
+        "ttft_stream_ms": 601,
+        "time_to_request_ms": 70,
+        "first_content_frame_ms": 601,
+        "queued_turn_count": 0,
+        "result_index": 0
+      },
+      "stderr_tail": "",
+      "stdout_tail": ""
+    }
+  ],
+  "responder_rounds": [
+    {
+      "round": 0,
+      "timestamp": "2026-12-26T22:33:40.644071+00:00",
+      "decision": {
+        "needs_answer": false,
+        "question_count": 0,
+        "answer": ""
+      },
+      "payload": {
+        "duration_api_ms": 708,
+        "stop_reason": "end_turn",
+        "session_id": "c324289b-01c1-4b7d-9f4f-40984e8a1b8d",
+        "total_cost_usd": 0.0687608,
+        "usage": {
+          "input_tokens": 2,
+          "cache_creation_input_tokens": 8232,
+          "cache_read_input_tokens": 11784,
+          "output_tokens": 27,
+          "output_tokens_details": {
+            "thinking_tokens": 0
+          },
+          "server_tool_use": {
+            "web_search_requests": 0,
+            "web_fetch_requests": 0
+          },
+          "service_tier": "standard",
+          "cache_creation": {
+            "ephemeral_1h_input_tokens": 8232,
+            "ephemeral_5m_input_tokens": 0
+          },
+          "inference_geo": "global",
+          "iterations": [
+            {
+              "input_tokens": 2,
+              "output_tokens": 27,
+              "cache_read_input_tokens": 11784,
+              "cache_creation_input_tokens": 8232,
+              "cache_creation": {
+                "ephemeral_5m_input_tokens": 0,
+                "ephemeral_1h_input_tokens": 8232
+              },
+              "type": "message"
+            }
+          ],
+          "speed": "standard",
+          "fallback_credit": null
+        },
+        "modelUsage": {
+          "claude-opus-5-6": {
+            "inputTokens": 2,
+            "outputTokens": 27,
+            "cacheReadInputTokens": 11784,
+            "cacheCreationInputTokens": 8232,
+            "webSearchRequests": 0,
+            "costUSD": 0.0687608,
+            "contextWindow": 1000000,
+            "maxOutputTokens": 128000,
+            "thinkingTokens": 0,
+            "cacheCreationEphemeral5mInputTokens": 0,
+            "cacheCreationEphemeral1hInputTokens": 8232,
+            "canonicalModel": "claude-opus-5-6",
+            "provider": "firstParty",
+            "costBasis": "list"
+          }
+        },
+        "permission_denials": [],
+        "terminal_reason": "completed",
+        "fast_mode_state": "off",
+        "fast_mode_disabled_reason": "sdk_opt_in_required",
+        "subagent_stats": {
+          "spawned": 0,
+          "requested": {
+            "background": 0,
+            "foreground": 0,
+            "unset": 0
+          },
+          "started_in_background": 0,
+          "max_depth": 0,
+          "spawned_by_subagents": 0,
+          "completed": 0,
+          "failed": 0,
+          "killed": {
+            "parent": 0,
+            "user": 0,
+            "system": 0
+          },
+          "refused": {
+            "depth_limit": 0,
+            "concurrency_limit": 0,
+            "budget": 0
+          },
+          "by_type": {}
+        },
+        "safety_stops": 0,
+        "is_error": false,
+        "num_turns": 1,
+        "subtype": "success",
+        "api_error_status": null,
+        "result": "{\"needs_answer\": false, \"question_count\": 0, \"answer\": \"\"}",
+        "ttft_ms": 745,
+        "type": "result",
+        "duration_ms": 760,
+        "uuid": "b50b82cb-583b-47c1-a745-673c00de6743",
+        "ttft_stream_ms": 506,
+        "time_to_request_ms": 51,
+        "first_content_frame_ms": 506,
+        "queued_turn_count": 0,
+        "result_index": 0
+      }
+    }
+  ],
+  "questions_count": 0,
+  "resume_rounds": 0,
+  "session_id": "e5b7dc05-51df-4d4e-88a1-56158f1eaa01",
+  "is_error": false,
+  "hit_timeout": false,
+  "hit_max_turns": false,
+  "wall_s": 54.55,
+  "finished_at": "2026-12-26T22:33:40.645556+00:00",
+  "files": {
+    "docs/experiments-doc/experiment.md": "# Holiday features for demand forecasting\n\n**Status:** not run yet. There is no result.\n\n**Objective:** find out whether adding holiday and payday features lowers the forecast error of weekly store demand, compared with the same model without those features.\n\n## Hypothesis\n\nHoliday and payday features lower WAPE by more than 1.5 percentage points (pp) over the baseline.\n\n- **H0:** the WAPE reduction is at most 1.5 pp.\n- **H1:** the WAPE reduction is greater than 1.5 pp.\n- **Minimum effect of interest:** 1.5 pp of WAPE.\n\nWAPE reduction means baseline WAPE minus variant WAPE, so a positive value is an improvement.\n\n## Premises\n\n| # | Premise | How it is checked |\n|---|---|---|\n| P1 | One row is one store-week. | Count distinct store and week pairs. |\n| P2 | Holiday calendars are known before the forecast week. | Confirm that every holiday feature uses only dates published before the forecast week. |\n| P3 | Stores opened after the training window are excluded. | Confirm that no store in the test weeks has its first sale inside the test weeks. |\n\n## Baseline & Current State\n\nThe baseline is gradient boosting with lag and price features only. Its reference value is **WAPE 14.2%**.\n\n| Model | Lag and price features | Holiday indicators | Payday indicators |\n|---|---|---|---|\n| Baseline | Yes | No | No |\n| Variant A: holiday | Yes | Yes | No |\n| Variant B: holiday and payday | Yes | Yes | Yes |\n\nThe labels \"Variant A\" and \"Variant B\" are used only in these documents.\n\n## Success Metrics & Goals\n\n### Offline metrics\n\n| Metric | Role | Better |\n|---|---|---|\n| WAPE | Primary | Lower |\n| MAE | Secondary | Lower |\n| Bias | Guardrail | Lower |\n\n### Online/business metrics\n\n| Metric | Role | Better |\n|---|---|---|\n| Forecast latency | Guardrail | Lower |\n\n### Pre-registered decision rule\n\nThe hypothesis is confirmed when the WAPE reduction, at the 90% confidence level, is **entirely above 1.5 pp**.\n\n| Outcome | Decision | Action |\n|---|---|---|\n| Confirms the hypothesis | Adopt calendar features | Promote the best calendar-feature model, provided that bias is not worse than baseline. |\n| Refutes the hypothesis | Keep the baseline | Keep the model without calendar features. |\n| Inconclusive | Collect another season | Repeat the comparison after one more season. |\n\n## Experiment Stories\n\n**Data checks**\n\n1. As a data scientist, I want to count distinct store and week pairs, so that I know one row is one store-week.\n2. As a data scientist, I want to confirm that every holiday feature uses only dates published before the forecast week, so that the variants use only information available at forecast time.\n3. As a data scientist, I want to confirm that no store in the test weeks has its first sale inside the test weeks, so that stores opened after the training window are excluded.\n4. As a data scientist, I want to confirm that lag features use only weeks before the forecast week, so that no model benefits from leakage.\n\n**Models**\n\n5. As a data scientist, I want to evaluate gradient boosting with lag and price features only, so that the variants have a baseline measured under the same protocol.\n6. As a data scientist, I want to add holiday indicator features to the baseline, so that I can measure how much WAPE changes with holidays alone.\n7. As a data scientist, I want to add holiday and payday indicator features to the baseline, so that I can test whether WAPE falls by more than 1.5 pp.\n8. As a data scientist, I want to compare the two variants, so that I can see what payday indicators add beyond holiday indicators and identify the best calendar-feature model.\n\n**Robustness**\n\n9. As a data scientist, I want to evaluate every model on the same 4 rolling-origin folds of 8 weeks, so that the comparison covers several forecast periods.\n10. As a data scientist, I want to use seeds 7, 8 and 9 with 3 repetitions, so that the conclusion does not rest on a single training run.\n11. As a data scientist, I want to report the WAPE reduction at a 90% confidence level, so that the decision accounts for uncertainty.\n\n**Secondary metric and guardrails**\n\n12. As a data scientist, I want to report MAE next to WAPE, so that I can see whether both error metrics move in the same direction.\n13. As a forecast user, I want bias compared with the baseline, so that a model with lower WAPE but worse bias is not promoted.\n14. As a forecast user, I want forecast latency compared with the baseline, so that I know whether the extra features slow the forecast.\n\n**Decision**\n\n15. As a decision maker, I want the pre-registered rule applied to the WAPE reduction, so that the choice to adopt, keep or repeat is not made after seeing the results.\n\n## Data Sources & Target Definition\n\n- **Data source:** synthetic grocery store weekly sales.\n- **Period:** 2023-W01 to 2025-W52.\n- **Analysis unit:** store-week.\n- **Target:** units sold in the next week.\n\n## Validation Strategy\n\n- **Split:** temporal.\n- **Resampling:** rolling origin, 4 folds of 8 weeks.\n- **Seeds and repetitions:** seeds 7, 8 and 9, with 3 repetitions.\n- **Confidence level:** 90%.\n- **Leakage rule:** lag features use only weeks before the forecast week.\n\nThere are three checkpoints:\n\n1. **Before training:** premises P1 to P3 and the leakage rule hold.\n2. **Evaluation:** one shared evaluation step scores all three models on the same folds and seeds.\n3. **Decision:** the pre-registered rule is applied to the WAPE reduction, followed by the bias condition.\n\n## Implementation Decisions\n\n- All three models use gradient boosting, and only the calendar features differ. Any difference in error can then be attributed to those features.\n- Holiday and payday features are indicators.\n- The holiday variant is evaluated separately from the holiday and payday variant.\n- The baseline is re-evaluated under this protocol. The WAPE reduction is computed against that measurement, with 14.2% kept as the reference value.\n\n## Risks, Constraints & Caveats\n\n- **Compute:** the budget is four CPU hours for the experiment.\n- **Synthetic data:** a positive result does not by itself show the same gain on real store sales.\n- **Leakage:** a lag or holiday feature that uses information unavailable before the forecast week would invalidate the comparison.\n- **New stores:** the results do not apply to stores opened after the training window, because those are excluded.\n\n## Further Notes\n\nThe specification leaves these points open. They should be settled before the run:\n\n1. **Variant used for the decision:** the hypothesis names holiday *and* payday features, which matches Variant B. It is not stated whether Variant A alone could confirm it.\n2. **Refuted versus inconclusive:** only the confirmation rule is defined. A natural reading is that an interval entirely at or below 1.5 pp refutes the hypothesis, and one that contains 1.5 pp is inconclusive.\n3. **Confirmed, but bias is worse:** promotion is blocked, but the alternative action is not stated.\n4. **Interval method:** the 90% level is given, but not how the interval is computed.\n5. **Repetitions:** it is not stated whether the 3 repetitions are the three seeds or 3 repetitions per seed. This changes the compute needed.\n6. **Bias definition:** it is not stated whether bias is compared as a signed value or by magnitude.\n7. **Latency limit:** no threshold is given, nor how this online metric will be measured. Latency is not part of the promotion condition.\n",
+    "docs/experiments-pipeline/experiment.md": "# Experiment pipeline: Holiday features for demand forecasting\n\nSource: [experiment doc](../experiments-doc/experiment.md)\n\nNo experiment has been run yet, so every status is **not-implemented** and there are no results.\n\n## Workflow order\n\n| Order | Experiments | Can run in parallel |\n|---|---|---|\n| 1 | 1, 2, 3, 4 | Yes |\n| 2 | 5, 6, 7 | Yes, once their own checks pass |\n| 3 | 8, 9 | Yes |\n| 4 | 10 | No |\n\n```mermaid\nflowchart LR\n    E1[1 Store-week rows] --> E5[5 Baseline]\n    E3[3 New stores excluded] --> E5\n    E4[4 Lag leakage] --> E5\n    E1 --> E6[6 Holiday]\n    E2[2 Calendar known in advance] --> E6\n    E3 --> E6\n    E4 --> E6\n    E1 --> E7[7 Holiday and payday]\n    E2 --> E7\n    E3 --> E7\n    E4 --> E7\n    E5 --> E8[8 WAPE and MAE comparison]\n    E6 --> E8\n    E7 --> E8\n    E5 --> E9[9 Guardrails]\n    E6 --> E9\n    E7 --> E9\n    E8 --> E10[10 Decision]\n    E9 --> E10\n```\n\n**Shared protocol for experiments 5 to 7:** temporal split, rolling origin with 4 folds of 8 weeks, seeds 7, 8 and 9, and 3 repetitions. The compute budget for the experiment is four CPU hours.\n\n### Experiment Stage 1\n\nConfirm that the data and features are valid before any model is trained.\n\n#### Phase 1\n\nCheck the premises and the leakage rule. If a check fails, fix the problem before starting the experiments it blocks.\n\n#### Experiment 1\n**title**: One row per store-week\n**Goals**: Confirm that one row is one store-week. Check: the count of distinct store and week pairs equals the row count.\n**Status**: not-implemented\n**Blocked by**: None\n**Result**: Not run yet\n\n#### Experiment 2\n**title**: Holiday calendar known in advance\n**Goals**: Confirm that holiday calendars are known before the forecast week. Check: every holiday feature uses only dates published before the forecast week.\n**Status**: not-implemented\n**Blocked by**: None\n**Result**: Not run yet\n\n#### Experiment 3\n**title**: New stores excluded\n**Goals**: Confirm that stores opened after the training window are excluded. Check: no store in the test weeks has its first sale inside the test weeks.\n**Status**: not-implemented\n**Blocked by**: None\n**Result**: Not run yet\n\n#### Experiment 4\n**title**: Lag feature leakage\n**Goals**: Confirm that the leakage rule holds. Check: lag features use only weeks before the forecast week.\n**Status**: not-implemented\n**Blocked by**: None\n**Result**: Not run yet\n\n### Experiment Stage 2\n\nEvaluate the baseline and both variants under the shared protocol, changing only the calendar features.\n\n#### Phase 2\n\nMeasure the model without calendar features.\n\n#### Experiment 5\n**title**: Baseline with lag and price features\n**Goals**: Measure gradient boosting with lag and price features only. Metrics: WAPE (reference value 14.2%), MAE, bias and forecast latency.\n**Status**: not-implemented\n**Blocked by**: Experiments 1, 3 and 4\n**Result**: Not run yet\n\n#### Phase 3\n\nMeasure the models with calendar features. This phase can run in parallel with Phase 2.\n\n#### Experiment 6\n**title**: Holiday indicators\n**Goals**: Measure the baseline model plus holiday indicator features. Metrics: WAPE, MAE, bias and forecast latency.\n**Status**: not-implemented\n**Blocked by**: Experiments 1, 2, 3 and 4\n**Result**: Not run yet\n\n#### Experiment 7\n**title**: Holiday and payday indicators\n**Goals**: Measure the baseline model plus holiday and payday indicator features. Metrics: WAPE, MAE, bias and forecast latency.\n**Status**: not-implemented\n**Blocked by**: Experiments 1, 2, 3 and 4\n**Result**: Not run yet\n\n### Experiment Stage 3\n\nCompare the models and apply the pre-registered decision rule.\n\n#### Phase 4\n\nCompare each variant with the baseline.\n\n#### Experiment 8\n**title**: WAPE and MAE comparison\n**Goals**: Estimate each variant's WAPE reduction over the baseline at the 90% confidence level, and identify the best calendar-feature model. Primary metric: WAPE reduction, compared with 1.5 percentage points. Secondary metric: MAE.\n**Status**: not-implemented\n**Blocked by**: Experiments 5, 6 and 7\n**Result**: Not run yet\n\n#### Experiment 9\n**title**: Guardrail comparison\n**Goals**: Compare each variant with the baseline on the guardrails. Metrics: bias, which must not be worse than baseline for promotion, and forecast latency, an online metric where lower is better.\n**Status**: not-implemented\n**Blocked by**: Experiments 5, 6 and 7\n**Result**: Not run yet\n\n#### Phase 5\n\nMake the decision.\n\n#### Experiment 10\n**title**: Pre-registered decision\n**Goals**: Apply the decision rule. The hypothesis is confirmed when the WAPE reduction is entirely above 1.5 percentage points.\n- **Confirmed:** adopt calendar features by promoting the best calendar-feature model, provided that bias is not worse than baseline.\n- **Refuted:** keep the baseline, the model without calendar features.\n- **Inconclusive:** collect another season and repeat the comparison after it.\n\n**Status**: not-implemented\n**Blocked by**: Experiments 8 and 9, plus the open decision points in the experiment doc's Further Notes\n**Result**: Not run yet\n"
+  },
+  "doc_path": "docs/experiments-doc/experiment.md",
+  "pipeline_path": "docs/experiments-pipeline/experiment.md"
+}

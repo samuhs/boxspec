@@ -1,0 +1,139 @@
+{
+  "scenario": "s1-churn",
+  "condition": "A",
+  "rep": 2,
+  "order": 10,
+  "run_id": "s1-churn_A_r2",
+  "attempt": "s1-churn_A_r2",
+  "model": "claude-opus-5-6",
+  "worker": 2,
+  "prior_attempts": [],
+  "started_at": "2026-12-26T22:32:42.921095+00:00",
+  "status": "done",
+  "agent_rounds": [
+    {
+      "round": 0,
+      "timestamp": "2026-12-26T22:33:16.520855+00:00",
+      "hit_timeout": false,
+      "returncode": 0,
+      "payload": {
+        "duration_api_ms": 32987,
+        "stop_reason": "end_turn",
+        "session_id": "e61c25ed-402d-4239-889d-c1d959b79958",
+        "total_cost_usd": 0.1853104,
+        "usage": {
+          "input_tokens": 6,
+          "cache_creation_input_tokens": 11419,
+          "cache_read_input_tokens": 50972,
+          "output_tokens": 4187,
+          "output_tokens_details": {
+            "thinking_tokens": 563
+          },
+          "server_tool_use": {
+            "web_search_requests": 0,
+            "web_fetch_requests": 0
+          },
+          "service_tier": "standard",
+          "cache_creation": {
+            "ephemeral_1h_input_tokens": 11419,
+            "ephemeral_5m_input_tokens": 0
+          },
+          "inference_geo": "global",
+          "iterations": [
+            {
+              "input_tokens": 2,
+              "output_tokens": 470,
+              "cache_read_input_tokens": 19816,
+              "cache_creation_input_tokens": 3387,
+              "cache_creation": {
+                "ephemeral_5m_input_tokens": 0,
+                "ephemeral_1h_input_tokens": 3387
+              },
+              "type": "message"
+            }
+          ],
+          "speed": "standard",
+          "fallback_credit": null
+        },
+        "modelUsage": {
+          "claude-opus-5-6": {
+            "inputTokens": 6,
+            "outputTokens": 4187,
+            "cacheReadInputTokens": 50972,
+            "cacheCreationInputTokens": 11419,
+            "webSearchRequests": 0,
+            "costUSD": 0.1853104,
+            "contextWindow": 1000000,
+            "maxOutputTokens": 128000,
+            "thinkingTokens": 563,
+            "cacheCreationEphemeral5mInputTokens": 0,
+            "cacheCreationEphemeral1hInputTokens": 11419,
+            "canonicalModel": "claude-opus-5-6",
+            "provider": "firstParty",
+            "costBasis": "list"
+          }
+        },
+        "permission_denials": [],
+        "terminal_reason": "completed",
+        "fast_mode_state": "off",
+        "fast_mode_disabled_reason": "sdk_opt_in_required",
+        "subagent_stats": {
+          "spawned": 0,
+          "requested": {
+            "background": 0,
+            "foreground": 0,
+            "unset": 0
+          },
+          "started_in_background": 0,
+          "max_depth": 0,
+          "spawned_by_subagents": 0,
+          "completed": 0,
+          "failed": 0,
+          "killed": {
+            "parent": 0,
+            "user": 0,
+            "system": 0
+          },
+          "refused": {
+            "depth_limit": 0,
+            "concurrency_limit": 0,
+            "budget": 0
+          },
+          "by_type": {}
+        },
+        "safety_stops": 0,
+        "is_error": false,
+        "num_turns": 3,
+        "subtype": "success",
+        "api_error_status": null,
+        "result": "I wrote both files, but **not from the skills' own formats**. `to-doc` and `experiment-pipeline` aren't in this session's skill list, and I didn't find them in the project or user config. I used my own Markdown structure instead, so if the skills define a required layout, share it or install them and I'll convert the files.\n\n- **`docs/experiments-doc/experiment.md`**: covers everything in the specification, from the objective and hypotheses to the protocol and decision rule. It's marked as planned, with no result.\n- **`docs/experiments-pipeline/experiment.md`**: has a Mermaid flowchart from loading the data to the final decision, a table of steps with inputs and outputs, and the run settings. I haven't rendered the flowchart to check it.\n\nI made two interpretations, both noted in the files:\n- \"Entirely above +0.03\" means the whole 95% confidence interval of the recall gap is above +0.03.\n- The pipeline stops if either assumption check fails.\n\nThe specification leaves some points open. I listed them in the experiment doc, and they should be settled before the run:\n- What separates a refuted result from an inconclusive one.\n- What to do if recall improves enough but precision drops by more than 0.02.\n- What limit applies to retention offer cost, which is an online metric and so can't be measured by this offline pipeline.\n- How the 95% interval is computed across seeds and folds.\n- Which months each fold uses for training and testing.",
+        "ttft_ms": 998,
+        "type": "result",
+        "duration_ms": 33171,
+        "uuid": "3a6de577-2343-476a-897e-f3ab9537a8d1",
+        "ttft_stream_ms": 780,
+        "time_to_request_ms": 52,
+        "first_content_frame_ms": 780,
+        "queued_turn_count": 0,
+        "result_index": 0
+      },
+      "stderr_tail": "",
+      "stdout_tail": ""
+    }
+  ],
+  "responder_rounds": [],
+  "questions_count": 0,
+  "resume_rounds": 0,
+  "session_id": "e61c25ed-402d-4239-889d-c1d959b79958",
+  "is_error": false,
+  "hit_timeout": false,
+  "hit_max_turns": false,
+  "wall_s": 33.6,
+  "finished_at": "2026-12-26T22:33:16.522135+00:00",
+  "files": {
+    "docs/experiments-doc/experiment.md": "# Class weights for churn\n\n**Status:** Planned, not run yet\n\n**Pipeline:** [experiment pipeline](../experiments-pipeline/experiment.md)\n\n## Objective\n\nSee whether training the churn model with balanced class weights raises recall over the same model trained without weights.\n\n## Hypothesis\n\nBalanced class weights raise churn recall by more than 0.03 over the unweighted baseline.\n\nThe recall gap is the variant's recall minus the baseline's recall.\n\n| Item | Statement |\n|---|---|\n| H0 (null) | Recall gap ≤ 0.03 |\n| H1 (alternative) | Recall gap > 0.03 |\n| Minimum effect of interest | 0.03 recall |\n\n## Assumptions\n\n| Assumption | How we check it |\n|---|---|\n| One row is one customer-month | Count distinct customer and month pairs |\n| Class weights are computed only from the training months | Confirm that the weights do not use labels from the test months |\n\n## Data\n\n| Item | Value |\n|---|---|\n| Source | Synthetic telecom churn snapshots |\n| Period | January to December 2025 |\n| Analysis unit | Customer-month |\n| Target | Whether the customer cancels within the next 30 days |\n| Split | Temporal |\n| Leakage rule | Compute class weights only on the training months |\n\n## Models compared\n\n| Role | Model | Reference value |\n|---|---|---|\n| Baseline | Gradient boosting without class weights | Recall 0.61 |\n| Variant | The same model trained with balanced class weights | None, not run yet |\n\n## Metrics\n\n| Role | Metric | Better | Measured |\n|---|---|---|---|\n| Primary | Recall | Higher | In this experiment |\n| Secondary | Precision | Higher | In this experiment |\n| Guardrail | Retention offer cost | Lower | Online |\n\n## Protocol\n\n| Item | Value |\n|---|---|\n| Seeds | 1, 2, 3, 4, 5 |\n| Repetitions | 5 |\n| Resampling | Rolling origin, 3 folds |\n| Confidence level | 95% |\n| Compute budget | 2 CPU hours |\n\n## Decision\n\n**Pre-registered rule:** the recall gap is entirely above +0.03.\n\nWith the 95% confidence level above, we read this as the whole 95% confidence interval of the recall gap lying above +0.03.\n\n| Result | Action | What it means |\n|---|---|---|\n| Confirms the hypothesis | Adopt weights | Promote the weighted model, provided that the precision drop is at most 0.02 |\n| Refutes the hypothesis | Keep unweighted | Keep the unweighted model |\n| Inconclusive | Tune the threshold | Repeat with a tuned decision threshold |\n\n## Result\n\nNone. The experiment has not been run yet.\n\n## Open points\n\nThe specification leaves these open. Settle them before the run, so that the decision stays pre-registered.\n\n1. **Refuted or inconclusive:** the rule defines only confirmation. No boundary separates a refuted result from an inconclusive one.\n2. **Precision condition not met:** no action is given for a confirmed recall gain with a precision drop above 0.02.\n3. **Guardrail limit:** retention offer cost has no threshold. As an online metric, it also cannot be checked on the historical snapshots alone.\n4. **Interval method:** the method for computing the 95% interval across seeds and folds is not given.\n5. **Fold boundaries:** the training and test months of each fold are not given.\n",
+    "docs/experiments-pipeline/experiment.md": "# Pipeline: Class weights for churn\n\n**Status:** Planned, no step has been run yet\n\n**Experiment doc:** [hypothesis, metrics and open points](../experiments-doc/experiment.md)\n\n## Flow\n\n```mermaid\nflowchart TD\n    data[\"1. Load snapshots<br/>Synthetic telecom churn, Jan to Dec 2025\"]\n    unit{\"2. One row per<br/>customer-month?\"}\n    fixdata[\"Stop and fix the data\"]\n    split[\"3. Temporal split<br/>Rolling origin, 3 folds\"]\n    weights[\"4. Compute balanced class weights<br/>Training months only\"]\n    leak{\"5. Weights free of<br/>test-month labels?\"}\n    fixweights[\"Stop and fix the weights\"]\n    base[\"6a. Train baseline<br/>Gradient boosting, no weights\"]\n    variant[\"6b. Train variant<br/>Same model, balanced weights\"]\n    eval[\"7. Evaluate on test months<br/>Recall and precision\"]\n    gap[\"8. Estimate recall gap<br/>95% confidence\"]\n    rule{\"9. Apply the<br/>decision rule\"}\n    precision{\"Precision drop<br/>at most 0.02?\"}\n    adopt[\"Adopt weights<br/>Promote the weighted model\"]\n    open[\"Not specified<br/>Settle before the run\"]\n    keep[\"Keep the unweighted model\"]\n    tune[\"Tune the threshold<br/>Repeat with a tuned decision threshold\"]\n\n    data --> unit\n    unit -- No --> fixdata\n    unit -- Yes --> split\n    split --> base\n    split --> weights\n    weights --> leak\n    leak -- No --> fixweights\n    leak -- Yes --> variant\n    base --> eval\n    variant --> eval\n    eval --> gap\n    gap --> rule\n    rule -- \"Confirms: gap entirely above +0.03\" --> precision\n    rule -- Refutes --> keep\n    rule -- Inconclusive --> tune\n    precision -- Yes --> adopt\n    precision -- No --> open\n```\n\n## Steps\n\n| Step | Input | What happens | Output |\n|---|---|---|---|\n| 1. Load | Synthetic telecom churn snapshots | Read January to December 2025 | Snapshot table |\n| 2. Check the unit | Snapshot table | Compare the row count with the count of distinct customer and month pairs | Pass or stop |\n| 3. Split | Checked table | Split by time with rolling origin resampling | 3 folds of training and test months |\n| 4. Compute weights | Training months of each fold | Compute balanced class weights | Class weights per fold |\n| 5. Check leakage | Class weights | Confirm that no test-month labels were used | Pass or stop |\n| 6a. Train baseline | Training months | Train gradient boosting without class weights | Baseline models |\n| 6b. Train variant | Training months and class weights | Train the same model with balanced class weights | Weighted models |\n| 7. Evaluate | Both sets of models and the test months | Measure recall and precision | Metrics for each model |\n| 8. Estimate the gap | Metrics for each model | Compute variant minus baseline recall at 95% confidence, and the precision drop | Recall gap with interval, precision drop |\n| 9. Decide | Recall gap and precision drop | Apply the pre-registered rule | One of the actions in the flow |\n\nStopping when a check fails is a choice made in this pipeline. The specification defines the checks but not what follows a failure.\n\n## Run settings\n\n| Setting | Value |\n|---|---|\n| Seeds | 1, 2, 3, 4, 5 |\n| Repetitions | 5 |\n| Folds | 3, rolling origin |\n| Confidence level | 95% |\n| Compute budget | 2 CPU hours for the experiment |\n| Baseline reference | Recall 0.61 |\n\n## Outside this pipeline\n\nThe guardrail, retention offer cost (lower is better), is an online metric. The offline steps above do not measure it, and the specification sets no limit for it.\n\n## Results\n\nNone. The experiment has not been run yet.\n"
+  },
+  "doc_path": "docs/experiments-doc/experiment.md",
+  "pipeline_path": "docs/experiments-pipeline/experiment.md"
+}

@@ -1,0 +1,139 @@
+{
+  "scenario": "s3-ticket",
+  "condition": "A",
+  "rep": 2,
+  "order": 16,
+  "run_id": "s3-ticket_A_r2",
+  "attempt": "s3-ticket_A_r2",
+  "model": "claude-opus-5-6",
+  "worker": 2,
+  "prior_attempts": [],
+  "started_at": "2026-12-26T22:33:53.626924+00:00",
+  "status": "done",
+  "agent_rounds": [
+    {
+      "round": 0,
+      "timestamp": "2026-12-26T22:34:27.856435+00:00",
+      "hit_timeout": false,
+      "returncode": 0,
+      "payload": {
+        "duration_api_ms": 33674,
+        "stop_reason": "end_turn",
+        "session_id": "cd984dfb-7e49-443e-861c-69777f84608b",
+        "total_cost_usd": 0.1880652,
+        "usage": {
+          "input_tokens": 6,
+          "cache_creation_input_tokens": 11569,
+          "cache_read_input_tokens": 51146,
+          "output_tokens": 4263,
+          "output_tokens_details": {
+            "thinking_tokens": 361
+          },
+          "server_tool_use": {
+            "web_search_requests": 0,
+            "web_fetch_requests": 0
+          },
+          "service_tier": "standard",
+          "cache_creation": {
+            "ephemeral_1h_input_tokens": 11569,
+            "ephemeral_5m_input_tokens": 0
+          },
+          "inference_geo": "global",
+          "iterations": [
+            {
+              "input_tokens": 2,
+              "output_tokens": 537,
+              "cache_read_input_tokens": 19911,
+              "cache_creation_input_tokens": 3442,
+              "cache_creation": {
+                "ephemeral_5m_input_tokens": 0,
+                "ephemeral_1h_input_tokens": 3442
+              },
+              "type": "message"
+            }
+          ],
+          "speed": "standard",
+          "fallback_credit": null
+        },
+        "modelUsage": {
+          "claude-opus-5-6": {
+            "inputTokens": 6,
+            "outputTokens": 4263,
+            "cacheReadInputTokens": 51146,
+            "cacheCreationInputTokens": 11569,
+            "webSearchRequests": 0,
+            "costUSD": 0.1880652,
+            "contextWindow": 1000000,
+            "maxOutputTokens": 128000,
+            "thinkingTokens": 361,
+            "cacheCreationEphemeral5mInputTokens": 0,
+            "cacheCreationEphemeral1hInputTokens": 11569,
+            "canonicalModel": "claude-opus-5-6",
+            "provider": "firstParty",
+            "costBasis": "list"
+          }
+        },
+        "permission_denials": [],
+        "terminal_reason": "completed",
+        "fast_mode_state": "off",
+        "fast_mode_disabled_reason": "sdk_opt_in_required",
+        "subagent_stats": {
+          "spawned": 0,
+          "requested": {
+            "background": 0,
+            "foreground": 0,
+            "unset": 0
+          },
+          "started_in_background": 0,
+          "max_depth": 0,
+          "spawned_by_subagents": 0,
+          "completed": 0,
+          "failed": 0,
+          "killed": {
+            "parent": 0,
+            "user": 0,
+            "system": 0
+          },
+          "refused": {
+            "depth_limit": 0,
+            "concurrency_limit": 0,
+            "budget": 0
+          },
+          "by_type": {}
+        },
+        "safety_stops": 0,
+        "is_error": false,
+        "num_turns": 3,
+        "subtype": "success",
+        "api_error_status": null,
+        "result": "I wrote both files, but **not from the `to-doc` and `experiment-pipeline` skills**. Neither is installed in this session, and I found no copy in the project or config directories. I used a conventional layout instead, so headings and structure may differ from what the skills produce. If you make the skills available, I can reformat both files.\n\n- **`docs/experiments-doc/experiment.md`**: covers the objective, hypotheses, assumptions and their checks, data and leakage rules, conditions, metrics, protocol and decision rule. It is marked as not run, with no results.\n- **`docs/experiments-pipeline/experiment.md`**: has a Mermaid flowchart from data to decision, a stage table with every stage marked \"Not run\", and the constraints.\n\nI made three small interpretations:\n- \"Gap entirely above +0.02\" means the whole 95% confidence interval is above it.\n- The variant keeps logistic regression, since only the features are described as changing.\n- If an assumption check fails, the pipeline stops.\n\nThe specification leaves these points open. I listed them in both files for you to settle before the run:\n1. What separates a refuted result from an inconclusive one.\n2. What to do if the hypothesis is confirmed but p95 latency is above 150 ms. The flowchart shows \"do not promote, next action not specified\".\n3. How the online latency is measured, given that the evaluation is offline.\n4. Which sentence embedding model to use.\n5. How the 95% interval is computed, since scores from repeated folds are not independent.\n6. What the seeds change, since plain GroupKFold is deterministic and all 10 repetitions would otherwise use the same folds.",
+        "ttft_ms": 1398,
+        "type": "result",
+        "duration_ms": 33811,
+        "uuid": "b9f7e33d-8877-4b17-8164-f2a664c6d04e",
+        "ttft_stream_ms": 1155,
+        "time_to_request_ms": 50,
+        "first_content_frame_ms": 1155,
+        "queued_turn_count": 0,
+        "result_index": 0
+      },
+      "stderr_tail": "",
+      "stdout_tail": ""
+    }
+  ],
+  "responder_rounds": [],
+  "questions_count": 0,
+  "resume_rounds": 0,
+  "session_id": "cd984dfb-7e49-443e-861c-69777f84608b",
+  "is_error": false,
+  "hit_timeout": false,
+  "hit_max_turns": false,
+  "wall_s": 34.23,
+  "finished_at": "2026-12-26T22:34:27.857668+00:00",
+  "files": {
+    "docs/experiments-doc/experiment.md": "# Sentence embeddings for ticket routing\n\n**Status:** planned, not run yet. There is no result.\n**Pipeline:** [experiment pipeline](../experiments-pipeline/experiment.md)\n\n## Objective\n\nFind out whether replacing bag-of-words features with sentence embeddings raises the macro F1 of support ticket routing.\n\n## Hypotheses\n\n- **Hypothesis:** sentence embeddings raise macro F1 by more than 0.02 over the bag-of-words baseline.\n- **H0:** the macro F1 gap is at most 0.02.\n- **H1:** the macro F1 gap is greater than 0.02.\n- **Minimum effect of interest:** 0.02 macro F1.\n\nThe gap is variant macro F1 minus baseline macro F1.\n\n## Assumptions\n\n| Assumption | Check |\n| --- | --- |\n| One row is one ticket | Count distinct ticket ids |\n| Tickets from the same customer stay in the same fold | Confirm that no customer id appears in both train and test of a fold |\n\n## Data\n\n| Item | Value |\n| --- | --- |\n| Source | Synthetic support ticket archive |\n| Period | March to August 2026 |\n| Analysis unit | Ticket |\n| Target | Routing queue, 12 classes |\n| Split | Group split by customer id |\n\n**Leakage rules**\n\n- Group folds by customer id.\n- Fit the vectorizer only on training folds.\n\n## Conditions\n\n| Condition | Features | Classifier | Reference value |\n| --- | --- | --- | --- |\n| Baseline | TF-IDF bag-of-words | Logistic regression | Macro F1 0.74 |\n| Variant | Frozen sentence embeddings, replacing TF-IDF | Logistic regression (only the features change) | None yet |\n\n## Metrics\n\n| Role | Metric | Better | Note |\n| --- | --- | --- | --- |\n| Primary | Macro F1 | Higher | Drives the decision rule |\n| Secondary | Accuracy | Higher | Not part of the decision rule |\n| Guardrail | p95 inference latency | Lower | Online metric; at most 150 ms to adopt |\n\n## Protocol\n\n| Item | Value |\n| --- | --- |\n| Cross-validation | GroupKFold by customer, 5 folds |\n| Repetitions | 10 |\n| Seeds | 100 to 109 |\n| Confidence level | 95% |\n| Compute budget | Six CPU hours |\n\n## Decision rule (pre-registered)\n\nThe hypothesis is confirmed if the macro F1 gap is entirely above +0.02, read here as the whole 95% confidence interval of the gap lying above +0.02.\n\n| Outcome | Decision | Action |\n| --- | --- | --- |\n| Confirms | Adopt embeddings | Promote the embedding model, provided that p95 latency is at most 150 ms |\n| Refutes | Keep bag of words | Keep the TF-IDF model |\n| Inconclusive | Label more tickets | Repeat with more labeled tickets |\n\n## Results\n\nNone. The experiment has not been run yet.\n\n## Open points\n\nThe specification leaves these open. Settle them before the run:\n\n1. **Refuted versus inconclusive.** Only the confirming condition is defined. A natural reading is that an interval entirely at or below +0.02 refutes and an interval containing values on both sides is inconclusive.\n2. **Latency failure.** No action is given for a confirmed hypothesis with p95 latency above 150 ms.\n3. **Latency measurement.** The guardrail is an online metric, but cross-validation is offline. Where and when it is measured is not stated.\n4. **Embedding model.** The sentence embedding model is not named.\n5. **Interval method.** The method for the 95% interval is not stated. Scores from repeated folds reuse the same tickets, so they are not independent.\n6. **Use of the seeds.** Plain GroupKFold is deterministic, so the seeds must change something, such as fold shuffling, for the 10 repetitions to differ.\n",
+    "docs/experiments-pipeline/experiment.md": "# Pipeline: Sentence embeddings for ticket routing\n\n**Status:** planned, not run yet. No stage has been executed.\n**Experiment doc:** [experiment doc](../experiments-doc/experiment.md)\n\n## Flow\n\n```mermaid\nflowchart TD\n    A[\"Synthetic support ticket archive<br/>March to August 2026\"] --> B{\"Assumption check:<br/>one row is one ticket?\"}\n    B -- no --> X[\"Stop and fix the data\"]\n    B -- yes --> C[\"GroupKFold by customer id<br/>5 folds, 10 repetitions, seeds 100 to 109\"]\n    C --> D{\"Assumption check:<br/>no customer in both train and test?\"}\n    D -- no --> Y[\"Stop and fix the split\"]\n    D -- yes --> E[\"Baseline: TF-IDF<br/>fitted on training folds only\"]\n    D -- yes --> F[\"Variant: frozen<br/>sentence embeddings\"]\n    E --> G[\"Logistic regression\"]\n    F --> H[\"Logistic regression\"]\n    G --> I[\"Macro F1 and accuracy<br/>on test folds\"]\n    H --> I\n    I --> J[\"Macro F1 gap, variant minus baseline<br/>95% confidence level\"]\n    J --> K{\"Decision rule:<br/>gap entirely above +0.02?\"}\n    K -- confirms --> L{\"Guardrail, online:<br/>p95 latency at most 150 ms?\"}\n    K -- refutes --> M[\"Keep bag of words:<br/>keep the TF-IDF model\"]\n    K -- inconclusive --> N[\"Label more tickets:<br/>repeat with more labeled tickets\"]\n    L -- yes --> O[\"Adopt embeddings:<br/>promote the embedding model\"]\n    L -- no --> P[\"Do not promote<br/>next action not specified\"]\n```\n\n## Stages\n\n| # | Stage | Input | What happens | Output | Status |\n| --- | --- | --- | --- | --- | --- |\n| 1 | Load data | Synthetic support ticket archive, March to August 2026 | Load tickets with ticket id, customer id and routing queue (12 classes) | Ticket table | Not run |\n| 2 | Check rows | Ticket table | Count distinct ticket ids and compare with the row count | Pass or stop | Not run |\n| 3 | Split | Ticket table | GroupKFold by customer id, 5 folds, 10 repetitions, seeds 100 to 109 | Train and test folds | Not run |\n| 4 | Check folds | Train and test folds | Confirm that no customer id is in both train and test of a fold | Pass or stop | Not run |\n| 5a | Baseline | Checked folds | Fit TF-IDF on training folds only, then logistic regression | Baseline predictions | Not run |\n| 5b | Variant | The same checked folds | Compute frozen sentence embeddings, then fit logistic regression on training folds | Variant predictions | Not run |\n| 6 | Evaluate | Both sets of predictions | Compute macro F1 (primary) and accuracy (secondary) | Scores per condition | Not run |\n| 7 | Compare | Scores per condition | Estimate the macro F1 gap at the 95% confidence level | Gap with interval | Not run |\n| 8 | Decide | Gap with interval | Apply the pre-registered decision rule | Confirms, refutes or inconclusive | Not run |\n| 9 | Check guardrail | Confirmed hypothesis, online p95 latency | Compare p95 inference latency with 150 ms | Promote or do not promote | Not run |\n\n## Constraints\n\n- **Budget:** six CPU hours. At 5 folds × 10 repetitions × 2 conditions, that covers 100 model fits.\n- **Leakage:** group folds by customer id, and fit the vectorizer only on training folds.\n- **Baseline reference:** macro F1 0.74.\n\n## Open before the run\n\nDetails are in the [open points](../experiments-doc/experiment.md#open-points) of the experiment doc.\n\n- Stage 3: what the seeds change, since plain GroupKFold is deterministic.\n- Stage 5b: which sentence embedding model to use.\n- Stage 7: which interval method to use.\n- Stage 8: the boundary between refuted and inconclusive.\n- Stage 9: how online latency is measured, and what to do if it exceeds 150 ms.\n"
+  },
+  "doc_path": "docs/experiments-doc/experiment.md",
+  "pipeline_path": "docs/experiments-pipeline/experiment.md"
+}

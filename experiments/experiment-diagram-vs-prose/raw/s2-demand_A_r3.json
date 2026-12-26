@@ -1,0 +1,250 @@
+{
+  "scenario": "s2-demand",
+  "condition": "A",
+  "rep": 3,
+  "order": 13,
+  "run_id": "s2-demand_A_r3",
+  "attempt": "s2-demand_A_r3",
+  "model": "claude-opus-5-6",
+  "worker": 2,
+  "prior_attempts": [],
+  "started_at": "2026-12-26T22:33:16.525523+00:00",
+  "status": "done",
+  "agent_rounds": [
+    {
+      "round": 0,
+      "timestamp": "2026-12-26T22:33:52.241888+00:00",
+      "hit_timeout": false,
+      "returncode": 0,
+      "payload": {
+        "duration_api_ms": 35115,
+        "stop_reason": "end_turn",
+        "session_id": "9e2a299a-006f-4fb3-b36a-c5fbfd59736f",
+        "total_cost_usd": 0.2098974,
+        "usage": {
+          "input_tokens": 6,
+          "cache_creation_input_tokens": 13102,
+          "cache_read_input_tokens": 52287,
+          "output_tokens": 4730,
+          "output_tokens_details": {
+            "thinking_tokens": 486
+          },
+          "server_tool_use": {
+            "web_search_requests": 0,
+            "web_fetch_requests": 0
+          },
+          "service_tier": "standard",
+          "cache_creation": {
+            "ephemeral_1h_input_tokens": 13102,
+            "ephemeral_5m_input_tokens": 0
+          },
+          "inference_geo": "global",
+          "iterations": [
+            {
+              "input_tokens": 2,
+              "output_tokens": 570,
+              "cache_read_input_tokens": 20976,
+              "cache_creation_input_tokens": 3910,
+              "cache_creation": {
+                "ephemeral_5m_input_tokens": 0,
+                "ephemeral_1h_input_tokens": 3910
+              },
+              "type": "message"
+            }
+          ],
+          "speed": "standard",
+          "fallback_credit": null
+        },
+        "modelUsage": {
+          "claude-opus-5-6": {
+            "inputTokens": 6,
+            "outputTokens": 4730,
+            "cacheReadInputTokens": 52287,
+            "cacheCreationInputTokens": 13102,
+            "webSearchRequests": 0,
+            "costUSD": 0.2098974,
+            "contextWindow": 1000000,
+            "maxOutputTokens": 128000,
+            "thinkingTokens": 486,
+            "cacheCreationEphemeral5mInputTokens": 0,
+            "cacheCreationEphemeral1hInputTokens": 13102,
+            "canonicalModel": "claude-opus-5-6",
+            "provider": "firstParty",
+            "costBasis": "list"
+          }
+        },
+        "permission_denials": [],
+        "terminal_reason": "completed",
+        "fast_mode_state": "off",
+        "fast_mode_disabled_reason": "sdk_opt_in_required",
+        "subagent_stats": {
+          "spawned": 0,
+          "requested": {
+            "background": 0,
+            "foreground": 0,
+            "unset": 0
+          },
+          "started_in_background": 0,
+          "max_depth": 0,
+          "spawned_by_subagents": 0,
+          "completed": 0,
+          "failed": 0,
+          "killed": {
+            "parent": 0,
+            "user": 0,
+            "system": 0
+          },
+          "refused": {
+            "depth_limit": 0,
+            "concurrency_limit": 0,
+            "budget": 0
+          },
+          "by_type": {}
+        },
+        "safety_stops": 0,
+        "is_error": false,
+        "num_turns": 3,
+        "subtype": "success",
+        "api_error_status": null,
+        "result": "I wrote both files, but the `to-doc` and `experiment-pipeline` skills aren't installed in this environment. **The layouts are my own, so they may not match the formats those skills produce.** If you make the skills available, I can reformat the files to match.\n\n- **`docs/experiments-doc/experiment.md`** is the experiment doc. It covers everything in the specification, from the hypothesis to the decision rule, and the results are marked as not run.\n- **`docs/experiments-pipeline/experiment.md`** is the pipeline. It has a Mermaid flowchart and seven stages from data to decision, all marked \"Not run\", plus the checks, a feature table for the models and the decision outcomes. I haven't rendered the flowchart.\n\nI added a few things that aren't in the specification:\n- **Failed checks:** the flowchart has a \"stop and fix\" branch if an assumption check fails.\n- **Number of fits:** the pipeline gives 36 model fits, assuming each repetition uses one seed.\n- **Confirming the hypothesis:** I read \"entirely above 1.5 percentage points\" as the whole 90% confidence interval.\n\nThe specification leaves these points open, and it's best to settle them before the run. They are listed in the experiment doc:\n1. What exactly separates a refuted result from an inconclusive one?\n2. What happens if the hypothesis is confirmed but bias is worse than baseline?\n3. Can the holiday-only variant confirm the hypothesis, and does comparing two variants need a correction?\n4. What is the limit for forecast latency, and how will this online metric be measured? No online stage is described.\n5. How will the confidence interval be computed?",
+        "ttft_ms": 1131,
+        "type": "result",
+        "duration_ms": 35259,
+        "uuid": "07fb52fa-b46f-4a59-8d8d-abeeb786eea5",
+        "ttft_stream_ms": 908,
+        "time_to_request_ms": 49,
+        "first_content_frame_ms": 908,
+        "queued_turn_count": 0,
+        "result_index": 0
+      },
+      "stderr_tail": "",
+      "stdout_tail": ""
+    }
+  ],
+  "responder_rounds": [
+    {
+      "round": 0,
+      "timestamp": "2026-12-26T22:33:53.622122+00:00",
+      "decision": {
+        "needs_answer": false,
+        "question_count": 0,
+        "answer": ""
+      },
+      "payload": {
+        "duration_api_ms": 826,
+        "stop_reason": "end_turn",
+        "session_id": "dd21a41e-c4b3-4c6f-8a29-222e3aa3ade4",
+        "total_cost_usd": 0.0691528,
+        "usage": {
+          "input_tokens": 2,
+          "cache_creation_input_tokens": 8281,
+          "cache_read_input_tokens": 11784,
+          "output_tokens": 27,
+          "output_tokens_details": {
+            "thinking_tokens": 0
+          },
+          "server_tool_use": {
+            "web_search_requests": 0,
+            "web_fetch_requests": 0
+          },
+          "service_tier": "standard",
+          "cache_creation": {
+            "ephemeral_1h_input_tokens": 8281,
+            "ephemeral_5m_input_tokens": 0
+          },
+          "inference_geo": "global",
+          "iterations": [
+            {
+              "input_tokens": 2,
+              "output_tokens": 27,
+              "cache_read_input_tokens": 11784,
+              "cache_creation_input_tokens": 8281,
+              "cache_creation": {
+                "ephemeral_5m_input_tokens": 0,
+                "ephemeral_1h_input_tokens": 8281
+              },
+              "type": "message"
+            }
+          ],
+          "speed": "standard",
+          "fallback_credit": null
+        },
+        "modelUsage": {
+          "claude-opus-5-6": {
+            "inputTokens": 2,
+            "outputTokens": 27,
+            "cacheReadInputTokens": 11784,
+            "cacheCreationInputTokens": 8281,
+            "webSearchRequests": 0,
+            "costUSD": 0.0691528,
+            "contextWindow": 1000000,
+            "maxOutputTokens": 128000,
+            "thinkingTokens": 0,
+            "cacheCreationEphemeral5mInputTokens": 0,
+            "cacheCreationEphemeral1hInputTokens": 8281,
+            "canonicalModel": "claude-opus-5-6",
+            "provider": "firstParty",
+            "costBasis": "list"
+          }
+        },
+        "permission_denials": [],
+        "terminal_reason": "completed",
+        "fast_mode_state": "off",
+        "fast_mode_disabled_reason": "sdk_opt_in_required",
+        "subagent_stats": {
+          "spawned": 0,
+          "requested": {
+            "background": 0,
+            "foreground": 0,
+            "unset": 0
+          },
+          "started_in_background": 0,
+          "max_depth": 0,
+          "spawned_by_subagents": 0,
+          "completed": 0,
+          "failed": 0,
+          "killed": {
+            "parent": 0,
+            "user": 0,
+            "system": 0
+          },
+          "refused": {
+            "depth_limit": 0,
+            "concurrency_limit": 0,
+            "budget": 0
+          },
+          "by_type": {}
+        },
+        "safety_stops": 0,
+        "is_error": false,
+        "num_turns": 1,
+        "subtype": "success",
+        "api_error_status": null,
+        "result": "{\"needs_answer\": false, \"question_count\": 0, \"answer\": \"\"}",
+        "ttft_ms": 864,
+        "type": "result",
+        "duration_ms": 878,
+        "uuid": "03c6f733-0021-43b5-9c57-878b702cb2ce",
+        "ttft_stream_ms": 636,
+        "time_to_request_ms": 51,
+        "first_content_frame_ms": 636,
+        "queued_turn_count": 0,
+        "result_index": 0
+      }
+    }
+  ],
+  "questions_count": 0,
+  "resume_rounds": 0,
+  "session_id": "9e2a299a-006f-4fb3-b36a-c5fbfd59736f",
+  "is_error": false,
+  "hit_timeout": false,
+  "hit_max_turns": false,
+  "wall_s": 37.097,
+  "finished_at": "2026-12-26T22:33:53.623443+00:00",
+  "files": {
+    "docs/experiments-doc/experiment.md": "# Holiday features for demand forecasting\n\n**Status:** Planned. The experiment has not been run yet, so there is no result.\n\n**Pipeline:** [experiment pipeline](../experiments-pipeline/experiment.md)\n\n## Objective\n\nSee whether adding holiday and payday features lowers the forecast error of weekly store demand over the same model without those features.\n\n## Hypothesis\n\nHoliday and payday features lower WAPE by more than 1.5 percentage points (pp) over the baseline.\n\n| Item | Statement |\n|---|---|\n| H0 | WAPE reduction ≤ 1.5 pp |\n| H1 | WAPE reduction > 1.5 pp |\n| Minimum effect of interest | 1.5 pp of WAPE |\n\nWAPE reduction = baseline WAPE − variant WAPE, so a positive value means the variant is better.\n\n## Assumptions\n\n| # | Assumption | Check |\n|---|---|---|\n| A1 | One row is one store-week. | Count distinct store and week pairs. |\n| A2 | Holiday calendars are known before the forecast week. | Confirm that every holiday feature uses only dates published before the forecast week. |\n| A3 | Stores opened after the training window are excluded. | Confirm that no store in the test weeks has its first sale inside the test weeks. |\n\n## Data\n\n| Item | Value |\n|---|---|\n| Source | Synthetic grocery store weekly sales |\n| Period | 2023-W01 to 2025-W52 |\n| Analysis unit | Store-week |\n| Target | Units sold in the next week |\n| Split | Temporal |\n| Leakage rule | Lag features use only weeks before the forecast week |\n\n## Models compared\n\n| Name | Role | Features | Reference value |\n|---|---|---|---|\n| Baseline | Baseline | Gradient boosting with lag and price features only | WAPE 14.2% |\n| Holiday | Variant | Baseline + holiday indicators | Not run |\n| Holiday + payday | Variant | Baseline + holiday and payday indicators | Not run |\n\n## Metrics\n\n| Metric | Role | Better | Note |\n|---|---|---|---|\n| WAPE | Primary | Lower | Drives the decision rule |\n| MAE | Secondary | Lower | |\n| Forecast latency | Guardrail | Lower | Online metric |\n| Bias | Guardrail | Lower | Must not be worse than baseline to adopt |\n\n## Protocol\n\n| Item | Value |\n|---|---|\n| Resampling | Rolling origin, 4 folds of 8 weeks |\n| Seeds | 7, 8, 9 |\n| Repetitions | 3 |\n| Confidence level | 90% |\n| Compute budget | 4 CPU hours |\n\n## Decision rule (pre-registered)\n\nThe hypothesis is confirmed when the WAPE reduction is entirely above 1.5 pp. With the 90% confidence level above, this is read as the whole 90% confidence interval lying above 1.5 pp.\n\n| Outcome | Decision | Action |\n|---|---|---|\n| Confirms | Adopt calendar features | Promote the best calendar-feature model, provided that bias is not worse than baseline |\n| Refutes | Keep the baseline | Keep the model without calendar features |\n| Inconclusive | Collect another season | Repeat the comparison after one more season |\n\n## Results\n\nNone yet. The experiment has not been run.\n\n## Open points\n\nThe specification does not settle these points. Settle them before the run, so that the decision rule stays pre-registered.\n\n1. **Refuted versus inconclusive.** Only the confirming condition is stated. A natural reading is: refuted when the interval is entirely at or below 1.5 pp, inconclusive when it contains values on both sides.\n2. **Confirmed but bias is worse than baseline.** No action is stated for this case.\n3. **Which variant is tested.** The hypothesis names holiday and payday features together, while the action promotes the best calendar-feature model. It is not stated whether the holiday-only variant can confirm the hypothesis, or whether comparing two variants needs a correction.\n4. **Forecast latency.** It is an online metric with no stated limit, and no online stage is described.\n5. **Interval method.** The method for computing the confidence interval is not stated.\n",
+    "docs/experiments-pipeline/experiment.md": "# Experiment pipeline: Holiday features for demand forecasting\n\n**Status:** Planned. No stage has been run.\n\n**Experiment doc:** [experiment](../experiments-doc/experiment.md)\n\n## Flow\n\n```mermaid\nflowchart TD\n    data[\"1. Data<br/>Synthetic grocery store weekly sales<br/>2023-W01 to 2025-W52\"]\n    checks{\"2. Assumption checks<br/>A1, A2, A3 hold?\"}\n    stop[\"Stop: fix data or features\"]\n    split[\"3. Temporal split<br/>Rolling origin, 4 folds of 8 weeks\"]\n    base[\"4a. Baseline<br/>Lag + price\"]\n    hol[\"4b. Variant<br/>+ holiday\"]\n    pay[\"4c. Variant<br/>+ holiday + payday\"]\n    eval[\"5. Evaluate<br/>WAPE, MAE, bias, forecast latency\"]\n    compare[\"6. Compare with baseline<br/>WAPE reduction, 90% confidence\"]\n    decide{\"7. Reduction vs 1.5 pp\"}\n    bias{\"Bias not worse<br/>than baseline?\"}\n    adopt[\"Adopt calendar features\"]\n    keep[\"Keep the baseline\"]\n    collect[\"Collect another season\"]\n    unspecified[\"Action not specified\"]\n\n    data --> checks\n    checks -- No --> stop\n    checks -- Yes --> split\n    split --> base & hol & pay\n    base & hol & pay --> eval\n    eval --> compare --> decide\n    decide -- \"Confirms: entirely above\" --> bias\n    decide -- Refutes --> keep\n    decide -- Inconclusive --> collect\n    bias -- Yes --> adopt\n    bias -- No --> unspecified\n    collect -. \"repeat after one more season\" .-> data\n```\n\n## Stages\n\n| # | Stage | Input | What happens | Output | Status |\n|---|---|---|---|---|---|\n| 1 | Data | Synthetic grocery store weekly sales | Load 2023-W01 to 2025-W52; target is units sold in the next week | Store-week table | Not run |\n| 2 | Assumption checks | Store-week table, holiday features | Run the checks below | Pass or fail per check | Not run |\n| 3 | Split | Checked table | Temporal split, rolling origin, 4 folds of 8 weeks | Train and test weeks per fold | Not run |\n| 4 | Train | Folds, feature sets | Fit the baseline and both variants with seeds 7, 8, 9 (3 repetitions) | Forecasts per model, fold and seed | Not run |\n| 5 | Evaluate | Forecasts, actual units sold | Compute WAPE, MAE and bias; forecast latency is an online metric | Metrics per model | Not run |\n| 6 | Compare | Metrics per model | Baseline WAPE − variant WAPE, at 90% confidence | WAPE reduction per variant | Not run |\n| 7 | Decide | WAPE reduction, bias | Apply the pre-registered rule | One decision | Not run |\n\nCompute budget for the experiment: 4 CPU hours.\n\n## Checks (stages 2 to 4)\n\n| Check | Passes when |\n|---|---|\n| A1: one row is one store-week | The count of distinct store and week pairs equals the row count |\n| A2: calendars are known in advance | Every holiday feature uses only dates published before the forecast week |\n| A3: newly opened stores are excluded | No store in the test weeks has its first sale inside the test weeks |\n| Leakage rule | Lag features use only weeks before the forecast week |\n\nA3 depends on the test weeks, so confirm it for each fold once the split is defined.\n\n## Models (stage 4)\n\nAll three use the same gradient boosting model; only the features differ.\n\n| Model | Lag | Price | Holiday | Payday |\n|---|:-:|:-:|:-:|:-:|\n| Baseline (reference WAPE 14.2%) | ✓ | ✓ | | |\n| Holiday | ✓ | ✓ | ✓ | |\n| Holiday + payday | ✓ | ✓ | ✓ | ✓ |\n\nIf each repetition uses one seed, this is 3 models × 4 folds × 3 seeds = 36 fits.\n\n## Decision (stage 7)\n\n| Outcome | Condition | Action |\n|---|---|---|\n| Confirms | WAPE reduction entirely above 1.5 pp | Promote the best calendar-feature model, provided that bias is not worse than baseline |\n| Refutes | Exact condition not specified | Keep the model without calendar features |\n| Inconclusive | Exact condition not specified | Repeat the comparison after one more season |\n\nSee [open points](../experiments-doc/experiment.md#open-points) for what to settle before the run.\n\n## Result\n\nNone yet. The experiment has not been run.\n"
+  },
+  "doc_path": "docs/experiments-doc/experiment.md",
+  "pipeline_path": "docs/experiments-pipeline/experiment.md"
+}
