@@ -34,7 +34,7 @@ Uma especificação em prosa escrita à mão com exatamente a mesma informação
 
 Os valores são testes de aceite aprovados, média ± dp, de 15.
 
-O export v2 publicado (`--format agent-compact`) usou a saída real do exportador (622 palavras) para [`examples/orders`](examples/orders): 3 fluxos de agente (superpowers, pstack, AI Hero) x 3 repetições cada = 9 rodadas; modelo Opus 5.6.
+O export v2 publicado (`--format agent-compact`) usou a saída real do exportador (622 palavras) para [`examples/orders`](examples/orders): 3 fluxos de agente (superpowers, pstack, AI Hero) x 3 repetições cada = 9 rodadas; modelo Opus 5.6. Resultados C3: [`experiments/export-vs-prose/exp5_c3_real_exporter/RESULTS.md`](experiments/export-vs-prose/exp5_c3_real_exporter/RESULTS.md).
 
 | Medida | Resultado |
 |---|---|
@@ -44,9 +44,9 @@ O export v2 publicado (`--format agent-compact`) usou a saída real do exportado
 | Custo médio por rodada | 101.345 tokens excluindo leituras de cache, 5,0 min |
 | Em relação ao export padrão atual | +0,44 testes de aceite [IC 95% +0,11; +0,78] e -1,22 perguntas [-2,44; 0,00] |
 
-Não se afirma economia de tokens em relação a uma descrição em prosa direta. A média é menor, mas com cache quente o intervalo cruza zero (-64.446 tokens [-151.472; +13.425]).
+Não se afirma economia de tokens em relação a uma descrição em prosa direta. A média é menor, mas com cache quente o intervalo cruza zero (-64.446 tokens [-151.472; +13.425]). Veja [`experiments/export-vs-prose/exp4_warm_cache/RESULTS.md`](experiments/export-vs-prose/exp4_warm_cache/RESULTS.md).
 
-Limitações: um diagrama de exemplo, um modelo, 3 rodadas por fluxo, e a economia de tokens não está estabelecida.
+Limitações: um diagrama de exemplo, um modelo, 3 rodadas por fluxo, e a economia de tokens não está estabelecida. Os agregados publicados podem ser conferidos, mas a análise não pode ser recalculada a partir do repositório porque os logs brutos das rodadas não estão publicados.
 
 Gere com `node dist/cli/main.js export <file> --format agent-compact`.
 
