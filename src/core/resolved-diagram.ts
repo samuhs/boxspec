@@ -39,7 +39,7 @@ export function itemsOf(element: System | SharedResource): Item[] {
 }
 
 /** What an end is, unless it is a whole system. */
-export function partAt({ element, item }: End): Item | undefined {
+export function partAt({ element, item }: End): Item | SharedResource | undefined {
   return isSystem(element) ? item : element;
 }
 
@@ -117,8 +117,15 @@ export function isContract({ from, to }: ResolvedRelation): boolean {
   return from.element !== to.element;
 }
 
-export function isDatabaseOrQueue(item: Item): item is Database | Queue {
+export function isDatabaseOrQueue(item: Item | SharedResource): item is Database | Queue {
   return item.type === "database" || item.type === "queue";
+}
+
+/** A database, a queue or an ML shared resource is used directly, without an endpoint. */
+export function isDirectlyUsed(part: Item | SharedResource): boolean {
+  return (
+    isDatabaseOrQueue(part) || part.type === "dataset" || part.type === "modelRegistry" || part.type === "vectorStore"
+  );
 }
 
 /** The one that a system, a shared resource or a shape says that it is in. */

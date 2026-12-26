@@ -221,9 +221,12 @@ Todo elemento tem `id`, `type` e `name`. O resto é opcional, então um desenho 
 | `prompt` | Um prompt versionado | `items` de um system | `version` |
 | `database` | Um banco | `items` de um system ou, se for um shared resource, `elements` | `technology`, `entities`; `owner` em `elements` |
 | `queue` | Uma fila | Igual a `database` | `technology`, `topics`, cada um com `name` e `fields`; `owner` em `elements` |
+| `dataset` | Dataset ou feature store (uma caixa só) | `elements`, como shared resource | `schema` (lista de campos), `updateFrequency`, `pii` (`true` ou `false`), `owner` |
+| `modelRegistry` | Onde as versões do modelo ficam guardadas | `elements`, como shared resource | `stages`, `promotionRule`, `owner` |
+| `vectorStore` | Vector store | `elements`, como shared resource | `embedding`, `chunking`, `topK`, `owner` |
 
-- **Listas de campos** (`input`, `output` e `fields`): cada campo tem `name`, `type`, `required` e `note`. Não há objetos aninhados; explique-os em uma nota.
-- **Listas de textos** (`errors` e `entities`): um texto por erro, como `404: sku desconhecido`, ou por entidade.
+- **Listas de campos** (`input`, `output`, `fields` e `schema`): cada campo tem `name`, `type`, `required` e `note`. Não há objetos aninhados; explique-os em uma nota.
+- **Listas de textos** (`errors`, `entities` e `stages`): um texto por erro, como `404: sku desconhecido`, por entidade ou por estágio.
 - **Requisitos** (`requirements`): pares de `name` e `value`, como `p95` e `300 ms`. O do endpoint prevalece sobre o do system.
 - **`kind`**: o que um system ou componente é, em uma linha. Use `api`, `worker`, `dag`, `frontend` ou `agent`, se um deles servir, ou outro texto, como `cron`. Nos outros elementos é erro. A falta dele não gera uma open decision, e ele não aceita "não se aplica".
 - **`owner`**: o `id` do system que cria e altera o shared resource.
@@ -412,7 +415,7 @@ Uma open decision é algo importante que o diagram ainda não define. `validate`
 - **Não se aplica:** `{ "notApplicable": true }` no lugar do valor. O autor decidiu que o campo não existe ali, como a autenticação de um `GET /health`. `notApplicable` só aceita `true`; para voltar atrás, troque o objeto pelo valor do campo.
 - **Não definido:** o campo está ausente ou é uma lista vazia. Se for um campo importante, vira uma open decision.
 
-"Não se aplica" só vale em `stack`, `input`, `output`, `errors`, `authentication`, `description`, `technology` e `owner` e, em uma relation, em `protocol`, `endpoint` e `onFailure`. No `model`, só `latency` e `targetCost` aceitam "não se aplica"; `task`, `modelType`, `version`, `input` e `output` não. No `llm`, só `parameters` aceita "não se aplica"; `model` não. Os campos de `training`, `evaluation`, `monitoring` e `prompt` não aceitam "não se aplica". Se `to` já aponta para um endpoint, `endpoint` não pode dizer que ele não existe.
+"Não se aplica" só vale em `stack`, `input`, `output`, `errors`, `authentication`, `description`, `technology` e `owner` e, em uma relation, em `protocol`, `endpoint` e `onFailure`. No `model`, só `latency` e `targetCost` aceitam "não se aplica"; `task`, `modelType`, `version`, `input` e `output` não. No `llm`, só `parameters` aceita "não se aplica"; `model` não. Os campos de `training`, `evaluation`, `monitoring` e `prompt` não aceitam "não se aplica". No `dataset`, só `updateFrequency` e `owner` aceitam "não se aplica"; `schema` e `pii` não. Os campos de `modelRegistry` e `vectorStore` não aceitam "não se aplica", salvo `owner`. Se `to` já aponta para um endpoint, `endpoint` não pode dizer que ele não existe.
 
 ### Registrar as respostas de um grilling
 
@@ -420,13 +423,16 @@ Para cada resposta do autor, encontre a open decision e altere o campo correspon
 
 | Texto da open decision | Onde registrar |
 |---|---|
-| `stack`, `input`, `output`, `authentication`, `description`, `technology`, `owner`, `protocol`, `task`, `version`, `latency`, `trigger`, `metric`, `measures`, `threshold`, `action`, `model` ou `parameters` not defined | No campo de mesmo nome |
+| `stack`, `input`, `output`, `authentication`, `description`, `technology`, `owner`, `protocol`, `task`, `version`, `latency`, `trigger`, `metric`, `measures`, `threshold`, `action`, `model`, `parameters`, `schema`, `pii`, `stages`, `embedding` ou `chunking` not defined | No campo de mesmo nome |
 | `model type not defined` | Em `modelType` |
 | `target cost not defined` | Em `targetCost` |
 | `input data not defined` | Em `inputData` |
 | `output artifact not defined` | Em `outputArtifact` |
 | `promotion threshold not defined` | Em `promotionThreshold` |
 | `evaluation set not defined` | Em `evaluationSet` |
+| `update frequency not defined` | Em `updateFrequency` |
+| `promotion rule not defined` | Em `promotionRule` |
+| `top k not defined` | Em `topK` |
 | `error responses not defined` | Em `errors` |
 | `failure behavior not defined` | Em `onFailure`, na relation |
 | `destination endpoint not defined` | Em `to`, com o id do endpoint; crie o endpoint se ele não existir. Se não houver endpoint, use `"endpoint": { "notApplicable": true }` na relation |

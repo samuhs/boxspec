@@ -6,7 +6,7 @@ import {
   endName,
   endStatus,
   isContract,
-  isDatabaseOrQueue,
+  isDirectlyUsed,
   isResponsible,
   isSystem,
   itemStatus,
@@ -121,6 +121,9 @@ const FIELD_NAMES: Record<string, string> = {
   "output artifact": "outputArtifact",
   "promotion threshold": "promotionThreshold",
   "evaluation set": "evaluationSet",
+  "update frequency": "updateFrequency",
+  "promotion rule": "promotionRule",
+  "top k": "topK",
 };
 
 function undefinedFields({ name: subject, target, involved }: Subject, fields: Fields): OpenDecision[] {
@@ -208,7 +211,24 @@ function itemFields(item: Item, isExisting: boolean): Fields {
 
 function sharedResourceFields(resource: SharedResource): Fields {
   const isExisting = elementStatus(resource) === "existing";
-  return { ...itemFields(resource, isExisting), ...(isExisting ? {} : { owner: resource.owner }) };
+  if (isExisting) return {};
+  const owner = { owner: resource.owner };
+  switch (resource.type) {
+    case "database":
+    case "queue":
+      return { technology: resource.technology, ...owner };
+    case "dataset":
+      return {
+        schema: resource.schema,
+        "update frequency": resource.updateFrequency,
+        pii: resource.pii,
+        ...owner,
+      };
+    case "modelRegistry":
+      return { stages: resource.stages, "promotion rule": resource.promotionRule, ...owner };
+    case "vectorStore":
+      return { embedding: resource.embedding, chunking: resource.chunking, "top k": resource.topK, ...owner };
+  }
 }
 
 /** Only a relation between systems needs them. */
@@ -231,14 +251,14 @@ function relationFields(relation: ResolvedRelation): Fields {
 function needsEndpoint({ from, to }: ResolvedRelation): boolean {
   const source = partAt(from);
   const target = partAt(to);
-  if (source && isDatabaseOrQueue(source)) return false;
+  if (source && isDirectlyUsed(source)) return false;
   return (!target || target.type === "component") && endStatus(to) !== "existing";
 }
 
 /** The contracts that show the data of an item or shared resource. */
-function contractsOf(part: Item, contracts: ResolvedRelation[]): ResolvedRelation[] {
+function contractsOf(part: Item | SharedResource, contracts: ResolvedRelation[]): ResolvedRelation[] {
   return contracts.filter(
-    ({ from, to }) => partAt(to) === part || (isDatabaseOrQueue(part) && partAt(from) === part),
+    ({ from, to }) => partAt(to) === part || (isDirectlyUsed(part) && partAt(from) === part),
   );
 }
 

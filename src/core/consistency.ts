@@ -92,7 +92,9 @@ function ownedResources(root: unknown): { resource: Path; id: string; owner: Pat
   const typeOf = (path: Path) => valueAt(root, [...path, "type"]);
   const systems = elements.filter((path) => typeOf(path) === "system");
   return elements
-    .filter((path) => typeOf(path) === "database" || typeOf(path) === "queue")
+    .filter((path) =>
+      ["database", "queue", "dataset", "modelRegistry", "vectorStore"].includes(typeOf(path) as string),
+    )
     .flatMap((resource) => {
       const id = valueAt(root, [...resource, "owner"]);
       if (typeof id !== "string" || id.trim() === "") return [];

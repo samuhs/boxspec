@@ -140,6 +140,7 @@ const INPUT: FieldSpec = { field: "input", kind: "rows", columns: DATA_FIELDS, c
 const OUTPUT: FieldSpec = { ...INPUT, field: "output" };
 const MODEL_INPUT: FieldSpec = { field: "input", kind: "rows", columns: DATA_FIELDS };
 const MODEL_OUTPUT: FieldSpec = { ...MODEL_INPUT, field: "output" };
+const SCHEMA: FieldSpec = { field: "schema", kind: "rows", columns: DATA_FIELDS };
 /** What the author says that a box is. Any text will do. */
 const BOX_KIND: FieldSpec = { field: "kind", kind: "line", hint: "such as worker", suggestions: BOX_KINDS };
 const technology = (hint: string): FieldSpec => ({ field: "technology", kind: "line", hint: `such as ${hint}`, canBeNotApplicable: true });
@@ -289,6 +290,49 @@ export function sectionsOf(diagram: Diagram, part: Part): Section[] {
       };
       return [section("Data", "technology", technology("RabbitMQ"), topics, ...owner), ...rest];
     }
+    case "dataset":
+      return [
+        section(
+          "Data",
+          "technology",
+          SCHEMA,
+          { field: "updateFrequency", kind: "line", hint: "such as hourly", canBeNotApplicable: true },
+          {
+            field: "pii",
+            kind: "choice",
+            options: [
+              { value: undefined, label: "not said" },
+              { value: true, label: "yes" },
+              { value: false, label: "no" },
+            ],
+          },
+          ...owner,
+        ),
+        ...rest,
+      ];
+    case "modelRegistry":
+      return [
+        section(
+          "Registry",
+          "technology",
+          { field: "stages", kind: "lines", hint: "such as staging" },
+          { field: "promotionRule", kind: "line", hint: "such as NDCG@10 >= 0.35" },
+          ...owner,
+        ),
+        ...rest,
+      ];
+    case "vectorStore":
+      return [
+        section(
+          "Vectors",
+          "technology",
+          { field: "embedding", kind: "line", hint: "such as text-embedding-3-small" },
+          { field: "chunking", kind: "line", hint: "such as 512 tokens" },
+          { field: "topK", kind: "line", hint: "such as 8" },
+          ...owner,
+        ),
+        ...rest,
+      ];
     case "shape": {
       const options = SHAPE_FORMS.map((form) => ({ value: form, label: form }));
       return [

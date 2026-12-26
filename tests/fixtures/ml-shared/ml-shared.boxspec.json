@@ -1,0 +1,46 @@
+{
+  "formatVersion": 1,
+  "name": "Ranking",
+  "objective": "guardar features, versões do modelo e embeddings das explicações",
+  "elements": [
+    {
+      "id": "ranker",
+      "type": "system",
+      "name": "ranker",
+      "stack": "Python"
+    },
+    {
+      "id": "offers",
+      "type": "dataset",
+      "name": "offers",
+      "owner": "ranker",
+      "schema": [
+        { "name": "offer_id", "type": "string", "required": true },
+        { "name": "user_id", "type": "string", "required": true }
+      ],
+      "updateFrequency": "hourly",
+      "pii": false
+    },
+    {
+      "id": "models",
+      "type": "modelRegistry",
+      "name": "models",
+      "owner": "ranker",
+      "stages": ["staging", "production"],
+      "promotionRule": "NDCG@10 >= 0.35 on the fixed holdout"
+    },
+    {
+      "id": "explanations",
+      "type": "vectorStore",
+      "name": "explanations",
+      "owner": "ranker",
+      "embedding": "text-embedding-3-small",
+      "chunking": "512 tokens, 64 overlap",
+      "topK": "8"
+    }
+  ],
+  "relations": [
+    { "id": "ranker-reads-offers", "from": "ranker", "to": "offers", "protocol": "SQL" },
+    { "id": "ranker-reads-models", "from": "ranker", "to": "models" }
+  ]
+}

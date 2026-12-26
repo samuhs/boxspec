@@ -20,7 +20,7 @@ import {
   elementStatus,
   endName,
   isContract,
-  isDatabaseOrQueue,
+  isDirectlyUsed,
   isSystem,
   itemStatus,
   partAt,
@@ -143,7 +143,7 @@ function renderSharedResource(
   ]);
 }
 
-function renderItem(item: Item, system: System | undefined, relations: ResolvedRelation[], logic: Logic): string {
+function renderItem(item: Item | SharedResource, system: System | undefined, relations: ResolvedRelation[], logic: Logic): string {
   const outgoing = relations.filter(({ from }) => partAt(from) === item);
   const head = [`**${item.name}**`, ...itemHead(item, relations, outgoing)];
   const details = [
@@ -156,7 +156,7 @@ function renderItem(item: Item, system: System | undefined, relations: ResolvedR
   return joinLines([`- ${head.join(" | ")}`, ...details]);
 }
 
-function itemHead(item: Item, relations: ResolvedRelation[], outgoing: ResolvedRelation[]): string[] {
+function itemHead(item: Item | SharedResource, relations: ResolvedRelation[], outgoing: ResolvedRelation[]): string[] {
   const bits: string[] = [];
   if (item.type === "endpoint") {
     const undecided = protocolConflicts(item, relations).length > 0;
@@ -221,6 +221,24 @@ function itemHead(item: Item, relations: ResolvedRelation[], outgoing: ResolvedR
     if (technology) bits.push(`Technology: ${technology}`);
     if (item.type === "database" && item.entities?.length) bits.push(`Entities: ${item.entities.join("; ")}`);
   }
+  if (item.type === "dataset") {
+    bits.push("Type: dataset");
+    const frequency = valueOf(item.updateFrequency);
+    if (frequency) bits.push(`Update frequency: ${frequency}`);
+    if (item.pii !== undefined) bits.push(`PII: ${item.pii ? "yes" : "no"}`);
+    bits.push(...notApplicableFields({ "update frequency": item.updateFrequency }));
+  }
+  if (item.type === "modelRegistry") {
+    bits.push("Type: modelRegistry");
+    if (item.stages?.length) bits.push(`Stages: ${item.stages.join("; ")}`);
+    if (item.promotionRule) bits.push(`Promotion rule: ${item.promotionRule}`);
+  }
+  if (item.type === "vectorStore") {
+    bits.push("Type: vectorStore");
+    if (item.embedding) bits.push(`Embedding: ${item.embedding}`);
+    if (item.chunking) bits.push(`Chunking: ${item.chunking}`);
+    if (item.topK) bits.push(`Top k: ${item.topK}`);
+  }
   const relationText = compactRelations(outgoing, relations);
   if (relationText) bits.push(`Relations: ${relationText}`);
   const users = usersOf(item, relations);
@@ -236,7 +254,7 @@ function itemHead(item: Item, relations: ResolvedRelation[], outgoing: ResolvedR
   return bits;
 }
 
-function itemBody(item: Item, _system?: System): string[] {
+function itemBody(item: Item | SharedResource, _system?: System): string[] {
   switch (item.type) {
     case "endpoint":
       return endpointBody(item);
@@ -266,6 +284,14 @@ function itemBody(item: Item, _system?: System): string[] {
       ];
     case "component":
       return [];
+    case "dataset":
+      return [
+        ...compactFields("Schema", item.schema),
+        ...notApplicableFields({ "update frequency": item.updateFrequency }).map(asBullet),
+      ];
+    case "modelRegistry":
+    case "vectorStore":
+      return [];
   }
 }
 
@@ -279,7 +305,7 @@ function endpointBody(endpoint: Endpoint): string[] {
   ];
 }
 
-function endpointExtras(item: Item, system: System | undefined, logic: Logic): string[] {
+function endpointExtras(item: Item | SharedResource, system: System | undefined, logic: Logic): string[] {
   if (item.type !== "endpoint") return [];
   const example = renderExample(item);
   const scenarios = endpointScenarios(item, logic);
@@ -435,7 +461,7 @@ function renderIntegration(relation: ResolvedRelation, relations: ResolvedRelati
 function contractOwner(relation: ResolvedRelation): string | undefined {
   const target = partAt(relation.to);
   if (!target) return undefined;
-  if (target.type === "endpoint" || target.type === "tool" || isDatabaseOrQueue(target)) {
+  if (target.type === "endpoint" || target.type === "tool" || isDirectlyUsed(target)) {
     return endName(relation.to);
   }
   return undefined;
@@ -473,13 +499,13 @@ function relationDetails(relation: ResolvedRelation): string[] {
   ];
 }
 
-function usersOf(item: Item, relations: ResolvedRelation[]): string[] {
-  if (item.type !== "tool" && !isDatabaseOrQueue(item)) return [];
+function usersOf(item: Item | SharedResource, relations: ResolvedRelation[]): string[] {
+  if (item.type !== "tool" && !isDirectlyUsed(item)) return [];
   return [
     ...new Set(
       relations.flatMap((relation) => {
         if (partAt(relation.to) === item) return [isContract(relation) ? endName(relation.from) : localName(relation.from)];
-        return isDatabaseOrQueue(item) && partAt(relation.from) === item
+        return isDirectlyUsed(item) && partAt(relation.from) === item
           ? [isContract(relation) ? endName(relation.to) : localName(relation.to)]
           : [];
       }),

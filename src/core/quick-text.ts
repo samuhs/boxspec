@@ -43,6 +43,9 @@ const KINDS = {
   queue: "a queue",
   "shared database": "a shared database",
   "shared queue": "a shared queue",
+  "shared dataset": "a shared dataset",
+  "shared modelRegistry": "a shared model registry",
+  "shared vectorStore": "a shared vector store",
   relation: "a relation",
   shape: "a shape",
   flow: "a flow",
@@ -105,7 +108,7 @@ const WORDS: Record<string, Word> = {
   owner: {
     ...replacing("owner", ownerIn),
     acceptsNotApplicable: true,
-    on: ["shared database", "shared queue"],
+    on: ["shared database", "shared queue", "shared dataset", "shared modelRegistry", "shared vectorStore"],
     options: ({ diagram }) => diagram.elements.filter(isSystem).map(({ name }) => name),
   },
   req: { takesName: true, on: ["system", "endpoint"], read: readRequirement },
@@ -120,7 +123,7 @@ const WORDS: Record<string, Word> = {
   timeout: { ...replacing("timeout", textIn), on: ["relation"] },
   fail: { ...replacing("onFailure", textIn), acceptsNotApplicable: true, on: ["relation"] },
   project: {
-    on: ["drawing", "system", "shared database", "shared queue", "shape", ...ITEMS],
+    on: ["drawing", "system", "shared database", "shared queue", "shared dataset", "shared modelRegistry", "shared vectorStore", "shape", ...ITEMS],
     refusal: ({ kind, name }) =>
       ITEMS.includes(kind) ? `${name} is in the project of its system. Select the system to change it.` : undefined,
     options: ({ kind, diagram: { projects = [] } }) =>
@@ -166,8 +169,8 @@ function findSubject(source: string, target: Target): Subject {
 }
 
 function kindOf(found: Identified): Kind {
-  if (found.kind !== "element" || found.system || isSystem(found.details)) return typeOf(found);
-  return `shared ${found.details.type}`;
+  if (found.kind !== "element" || found.system || isSystem(found.details)) return typeOf(found) as Kind;
+  return `shared ${found.details.type}` as Kind;
 }
 
 const GONE = "What this line is about is no longer in the diagram.";
@@ -213,7 +216,7 @@ function misplaced(word: string, on: Kind[], { kind, name }: Subject): Refusal {
   // "a database" says enough for a shared one too.
   const places = on.filter((place) => !on.some((other) => place === `shared ${other}`));
   // More than that is for every kind of box.
-  const allowed = places.length > 3 ? "a box" : places.map((place) => KINDS[place]).join(" or ");
+  const allowed = places.length > 5 ? "a box" : places.map((place) => KINDS[place]).join(" or ");
   const actual = kind === "drawing" ? "this line is about the drawing" : `${name} is ${KINDS[kind]}`;
   return new Refusal(`"${word}" is for ${allowed}, and ${actual}.`);
 }

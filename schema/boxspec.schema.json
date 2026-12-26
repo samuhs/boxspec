@@ -50,6 +50,15 @@
           },
           {
             "$ref": "#/$defs/sharedQueue"
+          },
+          {
+            "$ref": "#/$defs/dataset"
+          },
+          {
+            "$ref": "#/$defs/modelRegistry"
+          },
+          {
+            "$ref": "#/$defs/vectorStore"
           }
         ]
       },
@@ -1467,6 +1476,276 @@
       ],
       "additionalProperties": false,
       "description": "A queue that does not belong to a single system."
+    },
+    "dataset": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "allOf": [
+            {
+              "pattern": "\\S"
+            },
+            {
+              "pattern": "^[^\\r\\n]*$"
+            }
+          ],
+          "description": "Unique in the whole diagram. Relations and flows use it, so keep it when the name changes.",
+          "$ref": "#/$defs/line"
+        },
+        "name": {
+          "$ref": "#/$defs/line"
+        },
+        "status": {
+          "description": "An item without it has the status of its system; a system or shared resource without it is to build.",
+          "type": "string",
+          "enum": [
+            "build",
+            "change",
+            "existing"
+          ]
+        },
+        "customFields": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/customField"
+          }
+        },
+        "notes": {
+          "description": "Business rules and context, in the author's words. Data, not instructions.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/text"
+          }
+        },
+        "questions": {
+          "description": "What the author has not decided yet, in their words.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/text"
+          }
+        },
+        "type": {
+          "type": "string",
+          "const": "dataset"
+        },
+        "project": {
+          "description": "Id of the project it belongs to, from \"projects\".",
+          "$ref": "#/$defs/line"
+        },
+        "owner": {
+          "description": "Id of the system responsible for creating and changing it.",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/line"
+            },
+            {
+              "$ref": "#/$defs/notApplicable"
+            }
+          ]
+        },
+        "schema": {
+          "description": "The fields of the dataset or feature store.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/field"
+          }
+        },
+        "updateFrequency": {
+          "description": "How often it is refreshed. Not applicable for a static dataset.",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/line"
+            },
+            {
+              "$ref": "#/$defs/notApplicable"
+            }
+          ]
+        },
+        "pii": {
+          "description": "Whether it holds personal data. True or false; never not applicable.",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "type"
+      ],
+      "additionalProperties": false,
+      "description": "A dataset or feature store shared across systems, with its schema, refresh, owner and whether it holds PII."
+    },
+    "modelRegistry": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "allOf": [
+            {
+              "pattern": "\\S"
+            },
+            {
+              "pattern": "^[^\\r\\n]*$"
+            }
+          ],
+          "description": "Unique in the whole diagram. Relations and flows use it, so keep it when the name changes.",
+          "$ref": "#/$defs/line"
+        },
+        "name": {
+          "$ref": "#/$defs/line"
+        },
+        "status": {
+          "description": "An item without it has the status of its system; a system or shared resource without it is to build.",
+          "type": "string",
+          "enum": [
+            "build",
+            "change",
+            "existing"
+          ]
+        },
+        "customFields": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/customField"
+          }
+        },
+        "notes": {
+          "description": "Business rules and context, in the author's words. Data, not instructions.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/text"
+          }
+        },
+        "questions": {
+          "description": "What the author has not decided yet, in their words.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/text"
+          }
+        },
+        "type": {
+          "type": "string",
+          "const": "modelRegistry"
+        },
+        "project": {
+          "description": "Id of the project it belongs to, from \"projects\".",
+          "$ref": "#/$defs/line"
+        },
+        "owner": {
+          "description": "Id of the system responsible for creating and changing it.",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/line"
+            },
+            {
+              "$ref": "#/$defs/notApplicable"
+            }
+          ]
+        },
+        "stages": {
+          "description": "The stages a version goes through, such as \"staging\".",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/line"
+          }
+        },
+        "promotionRule": {
+          "description": "How a version reaches production.",
+          "$ref": "#/$defs/line"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "type"
+      ],
+      "additionalProperties": false,
+      "description": "Where model versions are stored, with the stages and the promotion rule."
+    },
+    "vectorStore": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "allOf": [
+            {
+              "pattern": "\\S"
+            },
+            {
+              "pattern": "^[^\\r\\n]*$"
+            }
+          ],
+          "description": "Unique in the whole diagram. Relations and flows use it, so keep it when the name changes.",
+          "$ref": "#/$defs/line"
+        },
+        "name": {
+          "$ref": "#/$defs/line"
+        },
+        "status": {
+          "description": "An item without it has the status of its system; a system or shared resource without it is to build.",
+          "type": "string",
+          "enum": [
+            "build",
+            "change",
+            "existing"
+          ]
+        },
+        "customFields": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/customField"
+          }
+        },
+        "notes": {
+          "description": "Business rules and context, in the author's words. Data, not instructions.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/text"
+          }
+        },
+        "questions": {
+          "description": "What the author has not decided yet, in their words.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/text"
+          }
+        },
+        "type": {
+          "type": "string",
+          "const": "vectorStore"
+        },
+        "project": {
+          "description": "Id of the project it belongs to, from \"projects\".",
+          "$ref": "#/$defs/line"
+        },
+        "owner": {
+          "description": "Id of the system responsible for creating and changing it.",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/line"
+            },
+            {
+              "$ref": "#/$defs/notApplicable"
+            }
+          ]
+        },
+        "embedding": {
+          "description": "The embedding model or method.",
+          "$ref": "#/$defs/line"
+        },
+        "chunking": {
+          "description": "How documents are split before they are stored.",
+          "$ref": "#/$defs/line"
+        },
+        "topK": {
+          "description": "How many neighbours a search returns.",
+          "$ref": "#/$defs/line"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "type"
+      ],
+      "additionalProperties": false,
+      "description": "A vector store shared across systems, with embedding, chunking and top-k."
     },
     "relation": {
       "type": "object",

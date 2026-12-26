@@ -164,7 +164,7 @@ test.each<[about: Id | undefined, text: string, reason: string]>([
   ["rates", "owner: nobody", "No system is named nobody. There is: shop."],
   ["shop", "repo: n/a", '"repo" cannot be "n/a". Write its value, or leave it out.'],
   ["shop", "entities: x", '"entities" is for a database, and shop is a system.'],
-  ["shop-db", "owner: shop", '"owner" is for a shared database or a shared queue, and shop-db is a database.'],
+  ["shop-db", "owner: shop", '"owner" is for a shared database or a shared queue or a shared dataset or a shared model registry or a shared vector store, and shop-db is a database.'],
   ["shop", "stack:", 'Write a value after "stack:".'],
   ["shop", "db: PostgreSQL", 'Write a name after "db", such as "db name: value".'],
   ["shop", "post /orders", "Write the method in capital letters: POST /orders"],

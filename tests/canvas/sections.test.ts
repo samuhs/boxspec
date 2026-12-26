@@ -41,6 +41,9 @@ test("the fields of each type are in sections, and none is left out", async () =
         ],
       },
       { id: "q", type: "queue", name: "events" },
+      { id: "ds", type: "dataset", name: "offers" },
+      { id: "reg", type: "modelRegistry", name: "models" },
+      { id: "vs", type: "vectorStore", name: "explanations" },
     ],
     relations: [{ id: "r", from: "api", to: "q" }],
     shapes: [{ id: "s", shape: "rectangle", text: "check" }],
@@ -88,6 +91,9 @@ test("the fields of each type are in sections, and none is left out", async () =
     ["pr", { Prompt: ["version"], ...notes, General: ["name", "status", "customFields"] }],
     ["d", { Data: ["technology", "entities"], ...notes, General: ["name", "status", "customFields"] }],
     ["q", { Data: ["technology", "topics", "owner"], ...notes, General: ["name", "status", "project", "customFields"] }],
+    ["ds", { Data: ["schema", "updateFrequency", "pii", "owner"], ...notes, General: ["name", "status", "project", "customFields"] }],
+    ["reg", { Registry: ["stages", "promotionRule", "owner"], ...notes, General: ["name", "status", "project", "customFields"] }],
+    ["vs", { Vectors: ["embedding", "chunking", "topK", "owner"], ...notes, General: ["name", "status", "project", "customFields"] }],
     [
       "r",
       {

@@ -340,12 +340,13 @@ function ItemBox({ data: { item, system, role, look } }: NodeProps<ItemNode>) {
 }
 
 function ResourceBox({ data: { resource, owner, tag, role, look }, width = 0, height = 0 }: NodeProps<ResourceNode>) {
+  const shape = shapeOf(resource);
   return (
     <div {...lookProps(look, `resource ${resource.type} ${elementStatus(resource)}`)}>
-      <Outline shape={resource.type} width={width} height={height} />
-      <BoxIcon shape={resource.type} />
+      <Outline shape={shape} width={width} height={height} />
+      <BoxIcon shape={shape} />
       <Heading name={resource.name} status={elementStatus(resource)} />
-      <Summary label={role} text={valueOf(resource.technology)} />
+      <Summary label={role} text={resourceSummary(resource)} />
       <Summary text={owner && `Owner: ${owner}`} />
       <ProjectTag tag={tag} />
       <Ends />
@@ -422,6 +423,13 @@ function Summary({ label, text }: { label?: string | undefined; text: string | u
       {text}
     </p>
   );
+}
+
+function resourceSummary(resource: { type: string; technology?: unknown; updateFrequency?: unknown; promotionRule?: string; embedding?: string }): string | undefined {
+  if (resource.type === "dataset") return valueOf(resource.updateFrequency as string | undefined);
+  if (resource.type === "modelRegistry") return resource.promotionRule;
+  if (resource.type === "vectorStore") return resource.embedding;
+  return valueOf(resource.technology as string | undefined);
 }
 
 function itemSummary(item: Item): string | undefined {
