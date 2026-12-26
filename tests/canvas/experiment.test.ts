@@ -25,6 +25,7 @@ const ARCHITECTURE = [
   "System",
   "Database",
   "Queue",
+  "Table",
   "Dataset / feature store",
   "Model registry",
   "Vector store",

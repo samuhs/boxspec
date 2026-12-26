@@ -109,6 +109,7 @@ export const SHAPE_GROUPS: ShapeGroup[] = [
     shapes: [
       { id: "database", words: "db sql table storage postgres mysql mongo redis cache", name: "database" },
       { id: "queue", words: "topic events messages broker stream kafka rabbitmq sqs", name: "queue" },
+      { id: "table", words: "grid columns rows dataframe warehouse bigquery", name: "table" },
     ],
   },
   {
