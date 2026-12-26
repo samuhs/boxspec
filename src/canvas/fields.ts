@@ -1,5 +1,6 @@
 import {
   BOX_KINDS,
+  COLUMN_KEYS,
   DATA_SPLITS,
   DIAGRAM_KINDS,
   MODEL_TYPES,
@@ -147,6 +148,19 @@ const OUTPUT: FieldSpec = { ...INPUT, field: "output" };
 const MODEL_INPUT: FieldSpec = { field: "input", kind: "rows", columns: DATA_FIELDS };
 const MODEL_OUTPUT: FieldSpec = { ...MODEL_INPUT, field: "output" };
 const SCHEMA: FieldSpec = { field: "schema", kind: "rows", columns: DATA_FIELDS };
+const COLUMNS: FieldSpec = {
+  field: "columns",
+  kind: "rows",
+  columns: [
+    NAME,
+    { field: "type", kind: "line" },
+    {
+      field: "key",
+      kind: "choice",
+      options: [{ value: undefined, label: "not said" }, ...COLUMN_KEYS.map((value) => ({ value, label: value }))],
+    },
+  ],
+};
 /** What the author says that a box is. Any text will do. */
 const BOX_KIND: FieldSpec = { field: "kind", kind: "line", hint: "such as worker", suggestions: BOX_KINDS };
 const technology = (hint: string): FieldSpec => ({ field: "technology", kind: "line", hint: `such as ${hint}`, canBeNotApplicable: true });
@@ -360,6 +374,17 @@ export function sectionsOf(diagram: Diagram, part: Part): Section[] {
           { field: "chunking", kind: "line", hint: "such as 512 tokens" },
           { field: "topK", kind: "line", hint: "such as 8" },
           ...owner,
+        ),
+        ...rest,
+      ];
+    case "table":
+      return [
+        section(
+          "Data",
+          "technology",
+          COLUMNS,
+          { field: "source", kind: "line", hint: "such as bigquery: proj.dataset.table" },
+          tableOwnerIn(diagram),
         ),
         ...rest,
       ];
@@ -602,6 +627,27 @@ function ownerIn(diagram: Diagram): FieldSpec {
     kind: "choice",
     options: [{ value: undefined, label: "not defined" }, ...systems],
     canBeNotApplicable: true,
+  };
+}
+
+/** A table owner is optional and may be any data box, not only a system. */
+function tableOwnerIn(diagram: Diagram): FieldSpec {
+  const options = diagram.elements.flatMap((element): Option[] => {
+    if (isSystem(element)) {
+      const items = (element.items ?? [])
+        .filter((item) => item.type === "database" || item.type === "queue" || item.type === "component")
+        .map(({ id, name }) => ({ value: id, label: name, group: element.name }));
+      return [{ value: element.id, label: element.name, group: "Systems" }, ...items];
+    }
+    if (["database", "queue", "dataset", "modelRegistry", "vectorStore", "table"].includes(element.type)) {
+      return [{ value: element.id, label: element.name, group: "Data" }];
+    }
+    return [];
+  });
+  return {
+    field: "owner",
+    kind: "choice",
+    options: [{ value: undefined, label: "not defined" }, ...options],
   };
 }
 

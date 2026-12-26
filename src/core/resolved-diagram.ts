@@ -140,6 +140,7 @@ export function isDirectlyUsed(part: Item | SharedResource | ExperimentBox): boo
     part.type === "dataset" ||
     part.type === "modelRegistry" ||
     part.type === "vectorStore" ||
+    part.type === "table" ||
     isExperimentType(part.type)
   );
 }
@@ -170,11 +171,40 @@ export function projectName(diagram: Diagram, box: { project?: unknown }): strin
   return project && nameAmong(diagram.projects!, project);
 }
 
-/** For itself and for the shared resources it owns. */
-export function isResponsible(system: System, element: DiagramElement): boolean {
+/** The name of an element or of an item, by id. */
+export function nameOfId(diagram: Diagram, id: string | undefined): string | undefined {
+  if (!id) return undefined;
+  for (const element of diagram.elements) {
+    if (element.id === id) return element.name;
+    const item = itemsOf(element).find((other) => other.id === id);
+    if (item) return item.name;
+  }
+  return undefined;
+}
+
+/** The system that answers for a table owner: the system itself, the system of an item, or the owner of a shared data box. */
+export function systemOfTableOwner(diagram: Diagram, ownerId: string | undefined): System | undefined {
+  if (!ownerId) return undefined;
+  for (const element of diagram.elements) {
+    if (element.id === ownerId) {
+      if (isSystem(element)) return element;
+      if (isSharedResource(element) && typeof element.owner === "string") {
+        return diagram.elements.filter(isSystem).find((system) => system.id === element.owner);
+      }
+      return undefined;
+    }
+    if (isSystem(element) && (element.items ?? []).some((item) => item.id === ownerId)) return element;
+  }
+  return undefined;
+}
+
+/** For itself and for the shared resources it owns. A table can name a data box, and then the system of that box. */
+export function isResponsible(system: System, element: DiagramElement, diagram?: Diagram): boolean {
   if (isSystem(element)) return element === system;
   if (isExperimentBox(element)) return false;
-  return element.owner === system.id;
+  if (element.owner === system.id) return true;
+  if (element.type === "table" && diagram) return systemOfTableOwner(diagram, element.owner)?.id === system.id;
+  return false;
 }
 
 export function elementStatus(element: DiagramElement): Status {

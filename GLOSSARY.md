@@ -81,7 +81,7 @@ _Avoid_: Relation, fluxograma, seta, transição
 A situação de uma parte do desenho em relação ao trabalho pedido: **build** (construir), **change** (alterar) ou **existing** (já existe). Um item herda o status do seu system, salvo indicação contrária.
 
 **Shared resource**:
-Um banco, uma fila, um dataset / feature store, um registro de modelos ou um vector store que não pertence a um único system.
+Um banco, uma fila, um dataset / feature store, um registro de modelos, um vector store ou uma tabela que não pertence a um único system.
 _Avoid_: Banco externo
 
 **Dataset**:
@@ -99,8 +99,13 @@ Um vector store compartilhado. Diz o embedding, o chunking e o top-k. No arquivo
 Exemplo: `{ "type": "vectorStore", "name": "explanations", "embedding": "text-embedding-3-small", "chunking": "512 tokens, 64 overlap", "topK": "8", "owner": "ranker" }`.
 _Avoid_: database genérico
 
+**Table**:
+Uma tabela com colunas. Cada coluna tem `name`, `type` e `key` (`PK`, `FK` ou `none`). O `owner` é opcional e pode ser o `id` de qualquer caixa de dados, como um database, um dataset ou um warehouse. Uma tabela sem owner é válida e não precisa pertencer a um database. `source` é um texto livre opcional, como `bigquery: proj.dataset.table`. No arquivo, o `type` é `table`. Só vale em desenho de arquitetura.
+Exemplo: `{ "type": "table", "name": "orders", "owner": "shop-db", "columns": [{ "name": "order_id", "type": "string", "key": "PK" }], "source": "bigquery: shop.sales.orders" }`.
+_Avoid_: database genérico, item de system
+
 **Owner**:
-O system responsável por criar e alterar um shared resource.
+O system responsável por criar e alterar um shared resource. Numa **table**, o owner é opcional e pode ser o `id` de uma caixa de dados.
 
 **Contract**:
 O que entra e o que sai na comunicação entre dois systems, igual para os dois lados.

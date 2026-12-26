@@ -10,6 +10,7 @@ import {
   isSystem,
   itemStatus,
   nameAmong,
+  nameOfId,
   projectName,
   resolveFlows,
   resolveRelations,
@@ -184,7 +185,12 @@ function boxesOf(diagram: Diagram, { elements, shapes }: Places, tags: Map<strin
       const tag = tags.get(id);
       const status = elementStatus(element);
       if (!isSystem(element)) {
-        const owner = "owner" in element ? diagram.elements.find((other) => other.id === element.owner)?.name : undefined;
+        const owner =
+          "owner" in element
+            ? element.type === "table"
+              ? nameOfId(diagram, element.owner)
+              : diagram.elements.find((other) => other.id === element.owner)?.name
+            : undefined;
         const experiment = isExperimentType(element.type);
         const role = experiment ? (element.type === "decisionCriterion" ? "decision criterion" : element.type) : `shared ${element.type}`;
         const spokenName = experiment

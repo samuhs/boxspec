@@ -18,6 +18,7 @@ export function checkConsistency(root: unknown): Finding[] {
     ...checkFileNames(root),
     ...checkExistingSystems(root),
     ...checkOwners(root),
+    ...checkTableOwners(root),
     ...checkExistingOwners(root),
     ...checkRequirements(root, elements),
     ...checkProjects(root, projects, [...pathsIn(root, ["elements"]), ...shapes]),
@@ -76,7 +77,7 @@ function checkBranchArrows(root: unknown, relations: Path[]): Finding[] {
   return findings;
 }
 
-const ARCHITECTURE_TYPES = ["system", "database", "queue", "dataset", "modelRegistry", "vectorStore"] as const;
+const ARCHITECTURE_TYPES = ["system", "database", "queue", "dataset", "modelRegistry", "vectorStore", "table"] as const;
 const EXPERIMENT_TYPES = [
   "hypothesis",
   "premises",
@@ -176,7 +177,7 @@ function checkOwners(root: unknown): Finding[] {
 
 /** An existing owner gets no file, so work on its shared resources would be left out as well. */
 function checkExistingOwners(root: unknown): Finding[] {
-  return ownedResources(root).flatMap(({ resource, owner }) => {
+  const ofShared = ownedResources(root).flatMap(({ resource, owner }) => {
     const path = [...resource, "status"];
     // Without a status, a shared resource is to build.
     const isWork = [undefined, "build", "change"].some((status) => status === valueAt(root, path));
@@ -185,6 +186,37 @@ function checkExistingOwners(root: unknown): Finding[] {
     const message = `The owner is an existing system, which gets no file, so nobody would see this work. ${fix}`;
     return [{ path, message }];
   });
+  return [...ofShared, ...checkExistingTableOwners(root)];
+}
+
+/** Work on a table whose owner sits in an existing system would be left out of the export. */
+function checkExistingTableOwners(root: unknown): Finding[] {
+  const elements = pathsIn(root, ["elements"]);
+  const systems = elements.filter((path) => valueAt(root, [...path, "type"]) === "system");
+  return elements
+    .filter((path) => valueAt(root, [...path, "type"]) === "table")
+    .flatMap((table) => {
+      const path = [...table, "status"];
+      const isWork = [undefined, "build", "change"].some((status) => status === valueAt(root, path));
+      const ownerId = valueAt(root, [...table, "owner"]);
+      if (!isWork || typeof ownerId !== "string" || ownerId.trim() === "") return [];
+      const ownerSystem = systemOfOwner(root, ownerId, systems, elements);
+      if (!ownerSystem || !isExisting(root, ownerSystem)) return [];
+      const fix = `Set ${formatPath([...ownerSystem, "status"])} to change, or this one to existing.`;
+      const message = `The owner is an existing system, which gets no file, so nobody would see this work. ${fix}`;
+      return [{ path, message }];
+    });
+}
+
+function systemOfOwner(root: unknown, ownerId: string, systems: Path[], elements: Path[]): Path | undefined {
+  const asSystem = systems.find((system) => valueAt(root, [...system, "id"]) === ownerId);
+  if (asSystem) return asSystem;
+  for (const system of systems) {
+    if (pathsIn(root, [...system, "items"]).some((item) => valueAt(root, [...item, "id"]) === ownerId)) return system;
+  }
+  const resource = elements.find((path) => valueAt(root, [...path, "id"]) === ownerId);
+  const owner = resource ? valueAt(root, [...resource, "owner"]) : undefined;
+  return typeof owner === "string" ? systems.find((system) => valueAt(root, [...system, "id"]) === owner) : undefined;
 }
 
 /** The shared resources that name an owner, with the system it is, if there is one. */
@@ -200,6 +232,51 @@ function ownedResources(root: unknown): { resource: Path; id: string; owner: Pat
       const id = valueAt(root, [...resource, "owner"]);
       if (typeof id !== "string" || id.trim() === "") return [];
       return [{ resource, id, owner: systems.find((system) => valueAt(root, [...system, "id"]) === id) }];
+    });
+}
+
+/** Boxes a table may name as owner: a data store, a dataset, another table, a datastore component, or a system. */
+const TABLE_OWNER_TYPES = ["database", "queue", "dataset", "modelRegistry", "vectorStore", "table", "component", "system"] as const;
+
+/** A table owner is optional. When it is set, it must be an existing data box, and not the table itself. */
+function checkTableOwners(root: unknown): Finding[] {
+  const elements = pathsIn(root, ["elements"]);
+  const places = [
+    ...elements.map((path) => ({ path, type: valueAt(root, [...path, "type"]), id: valueAt(root, [...path, "id"]) })),
+    ...elements.flatMap((path) =>
+      pathsIn(root, [...path, "items"]).map((item) => ({
+        path: item,
+        type: valueAt(root, [...item, "type"]),
+        id: valueAt(root, [...item, "id"]),
+      })),
+    ),
+  ];
+  return elements
+    .filter((path) => valueAt(root, [...path, "type"]) === "table")
+    .flatMap((table) => {
+      const id = valueAt(root, [...table, "owner"]);
+      if (typeof id !== "string" || id.trim() === "") return [];
+      if (id === valueAt(root, [...table, "id"])) {
+        return [{ path: [...table, "owner"], message: "A table cannot be its own owner. Point to another data box, or leave owner out." }];
+      }
+      const found = places.find((place) => place.id === id);
+      if (!found) {
+        return [
+          {
+            path: [...table, "owner"],
+            message: `No data box has the id ${JSON.stringify(id)}. Correct the id, add the data box, or leave owner out.`,
+          },
+        ];
+      }
+      if (!(TABLE_OWNER_TYPES as readonly string[]).includes(found.type as string)) {
+        return [
+          {
+            path: [...table, "owner"],
+            message: `The owner of a table must be a data box, such as a database, a dataset or a warehouse. ${JSON.stringify(id)} is a ${String(found.type)}.`,
+          },
+        ];
+      }
+      return [];
     });
 }
 

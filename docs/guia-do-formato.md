@@ -68,7 +68,7 @@ Arraste uma forma da paleta `Shapes`, à esquerda, para o desenho. Onde ela é s
 | API, Worker, DAG, Frontend, Agent | System com esse `kind` | Componente com esse `kind` |
 | System, para um serviço de terceiros ou outro sem `kind` | System sem `kind` | Recusado, com o motivo |
 | Database, Queue | Shared resource | Banco ou fila do system |
-| Dataset / feature store, Model registry, Vector store | Shared resource | Recusado, com o motivo |
+| Dataset / feature store, Model registry, Vector store, Table | Shared resource | Recusado, com o motivo |
 | Endpoint, Tool, Component | Recusado, com o motivo | Item do system |
 | Model, Training, Evaluation, Monitoring, LLM, Prompt | Recusado, com o motivo | Item do system |
 | Rectangle, Circle, Triangle, Diamond | Shape com texto livre | O mesmo, por cima do system, sem fazer parte dele |
@@ -234,6 +234,7 @@ Todo elemento tem `id`, `type` e `name`. O resto é opcional, então um desenho 
 | `dataset` | Dataset ou feature store (uma caixa só) | `elements`, como shared resource | `schema` (lista de campos), `updateFrequency`, `pii` (`true` ou `false`), `owner` |
 | `modelRegistry` | Onde as versões do modelo ficam guardadas | `elements`, como shared resource | `stages`, `promotionRule`, `owner` |
 | `vectorStore` | Vector store | `elements`, como shared resource | `embedding`, `chunking`, `topK`, `owner` |
+| `table` | Tabela com colunas | `elements`, como shared resource, só em arquitetura | `columns` (lista de `{name, type, key}`), `owner` (opcional), `source` (opcional) |
 | `hypothesis` | Hipótese do experimento | `elements`, só com `diagramKind: "experiment"` | `statement`, `h0`, `h1`, `minimumEffect` |
 | `premises` | Premissas do experimento | igual a `hypothesis` | `premises`, cada uma com `assumption` e `check` |
 | `data` | Dados do experimento | igual a `hypothesis` | `source`, `timeWindow`, `analysisUnit`, `target`, `split` (`random`, `temporal` ou `group`), `leakageRules` |
@@ -255,6 +256,7 @@ Cada caixa de ML, o shared resource novo e os campos de inferência têm um exem
 - **`dataset`:** `{ "id": "offers", "type": "dataset", "name": "offers", "owner": "ranker", "schema": [{ "name": "offer_id", "type": "string", "required": true }], "updateFrequency": "hourly", "pii": false }`
 - **`modelRegistry`:** `{ "id": "models", "type": "modelRegistry", "name": "models", "owner": "ranker", "stages": ["staging", "production"], "promotionRule": "NDCG@10 >= 0.35 on the fixed holdout" }`
 - **`vectorStore`:** `{ "id": "explanations", "type": "vectorStore", "name": "explanations", "owner": "ranker", "embedding": "text-embedding-3-small", "chunking": "512 tokens, 64 overlap", "topK": "8" }`
+- **`table`:** `{ "id": "orders", "type": "table", "name": "orders", "owner": "shop-db", "columns": [{ "name": "order_id", "type": "string", "key": "PK" }, { "name": "customer_id", "type": "string", "key": "FK" }], "source": "bigquery: shop.sales.orders" }`. Sem `owner` também é válido. `key` é `PK`, `FK` ou `none`.
 - **Endpoint de inferência:** o `endpoint` de sempre, com `"serving": "online"`, `"sla": "80 ms"` e `"fallback": "devolver a lista sem rank"`, e uma relation com o `model`, em qualquer sentido. Sem essa relation, esses três campos são erro.
 
 Um desenho de experimento usa `diagramKind: "experiment"` e só as caixas da tabela acima. Misturar caixa de arquitetura e de experimento é erro. Há um experimento por desenho: no máximo uma caixa de cada tipo, salvo `variant`. Os campos das caixas de experimento não aceitam "não se aplica".
@@ -267,7 +269,9 @@ Um desenho de experimento usa `diagramKind: "experiment"` e só as caixas da tab
 - **Listas de textos** (`errors`, `entities` e `stages`): um texto por erro, como `404: sku desconhecido`, por entidade ou por estágio.
 - **Requisitos** (`requirements`): pares de `name` e `value`, como `p95` e `300 ms`. O do endpoint prevalece sobre o do system.
 - **`kind`**: o que um system ou componente é, em uma linha. Use `api`, `worker`, `dag`, `frontend` ou `agent`, se um deles servir, ou outro texto, como `cron`. Nos outros elementos é erro. A falta dele não gera uma open decision, e ele não aceita "não se aplica".
-- **`owner`**: o `id` do system que cria e altera o shared resource.
+- **`owner`**: o `id` do system que cria e altera o shared resource. Numa `table`, o owner é opcional e pode ser o `id` de qualquer caixa de dados (database, dataset, warehouse, componente de datastore). Uma tabela sem owner é válida.
+- **`columns`**: lista de colunas de uma `table`. Cada coluna tem `name`, `type` e `key` (`PK`, `FK` ou `none`).
+- **`source`**: de onde vem a tabela, em texto livre, como `bigquery: proj.dataset.table`.
 
 O diagram, os elementos e as relations também aceitam:
 
@@ -570,7 +574,7 @@ Uma open decision é algo importante que o diagram ainda não define. `validate`
 - **Não se aplica:** `{ "notApplicable": true }` no lugar do valor. O autor decidiu que o campo não existe ali, como a autenticação de um `GET /health`. `notApplicable` só aceita `true`; para voltar atrás, troque o objeto pelo valor do campo.
 - **Não definido:** o campo está ausente ou é uma lista vazia. Se for um campo importante, vira uma open decision.
 
-"Não se aplica" só vale em `stack`, `input`, `output`, `errors`, `authentication`, `description`, `technology` e `owner` e, em uma relation, em `protocol`, `endpoint` e `onFailure`. No `model`, só `latency` e `targetCost` aceitam "não se aplica"; `task`, `modelType`, `version`, `input` e `output` não. No `llm`, só `parameters` aceita "não se aplica"; `model` não. Os campos de `training`, `evaluation`, `monitoring` e `prompt` não aceitam "não se aplica". No `dataset`, só `updateFrequency` e `owner` aceitam "não se aplica"; `schema` e `pii` não. Os campos de `modelRegistry` e `vectorStore` não aceitam "não se aplica", salvo `owner`. No `endpoint` ligado a um `model`, `sla` e `fallback` aceitam "não se aplica"; `serving` não. Sem essa relation, `serving`, `sla` e `fallback` são erro. Se `to` já aponta para um endpoint, `endpoint` não pode dizer que ele não existe. Os campos das caixas de experimento não aceitam "não se aplica". Um Resultado vazio não gera open decision.
+"Não se aplica" só vale em `stack`, `input`, `output`, `errors`, `authentication`, `description`, `technology` e `owner` e, em uma relation, em `protocol`, `endpoint` e `onFailure`. No `model`, só `latency` e `targetCost` aceitam "não se aplica"; `task`, `modelType`, `version`, `input` e `output` não. No `llm`, só `parameters` aceita "não se aplica"; `model` não. Os campos de `training`, `evaluation`, `monitoring` e `prompt` não aceitam "não se aplica". No `dataset`, só `updateFrequency` e `owner` aceitam "não se aplica"; `schema` e `pii` não. Os campos de `modelRegistry` e `vectorStore` não aceitam "não se aplica", salvo `owner`. Os campos de `table` não aceitam "não se aplica". A falta de `columns` gera open decision; a falta de `owner` ou de `source` não. No `endpoint` ligado a um `model`, `sla` e `fallback` aceitam "não se aplica"; `serving` não. Sem essa relation, `serving`, `sla` e `fallback` são erro. Se `to` já aponta para um endpoint, `endpoint` não pode dizer que ele não existe. Os campos das caixas de experimento não aceitam "não se aplica". Um Resultado vazio não gera open decision.
 
 ### Registrar as respostas de um grilling
 
@@ -578,7 +582,7 @@ Para cada resposta do autor, encontre a open decision e altere o campo correspon
 
 | Texto da open decision | Onde registrar |
 |---|---|
-| `stack`, `input`, `output`, `authentication`, `description`, `technology`, `owner`, `protocol`, `task`, `version`, `latency`, `trigger`, `metric`, `measures`, `threshold`, `action`, `model`, `parameters`, `schema`, `pii`, `stages`, `embedding`, `chunking`, `serving`, `sla`, `fallback`, `statement`, `h0`, `h1`, `source`, `target`, `split`, `current`, `change`, `primary`, `seeds`, `repetitions`, `resampling`, `rule`, `hypothesis`, `data` ou `premises` not defined | No campo de mesmo nome, ou na caixa do mesmo nome quando a caixa falta |
+| `stack`, `input`, `output`, `authentication`, `description`, `technology`, `owner`, `protocol`, `task`, `version`, `latency`, `trigger`, `metric`, `measures`, `threshold`, `action`, `model`, `parameters`, `schema`, `pii`, `stages`, `embedding`, `chunking`, `serving`, `sla`, `fallback`, `statement`, `h0`, `h1`, `source`, `target`, `split`, `current`, `change`, `primary`, `seeds`, `repetitions`, `resampling`, `rule`, `hypothesis`, `data`, `premises` ou `columns` not defined | No campo de mesmo nome, ou na caixa do mesmo nome quando a caixa falta |
 | `model type not defined` | Em `modelType` |
 | `target cost not defined` | Em `targetCost` |
 | `input data not defined` | Em `inputData` |

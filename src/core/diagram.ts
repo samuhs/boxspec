@@ -331,6 +331,34 @@ const vectorStore = object({
   description: "A vector store shared across systems, with embedding, chunking and top-k.",
 });
 
+/** Whether a column is a primary key, a foreign key, or neither. */
+export const COLUMN_KEYS = ["PK", "FK", "none"] as const;
+
+const column = object({
+  name: line,
+  type: line.optional(),
+  key: z
+    .enum(COLUMN_KEYS, { error: `Unknown key. Use one of: ${COLUMN_KEYS.join(", ")}.` })
+    .optional()
+    .describe("PK, FK, or none."),
+}).meta({ id: "column", description: "A column of a table, with its name, type and key." });
+
+const table = object({
+  ...elementBase,
+  type: z.literal("table"),
+  ...inProject,
+  owner: line
+    .optional()
+    .describe(
+      "Id of the data box this table belongs to, such as a database, a dataset or a warehouse. Optional: a table can stand alone.",
+    ),
+  columns: z.array(column).optional().describe("The columns of the table, each with a name, a type and a key."),
+  source: line.optional().describe("Where the table lives, such as bigquery: proj.dataset.table."),
+}).meta({
+  id: "table",
+  description: "A table with columns. It is valid without an owner and does not have to belong to a database.",
+});
+
 const hypothesis = object({
   ...elementBase,
   type: z.literal("hypothesis"),
@@ -559,6 +587,7 @@ export const diagramSchema = object({
         dataset,
         modelRegistry,
         vectorStore,
+        table,
         hypothesis,
         premises,
         data,
@@ -624,6 +653,9 @@ export type Prompt = z.infer<typeof prompt>;
 export type Dataset = z.infer<typeof dataset>;
 export type ModelRegistry = z.infer<typeof modelRegistry>;
 export type VectorStore = z.infer<typeof vectorStore>;
+export type Table = z.infer<typeof table>;
+export type Column = z.infer<typeof column>;
+export type ColumnKey = (typeof COLUMN_KEYS)[number];
 export type Hypothesis = z.infer<typeof hypothesis>;
 export type Premises = z.infer<typeof premises>;
 export type Data = z.infer<typeof data>;
@@ -653,7 +685,8 @@ export type SharedResource =
   | z.infer<typeof sharedQueue>
   | Dataset
   | ModelRegistry
-  | VectorStore;
+  | VectorStore
+  | Table;
 export type DiagramElement = System | SharedResource | ExperimentBox;
 
 /** The kind of a drawing. Absent is architecture, so an old file is unchanged. */
