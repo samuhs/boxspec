@@ -53,6 +53,7 @@ Then edit [`docs/guia-do-formato.md`](docs/guia-do-formato.md) so it still descr
 - `schema/boxspec.schema.json`: JSON Schema of `*.boxspec.json`.
 - `examples/orders`: complete example and its export.
 - `examples/ranking`: example with ML/MLOps boxes and its export.
+- `examples/smote`: example experiment drawing and its `to-doc` and `experiment-pipeline` export.
 - `tests/`: unit tests, CLI tests and canvas tests.
 
 ## Domain docs

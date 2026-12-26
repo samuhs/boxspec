@@ -1,0 +1,98 @@
+{
+  "formatVersion": 1,
+  "name": "SMOTE on credit default",
+  "diagramKind": "experiment",
+  "objective": "See whether balancing the training fold with SMOTE raises average precision over the same model on the original data.",
+  "elements": [
+    {
+      "id": "h",
+      "type": "hypothesis",
+      "name": "SMOTE raises AP",
+      "statement": "SMOTE raises average precision by more than 0.01 over the baseline.",
+      "h0": "The AP gap is at most 0.01.",
+      "h1": "The AP gap is greater than 0.01.",
+      "minimumEffect": "0.01 AP"
+    },
+    {
+      "id": "p",
+      "type": "premises",
+      "name": "Premises",
+      "premises": [
+        { "assumption": "One row is one client.", "check": "Count distinct ids." },
+        { "assumption": "SMOTE is fitted inside each training fold.", "check": "Test folds are never resampled." }
+      ]
+    },
+    {
+      "id": "d",
+      "type": "data",
+      "name": "Credit default",
+      "source": "UCI Default of Credit Card Clients",
+      "timeWindow": "2005",
+      "analysisUnit": "client",
+      "target": "default payment next month",
+      "split": "temporal",
+      "leakageRules": "Fit SMOTE only inside the training fold."
+    },
+    {
+      "id": "b",
+      "type": "baseline",
+      "name": "Original data",
+      "current": "same model on the original data",
+      "reference": "AP 0.553"
+    },
+    {
+      "id": "v",
+      "type": "variant",
+      "name": "SMOTE",
+      "change": "balance the training fold with SMOTE"
+    },
+    {
+      "id": "m",
+      "type": "metric",
+      "name": "Metrics",
+      "primary": "AP",
+      "primaryDirection": "higher",
+      "secondary": [{ "name": "ROC AUC", "direction": "higher" }],
+      "guardrails": [{ "name": "latency", "direction": "lower", "online": true }]
+    },
+    {
+      "id": "pr",
+      "type": "protocol",
+      "name": "Protocol",
+      "seeds": "42 to 46",
+      "repetitions": "5",
+      "resampling": "StratifiedKFold, 5 folds",
+      "confidenceLevel": "95%",
+      "computeBudget": "one CPU hour"
+    },
+    {
+      "id": "c",
+      "type": "decisionCriterion",
+      "name": "Decision criterion",
+      "rule": "AP gap entirely above +0.01"
+    },
+    {
+      "id": "ship",
+      "type": "variant",
+      "name": "Ship SMOTE",
+      "change": "promote the SMOTE model"
+    },
+    {
+      "id": "keep",
+      "type": "variant",
+      "name": "Keep baseline",
+      "change": "keep the original-data model"
+    },
+    {
+      "id": "more",
+      "type": "variant",
+      "name": "Collect more",
+      "change": "repeat the comparison with more data"
+    }
+  ],
+  "relations": [
+    { "id": "yes", "from": "c", "to": "ship", "verdict": "confirma", "condition": "AUC ≥ 0,85" },
+    { "id": "no", "from": "c", "to": "keep", "verdict": "refuta" },
+    { "id": "maybe", "from": "c", "to": "more", "verdict": "inconclusivo" }
+  ]
+}

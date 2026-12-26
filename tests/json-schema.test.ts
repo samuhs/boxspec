@@ -22,6 +22,11 @@ describe("the JSON Schema and validate accept", () => {
     expect(verdicts(diagram)).toEqual({ validate: true, schema: true });
   });
 
+  test("the smote experiment example", () => {
+    const diagram = JSON.parse(readInRepo("examples/smote/smote.boxspec.json"));
+    expect(verdicts(diagram)).toEqual({ validate: true, schema: true });
+  });
+
   test.each(["decisions", "shared", "status", "support"])("the %s fixture", (name) => {
     const diagram = JSON.parse(readInRepo(`tests/fixtures/${name}/${name}.boxspec.json`));
     expect(verdicts(diagram)).toEqual({ validate: true, schema: true });
