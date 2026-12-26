@@ -410,14 +410,17 @@ function itemFacts(item: Item | SharedResource): string[] {
   }
 }
 
-function endpointFacts({ input, output, errors, authentication }: Endpoint): string[] {
+function endpointFacts({ input, output, errors, authentication, serving, sla, fallback }: Endpoint): string[] {
   const codes = valueOf(errors) ?? [];
   return [
     ...renderFields("Input", valueOf(input)),
     ...renderFields("Output", valueOf(output)),
     ...(codes.length ? ["- Errors:", ...codes.map((error) => `  - ${error}`)] : []),
     ...(valueOf(authentication) ? [`- Authentication: ${valueOf(authentication)}`] : []),
-    ...renderNotApplicable({ input, output, "error responses": errors, authentication }),
+    ...(serving ? [`- Serving: ${serving}`] : []),
+    ...(valueOf(sla) ? [`- SLA: ${valueOf(sla)}`] : []),
+    ...(valueOf(fallback) ? [`- Fallback: ${valueOf(fallback)}`] : []),
+    ...renderNotApplicable({ input, output, "error responses": errors, authentication, sla, fallback }),
   ];
 }
 

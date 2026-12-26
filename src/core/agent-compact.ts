@@ -165,6 +165,11 @@ function itemHead(item: Item | SharedResource, relations: ResolvedRelation[], ou
     if (auth) bits.push(`Auth: ${auth}`);
     const requirements = renderRequirements(item.requirements)[0];
     if (requirements) bits.push(requirements);
+    if (item.serving) bits.push(`Serving: ${item.serving}`);
+    const sla = valueOf(item.sla);
+    if (sla) bits.push(`SLA: ${sla}`);
+    const fallback = valueOf(item.fallback);
+    if (fallback) bits.push(`Fallback: ${fallback}`);
   }
   if (item.type === "component") {
     if (item.kind) bits.push(`Kind: ${item.kind}`);
@@ -248,6 +253,8 @@ function itemHead(item: Item | SharedResource, relations: ResolvedRelation[], ou
       input: item.input,
       "error responses": item.errors,
       authentication: item.authentication,
+      sla: item.sla,
+      fallback: item.fallback,
     });
     bits.push(...missing);
   }

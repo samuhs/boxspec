@@ -3,6 +3,7 @@ export {
   BOX_KINDS,
   MODEL_TYPES,
   MONITORING_MEASURES,
+  SERVING_MODES,
   emptyDiagram,
   isEmpty,
   SHAPE_FORMS,

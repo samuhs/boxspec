@@ -22,4 +22,7 @@ Status: build | Stack: Python
 - Errors:
   - 400: pedido inválido
 - Authentication: API key
+- Serving: online
+- SLA: 80 ms
+- Fallback: devolver a lista sem rank
 - Relations: offer-ranker

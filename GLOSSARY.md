@@ -30,6 +30,10 @@ _Avoid_: Ferramenta, plugin
 Um modelo de Machine Learning dentro de um system. Diz a tarefa, se é próprio ou uma API, a versão, a entrada e a saída tipadas e a latência e o custo alvo. No arquivo, o `type` é `model`.
 _Avoid_: kind de system, component genérico
 
+**Inference endpoint**:
+O `endpoint` de sempre, ligado a um Model por uma relation. Diz se serve online ou em batch (`serving`), o SLA e o fallback. Sem essa relation, esses campos são erro.
+_Avoid_: um type novo para inferência
+
 **Training**:
 O pipeline que gera o modelo, dentro de um system. Diz o gatilho, os dados de entrada e o artefato de saída. No arquivo, o `type` é `training`.
 _Avoid_: kind de system, component genérico

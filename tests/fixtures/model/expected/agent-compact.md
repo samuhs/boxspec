@@ -13,7 +13,7 @@ Status: build | Stack: Python
   - Input: user_id (string, required); offer_ids (string[], required)
   - Output: ranked_ids (string[], required)
   - Business note: usa só features já calculadas
-- **POST /score** | Protocol: HTTP | Auth: API key | Relations: offer-ranker
+- **POST /score** | Protocol: HTTP | Auth: API key | Serving: online | SLA: 80 ms | Fallback: devolver a lista sem rank | Relations: offer-ranker
   - Input: user_id (string, required)
   - Output: ranked_ids (string[], required)
   - Errors: 400 (pedido inválido)
