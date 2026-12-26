@@ -52,6 +52,33 @@ Generate it with `node dist/cli/main.js export <file> --format agent-compact`.
 
 To reproduce, see [`experiments/export-vs-prose/README.md`](experiments/export-vs-prose/README.md).
 
+### Experiment diagram: export versus prose
+
+Part 2 adds a drawing of experiments (`diagramKind: "experiment"`) and an export that writes the mad-science `to-doc` doc and `experiment-pipeline` file. A pre-registered premise test (#87, [PR #101](https://github.com/samuhs/boxspec/pull/101)) compared that export with a prose description. The [protocol](experiments/experiment-diagram-vs-prose/protocol.md) was committed before the first run and was not changed afterwards.
+
+The design was 3 synthetic scenarios x 2 conditions x 3 repetitions = 18 runs, with model `claude-opus-5-6`. In each run, the agent produced the `to-doc` doc and the `experiment-pipeline` file from prose (A) or from the experiment-diagram export (C).
+
+The primary metric was first-delivery fidelity on a frozen checklist: **0.690** for A and **0.971** for C. C - A = **+0.281**, 95% CI **[+0.227; +0.335]**. The pre-registered rule called the result positive only if the lower bound of that interval was greater than 0, so the result is positive. C scored higher than A in all 9 pairs.
+
+| Measure | A prose | C experiment-diagram export | C - A (95% CI) |
+|---|---|---|---|
+| First-delivery fidelity (primary) | 0.690 | 0.971 | +0.281 [+0.227; +0.335] |
+| Corrections needed | 12.89 | 1.22 | -11.67 [-14.00; -9.33] |
+| Tokens excluding cache reads | 21,931 | 15,525 | -6,406 [-9,830; -2,535] |
+| Wall time | 44.7 s | 27.9 s | -16.9 s [-24.0; -8.2] |
+| Blocking questions | 0 | 0 | 0 |
+
+Values are means over 9 runs per condition. Neither condition asked a blocking question.
+
+Limitations:
+
+- The agent could browse the disk of the machine where the runs happened. It read copies of the skills and listed the paths of the reference docs, but opened none of them. The calls are logged in [`audit/tool_calls.json`](experiments/experiment-diagram-vs-prose/audit/tool_calls.json).
+- The export given to C is already in the target format, so the test measures content and structure together.
+- The checklist is strict and penalizes paraphrase.
+- The analysis ran with `python3` because Docker was not available. The [`Dockerfile`](experiments/experiment-diagram-vs-prose/analysis/Dockerfile) is in the package.
+
+These results cover the 3 synthetic scenarios only. The sanitized raw logs are published in [`raw/`](experiments/experiment-diagram-vs-prose/raw), so anyone can recompute the analysis. Results: [`results.md`](experiments/experiment-diagram-vs-prose/results.md). To reproduce, see [`experiments/experiment-diagram-vs-prose/README.md`](experiments/experiment-diagram-vs-prose/README.md).
+
 ## Works with your agent workflow
 
 The export is plain Markdown meant to be handed to agents. Open BoxSpec is designed to be used alongside [superpowers](https://github.com/obra/superpowers), [AI Hero](https://github.com/mattpocock/skills) and pstack. It does not ship plugins or official integrations for those projects. You copy or export the Markdown and give it to the agent in the workflow you already use.
