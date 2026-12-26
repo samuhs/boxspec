@@ -8,6 +8,7 @@ import {
   type Diagram,
   type Endpoint,
   type Field,
+  type Model,
   type Queue,
   type Requirement,
   type SharedResource,
@@ -376,6 +377,8 @@ function itemFacts(item: Item): string[] {
       return componentFacts(item);
     case "tool":
       return toolFacts(item);
+    case "model":
+      return modelFacts(item);
     case "database":
       return databaseFacts(item);
     case "queue":
@@ -398,6 +401,20 @@ function componentFacts({ kind, responsibility }: Component): string[] {
   return [
     ...(kind ? [`- Kind: ${kind}`] : []),
     ...(responsibility ? [renderText("Responsibility", responsibility)] : []),
+  ];
+}
+
+function modelFacts({ task, modelType, version, input, output, latency, targetCost }: Model): string[] {
+  return [
+    "- Type: model",
+    ...(task ? [`- Task: ${task}`] : []),
+    ...(modelType ? [`- Model type: ${modelType}`] : []),
+    ...(version ? [`- Version: ${version}`] : []),
+    ...renderFields("Input", input),
+    ...renderFields("Output", output),
+    ...(valueOf(latency) ? [`- Latency: ${valueOf(latency)}`] : []),
+    ...(valueOf(targetCost) ? [`- Target cost: ${valueOf(targetCost)}`] : []),
+    ...renderNotApplicable({ latency, "target cost": targetCost }),
   ];
 }
 

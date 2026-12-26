@@ -115,6 +115,8 @@ const FIELD_NAMES: Record<string, string> = {
   "error responses": "errors",
   "destination endpoint": "to",
   "failure behavior": "onFailure",
+  "model type": "modelType",
+  "target cost": "targetCost",
 };
 
 function undefinedFields({ name: subject, target, involved }: Subject, fields: Fields): OpenDecision[] {
@@ -167,6 +169,18 @@ function itemFields(item: Item, isExisting: boolean): Fields {
       return isExisting ? {} : { technology: item.technology };
     case "component":
       return {};
+    case "model": {
+      const { task, modelType, version, input, output, latency, targetCost } = item;
+      return {
+        task,
+        "model type": modelType,
+        version,
+        input,
+        output,
+        latency,
+        "target cost": targetCost,
+      };
+    }
   }
 }
 

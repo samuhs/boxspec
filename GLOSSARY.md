@@ -26,6 +26,10 @@ _Avoid_: Tipo, type, categoria
 Uma função que um system oferece para um agente de IA chamar.
 _Avoid_: Ferramenta, plugin
 
+**Model**:
+Um modelo de Machine Learning dentro de um system. Diz a tarefa, se é próprio ou uma API, a versão, a entrada e a saída tipadas e a latência e o custo alvo. No arquivo, o `type` é `model`.
+_Avoid_: kind de system, component genérico
+
 **Relation**:
 Uma ligação com direção entre dois systems ou entre itens dentro deles.
 _Avoid_: Seta, edge, conexão

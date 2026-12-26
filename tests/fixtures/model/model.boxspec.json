@@ -1,0 +1,41 @@
+{
+  "formatVersion": 1,
+  "name": "Ranking",
+  "objective": "ordenar ofertas para cada visita",
+  "elements": [
+    {
+      "id": "ranker",
+      "type": "system",
+      "name": "ranker",
+      "stack": "Python",
+      "items": [
+        {
+          "id": "offer-ranker",
+          "type": "model",
+          "name": "offer-ranker",
+          "task": "ordenar ofertas",
+          "modelType": "own",
+          "version": "2026-12-01",
+          "input": [
+            { "name": "user_id", "type": "string", "required": true },
+            { "name": "offer_ids", "type": "string[]", "required": true }
+          ],
+          "output": [{ "name": "ranked_ids", "type": "string[]", "required": true }],
+          "latency": "80 ms",
+          "targetCost": "0.002 USD",
+          "notes": ["usa só features já calculadas"]
+        },
+        {
+          "id": "score",
+          "type": "endpoint",
+          "name": "POST /score",
+          "input": [{ "name": "user_id", "type": "string", "required": true }],
+          "output": [{ "name": "ranked_ids", "type": "string[]", "required": true }],
+          "errors": ["400: pedido inválido"],
+          "authentication": "API key"
+        }
+      ]
+    }
+  ],
+  "relations": [{ "id": "score-uses-model", "from": "score", "to": "offer-ranker" }]
+}

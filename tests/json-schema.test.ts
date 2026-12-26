@@ -48,6 +48,11 @@ describe("the JSON Schema and validate accept", () => {
       '"not applicable" in every field of a relation that allows it',
       withRelation({ protocol: notApplicable, endpoint: notApplicable, onFailure: notApplicable }),
     ],
+    ["a model inside a system", withItem({ type: "model", task: "rank", modelType: "api", version: "1" })],
+    [
+      '"not applicable" in latency and target cost of a model',
+      withItem({ type: "model", latency: notApplicable, targetCost: notApplicable }),
+    ],
   ])("%s", (_, diagram) => {
     expect(verdicts(diagram)).toEqual({ validate: true, schema: true });
   });
@@ -63,6 +68,10 @@ describe("the JSON Schema and validate reject", () => {
     ["an unknown field in a relation", withRelation({ retries: 3 })],
     ["an unknown type", withItem({ type: "endpont" })],
     ["an item outside a system", withElements({ id: "e", type: "endpoint", name: "GET /" })],
+    ["a model outside a system", withElements({ id: "m", type: "model", name: "ranker" })],
+    ["an unknown field in a model", withItem({ type: "model", framework: "xgboost" })],
+    ['"not applicable" in the task of a model', withItem({ type: "model", task: notApplicable })],
+    ["an unknown model type", withItem({ type: "model", modelType: "hosted" })],
     ["an unknown status", withSystem({ status: "done" })],
     ["a missing name", withElements({ id: "s", type: "system" })],
     ["a kind in an endpoint", withItem({ type: "endpoint", kind: "api" })],

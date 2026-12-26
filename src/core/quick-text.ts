@@ -33,6 +33,7 @@ const KINDS = {
   endpoint: "an endpoint",
   component: "a component",
   tool: "a tool",
+  model: "a model",
   database: "a database",
   queue: "a queue",
   "shared database": "a shared database",
@@ -46,7 +47,7 @@ type Kind = keyof typeof KINDS;
 const ALL_KINDS = Object.keys(KINDS) as Kind[];
 /** The author describes them. The others are only drawn. */
 const WITH_NOTES: Kind[] = ALL_KINDS.filter((kind) => !["shape", "flow", "project"].includes(kind));
-const ITEMS: Kind[] = ["endpoint", "component", "tool", "database", "queue"];
+const ITEMS: Kind[] = ["endpoint", "component", "tool", "model", "database", "queue"];
 
 /** What a line is about. */
 interface Subject {

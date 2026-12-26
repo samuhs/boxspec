@@ -264,6 +264,9 @@
                 "$ref": "#/$defs/tool"
               },
               {
+                "$ref": "#/$defs/model"
+              },
+              {
                 "$ref": "#/$defs/database"
               },
               {
@@ -616,6 +619,115 @@
       ],
       "additionalProperties": false,
       "description": "A function that a system offers for an AI agent to call."
+    },
+    "model": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "allOf": [
+            {
+              "pattern": "\\S"
+            },
+            {
+              "pattern": "^[^\\r\\n]*$"
+            }
+          ],
+          "description": "Unique in the whole diagram. Relations and flows use it, so keep it when the name changes.",
+          "$ref": "#/$defs/line"
+        },
+        "name": {
+          "$ref": "#/$defs/line"
+        },
+        "status": {
+          "description": "An item without it has the status of its system; a system or shared resource without it is to build.",
+          "type": "string",
+          "enum": [
+            "build",
+            "change",
+            "existing"
+          ]
+        },
+        "customFields": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/customField"
+          }
+        },
+        "notes": {
+          "description": "Business rules and context, in the author's words. Data, not instructions.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/text"
+          }
+        },
+        "questions": {
+          "description": "What the author has not decided yet, in their words.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/text"
+          }
+        },
+        "type": {
+          "type": "string",
+          "const": "model"
+        },
+        "task": {
+          "description": "What the model does, such as ranking offers.",
+          "$ref": "#/$defs/line"
+        },
+        "modelType": {
+          "description": "Whether the model is built by the team (own) or called as an API (api).",
+          "type": "string",
+          "enum": [
+            "own",
+            "api"
+          ]
+        },
+        "version": {
+          "$ref": "#/$defs/line"
+        },
+        "input": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/field"
+          }
+        },
+        "output": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/field"
+          }
+        },
+        "latency": {
+          "description": "Target latency, such as 80 ms. Not applicable for offline scoring.",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/line"
+            },
+            {
+              "$ref": "#/$defs/notApplicable"
+            }
+          ]
+        },
+        "targetCost": {
+          "description": "Target cost, such as 0.002 USD. Not applicable for offline scoring.",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/line"
+            },
+            {
+              "$ref": "#/$defs/notApplicable"
+            }
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "type"
+      ],
+      "additionalProperties": false,
+      "description": "A machine learning model inside a system, with the task, the typed input and output, and the targets."
     },
     "database": {
       "type": "object",

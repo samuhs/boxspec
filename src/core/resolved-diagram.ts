@@ -6,6 +6,7 @@ import type {
   Flow,
   GenericShape,
   Project,
+  Model,
   Queue,
   Relation,
   SharedResource,
@@ -15,7 +16,7 @@ import type {
 } from "./diagram.js";
 import { shorten } from "./text.js";
 
-export type Item = Endpoint | Component | Tool | Database | Queue;
+export type Item = Endpoint | Component | Tool | Model | Database | Queue;
 
 /** One end of a relation: a whole system, an item inside it, or a shared resource. */
 export interface End {

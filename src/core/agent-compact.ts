@@ -175,6 +175,17 @@ function itemHead(item: Item, relations: ResolvedRelation[], outgoing: ResolvedR
     const text = valueOf(item.description);
     if (text) bits.push(`Description: ${text}`);
   }
+  if (item.type === "model") {
+    bits.push("Type: model");
+    if (item.task) bits.push(`Task: ${item.task}`);
+    if (item.modelType) bits.push(`Model type: ${item.modelType}`);
+    if (item.version) bits.push(`Version: ${item.version}`);
+    const latency = valueOf(item.latency);
+    if (latency) bits.push(`Latency: ${latency}`);
+    const cost = valueOf(item.targetCost);
+    if (cost) bits.push(`Target cost: ${cost}`);
+    bits.push(...notApplicableFields({ latency: item.latency, "target cost": item.targetCost }));
+  }
   if (item.type === "database" || item.type === "queue") {
     bits.push(`Type: ${item.type}`);
     const technology = valueOf(item.technology);
@@ -206,6 +217,8 @@ function itemBody(item: Item, _system?: System): string[] {
         ...compactFields("Output", valueOf(item.output)),
         ...notApplicableFields({ description: item.description, input: item.input, output: item.output }).map(asBullet),
       ];
+    case "model":
+      return [...compactFields("Input", item.input), ...compactFields("Output", item.output)];
     case "database":
       return notApplicableFields({ technology: item.technology }).map(asBullet);
     case "queue":
