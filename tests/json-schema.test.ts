@@ -53,6 +53,12 @@ describe("the JSON Schema and validate accept", () => {
       '"not applicable" in latency and target cost of a model',
       withItem({ type: "model", latency: notApplicable, targetCost: notApplicable }),
     ],
+    ["a training inside a system", withItem({ type: "training", trigger: "nightly", inputData: "clicks", outputArtifact: "ranker" })],
+    ["an evaluation inside a system", withItem({ type: "evaluation", metric: "NDCG@10", promotionThreshold: "0.35", evaluationSet: "holdout" })],
+    ["a monitoring inside a system", withItem({ type: "monitoring", measures: "data-drift", threshold: "0.1", action: "retrain" })],
+    ["an llm inside a system", withItem({ type: "llm", model: "gpt-4.1", parameters: "temperature 0.2" })],
+    ['"not applicable" in parameters of an llm', withItem({ type: "llm", parameters: notApplicable })],
+    ["a prompt inside a system", withItem({ type: "prompt", version: "3" })],
   ])("%s", (_, diagram) => {
     expect(verdicts(diagram)).toEqual({ validate: true, schema: true });
   });
@@ -72,6 +78,12 @@ describe("the JSON Schema and validate reject", () => {
     ["an unknown field in a model", withItem({ type: "model", framework: "xgboost" })],
     ['"not applicable" in the task of a model', withItem({ type: "model", task: notApplicable })],
     ["an unknown model type", withItem({ type: "model", modelType: "hosted" })],
+    ["a training outside a system", withElements({ id: "t", type: "training", name: "fit" })],
+    ["an unknown field in a training", withItem({ type: "training", framework: "xgboost" })],
+    ['"not applicable" in the trigger of a training', withItem({ type: "training", trigger: notApplicable })],
+    ["an unknown monitoring measure", withItem({ type: "monitoring", measures: "latency" })],
+    ['"not applicable" in the model of an llm', withItem({ type: "llm", model: notApplicable })],
+    ['"not applicable" in the version of a prompt', withItem({ type: "prompt", version: notApplicable })],
     ["an unknown status", withSystem({ status: "done" })],
     ["a missing name", withElements({ id: "s", type: "system" })],
     ["a kind in an endpoint", withItem({ type: "endpoint", kind: "api" })],

@@ -66,6 +66,11 @@ const everyType = {
         { id: "c", type: "component", name: "Part" },
         { id: "t", type: "tool", name: "find" },
         { id: "m", type: "model", name: "ranker" },
+        { id: "tr", type: "training", name: "fit" },
+        { id: "ev", type: "evaluation", name: "holdout" },
+        { id: "mo", type: "monitoring", name: "drift" },
+        { id: "ll", type: "llm", name: "writer" },
+        { id: "pr", type: "prompt", name: "explain" },
         { id: "d", type: "database", name: "db" },
         { id: "q", type: "queue", name: "jobs" },
       ],
@@ -128,6 +133,11 @@ test("the panel can edit every field of the format", async () => {
     ["component", "Component Part of api, build", "component Part"],
     ["tool", "Tool find of api, build", "tool find"],
     ["model", "Model ranker of api, build", "model ranker"],
+    ["training", "Training fit of api, build", "training fit"],
+    ["evaluation", "Evaluation holdout of api, build", "evaluation holdout"],
+    ["monitoring", "Monitoring drift of api, build", "monitoring drift"],
+    ["llm", "Llm writer of api, build", "llm writer"],
+    ["prompt", "Prompt explain of api, build", "prompt explain"],
     ["database", "Database db of api, build", "database db"],
     ["queue", "Queue jobs of api, build", "queue jobs"],
     ["sharedDatabase", "Shared database rates, build", "database rates"],
@@ -218,6 +228,29 @@ test("each kind of field is saved as the format expects", async () => {
     input: [{ name: "user_id" }],
     latency: "80 ms",
     targetCost: { notApplicable: true },
+  });
+
+  await select(page, "Training fit of api, build");
+  fields = panel(page, "training fit");
+  await fields.getByLabel("Trigger", { exact: true }).fill("nightly");
+  await fields.getByLabel("Input data", { exact: true }).fill("offers and clicks");
+  await fields.getByLabel("Output artifact", { exact: true }).fill("offer-ranker");
+  await fields.getByLabel("Trigger", { exact: true }).focus();
+  await status(page, "Set outputArtifact of training fit to offer-ranker.");
+  expect(saved().elements[0].items.find((item: { id: string }) => item.id === "tr")).toMatchObject({
+    trigger: "nightly",
+    inputData: "offers and clicks",
+    outputArtifact: "offer-ranker",
+  });
+
+  await select(page, "Llm writer of api, build");
+  fields = panel(page, "llm writer");
+  await fields.getByLabel("Model", { exact: true }).fill("gpt-4.1");
+  await fields.getByRole("checkbox", { name: "Parameters n/a", exact: true }).click();
+  await status(page, 'Set parameters of llm writer to {"notApplicable":true}.');
+  expect(saved().elements[0].items.find((item: { id: string }) => item.id === "ll")).toMatchObject({
+    model: "gpt-4.1",
+    parameters: { notApplicable: true },
   });
 
   await box(page, "Relation from api GET /x to rates").focus();

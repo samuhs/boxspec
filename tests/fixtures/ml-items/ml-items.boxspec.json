@@ -1,0 +1,68 @@
+{
+  "formatVersion": 1,
+  "name": "Ranking",
+  "objective": "treinar, avaliar e servir o ranker, com um LLM para explicar",
+  "elements": [
+    {
+      "id": "ranker",
+      "type": "system",
+      "name": "ranker",
+      "stack": "Python",
+      "items": [
+        {
+          "id": "fit-ranker",
+          "type": "training",
+          "name": "fit-ranker",
+          "trigger": "nightly",
+          "inputData": "offers and clicks",
+          "outputArtifact": "offer-ranker"
+        },
+        {
+          "id": "holdout",
+          "type": "evaluation",
+          "name": "holdout",
+          "metric": "NDCG@10",
+          "promotionThreshold": "0.35",
+          "evaluationSet": "offers-holdout-2026-12"
+        },
+        {
+          "id": "ranker-drift",
+          "type": "monitoring",
+          "name": "ranker-drift",
+          "measures": "prediction-drift",
+          "threshold": "0.1",
+          "action": "retrain"
+        },
+        {
+          "id": "writer",
+          "type": "llm",
+          "name": "writer",
+          "model": "gpt-4.1",
+          "parameters": { "notApplicable": true }
+        },
+        {
+          "id": "rank-explain",
+          "type": "prompt",
+          "name": "rank-explain",
+          "version": "3"
+        },
+        {
+          "id": "offer-ranker",
+          "type": "model",
+          "name": "offer-ranker",
+          "task": "ordenar ofertas",
+          "modelType": "own",
+          "version": "2026-12-01",
+          "input": [{ "name": "user_id", "type": "string", "required": true }],
+          "output": [{ "name": "score", "type": "number", "required": true }],
+          "latency": "80 ms",
+          "targetCost": "0.002 USD"
+        }
+      ]
+    }
+  ],
+  "relations": [
+    { "id": "train-writes-model", "from": "fit-ranker", "to": "offer-ranker" },
+    { "id": "eval-reads-model", "from": "holdout", "to": "offer-ranker" }
+  ]
+}

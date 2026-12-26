@@ -186,6 +186,35 @@ function itemHead(item: Item, relations: ResolvedRelation[], outgoing: ResolvedR
     if (cost) bits.push(`Target cost: ${cost}`);
     bits.push(...notApplicableFields({ latency: item.latency, "target cost": item.targetCost }));
   }
+  if (item.type === "training") {
+    bits.push("Type: training");
+    if (item.trigger) bits.push(`Trigger: ${item.trigger}`);
+    if (item.inputData) bits.push(`Input data: ${item.inputData}`);
+    if (item.outputArtifact) bits.push(`Output artifact: ${item.outputArtifact}`);
+  }
+  if (item.type === "evaluation") {
+    bits.push("Type: evaluation");
+    if (item.metric) bits.push(`Metric: ${item.metric}`);
+    if (item.promotionThreshold) bits.push(`Promotion threshold: ${item.promotionThreshold}`);
+    if (item.evaluationSet) bits.push(`Evaluation set: ${item.evaluationSet}`);
+  }
+  if (item.type === "monitoring") {
+    bits.push("Type: monitoring");
+    if (item.measures) bits.push(`Measures: ${item.measures}`);
+    if (item.threshold) bits.push(`Threshold: ${item.threshold}`);
+    if (item.action) bits.push(`Action: ${item.action}`);
+  }
+  if (item.type === "llm") {
+    bits.push("Type: llm");
+    if (item.model) bits.push(`Model: ${item.model}`);
+    const parameters = valueOf(item.parameters);
+    if (parameters) bits.push(`Parameters: ${parameters}`);
+    bits.push(...notApplicableFields({ parameters: item.parameters }));
+  }
+  if (item.type === "prompt") {
+    bits.push("Type: prompt");
+    if (item.version) bits.push(`Version: ${item.version}`);
+  }
   if (item.type === "database" || item.type === "queue") {
     bits.push(`Type: ${item.type}`);
     const technology = valueOf(item.technology);
@@ -219,6 +248,12 @@ function itemBody(item: Item, _system?: System): string[] {
       ];
     case "model":
       return [...compactFields("Input", item.input), ...compactFields("Output", item.output)];
+    case "llm":
+    case "training":
+    case "evaluation":
+    case "monitoring":
+    case "prompt":
+      return [];
     case "database":
       return notApplicableFields({ technology: item.technology }).map(asBullet);
     case "queue":

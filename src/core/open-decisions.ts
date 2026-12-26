@@ -117,6 +117,10 @@ const FIELD_NAMES: Record<string, string> = {
   "failure behavior": "onFailure",
   "model type": "modelType",
   "target cost": "targetCost",
+  "input data": "inputData",
+  "output artifact": "outputArtifact",
+  "promotion threshold": "promotionThreshold",
+  "evaluation set": "evaluationSet",
 };
 
 function undefinedFields({ name: subject, target, involved }: Subject, fields: Fields): OpenDecision[] {
@@ -181,6 +185,24 @@ function itemFields(item: Item, isExisting: boolean): Fields {
         "target cost": targetCost,
       };
     }
+    case "training": {
+      const { trigger, inputData, outputArtifact } = item;
+      return { trigger, "input data": inputData, "output artifact": outputArtifact };
+    }
+    case "evaluation": {
+      const { metric, promotionThreshold, evaluationSet } = item;
+      return { metric, "promotion threshold": promotionThreshold, "evaluation set": evaluationSet };
+    }
+    case "monitoring": {
+      const { measures, threshold, action } = item;
+      return { measures, threshold, action };
+    }
+    case "llm": {
+      const { model, parameters } = item;
+      return { model, parameters };
+    }
+    case "prompt":
+      return { version: item.version };
   }
 }
 

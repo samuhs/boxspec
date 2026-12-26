@@ -214,6 +214,11 @@ Todo elemento tem `id`, `type` e `name`. O resto é opcional, então um desenho 
 | `component` | Uma parte da lógica do system | `items` de um system | `kind`, `responsibility` |
 | `tool` | Uma função que um agente de IA pode chamar | `items` de um system | `description`, `input`, `output` |
 | `model` | Um modelo de Machine Learning (Modelo) | `items` de um system | `task`, `modelType` (`own` ou `api`), `version`, `input`, `output`, `latency`, `targetCost` |
+| `training` | O pipeline que treina o modelo (Treino) | `items` de um system | `trigger`, `inputData`, `outputArtifact` |
+| `evaluation` | Como o modelo é julgado antes de ser promovido (Avaliação) | `items` de um system | `metric`, `promotionThreshold`, `evaluationSet` |
+| `monitoring` | O que é acompanhado depois do deploy (Monitoramento) | `items` de um system | `measures` (`data-drift`, `prediction-drift` ou `metric-drift`), `threshold`, `action` |
+| `llm` | Um modelo de linguagem (LLM) | `items` de um system | `model`, `parameters` |
+| `prompt` | Um prompt versionado | `items` de um system | `version` |
 | `database` | Um banco | `items` de um system ou, se for um shared resource, `elements` | `technology`, `entities`; `owner` em `elements` |
 | `queue` | Uma fila | Igual a `database` | `technology`, `topics`, cada um com `name` e `fields`; `owner` em `elements` |
 
@@ -407,7 +412,7 @@ Uma open decision é algo importante que o diagram ainda não define. `validate`
 - **Não se aplica:** `{ "notApplicable": true }` no lugar do valor. O autor decidiu que o campo não existe ali, como a autenticação de um `GET /health`. `notApplicable` só aceita `true`; para voltar atrás, troque o objeto pelo valor do campo.
 - **Não definido:** o campo está ausente ou é uma lista vazia. Se for um campo importante, vira uma open decision.
 
-"Não se aplica" só vale em `stack`, `input`, `output`, `errors`, `authentication`, `description`, `technology` e `owner` e, em uma relation, em `protocol`, `endpoint` e `onFailure`. No `model`, só `latency` e `targetCost` aceitam "não se aplica"; `task`, `modelType`, `version`, `input` e `output` não. Se `to` já aponta para um endpoint, `endpoint` não pode dizer que ele não existe.
+"Não se aplica" só vale em `stack`, `input`, `output`, `errors`, `authentication`, `description`, `technology` e `owner` e, em uma relation, em `protocol`, `endpoint` e `onFailure`. No `model`, só `latency` e `targetCost` aceitam "não se aplica"; `task`, `modelType`, `version`, `input` e `output` não. No `llm`, só `parameters` aceita "não se aplica"; `model` não. Os campos de `training`, `evaluation`, `monitoring` e `prompt` não aceitam "não se aplica". Se `to` já aponta para um endpoint, `endpoint` não pode dizer que ele não existe.
 
 ### Registrar as respostas de um grilling
 
@@ -415,9 +420,13 @@ Para cada resposta do autor, encontre a open decision e altere o campo correspon
 
 | Texto da open decision | Onde registrar |
 |---|---|
-| `stack`, `input`, `output`, `authentication`, `description`, `technology`, `owner`, `protocol`, `task`, `version` ou `latency` not defined | No campo de mesmo nome |
+| `stack`, `input`, `output`, `authentication`, `description`, `technology`, `owner`, `protocol`, `task`, `version`, `latency`, `trigger`, `metric`, `measures`, `threshold`, `action`, `model` ou `parameters` not defined | No campo de mesmo nome |
 | `model type not defined` | Em `modelType` |
 | `target cost not defined` | Em `targetCost` |
+| `input data not defined` | Em `inputData` |
+| `output artifact not defined` | Em `outputArtifact` |
+| `promotion threshold not defined` | Em `promotionThreshold` |
+| `evaluation set not defined` | Em `evaluationSet` |
 | `error responses not defined` | Em `errors` |
 | `failure behavior not defined` | Em `onFailure`, na relation |
 | `destination endpoint not defined` | Em `to`, com o id do endpoint; crie o endpoint se ele não existir. Se não houver endpoint, use `"endpoint": { "notApplicable": true }` na relation |
