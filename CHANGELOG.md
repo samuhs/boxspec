@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-26
+
 ### Export format
 
 - New optional export `--format agent-compact`, targeted at 0.2.0. It writes a single `export/agent-compact.md` for agents: each contract appears once, integrations point to that contract, metadata is compact, endpoints get deterministic examples and Given/When/Then scenarios, and `## Open decisions` ends with a fixed policy to assume the simplest option compatible with the diagram and record the assumption. The default multi-file export is unchanged.
@@ -70,5 +72,6 @@ First version of Open BoxSpec.
 - Social preview images at [`docs/images/social-preview.png`](docs/images/social-preview.png) and [`docs/images/social-preview@2x.png`](docs/images/social-preview@2x.png).
 - Generator at [`docs/images/src/generate.mjs`](docs/images/src/generate.mjs).
 
-[Unreleased]: https://github.com/samuhs/boxspec/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/samuhs/boxspec/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/samuhs/boxspec/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/samuhs/boxspec/releases/tag/v0.1.0
