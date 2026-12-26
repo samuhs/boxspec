@@ -1,0 +1,165 @@
+{
+  "group": "Experiment",
+  "note": "One color for the experiment family, not one per box. Experiment boxes exist only when diagramKind is \"experiment\". Wiring into the screen is ticket #86. Decision criterion reuses the diamond geometry of src/canvas/generic-shape.ts as its own type.",
+  "families": {
+    "experiment": {
+      "name": "Experiment",
+      "role": "Top-level boxes of an experiment diagram. Distinct from the generic diamond and from the three ML / MLOps families.",
+      "look": "solid",
+      "color": "light-dark(#155e5a, #86cfc6)",
+      "light": "#155e5a",
+      "dark": "#86cfc6",
+      "soft": "light-dark(#dcefec, #1a3331)",
+      "softLight": "#dcefec",
+      "softDark": "#1a3331",
+      "hueNote": "Deep teal. Not violet, lavender, or indigo. Far from alarm red so a validation error stays unmistakable. Distinct from pine #2c5a32, umber #734018, and ink-blue #245878."
+    }
+  },
+  "boxes": [
+    {
+      "id": "hypothesis",
+      "name": "Hypothesis",
+      "specName": "Hipótese",
+      "family": "experiment",
+      "icon": "icons/hypothesis.svg",
+      "placement": "element",
+      "look": "solid"
+    },
+    {
+      "id": "premises",
+      "name": "Premises",
+      "specName": "Premissas",
+      "family": "experiment",
+      "icon": "icons/premises.svg",
+      "placement": "element",
+      "look": "solid"
+    },
+    {
+      "id": "data",
+      "name": "Data",
+      "specName": "Dados",
+      "family": "experiment",
+      "icon": "icons/data.svg",
+      "placement": "element",
+      "look": "solid"
+    },
+    {
+      "id": "baseline",
+      "name": "Baseline",
+      "specName": "Baseline",
+      "family": "experiment",
+      "icon": "icons/baseline.svg",
+      "placement": "element",
+      "look": "solid"
+    },
+    {
+      "id": "variant",
+      "name": "Variant",
+      "specName": "Variante",
+      "family": "experiment",
+      "icon": "icons/variant.svg",
+      "placement": "element",
+      "look": "solid"
+    },
+    {
+      "id": "metric",
+      "name": "Metric",
+      "specName": "Métrica",
+      "family": "experiment",
+      "icon": "icons/metric.svg",
+      "placement": "element",
+      "look": "solid"
+    },
+    {
+      "id": "protocol",
+      "name": "Protocol",
+      "specName": "Protocolo",
+      "family": "experiment",
+      "icon": "icons/protocol.svg",
+      "placement": "element",
+      "look": "solid"
+    },
+    {
+      "id": "decision-criterion",
+      "name": "Decision criterion",
+      "specName": "Critério de decisão",
+      "family": "experiment",
+      "icon": "icons/decision-criterion.svg",
+      "placement": "element",
+      "look": "plain",
+      "geometry": "diamond from src/canvas/generic-shape.ts",
+      "canvasLabel": "Decision criterion",
+      "criterionLines": 2
+    },
+    {
+      "id": "result",
+      "name": "Result",
+      "specName": "Resultado",
+      "family": "experiment",
+      "icon": "icons/result.svg",
+      "placement": "element",
+      "look": "solid"
+    }
+  ],
+  "verdicts": {
+    "enum": ["confirms", "refutes", "inconclusive"],
+    "display": {
+      "confirms": "confirma",
+      "refutes": "refuta",
+      "inconclusive": "inconclusivo"
+    },
+    "labelExample": "confirma: AUC ≥ 0,85",
+    "styles": {
+      "confirms": {
+        "line": "solid",
+        "glyph": "check",
+        "note": "Solid stroke and a check. Readable without color."
+      },
+      "refutes": {
+        "line": "dashed",
+        "glyph": "cross",
+        "note": "Dashed stroke and a cross. Readable without color."
+      },
+      "inconclusive": {
+        "line": "dotted",
+        "glyph": "question",
+        "note": "Dotted stroke and a question mark. Readable without color."
+      }
+    },
+    "missing": {
+      "mark": "ink open-decision mark from .decisions in src/canvas/layout.css",
+      "tooltipExample": "falta: inconclusivo"
+    },
+    "duplicate": {
+      "style": "existing validation-error style (--alarm and --alarm-soft)"
+    }
+  },
+  "contrast": {
+    "formula": "Same relative-luminance formula as src/canvas/paint.ts. Required: ≥ 4.5:1 for every text and icon pair, in both modes.",
+    "grounds": {
+      "canvasLight": "#f3f0ea",
+      "canvasDark": "#171614",
+      "surfaceLight": "#ffffff",
+      "surfaceDark": "#23211e",
+      "inkLight": "#26221c",
+      "inkDark": "#f1ede6",
+      "onLookLight": "#ffffff",
+      "onLookDark": "#1c1a17",
+      "shapeLight": "#fffdf7",
+      "shapeDark": "#2c2a26"
+    },
+    "pairs": {
+      "experimentTileVsCanvas": { "light": 6.64, "dark": 10.12 },
+      "experimentOnLookIconVsTile": { "light": 7.55, "dark": 9.72 },
+      "experimentIconVsSoftTile": { "light": 6.33, "dark": 7.53 },
+      "experimentStrokeVsCanvas": { "light": 6.64, "dark": 10.12 },
+      "experimentStrokeVsShape": { "light": 7.42, "dark": 8.02 },
+      "labelTextVsPaletteSurface": { "light": 15.81, "dark": 13.76 },
+      "inkVsSoftTile": { "light": 13.25, "dark": 11.52 },
+      "inkVsCanvas": { "light": 13.90, "dark": 15.50 },
+      "openDecisionMark": { "light": 15.81, "dark": 14.88 },
+      "alarmTextVsAlarmSoft": { "light": 5.72, "dark": 7.08 },
+      "alarmVsCanvas": { "light": 5.75, "dark": 9.02 }
+    }
+  }
+}

@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+  <!-- Assumptions stacked as a foundation. -->
+  <path d="M3.800 16.600h16.400v3.200H3.800z" />
+  <path d="M5.800 12.200h12.400v3.200H5.800z" />
+  <path d="M7.800 7.800h8.400v3.200H7.800z" />
+  <path d="M12.000 4.200v3.600" />
+</svg>

@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+  <!-- A measured score, filled after the run. -->
+  <path d="M4.200 18.800h15.600" />
+  <path d="M6.400 18.800V12.400" />
+  <path d="M12.000 18.800V8.200" />
+  <path d="M17.600 18.800V14.600" />
+  <path d="M9.200 6.200 12.000 3.800 14.800 6.200" />
+  <path d="M12.000 3.800v4.400" />
+</svg>
