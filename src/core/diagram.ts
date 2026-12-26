@@ -104,6 +104,9 @@ const requirement = object({ name: line, value: line }).meta({
   description: 'Such as "p95" and "200 ms".',
 });
 
+/** Whether an inference endpoint answers online or runs as a batch. */
+export const SERVING_MODES = ["online", "batch"] as const;
+
 const endpoint = object({
   ...elementBase,
   type: z.literal("endpoint"),
@@ -113,6 +116,12 @@ const endpoint = object({
   errors: orNotApplicable(z.array(line)).describe('Such as "404: unknown order".'),
   authentication: orNotApplicable(line),
   requirements: z.array(requirement).optional().describe("Each one prevails over the same requirement of the system."),
+  serving: z
+    .enum(SERVING_MODES, { error: `Unknown serving. Use one of: ${SERVING_MODES.join(", ")}.` })
+    .optional()
+    .describe("Online or batch. Only on an endpoint that has a relation to a model."),
+  sla: orNotApplicable(line).describe("The inference SLA, such as 80 ms. Only with a relation to a model."),
+  fallback: orNotApplicable(line).describe("What happens when the model fails. Only with a relation to a model."),
 }).meta({ id: "endpoint" });
 
 /** The kinds that boxspec knows by name. An author can write any other. */
@@ -419,6 +428,7 @@ export type Diagram = z.infer<typeof diagramSchema>;
 export type Status = (typeof statuses)[number];
 export type System = z.infer<typeof system>;
 export type Endpoint = z.infer<typeof endpoint>;
+export type ServingMode = (typeof SERVING_MODES)[number];
 export type Component = z.infer<typeof component>;
 export type Tool = z.infer<typeof tool>;
 export type Database = z.infer<typeof database>;

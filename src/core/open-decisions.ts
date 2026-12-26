@@ -68,7 +68,7 @@ export function listOpenDecisions(diagram: Diagram): OpenDecision[] {
           target: { kind: "element", id: item.id },
           involved: new Set([element, ...sidesOf(contractsOf(item, contracts))]),
         };
-        const fields = itemFields(item, itemStatus(item, element) === "existing");
+        const fields = itemFields(item, itemStatus(item, element) === "existing", isInferenceEndpoint(diagram, item));
         return [...undefinedFields(subject, fields), ...authorQuestions(item, subject)];
       }),
     ];
@@ -161,11 +161,26 @@ function differentProtocols(
 }
 
 /** What already exists needs only what affects who uses it. */
-function itemFields(item: Item, isExisting: boolean): Fields {
+function isInferenceEndpoint(diagram: Diagram, item: Item): boolean {
+  if (item.type !== "endpoint") return false;
+  const models = new Set(
+    diagram.elements.flatMap((element) =>
+      isSystem(element) ? (element.items ?? []).filter((other) => other.type === "model").map(({ id }) => id) : [],
+    ),
+  );
+  return (diagram.relations ?? []).some(
+    ({ from, to }) => (from === item.id && models.has(to)) || (to === item.id && models.has(from)),
+  );
+}
+
+function itemFields(item: Item, isExisting: boolean, isInference = false): Fields {
   switch (item.type) {
     case "endpoint": {
-      const { input, output, errors, authentication } = item;
-      return isExisting ? { input, output } : { input, output, "error responses": errors, authentication };
+      const { input, output, errors, authentication, serving, sla, fallback } = item;
+      const inference = isInference ? { serving, sla, fallback } : {};
+      return isExisting
+        ? { input, output, ...inference }
+        : { input, output, "error responses": errors, authentication, ...inference };
     }
     case "tool": {
       const { description, input, output } = item;

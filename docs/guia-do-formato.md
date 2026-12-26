@@ -210,7 +210,7 @@ Todo elemento tem `id`, `type` e `name`. O resto é opcional, então um desenho 
 | `type` | O que é | Onde fica | Campos próprios |
 |---|---|---|---|
 | `system` | O que roda sozinho: API, worker, front ou serviço de terceiros | `elements` | `kind`, `stack`, `repository`, `requirements`, `items` |
-| `endpoint` | Uma operação que o system oferece, como `POST /orders` | `items` de um system | `protocol` (`HTTP`, se omitido), `input`, `output`, `errors`, `authentication`, `requirements` |
+| `endpoint` | Uma operação que o system oferece, como `POST /orders` | `items` de um system | `protocol` (`HTTP`, se omitido), `input`, `output`, `errors`, `authentication`, `requirements`; `serving` (`online` ou `batch`), `sla` e `fallback` só quando o endpoint tem relation com um `model` |
 | `component` | Uma parte da lógica do system | `items` de um system | `kind`, `responsibility` |
 | `tool` | Uma função que um agente de IA pode chamar | `items` de um system | `description`, `input`, `output` |
 | `model` | Um modelo de Machine Learning (Modelo) | `items` de um system | `task`, `modelType` (`own` ou `api`), `version`, `input`, `output`, `latency`, `targetCost` |
@@ -415,7 +415,7 @@ Uma open decision é algo importante que o diagram ainda não define. `validate`
 - **Não se aplica:** `{ "notApplicable": true }` no lugar do valor. O autor decidiu que o campo não existe ali, como a autenticação de um `GET /health`. `notApplicable` só aceita `true`; para voltar atrás, troque o objeto pelo valor do campo.
 - **Não definido:** o campo está ausente ou é uma lista vazia. Se for um campo importante, vira uma open decision.
 
-"Não se aplica" só vale em `stack`, `input`, `output`, `errors`, `authentication`, `description`, `technology` e `owner` e, em uma relation, em `protocol`, `endpoint` e `onFailure`. No `model`, só `latency` e `targetCost` aceitam "não se aplica"; `task`, `modelType`, `version`, `input` e `output` não. No `llm`, só `parameters` aceita "não se aplica"; `model` não. Os campos de `training`, `evaluation`, `monitoring` e `prompt` não aceitam "não se aplica". No `dataset`, só `updateFrequency` e `owner` aceitam "não se aplica"; `schema` e `pii` não. Os campos de `modelRegistry` e `vectorStore` não aceitam "não se aplica", salvo `owner`. Se `to` já aponta para um endpoint, `endpoint` não pode dizer que ele não existe.
+"Não se aplica" só vale em `stack`, `input`, `output`, `errors`, `authentication`, `description`, `technology` e `owner` e, em uma relation, em `protocol`, `endpoint` e `onFailure`. No `model`, só `latency` e `targetCost` aceitam "não se aplica"; `task`, `modelType`, `version`, `input` e `output` não. No `llm`, só `parameters` aceita "não se aplica"; `model` não. Os campos de `training`, `evaluation`, `monitoring` e `prompt` não aceitam "não se aplica". No `dataset`, só `updateFrequency` e `owner` aceitam "não se aplica"; `schema` e `pii` não. Os campos de `modelRegistry` e `vectorStore` não aceitam "não se aplica", salvo `owner`. No `endpoint` ligado a um `model`, `sla` e `fallback` aceitam "não se aplica"; `serving` não. Sem essa relation, `serving`, `sla` e `fallback` são erro. Se `to` já aponta para um endpoint, `endpoint` não pode dizer que ele não existe.
 
 ### Registrar as respostas de um grilling
 
@@ -423,7 +423,7 @@ Para cada resposta do autor, encontre a open decision e altere o campo correspon
 
 | Texto da open decision | Onde registrar |
 |---|---|
-| `stack`, `input`, `output`, `authentication`, `description`, `technology`, `owner`, `protocol`, `task`, `version`, `latency`, `trigger`, `metric`, `measures`, `threshold`, `action`, `model`, `parameters`, `schema`, `pii`, `stages`, `embedding` ou `chunking` not defined | No campo de mesmo nome |
+| `stack`, `input`, `output`, `authentication`, `description`, `technology`, `owner`, `protocol`, `task`, `version`, `latency`, `trigger`, `metric`, `measures`, `threshold`, `action`, `model`, `parameters`, `schema`, `pii`, `stages`, `embedding`, `chunking`, `serving`, `sla` ou `fallback` not defined | No campo de mesmo nome |
 | `model type not defined` | Em `modelType` |
 | `target cost not defined` | Em `targetCost` |
 | `input data not defined` | Em `inputData` |

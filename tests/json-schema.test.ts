@@ -63,6 +63,30 @@ describe("the JSON Schema and validate accept", () => {
     ['"not applicable" in update frequency of a dataset', withElements({ id: "ds", type: "dataset", name: "offers", updateFrequency: notApplicable })],
     ["a model registry as a shared resource", withElements({ id: "reg", type: "modelRegistry", name: "models", stages: ["staging"], promotionRule: "holdout" })],
     ["a vector store as a shared resource", withElements({ id: "vs", type: "vectorStore", name: "explanations", embedding: "e5", chunking: "512", topK: "8" })],
+    [
+      "inference fields on an endpoint related to a model",
+      {
+        ...withSystem({
+          items: [
+            { id: "m", type: "model", name: "ranker" },
+            { id: "e", type: "endpoint", name: "POST /score", serving: "online", sla: "80 ms", fallback: "retry" },
+          ],
+        }),
+        relations: [{ id: "r", from: "e", to: "m" }],
+      },
+    ],
+    [
+      '"not applicable" in sla and fallback of an inference endpoint',
+      {
+        ...withSystem({
+          items: [
+            { id: "m", type: "model", name: "ranker" },
+            { id: "e", type: "endpoint", name: "POST /score", serving: "batch", sla: notApplicable, fallback: notApplicable },
+          ],
+        }),
+        relations: [{ id: "r", from: "m", to: "e" }],
+      },
+    ],
   ])("%s", (_, diagram) => {
     expect(verdicts(diagram)).toEqual({ validate: true, schema: true });
   });
@@ -91,6 +115,8 @@ describe("the JSON Schema and validate reject", () => {
     ["a dataset inside a system", withItem({ type: "dataset" })],
     ["an unknown field in a dataset", withElements({ id: "ds", type: "dataset", name: "offers", framework: "feast" })],
     ['"not applicable" in pii of a dataset', withElements({ id: "ds", type: "dataset", name: "offers", pii: notApplicable })],
+    ['"not applicable" in serving of an endpoint', withItem({ type: "endpoint", serving: notApplicable })],
+    ["an unknown serving", withItem({ type: "endpoint", serving: "stream" })],
     ["an unknown status", withSystem({ status: "done" })],
     ["a missing name", withElements({ id: "s", type: "system" })],
     ["a kind in an endpoint", withItem({ type: "endpoint", kind: "api" })],
@@ -119,6 +145,7 @@ describe("only validate rejects", () => {
     ["scenarios inside one system", withRelation({ to: "a", scenarios: ["caso: resultado"] })],
     ["an unknown owner", withElements({ id: "q", type: "queue", name: "q", owner: "s" })],
     ["an unknown owner of a model registry", withElements({ id: "reg", type: "modelRegistry", name: "models", owner: "s" })],
+    ["inference fields on an endpoint with no relation to a model", withItem({ type: "endpoint", serving: "online" })],
     ["work inside an existing system", withSystem({ status: "existing", items: [{ id: "c", type: "component", name: "C", status: "build" }] })],
     ["a system name without letters or digits", withSystem({ name: "???" })],
   ])("%s", (_, diagram) => {

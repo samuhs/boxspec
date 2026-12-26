@@ -68,7 +68,7 @@ test("the fields of each type are in sections, and none is left out", async () =
     [
       "e",
       {
-        Contract: ["protocol", "input", "output", "errors", "authentication"],
+        Contract: ["protocol", "input", "output", "errors", "authentication", "serving", "sla", "fallback"],
         Requirements: ["requirements"],
         ...notes,
         General: ["name", "status", "customFields"],

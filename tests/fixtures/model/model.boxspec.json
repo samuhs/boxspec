@@ -32,7 +32,10 @@
           "input": [{ "name": "user_id", "type": "string", "required": true }],
           "output": [{ "name": "ranked_ids", "type": "string[]", "required": true }],
           "errors": ["400: pedido inválido"],
-          "authentication": "API key"
+          "authentication": "API key",
+          "serving": "online",
+          "sla": "80 ms",
+          "fallback": "devolver a lista sem rank"
         }
       ]
     }

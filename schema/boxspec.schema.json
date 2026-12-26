@@ -450,6 +450,36 @@
           "items": {
             "$ref": "#/$defs/requirement"
           }
+        },
+        "serving": {
+          "description": "Online or batch. Only on an endpoint that has a relation to a model.",
+          "type": "string",
+          "enum": [
+            "online",
+            "batch"
+          ]
+        },
+        "sla": {
+          "description": "The inference SLA, such as 80 ms. Only with a relation to a model.",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/line"
+            },
+            {
+              "$ref": "#/$defs/notApplicable"
+            }
+          ]
+        },
+        "fallback": {
+          "description": "What happens when the model fails. Only with a relation to a model.",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/line"
+            },
+            {
+              "$ref": "#/$defs/notApplicable"
+            }
+          ]
         }
       },
       "required": [

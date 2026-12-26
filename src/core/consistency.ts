@@ -25,6 +25,7 @@ export function checkConsistency(root: unknown): Finding[] {
     ...checkFlowEnds(root, elements, flows, shapes),
     ...checkRelationEndpoints(root, elements, relations),
     ...checkScenarios(root, elements, relations),
+    ...checkInferenceFields(root, elements, relations),
   ];
 }
 
@@ -199,6 +200,37 @@ function checkRelationEndpoints(root: unknown, elements: Path[], relations: Path
       path: [...path, "endpoint"],
       message: 'The relation points to an endpoint, so this contradicts it. Remove this, or change "to".',
     }));
+}
+
+const INFERENCE_FIELDS = ["serving", "sla", "fallback"] as const;
+
+/** Serving, SLA and fallback belong only to an endpoint that has a relation to a model, in either direction. */
+function checkInferenceFields(root: unknown, elements: Path[], relations: Path[]): Finding[] {
+  const models = new Set(
+    elements.filter((path) => valueAt(root, [...path, "type"]) === "model").map((path) => valueAt(root, [...path, "id"])),
+  );
+  const linked = new Set<unknown>();
+  for (const relation of relations) {
+    const from = valueAt(root, [...relation, "from"]);
+    const to = valueAt(root, [...relation, "to"]);
+    if (models.has(from)) linked.add(to);
+    if (models.has(to)) linked.add(from);
+  }
+  return elements
+    .filter((path) => valueAt(root, [...path, "type"]) === "endpoint")
+    .flatMap((endpoint) => {
+      if (linked.has(valueAt(root, [...endpoint, "id"]))) return [];
+      return INFERENCE_FIELDS.flatMap((field) => {
+        if (valueAt(root, [...endpoint, field]) === undefined) return [];
+        return [
+          {
+            path: [...endpoint, field],
+            message:
+              "This field is only for an endpoint that has a relation to a model. Add that relation, or remove serving, sla and fallback.",
+          },
+        ];
+      });
+    });
 }
 
 /** Scenarios go only to the integration text, which leaves out what happens inside one system. */

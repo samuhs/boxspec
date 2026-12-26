@@ -44,7 +44,7 @@ test("problems in projects say how to correct them", () => {
   const shapes = [{ ...note, project: "" }, { ...note, id: "loja", project: "nobody" }];
   expect(errorsIn(withProjects({ projects, elements, shapes })).sort()).toEqual([
     'elements[0].id: The id "shop" is already used by projects[4]. Change it to a unique id.',
-    "elements[0].items[0].project: Unknown field. Remove it or use one of: id, name, status, customFields, notes, questions, type, protocol, input, output, errors, authentication, requirements.",
+    "elements[0].items[0].project: Unknown field. Remove it or use one of: id, name, status, customFields, notes, questions, type, protocol, input, output, errors, authentication, requirements, serving, sla, fallback.",
     'elements[0].project: No project has the id "lojas". Correct the id, or add the project to "projects".',
     "projects[1].name: This is empty. Write a value.",
     'projects[2].id: Required field is missing. Add "id" as text.',
