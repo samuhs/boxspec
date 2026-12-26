@@ -430,6 +430,8 @@ function itemSummary(item: Item): string | undefined {
       return item.protocol;
     case "component":
       return item.responsibility;
+    case "model":
+      return item.task;
     case "tool":
       return valueOf(item.description);
     case "database":

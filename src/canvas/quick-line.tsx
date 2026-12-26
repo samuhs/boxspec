@@ -160,6 +160,7 @@ const PLACEHOLDERS: Record<string, string> = {
   endpoint: "in: sku string*, coupon string?",
   component: "-> stock-api GET /stock/{sku}",
   tool: "in: sku string*, coupon string?",
+  model: "-> ranker",
   database: "entities: orders, coupons",
   queue: "topic order.created: order_id string*",
   relation: "timeout: 1 s",

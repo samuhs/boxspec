@@ -5,11 +5,17 @@ import type { Part } from "./fields.js";
 type KnownKind = (typeof BOX_KINDS)[number];
 
 /** Everything that has a drawing of its own. A system is drawn as its kind, if boxspec knows it. */
-export type ShapeId = KnownKind | (System | SharedResource | Item)["type"] | GenericShape["shape"] | "project";
+export type ShapeId =
+  | KnownKind
+  | Exclude<(System | SharedResource | Item)["type"], "model">
+  | GenericShape["shape"]
+  | "project";
 
 export function shapeOf(element: System | SharedResource | Item): ShapeId {
+  // Provisional: the Modelo uses the component drawing until #80 takes the assets from #75.
+  if (element.type === "model") return "component";
   const kind = "kind" in element ? element.kind?.trim().toLowerCase() : undefined;
-  return BOX_KINDS.find((known) => known === kind) ?? element.type;
+  return BOX_KINDS.find((known) => known === kind) ?? (element.type as ShapeId);
 }
 
 /** Of what is selected. An arrow and the diagram have none. */

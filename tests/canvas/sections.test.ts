@@ -31,6 +31,7 @@ test("the fields of each type are in sections, and none is left out", async () =
           { id: "e", type: "endpoint", name: "GET /x" },
           { id: "c", type: "component", name: "Part" },
           { id: "t", type: "tool", name: "find" },
+          { id: "m", type: "model", name: "ranker" },
           { id: "d", type: "database", name: "db" },
         ],
       },
@@ -67,6 +68,14 @@ test("the fields of each type are in sections, and none is left out", async () =
     ],
     ["c", { "What it does": ["responsibility", "kind"], ...notes, General: ["name", "status", "customFields"] }],
     ["t", { Contract: ["description", "input", "output"], ...notes, General: ["name", "status", "customFields"] }],
+    [
+      "m",
+      {
+        Model: ["task", "modelType", "version", "input", "output", "latency", "targetCost"],
+        ...notes,
+        General: ["name", "status", "customFields"],
+      },
+    ],
     ["d", { Data: ["technology", "entities"], ...notes, General: ["name", "status", "customFields"] }],
     ["q", { Data: ["technology", "topics", "owner"], ...notes, General: ["name", "status", "project", "customFields"] }],
     [

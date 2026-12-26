@@ -1,5 +1,6 @@
 import {
   BOX_KINDS,
+  MODEL_TYPES,
   elementStatus,
   endAt,
   findById,
@@ -136,6 +137,8 @@ const DATA_FIELDS: FieldSpec[] = [
 ];
 const INPUT: FieldSpec = { field: "input", kind: "rows", columns: DATA_FIELDS, canBeNotApplicable: true };
 const OUTPUT: FieldSpec = { ...INPUT, field: "output" };
+const MODEL_INPUT: FieldSpec = { field: "input", kind: "rows", columns: DATA_FIELDS };
+const MODEL_OUTPUT: FieldSpec = { ...MODEL_INPUT, field: "output" };
 /** What the author says that a box is. Any text will do. */
 const BOX_KIND: FieldSpec = { field: "kind", kind: "line", hint: "such as worker", suggestions: BOX_KINDS };
 const technology = (hint: string): FieldSpec => ({ field: "technology", kind: "line", hint: `such as ${hint}`, canBeNotApplicable: true });
@@ -196,6 +199,28 @@ export function sectionsOf(diagram: Diagram, part: Part): Section[] {
       const description: FieldSpec = { field: "description", kind: "text", canBeNotApplicable: true };
       return [section("Contract", "contract", description, INPUT, OUTPUT), ...rest];
     }
+    case "model":
+      return [
+        section(
+          "Model",
+          "behavior",
+          { field: "task", kind: "line", hint: "such as ranking offers" },
+          {
+            field: "modelType",
+            kind: "choice",
+            options: [
+              { value: undefined, label: "not said" },
+              ...MODEL_TYPES.map((value) => ({ value, label: value === "api" ? "API" : value })),
+            ],
+          },
+          { field: "version", kind: "line", hint: "such as 2026-12-01" },
+          MODEL_INPUT,
+          MODEL_OUTPUT,
+          { field: "latency", kind: "line", hint: "such as 80 ms", canBeNotApplicable: true },
+          { field: "targetCost", kind: "line", hint: "such as 0.002 USD", canBeNotApplicable: true },
+        ),
+        ...rest,
+      ];
     case "database": {
       const entities: FieldSpec = { field: "entities", kind: "lines", hint: "such as orders" };
       return [section("Data", "technology", technology("PostgreSQL"), entities, ...owner), ...rest];

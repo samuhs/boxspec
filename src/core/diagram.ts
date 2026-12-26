@@ -152,6 +152,27 @@ const queue = object({
   topics: z.array(object({ name: line, fields: z.array(field).optional() })).optional(),
 }).meta({ id: "queue" });
 
+/** Whether the model is built by the team or called as an API. */
+export const MODEL_TYPES = ["own", "api"] as const;
+
+const model = object({
+  ...elementBase,
+  type: z.literal("model"),
+  task: line.optional().describe("What the model does, such as ranking offers."),
+  modelType: z
+    .enum(MODEL_TYPES, { error: `Unknown model type. Use one of: ${MODEL_TYPES.join(", ")}.` })
+    .optional()
+    .describe("Whether the model is built by the team (own) or called as an API (api)."),
+  version: line.optional(),
+  input: z.array(field).optional(),
+  output: z.array(field).optional(),
+  latency: orNotApplicable(line).describe("Target latency, such as 80 ms. Not applicable for offline scoring."),
+  targetCost: orNotApplicable(line).describe("Target cost, such as 0.002 USD. Not applicable for offline scoring."),
+}).meta({
+  id: "model",
+  description: "A machine learning model inside a system, with the task, the typed input and output, and the targets.",
+});
+
 const system = object({
   ...elementBase,
   type: z.literal("system"),
@@ -163,7 +184,7 @@ const system = object({
   stack: orNotApplicable(line),
   repository: line.optional(),
   requirements: z.array(requirement).optional(),
-  items: z.array(oneOf([endpoint, component, tool, database, queue])).optional(),
+  items: z.array(oneOf([endpoint, component, tool, model, database, queue])).optional(),
 }).meta({
   id: "system",
   description: "A unit that runs on its own, such as an API, a worker or a front end. A third-party service is an existing system.",
@@ -306,6 +327,8 @@ export type Component = z.infer<typeof component>;
 export type Tool = z.infer<typeof tool>;
 export type Database = z.infer<typeof database>;
 export type Queue = z.infer<typeof queue>;
+export type Model = z.infer<typeof model>;
+export type ModelType = (typeof MODEL_TYPES)[number];
 export type SharedResource = z.infer<typeof sharedDatabase> | z.infer<typeof sharedQueue>;
 export type Relation = z.infer<typeof relation>;
 export type GenericShape = z.infer<typeof shape>;

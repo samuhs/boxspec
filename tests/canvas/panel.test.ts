@@ -65,6 +65,7 @@ const everyType = {
         { id: "e", type: "endpoint", name: "GET /x" },
         { id: "c", type: "component", name: "Part" },
         { id: "t", type: "tool", name: "find" },
+        { id: "m", type: "model", name: "ranker" },
         { id: "d", type: "database", name: "db" },
         { id: "q", type: "queue", name: "jobs" },
       ],
@@ -126,6 +127,7 @@ test("the panel can edit every field of the format", async () => {
     ["endpoint", "Endpoint GET /x of api, build", "endpoint GET /x"],
     ["component", "Component Part of api, build", "component Part"],
     ["tool", "Tool find of api, build", "tool find"],
+    ["model", "Model ranker of api, build", "model ranker"],
     ["database", "Database db of api, build", "database db"],
     ["queue", "Queue jobs of api, build", "queue jobs"],
     ["sharedDatabase", "Shared database rates, build", "database rates"],
@@ -195,6 +197,27 @@ test("each kind of field is saved as the format expects", async () => {
   expect(saved().elements[2]).toMatchObject({
     topics: [{ name: "order.created", fields: [{ name: "order_id" }] }],
     owner: "api",
+  });
+
+  await select(page, "Model ranker of api, build");
+  fields = panel(page, "model ranker");
+  await fields.getByLabel("Task", { exact: true }).fill("ordenar ofertas");
+  await choose(fields.getByLabel("Model type", { exact: true }), "own");
+  await fields.getByLabel("Version", { exact: true }).fill("2026-12-01");
+  await fields.getByRole("button", { name: "Add to Input", exact: true }).click();
+  await page.keyboard.type("user_id");
+  await fields.getByLabel("Latency", { exact: true }).fill("80 ms");
+  await fields.getByLabel("Version", { exact: true }).focus();
+  await status(page, "Set latency of model ranker to 80 ms.");
+  await fields.getByRole("checkbox", { name: "Target cost n/a", exact: true }).click();
+  await status(page, 'Set targetCost of model ranker to {"notApplicable":true}.');
+  expect(saved().elements[0].items.find((item: { id: string }) => item.id === "m")).toMatchObject({
+    task: "ordenar ofertas",
+    modelType: "own",
+    version: "2026-12-01",
+    input: [{ name: "user_id" }],
+    latency: "80 ms",
+    targetCost: { notApplicable: true },
   });
 
   await box(page, "Relation from api GET /x to rates").focus();
