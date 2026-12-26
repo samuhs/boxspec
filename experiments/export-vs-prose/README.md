@@ -4,7 +4,7 @@ This folder is the reproducible record of a 27-run pilot that asked whether a co
 
 The pre-registered protocol and the filled-in results are in [`docs/experiment.md`](docs/experiment.md) (Portuguese). This README is the English reproduction guide.
 
-Experiment 2, below, evaluates a hand-crafted prototype of a revised export. The current exporter still writes the format used as input C.
+Experiment 2, below, evaluates a hand-crafted prototype of a revised export. The default exporter still writes the format used as input C. The revised export shipped as `--format agent-compact` in PR #70.
 
 ## Question
 
@@ -229,7 +229,7 @@ The pre-registered literal token win for C2 over B passed on the pooled point es
 
 ### Caveats
 
-- C2 is a prototype, not the current exporter. The exporter change is proposed.
+- C2 is a prototype, not the default exporter. The exporter change shipped as `--format agent-compact` in PR #70.
 - The three C2 changes were evaluated as a bundle, not as separate ablations.
 - n = 3 per cell.
 - All C2 runs were concurrent on 2026-12-25. B and C mix sequential and concurrent runs from 2026-12-24, so token and wall-clock comparisons can include cache and time-of-day effects.
