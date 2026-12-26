@@ -75,6 +75,13 @@
   --database-soft: light-dark(#e6f1d9, #2a381b);
   --queue: light-dark(#876700, #e6c554);
   --queue-soft: light-dark(#f9eec4, #3a3113);
+  /* One color for each family of ML / MLOps, from the assets of #75. */
+  --ml-data: light-dark(#2c5a32, #8ec9a0);
+  --ml-data-soft: light-dark(#e4f0dc, #24351c);
+  --ml-life: light-dark(#734018, #e6b070);
+  --ml-life-soft: light-dark(#f8ead8, #3a2c1c);
+  --ml-genai: light-dark(#245878, #96c2de);
+  --ml-genai-soft: light-dark(#dceaf3, #1c2c38);
   --on-look: light-dark(#ffffff, #1c1a17);
 
   --prose: "Figtree", system-ui, "Segoe UI", "Helvetica Neue", sans-serif;
@@ -165,6 +172,27 @@
 .look-queue {
   --look: var(--queue);
   --look-soft: var(--queue-soft);
+}
+
+.look-dataset,
+.look-modelRegistry,
+.look-vectorStore {
+  --look: var(--ml-data);
+  --look-soft: var(--ml-data-soft);
+}
+
+.look-model,
+.look-training,
+.look-evaluation,
+.look-monitoring {
+  --look: var(--ml-life);
+  --look-soft: var(--ml-life-soft);
+}
+
+.look-llm,
+.look-prompt {
+  --look: var(--ml-genai);
+  --look-soft: var(--ml-genai-soft);
 }
 
 :is(.look-rectangle, .look-circle, .look-triangle, .look-diamond, .look-project) {

@@ -24,7 +24,46 @@ export interface Shape {
   name: string;
 }
 
-export const SHAPE_GROUPS: { title: string; shapes: Shape[] }[] = [
+export interface ShapeFamily {
+  title: string;
+  shapes: Shape[];
+}
+
+export interface ShapeGroup {
+  title: string;
+  shapes: Shape[];
+  /** When a group is split by family, each family has its own heading and grid. */
+  families?: ShapeFamily[];
+}
+
+const ML_FAMILIES: ShapeFamily[] = [
+  {
+    title: "Data & registry",
+    shapes: [
+      { id: "dataset", words: "feature store table schema pii", name: "dataset" },
+      { id: "modelRegistry", words: "registry versions stages mlflow", name: "modelRegistry" },
+      { id: "vectorStore", words: "embedding chunking topk rag", name: "vectorStore" },
+    ],
+  },
+  {
+    title: "Model lifecycle",
+    shapes: [
+      { id: "model", words: "ml machine learning classifier ranker", name: "model" },
+      { id: "training", words: "fit pipeline train job", name: "training" },
+      { id: "evaluation", words: "metric holdout promote score", name: "evaluation" },
+      { id: "monitoring", words: "drift observe watch", name: "monitoring" },
+    ],
+  },
+  {
+    title: "GenAI",
+    shapes: [
+      { id: "llm", words: "language gpt genai tokens", name: "llm" },
+      { id: "prompt", words: "template instruction version", name: "prompt" },
+    ],
+  },
+];
+
+export const SHAPE_GROUPS: ShapeGroup[] = [
   {
     title: "Systems",
     shapes: [
@@ -44,9 +83,14 @@ export const SHAPE_GROUPS: { title: string; shapes: Shape[] }[] = [
     ],
   },
   {
+    title: "ML / MLOps",
+    families: ML_FAMILIES,
+    shapes: ML_FAMILIES.flatMap(({ shapes }) => shapes),
+  },
+  {
     title: "Inside a system",
     shapes: [
-      { id: "endpoint", words: "route http get post webhook", name: "GET /path" },
+      { id: "endpoint", words: "route http get post webhook inference", name: "GET /path" },
       { id: "tool", words: "function mcp", name: "tool" },
       { id: "component", words: "class module part", name: "component" },
     ],
@@ -96,9 +140,19 @@ function elementOf({ id }: Shape, name: string, system: System | undefined): New
     case "database":
     case "queue":
       return { type: id, name };
+    case "dataset":
+    case "modelRegistry":
+    case "vectorStore":
+      return system ? undefined : { type: id, name };
     case "endpoint":
     case "tool":
     case "component":
+    case "model":
+    case "training":
+    case "evaluation":
+    case "monitoring":
+    case "llm":
+    case "prompt":
       return system && { type: id, name };
     default:
       return { type: system ? "component" : "system", name, kind: id };
@@ -123,8 +177,11 @@ export function foresee(diagram: Diagram, shape: Shape, { systemId, projectId }:
   if (isGeneric(shape)) return { result: `New ${label.toLowerCase()}${inProject}` };
   const element = elementOf(shape, shape.name, system);
   if (!element) {
-    if (system) return { reason: "A system does not go inside another one. Drop it outside, or select nothing first." };
     const article = /^[AEIO]/.test(label) ? "An" : "A";
+    if (system) {
+      if (shape.id === "system") return { reason: "A system does not go inside another one. Drop it outside, or select nothing first." };
+      return { reason: `${article} ${label.toLowerCase()} does not go inside a system. Drop it outside, or select nothing first.` };
+    }
     return { reason: `${article} ${label.toLowerCase()} goes inside a system. Drop it on one, or select one first.` };
   }
   if (system) return { result: `${element.kind ? `${label} component` : label} of ${system.name}` };

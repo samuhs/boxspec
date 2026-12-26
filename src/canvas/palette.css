@@ -68,6 +68,13 @@
   rotate: 45deg;
 }
 
+.family {
+  margin: 2px var(--s3) 0;
+  color: var(--ink-soft);
+  font-size: var(--text-s);
+  font-weight: 600;
+}
+
 .shape-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -76,7 +83,7 @@
 }
 
 /* The four forms fit in one row, so that none is out of sight in a low window. The frame goes below. */
-.shape-grid:has(> :nth-child(4):nth-last-child(-n + 2)) {
+.shape-groups > [aria-label="Generic"] .shape-grid:has(> :nth-child(4):nth-last-child(-n + 2)) {
   grid-template-columns: repeat(4, auto);
   gap: 0;
 }
