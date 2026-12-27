@@ -31,6 +31,7 @@ import {
   type Verdict,
 } from "../core/index.js";
 import { arrowPath, clearBow, textPlace, type ArrowPath, type Route } from "./arrow-path.js";
+import { labelScaleOf } from "./label-scale.js";
 import { middleOf, overlaps, type Box } from "./box.js";
 import { flowPath, type FlowEndPlace, type FlowPath } from "./flow-path.js";
 import { layoutOf, layoutOfCriterion, linkPortOf, portsOf, type Port, type ShapeLayout } from "./generic-shape.js";
@@ -147,7 +148,7 @@ export const ENDS = { arrive: -6, leave: 6 };
 const MAX_LABEL = 36;
 
 /** What is drawn while the author has a box or a frame in the hand, or nothing. */
-export function pictureOf(diagram: Diagram, move?: Move): Picture {
+export function pictureOf(diagram: Diagram, move?: Move, zoom = 1): Picture {
   const { places, projects, strays, joined } = outcomeOf(diagram, move);
   const tags = new Map(
     [...projects].map(([id, project]): [string, Tag | undefined] => {
@@ -159,7 +160,7 @@ export function pictureOf(diagram: Diagram, move?: Move): Picture {
       return [id, strays.has(id) ? { text: "no project", isOutside: true } : undefined];
     }),
   );
-  const write = writer(diagram, places, tags);
+  const write = writer(diagram, places, tags, labelScaleOf(zoom));
   return {
     frames: framesOf(diagram, places, [...projects.values()]),
     boxes: boxesOf(diagram, places, tags),
@@ -256,7 +257,12 @@ function boxesOf(diagram: Diagram, { elements, shapes }: Places, tags: Map<strin
 type Write = (path: ArrowPath, text: string) => Pick<PictureArrow, "text" | "textAt">;
 
 /** Finds the place of each text, where it covers no box, no name, no tag and no text that was written before. */
-function writer(diagram: Diagram, { elements, shapes, frames }: Places, tags: Map<string, Tag | undefined>): Write {
+function writer(
+  diagram: Diagram,
+  { elements, shapes, frames }: Places,
+  tags: Map<string, Tag | undefined>,
+  scale: number,
+): Write {
   const boxes = [...elements, ...shapes];
   const taken: Box[] = [
     ...boxes.map(([, box]) => box),
@@ -270,7 +276,7 @@ function writer(diagram: Diagram, { elements, shapes, frames }: Places, tags: Ma
     }),
   ];
   return (path, text) => {
-    const { progress, box } = textPlace(path, text, taken);
+    const { progress, box } = textPlace(path, text, taken, scale);
     if (text) taken.push(box);
     return { text, textAt: progress };
   };

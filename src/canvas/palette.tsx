@@ -1,6 +1,6 @@
 import { useViewport } from "@xyflow/react";
 import { useRef, useState, type KeyboardEvent } from "react";
-import type { Diagram } from "../core/index.js";
+import { diagramKindOf, type Diagram } from "../core/index.js";
 import { Icon, IconButton } from "./icon-button.js";
 import { shapeGroupsOf, type Place, type Shape } from "./new-box.js";
 import "./palette.css";
@@ -125,7 +125,9 @@ export function Palette({ diagram, stopped, onAdd, onTarget, onClose, width, min
         <p role="status">{groups.length === 0 && `No shape matches “${search.trim()}”.`}</p>
       </div>
       <p id="shapes-hint" className="hint">
-        Drag a shape to the drawing or into a system. A click adds it to what is selected.
+        {diagramKindOf(diagram) === "experiment"
+          ? "Drag a shape to the drawing. A click adds it to what is selected."
+          : "Drag a shape to the drawing or into a system. A click adds it to what is selected."}
       </p>
       {drag && <DropPreview drag={drag} diagram={diagram} zoom={zoom} />}
       <ResizeHandle

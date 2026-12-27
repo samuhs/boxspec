@@ -734,7 +734,9 @@
   border: 1px solid var(--line);
   border-radius: var(--round-full);
   font: 600 var(--text-xs)/17px var(--prose);
+  font-variant-numeric: tabular-nums;
   white-space: nowrap;
+  transform-origin: center center;
 }
 
 /* Over the systems and the shapes, because between two close ones there is no other place for it. */

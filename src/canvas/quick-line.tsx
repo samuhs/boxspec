@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import {
+  diagramKindOf,
   interpretQuickText,
   isEmpty,
   projectOf,
@@ -112,7 +113,7 @@ export function QuickLine({ session, state, diagram, selected, isGone, onSelect,
         autoComplete="off"
         autoCapitalize="off"
         spellCheck={false}
-        placeholder={`Quick text, such as ${PLACEHOLDERS[selected?.type ?? "drawing"] ?? "note: …"}`}
+        placeholder={`Quick text, such as ${placeholderOf(diagram, selected?.type)}`}
         aria-describedby="quick-text-preview"
         aria-invalid={isRefused}
         value={text}
@@ -153,6 +154,14 @@ export function QuickLine({ session, state, diagram, selected, isGone, onSelect,
 const STOPPED = "Nothing can be changed until the problem above is solved. This text stays here.";
 const LOST =
   "What this line was about is not in the drawing now. Select what it is for, or press Esc for the drawing.";
+
+function placeholderOf(diagram: Diagram, type: string | undefined): string {
+  const kind = type ?? "drawing";
+  if (diagramKindOf(diagram) === "experiment" && (kind === "drawing" || kind === "project")) {
+    return "baseline: logistic regression";
+  }
+  return PLACEHOLDERS[kind] ?? "note: …";
+}
 
 const PLACEHOLDERS: Record<string, string> = {
   drawing: "orders-api: Python, FastAPI",

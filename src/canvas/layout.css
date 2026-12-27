@@ -449,6 +449,7 @@
 .tool-row-end .file {
   flex: 0 1 auto;
   color: var(--ink-soft);
+  font-variant-numeric: tabular-nums;
 }
 
 /* What has just happened gives way to nothing else. */

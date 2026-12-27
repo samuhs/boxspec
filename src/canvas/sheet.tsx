@@ -9,7 +9,20 @@ import {
   type KeyboardEvent as ReactKeyboardEvent,
   type SyntheticEvent,
 } from "react";
-import { isArrow, isEmpty, isStyleField, isSystem, listOpenDecisions, type Diagram, type EditResult, type OpenDecision, type Target } from "../core/index.js";
+import {
+  diagramKindOf,
+  isArrow,
+  isEmpty,
+  isExperimentBox,
+  isSharedResource,
+  isStyleField,
+  isSystem,
+  listOpenDecisions,
+  type Diagram,
+  type EditResult,
+  type OpenDecision,
+  type Target,
+} from "../core/index.js";
 import { Decisions, DecisionsToggle } from "./decisions.js";
 import { Drawing, type Created } from "./drawing.js";
 import { findPart, partOf, THE_DIAGRAM, type Part } from "./fields.js";
@@ -465,18 +478,20 @@ function pathOf({ field, question }: OpenDecision): string | undefined {
 }
 
 function describeSize(diagram: Diagram): string {
-  const systems = diagram.elements.filter(isSystem).length;
-  const resources = diagram.elements.length - systems;
-  return [
-    count(systems, "system"),
-    ...(resources ? [count(resources, "shared resource")] : []),
+  const rest = [
     ...(diagram.projects?.length ? [count(diagram.projects.length, "project")] : []),
     count(diagram.relations?.length ?? 0, "relation"),
     ...(diagram.shapes?.length ? [count(diagram.shapes.length, "shape")] : []),
     ...(diagram.flows?.length ? [count(diagram.flows.length, "flow")] : []),
-  ].join(", ");
+  ];
+  if (diagramKindOf(diagram) === "experiment") {
+    return [count(diagram.elements.filter(isExperimentBox).length, "box", "boxes"), ...rest].join(", ");
+  }
+  const systems = diagram.elements.filter(isSystem).length;
+  const resources = diagram.elements.filter(isSharedResource).length;
+  return [count(systems, "system"), ...(resources ? [count(resources, "shared resource")] : []), ...rest].join(", ");
 }
 
-function count(amount: number, name: string): string {
-  return `${amount} ${name}${amount === 1 ? "" : "s"}`;
+function count(amount: number, name: string, plural = `${name}s`): string {
+  return `${amount} ${amount === 1 ? name : plural}`;
 }

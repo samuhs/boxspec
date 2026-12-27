@@ -1,4 +1,5 @@
-import { EdgeLabelRenderer, Position, type Edge, type EdgeProps } from "@xyflow/react";
+import { Position, type Edge, type EdgeProps } from "@xyflow/react";
+import { ArrowLabel } from "./arrow-label.js";
 import { ArrowLine, type ArrowLook } from "./arrow-line.js";
 import { arrowPath, type Route } from "./arrow-path.js";
 
@@ -30,23 +31,25 @@ export function RelationArrow(props: EdgeProps<Edge<Arrow>>) {
       className={`${isInside ? "arrow inside" : "arrow contract"}${duplicate ? " duplicate-verdict" : ""}`}
       style={paint}
       {...(verdict && { "data-verdict": verdict })}
+      {...(text && { title: text })}
     >
       <ArrowLine id={id} d={line.d} look={data!} />
       <path className="arrow-head" d={`M${targetX},${targetY} l${back * head},${-head / 2} v${head} z`} />
       {text && (
-        <EdgeLabelRenderer>
-          <span
-            className={`arrow-text${duplicate ? " duplicate-verdict" : ""}`}
-            style={{ transform: `translate(-50%, -50%) translate(${x}px, ${y}px)`, color: textColor }}
-          >
-            {verdict && (
-              <span className="verdict-glyph" aria-hidden="true">
-                {GLYPH[verdict]}
-              </span>
-            )}
-            {text}
-          </span>
-        </EdgeLabelRenderer>
+        <ArrowLabel
+          x={x}
+          y={y}
+          className={`arrow-text${duplicate ? " duplicate-verdict" : ""}`}
+          color={textColor}
+          title={text}
+        >
+          {verdict && (
+            <span className="verdict-glyph" aria-hidden="true">
+              {GLYPH[verdict]}
+            </span>
+          )}
+          {text}
+        </ArrowLabel>
       )}
     </g>
   );
