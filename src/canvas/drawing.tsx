@@ -19,19 +19,16 @@ import {
   elementStatus,
   findById,
   itemStatus,
-  styleOf,
   valueOf,
   type Diagram,
   type Item,
   type Status,
-  type Style,
 } from "../core/index.js";
 import type { ArrowLook } from "./arrow-line.js";
 import type { Box, Point } from "./box.js";
 import { boxesUnder } from "./box-under.js";
 import { FlowArrow, type FlowData } from "./flow-arrow.js";
-import { arrowPaint, boxPaint, isFilled, lineOver } from "./paint.js";
-import { layoutOf, layoutOfCriterion, portsOf } from "./generic-shape.js";
+import { anyFill, isFilled, lineOver, lookOfArrow, lookOfBox } from "./paint.js";
 import type { Move } from "./intent.js";
 import {
   ENDS,
@@ -242,11 +239,11 @@ function draw(
   zoom: number,
 ): { nodes: Node[]; edges: Edge[]; joined: string | undefined } {
   const { frames, boxes, arrows, joined } = pictureOf(diagram, move, zoom);
-  const hasFill = [...diagram.elements, ...(diagram.shapes ?? [])].some(({ id }) => styleOf(diagram, id).fillColor);
+  const hasFill = anyFill(diagram);
   const projects = frames.map(({ id, name, spokenName, role, box }): ProjectNode => ({
     id,
     type: "project",
-    data: { name, paint: boxPaint(styleOf(diagram, id)) },
+    data: { name, paint: lookOfBox(diagram, id) },
     ariaLabel: spokenName,
     ...spoken(role),
     ...place(box),
@@ -260,7 +257,7 @@ function draw(
     return {
       id,
       type,
-      data: { ...data, role, look: { paint: boxPaint(styleOf(diagram, id), isDashed), isOverFill: hasFill } },
+      data: { ...data, role, look: { paint: lookOfBox(diagram, id, isDashed), isOverFill: hasFill } },
       ariaLabel: spokenName,
       ...spoken(role),
       ...place(box),
@@ -272,7 +269,7 @@ function draw(
   return {
     // First, so that Tab goes to a project before what is in it.
     nodes: [...projects, ...nodes],
-    edges: arrows.map((arrow) => edgeOf(arrow, styleOf(diagram, arrow.id), hasFill)),
+    edges: arrows.map((arrow) => edgeOf(diagram, arrow, hasFill)),
     joined,
   };
 }
@@ -288,9 +285,8 @@ function place({ x, y, width, height }: Box) {
 }
 
 /** `hasFill` is whether any box has a fill. A flow can pass over any of them. */
-function edgeOf(arrow: PictureArrow, style: Style, hasFill: boolean): Edge<Arrow> | Edge<FlowData> {
+function edgeOf(diagram: Diagram, arrow: PictureArrow, hasFill: boolean): Edge<Arrow> | Edge<FlowData> {
   const { id, spokenName, from, to, text, textAt } = arrow;
-  const { lineWidth, textColor } = style;
   const ends = {
     id,
     source: from.id,
@@ -301,14 +297,12 @@ function edgeOf(arrow: PictureArrow, style: Style, hasFill: boolean): Edge<Arrow
   };
   if (arrow.type === "flow") {
     const { path, label } = arrow;
-    const look: ArrowLook = { paint: arrowPaint(style), lineWidth, textColor, halo: hasFill ? "always" : undefined };
+    const look: ArrowLook = { ...lookOfArrow(diagram, id), halo: hasFill ? "always" : undefined };
     return { ...ends, type: "flow", zIndex: OVER.flow, data: { path, text, label, textAt, ...look } };
   }
   const { route, isInside, fill } = arrow;
   const look: ArrowLook = {
-    paint: arrowPaint(style, isInside ? lineOver(fill) : undefined),
-    lineWidth,
-    textColor,
+    ...lookOfArrow(diagram, id, isInside ? lineOver(fill) : undefined),
     halo: fill ? (isInside ? "selected" : "always") : undefined,
   };
   return {
@@ -349,9 +343,9 @@ function ItemBox({ data: { item, system, role, look } }: NodeProps<ItemNode>) {
   );
 }
 
-function ResourceBox({ data: { resource, owner, tag, role, look, missing, duplicate }, width = 0, height = 0 }: NodeProps<ResourceNode>) {
+function ResourceBox({ data: { resource, owner, tag, role, look, missing, duplicate, layout }, width = 0, height = 0 }: NodeProps<ResourceNode>) {
   if (resource.type === "decisionCriterion") {
-    return <CriterionBox resource={resource} tag={tag} look={look} missing={missing} duplicate={duplicate} width={width} height={height} />;
+    return <CriterionBox resource={resource} tag={tag} look={look} missing={missing} duplicate={duplicate} layout={layout!} width={width} height={height} />;
   }
   const shape = shapeOf(resource);
   return (
@@ -374,6 +368,7 @@ function CriterionBox({
   look,
   missing,
   duplicate,
+  layout,
   width,
   height,
 }: {
@@ -382,10 +377,11 @@ function CriterionBox({
   look: Look;
   missing: string | undefined;
   duplicate: boolean | undefined;
+  layout: NonNullable<ResourceData["layout"]>;
   width: number;
   height: number;
 }) {
-  const { lines, textTop } = layoutOfCriterion(resource.rule);
+  const { lines, textTop } = layout;
   const [label, ...rule] = lines;
   return (
     <div {...lookProps(look, `criterion look-decisionCriterion${duplicate ? " duplicate-verdict" : ""}`)}>
@@ -412,10 +408,9 @@ function MissingVerdict({ missing }: { missing: string | undefined }) {
 }
 
 /** The text is in lines that fit in the shape, and only those: the browser breaks none. */
-function ShapeBox({ data: { shape, tag, look }, width = 0, height = 0 }: NodeProps<ShapeNode>) {
-  const { lines, isInLines, textTop } = layoutOf(shape);
+function ShapeBox({ data: { shape, tag, look, layout, link }, width = 0, height = 0 }: NodeProps<ShapeNode>) {
+  const { lines, isInLines, textTop } = layout;
   const isWide = isInLines || shape.text === shape.text.toUpperCase();
-  const dot = portsOf(shape.shape, { width, height }).find(({ side }) => side === "right")!;
   return (
     <div {...lookProps(look, `generic ${shape.shape}`)}>
       <Outline shape={shape.shape} width={width} height={height} />
@@ -425,7 +420,7 @@ function ShapeBox({ data: { shape, tag, look }, width = 0, height = 0 }: NodePro
       <ProjectTag tag={tag} />
       <Handle id="in" type="target" isConnectable={false} position={Position.Left} />
       <Handle id="out" type="source" isConnectable={false} position={Position.Right} />
-      <LinkDot style={{ left: dot.x, right: "auto", top: dot.y, translate: "-100%" }} />
+      <LinkDot style={{ left: link.x, right: "auto", top: link.y, translate: "-100%" }} />
     </div>
   );
 }

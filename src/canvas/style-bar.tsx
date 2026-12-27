@@ -15,9 +15,8 @@ import {
 } from "../core/index.js";
 import { labelOf, type Part } from "./fields.js";
 import { IconButton } from "./icon-button.js";
-import { DARK, inkOn, PALE, warningsOf, type Swatch } from "./paint.js";
+import { DARK, DEFAULT_STYLE, inkOn, PALE, previewing, restyling, warningsOf, type Styled, type Swatch } from "./paint.js";
 import { Refused } from "./refused.js";
-import { DEFAULT_STYLE, previewing, restyling, type Styled } from "./restyle.js";
 import { isDraftOf, type FieldDraft, type Session } from "./session.js";
 import "./style-bar.css";
 

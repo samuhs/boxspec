@@ -38,7 +38,7 @@ import { isCollapsed } from "./placement.js";
 import { Panel, type Wanted } from "./panel.js";
 import { QuickLine } from "./quick-line.js";
 import { Rename } from "./rename.js";
-import { copyingStyle, previewing, styleSource, type StyleSource } from "./restyle.js";
+import { copyingStyle, previewing, styleSource, type StyleSource } from "./paint.js";
 import { whatIsTyped, type Session, type SessionState } from "./session.js";
 import { changeSettings, getSettings, useSettings } from "./settings.js";
 import { ShapeIcon } from "./shapes.js";
