@@ -38,6 +38,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - README (English and pt-BR) now includes the pre-registered experiment-diagram premise test result.
 - README demo GIF and light and dark hero images were re-recorded.
 - README English and pt-BR describe Generic first in the palette, resizable side panels, and the table box.
+- README English and pt-BR were rewritten as a concise product page: one-line advantages, a prose versus export table, linked studies, and drawing details moved to [`docs/usage.md`](docs/usage.md) and [`docs/usage.pt-BR.md`](docs/usage.pt-BR.md).
 
 ## [0.4.0] - 2026-12-26
 
