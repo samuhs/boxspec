@@ -6,6 +6,7 @@ import {
   ReactFlow,
   useEdge,
   useInternalNode,
+  useViewport,
   type Edge,
   type EdgeTypes,
   type FitViewOptions,
@@ -103,7 +104,8 @@ interface Props {
 export function Drawing(props: Props) {
   const { diagram, selected, created, canChange, mode, linkOrigin, hasGrid, dropTarget, onSelect, onMove, onLink } = props;
   const [move, setMove] = useState<Move>();
-  const { nodes, edges, joined } = useMemo(() => draw(diagram, move), [diagram, move]);
+  const { zoom } = useViewport();
+  const { nodes, edges, joined } = useMemo(() => draw(diagram, move, zoom), [diagram, move, zoom]);
   /** The box where the line that is being dragged starts. */
   const [origin, setOrigin] = useState<string>();
   const shown = useMemo(
@@ -234,8 +236,12 @@ function KeepInView({ created }: Pick<Props, "created">) {
 }
 
 /** The picture for React Flow, in the colors that the author chose. */
-function draw(diagram: Diagram, move: Move | undefined): { nodes: Node[]; edges: Edge[]; joined: string | undefined } {
-  const { frames, boxes, arrows, joined } = pictureOf(diagram, move);
+function draw(
+  diagram: Diagram,
+  move: Move | undefined,
+  zoom: number,
+): { nodes: Node[]; edges: Edge[]; joined: string | undefined } {
+  const { frames, boxes, arrows, joined } = pictureOf(diagram, move, zoom);
   const hasFill = [...diagram.elements, ...(diagram.shapes ?? [])].some(({ id }) => styleOf(diagram, id).fillColor);
   const projects = frames.map(({ id, name, spokenName, role, box }): ProjectNode => ({
     id,

@@ -234,6 +234,61 @@ test("a missing verdict marks the decision criterion and a filled result, and an
   expect(await empty.page.locator('.react-flow__node[data-id="r"] .missing-verdict').count()).toBe(0);
 });
 
+test("the status bar of an experiment drawing counts boxes, not shared resources", async () => {
+  const { page } = await openDiagram(experiment());
+  const about = page.locator(".file");
+  await about.waitFor();
+  expect(await about.getAttribute("title")).toBe("test.boxspec.json · 12 boxes, 3 relations");
+  expect(await about.innerText()).not.toMatch(/shared resource/);
+
+  const architecture = await openDiagram({
+    formatVersion: 1,
+    name: "Test",
+    elements: [
+      { id: "shop", type: "system", name: "shop" },
+      { id: "rates", type: "database", name: "rates" },
+    ],
+    relations: [{ id: "reads", from: "shop", to: "rates" }],
+  });
+  expect(await architecture.page.locator(".file").getAttribute("title")).toBe(
+    "test.boxspec.json · 1 system, 1 shared resource, 1 relation",
+  );
+});
+
+test("branch labels stay readable below 70% zoom and do not cover the boxes", async () => {
+  const { page } = await openDiagram(experiment());
+  const label = page.locator(".arrow-text").filter({ hasText: "confirma: AUC ≥ 0,85" });
+  await label.waitFor();
+  await page.getByRole("button", { name: /Zoom \d+%. Go to 100%/ }).click();
+  await expect.poll(() => page.locator(".zoom-level").innerText()).toBe("100%");
+  const atFull = (await label.boundingBox())!;
+  expect(atFull.height).toBeGreaterThan(14);
+
+  const zoomOut = page.getByRole("button", { name: "Zoom Out" });
+  const zoomShown = async () => Number.parseInt(await page.getByRole("button", { name: /Zoom \d+%/ }).innerText(), 10);
+  while ((await zoomShown()) > 50) await zoomOut.click();
+  await expect.poll(zoomShown).toBeLessThanOrEqual(50);
+  expect(await zoomShown()).toBeLessThan(70);
+
+  await expect.poll(async () => (await label.boundingBox())?.height ?? 0).toBeGreaterThan(atFull.height * 0.9);
+  await expect
+    .poll(() =>
+      page.evaluate(() => {
+        const labels = [...document.querySelectorAll(".arrow-text")].filter(
+          (one) => getComputedStyle(one).visibility !== "hidden",
+        );
+        const boxes = [...document.querySelectorAll(".react-flow__node")];
+        const covers = (a: DOMRect, b: DOMRect) =>
+          a.left < b.right - 1 && a.right > b.left + 1 && a.top < b.bottom - 1 && a.bottom > b.top + 1;
+        return (
+          labels.length > 0 &&
+          labels.every((label) => boxes.every((box) => !covers(label.getBoundingClientRect(), box.getBoundingClientRect())))
+        );
+      }),
+    )
+    .toBe(true);
+});
+
 test("a duplicate verdict uses the validation-error style on the box and the offending arrows", async () => {
   const folder = tempFolder();
   writeDiagram(

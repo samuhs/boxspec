@@ -64,15 +64,15 @@ function around(source: Point, target: Point, turn: number): ArrowPath {
 const TEXT_PLACES = [0.5, 0.45, 0.55, 0.4, 0.6, 0.35, 0.65, 0.3, 0.7, 0.25, 0.75, 0.2, 0.8];
 
 /** Where on the arrow its text covers nothing in `taken`, or the middle if there is no such place. */
-export function textPlace(path: ArrowPath, text: string, taken: Box[]): { progress: number; box: Box } {
-  const places = TEXT_PLACES.map((progress) => ({ progress, box: textBox(path.pointAt(progress), text) }));
+export function textPlace(path: ArrowPath, text: string, taken: Box[], scale = 1): { progress: number; box: Box } {
+  const places = TEXT_PLACES.map((progress) => ({ progress, box: textBox(path.pointAt(progress), text, scale) }));
   return places.find(({ box }) => taken.every((other) => !overlaps(box, other))) ?? places[0]!;
 }
 
-/** About the size that the text has on the screen. */
-function textBox({ x, y }: Point, text: string): Box {
-  const width = text.length * 7 + 12;
-  const height = 18;
+/** About the size that the text has in the drawing, larger when the label is kept readable while zoomed out. */
+function textBox({ x, y }: Point, text: string, scale: number): Box {
+  const width = (text.length * 7 + 12) * scale;
+  const height = 18 * scale;
   return { x: x - width / 2, y: y - height / 2, width, height };
 }
 

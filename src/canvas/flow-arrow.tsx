@@ -1,4 +1,5 @@
-import { EdgeLabelRenderer, type Edge, type EdgeProps } from "@xyflow/react";
+import { type Edge, type EdgeProps } from "@xyflow/react";
+import { ArrowLabel } from "./arrow-label.js";
 import { ArrowLine, type ArrowLook } from "./arrow-line.js";
 import type { FlowPath } from "./flow-path.js";
 
@@ -16,19 +17,13 @@ export function FlowArrow({ id, data }: EdgeProps<Edge<FlowData>>) {
   const { path, text, label, textAt, paint, lineWidth, textColor } = data!;
   const { x, y } = path.pointAt(textAt);
   return (
-    <g className="arrow flow" style={paint}>
+    <g className="arrow flow" style={paint} {...(label && { title: label })}>
       <ArrowLine id={id} d={path.d} look={data!} />
       <path className="flow-head" d={path.head(lineWidth === undefined ? 1 : 0.5 + lineWidth / 3)} />
       {text && (
-        <EdgeLabelRenderer>
-          <span
-            className="arrow-text flow-text"
-            title={label}
-            style={{ transform: `translate(-50%, -50%) translate(${x}px, ${y}px)`, color: textColor }}
-          >
-            {text}
-          </span>
-        </EdgeLabelRenderer>
+        <ArrowLabel x={x} y={y} className="arrow-text flow-text" color={textColor} title={label}>
+          {text}
+        </ArrowLabel>
       )}
     </g>
   );

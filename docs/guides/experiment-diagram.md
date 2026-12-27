@@ -21,6 +21,8 @@ On the screen, **Diagram kind** switches between Architecture and Experiment and
 node dist/cli/main.js open examples/smote/smote.boxspec.json
 ```
 
+The status bar counts the boxes of the experiment, the relations and any shapes, flows or projects. It does not call those boxes shared resources.
+
 On an experiment drawing the palette shows **Generic** first, then the **Experiment** group. The nine types, all in the teal experiment color, are:
 
 | Palette | `type` | Role |
@@ -39,7 +41,7 @@ There is one experiment per drawing: at most one box of each type, except `varia
 
 ## Verdict arrows and condition
 
-A branch arrow is a relation with `verdict` (`confirma`, `refuta` or `inconclusivo`) and an optional one-line `condition`. It leaves only the decision criterion or the result. The screen shows the verdict and the condition, for example `confirma: AUC ≥ 0,85`.
+A branch arrow is a relation with `verdict` (`confirma`, `refuta` or `inconclusivo`) and an optional one-line `condition`. It leaves only the decision criterion or the result. The screen shows the verdict and the condition, for example `confirma: AUC ≥ 0,85`. When the drawing is zoomed out, that label stays readable on the screen. If a label would cover a box, it is hidden and the same text is in the tooltip of the arrow.
 
 | Verdict | Line | Glyph |
 |---|---|---|
