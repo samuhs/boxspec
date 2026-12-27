@@ -18,10 +18,9 @@ import {
   type SharedResource,
   type System,
 } from "../core/index.js";
-import { union, type Box, type Size } from "./box.js";
-import { around, FRAME_ROOM, LEAST_FRAME, membersIn, NEW_FRAME } from "./frame-box.js";
+import type { Box, Size } from "./box.js";
+import { FRAME_ROOM, NEW_FRAME, placeFrames, roomFor } from "./frame-box.js";
 import { layoutOf, layoutOfCriterion, placesOfShapes, savedPlacesOf, type ShapeAnchor } from "./generic-shape.js";
-import { Room } from "./room.js";
 
 /** Arrows of a whole system belong to its heading, and not to the items below it. */
 export const HEADING_MIDDLE = 26;
@@ -248,53 +247,6 @@ function placeElements(diagram: Diagram, relations: ResolvedRelation[]): Map<str
     if (isFramed && steps.length > 0) x += Math.max(...steps.map((shape) => layoutOf(shape).width)) + BESIDE;
   }
   return boxes;
-}
-
-/** What is taken by the boxes that have a place, and by the frames that do. */
-export function roomFor(diagram: Diagram, boxes: Map<string, Box>): Room {
-  const members = membersIn(diagram).flatMap(({ id, project }) => {
-    const box = boxes.get(id);
-    return box ? [{ box, project }] : [];
-  });
-  const frames = (diagram.projects ?? []).flatMap(({ id }) => {
-    const own = members.filter(({ project }) => project === id).map(({ box }) => box);
-    const saved = savedFrame(diagram, id);
-    const inside = around(own);
-    const frame = saved && inside ? union(saved, inside) : (saved ?? inside);
-    return frame ? [[id, frame] as const] : [];
-  });
-  const room = new Room(new Map(frames));
-  for (const { box, project } of members) room.add(box, project);
-  return room;
-}
-
-/**
- * The frame of each project. It is where the author left it, and always goes around all that is in it.
- * One that has nothing and no place goes below everything.
- */
-function placeFrames(diagram: Diagram, boxes: Map<string, Box>): Map<string, Box> {
-  const { projects = [] } = diagram;
-  const room = roomFor(diagram, boxes);
-  const known = projects.flatMap(({ id }) => room.frameOf(id) ?? []);
-  const all = [...boxes.values(), ...known];
-  let x = Math.min(...(all.length > 0 ? all.map((box) => box.x) : [0]));
-  const y = below(all);
-  return new Map(
-    projects.map(({ id }) => {
-      const frame = room.frameOf(id);
-      if (frame) return [id, frame];
-      const own = { ...NEW_FRAME, x, y };
-      x += own.width + ROW_GAP;
-      return [id, own];
-    }),
-  );
-}
-
-/** Where the author left a frame, and its size. */
-export function savedFrame(diagram: Diagram, id: string): Box | undefined {
-  const { position, width = NEW_FRAME.width, height = NEW_FRAME.height } = drawnOf(diagram, id);
-  if (!position) return undefined;
-  return { ...position, width: Math.max(width, LEAST_FRAME.width), height: Math.max(height, LEAST_FRAME.height) };
 }
 
 /** Under all the boxes, with some room. */

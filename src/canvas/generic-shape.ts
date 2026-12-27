@@ -6,8 +6,7 @@ import {
   type GenericShape,
 } from "../core/index.js";
 import type { Box, Point } from "./box.js";
-import { membersIn } from "./frame-box.js";
-import type { Room, Way } from "./room.js";
+import { membersIn, type Room, type Way } from "./frame-box.js";
 
 type Form = GenericShape["shape"];
 

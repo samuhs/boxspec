@@ -7,7 +7,8 @@ import {
   portsOf,
   savedPlacesOf,
 } from "../../src/canvas/generic-shape.js";
-import { placeAll, roomFor, shownEnd, touchOf } from "../../src/canvas/placement.js";
+import { roomFor } from "../../src/canvas/frame-box.js";
+import { placeAll, shownEnd, touchOf } from "../../src/canvas/placement.js";
 import { endId, endsIn, type Diagram, type GenericShape } from "../../src/core/index.js";
 
 // The rules of a generic shape, at the interface of their module. How a shape looks and what the mouse does
