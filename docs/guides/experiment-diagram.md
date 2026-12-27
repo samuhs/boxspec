@@ -21,7 +21,7 @@ On the screen, **Diagram kind** switches between Architecture and Experiment and
 node dist/cli/main.js open examples/smote/smote.boxspec.json
 ```
 
-The status bar counts the boxes of the experiment, the relations and any shapes, flows or projects. It does not call those boxes shared resources. With nothing selected, the fields hint says to drag a box, and the quick-text line shows an experiment example such as `baseline: logistic regression`.
+The status bar counts the boxes of the experiment, the relations and any shapes, flows or projects. It does not call those boxes shared resources. With nothing selected, the fields hint says to drag a box, the shapes hint says to drag a shape to the drawing, and the quick-text line shows an experiment example such as `baseline: logistic regression`.
 
 On an experiment drawing the palette shows **Generic** first, then the **Experiment** group. The nine types, all in the teal experiment color, are:
 

@@ -10,7 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Canvas
 
 - On an experiment drawing the status bar counts boxes, relations and the other parts of the drawing. It no longer calls those boxes shared resources.
-- On an experiment drawing the fields hint says to drag a box, and the quick-text placeholder uses an experiment example. Architecture drawings keep the previous wording.
+- On an experiment drawing the fields hint says to drag a box, the shapes hint says to drag a shape to the drawing, and the quick-text placeholder uses an experiment example. Architecture drawings keep the previous wording.
 - Arrow labels keep a readable size on the screen when the drawing is zoomed out, including below 70%. A label that would cover a box is hidden, and the same text stays in the tooltip of the arrow.
 
 ## [0.5.0] - 2026-12-26

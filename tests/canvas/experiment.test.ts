@@ -234,8 +234,11 @@ test("a missing verdict marks the decision criterion and a filled result, and an
   expect(await empty.page.locator('.react-flow__node[data-id="r"] .missing-verdict').count()).toBe(0);
 });
 
-test("an experiment drawing uses experiment wording in the fields hint and the quick-text placeholder", async () => {
+test("an experiment drawing uses experiment wording in the shapes hint, fields hint and quick-text placeholder", async () => {
   const { page } = await openDiagram(experiment());
+  expect(await page.locator("#shapes-hint").innerText()).toBe(
+    "Drag a shape to the drawing. A click adds it to what is selected.",
+  );
   const hint = page.getByRole("complementary").locator(".hint");
   await hint.waitFor();
   expect(await hint.innerText()).toBe(
@@ -250,6 +253,9 @@ test("an experiment drawing uses experiment wording in the fields hint and the q
     name: "Test",
     elements: [{ id: "shop", type: "system", name: "shop" }],
   });
+  expect(await architecture.page.locator("#shapes-hint").innerText()).toBe(
+    "Drag a shape to the drawing or into a system. A click adds it to what is selected.",
+  );
   expect(await architecture.page.getByRole("complementary").locator(".hint").innerText()).toBe(
     "Select a box or an arrow to change it. Drag a system, shared resource or generic shape to move it, or the dot on any box to link it.",
   );
