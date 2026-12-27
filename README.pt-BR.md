@@ -9,10 +9,10 @@ Desenhe seus sistemas em caixas e setas e entregue a cada agente de desenvolvime
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/open-boxspec-dark.png">
-  <img src="docs/images/open-boxspec-light.png" alt="Tela do Open BoxSpec com duas APIs ligadas, a lógica de um endpoint em formas e, à direita, os campos do endpoint POST /orders">
+  <img src="docs/images/open-boxspec-light.png" alt="Tela do Open BoxSpec com Generic no topo da paleta Shapes, duas APIs ligadas, a lógica de um endpoint em formas, uma tabela events com origem warehouse e bigquery: shop.analytics.events e, à direita, os campos do diagram">
 </picture>
 
-![Demo do Open BoxSpec: desenhar, exportar, Markdown para o agente](docs/images/demo.gif)
+![Demo do Open BoxSpec: Generic no topo da paleta, um retângulo arrastado, painéis laterais alargados, uma tabela com colunas PK e FK e origem warehouse no BigQuery, um diagrama de experimento e o desenho de pedidos](docs/images/demo.gif)
 
 Quem projeta um sistema costuma descrever o desenho várias vezes: uma para cada projeto e outra para testar a integração entre eles. No Open BoxSpec, você registra cada decisão uma vez, no desenho, e gera todos esses textos a partir dele.
 
@@ -143,7 +143,8 @@ node dist/cli/main.js open ../meu-projeto/projeto.boxspec.json
 
 ## Desenhar
 
-- **Arraste as formas** da paleta: API, worker, DAG, front, agente, banco, fila, endpoint e outras. Ligue duas caixas arrastando o ponto da borda de uma até a outra.
+- **Arraste as formas** da paleta. Nos desenhos de arquitetura e de experimento, **Generic** é o primeiro grupo: retângulo, círculo, triângulo, losango e projeto. Um desenho de arquitetura segue com systems, dados (banco, fila e tabela), ML / MLOps e os itens que ficam dentro de um system. Um desenho de experimento lista as caixas de experimento depois de Generic. Ligue duas caixas arrastando o ponto da borda de uma até a outra.
+- **Alargue um painel lateral** arrastando a borda interna: a paleta Shapes, à esquerda, ou o painel de propriedades, à direita. A largura padrão é a mínima. Cada painel vai até metade da tela, e o desenho fica com cerca de 360px. A largura fica em `localStorage` e volta na próxima vez que a página abre. Um duplo clique no puxador devolve aquele painel à largura mínima. Com o puxador em foco, as setas mudam a largura em 16px, ou em 64px com Shift.
 - **Ou digite**, no campo embaixo do desenho:
 
   ```text
@@ -155,6 +156,28 @@ node dist/cli/main.js open ../meu-projeto/projeto.boxspec.json
   ```
 
 - **Detalhe a lógica** com retângulos, círculos, triângulos e losangos ligados a um endpoint.
+- **Descreva uma tabela** com um nome e colunas. Cada coluna tem um nome e pode ter um tipo e uma chave (`PK`, `FK` ou `none`). A tabela não precisa pertencer a um banco: `owner` é opcional e, quando existe, é o `id` de uma caixa de dados. `source` é opcional: `{ "kind": "database" | "datalake" | "warehouse" | "other", "location"? }`, por exemplo warehouse e `bigquery: shop.analytics.events`. Um `source` em texto simples é lido como kind `other`. Uma tabela sem `owner` e sem `source` é válida; `validate` lista `owner or source not defined` como open decision. Table é uma caixa de arquitetura.
+
+  ```json
+  {
+    "formatVersion": 1,
+    "name": "Shop tables",
+    "elements": [
+      {
+        "id": "events",
+        "type": "table",
+        "name": "events",
+        "columns": [
+          { "name": "event_id", "type": "string", "key": "PK" },
+          { "name": "order_id", "type": "string", "key": "FK" }
+        ],
+        "source": { "kind": "warehouse", "location": "bigquery: shop.analytics.events" }
+      }
+    ]
+  }
+  ```
+
+  Um desenho mais completo está em [`examples/tables`](examples/tables).
 - **Separe os projetos** com molduras: o que está dentro ganha o nome do projeto no texto.
 - **Escolha cores e linhas**, que ficam só no desenho e não vão para o agente.
 - **Copie** cada texto em `Copy` ou grave todos os arquivos em `Export`.
