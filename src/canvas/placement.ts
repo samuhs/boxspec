@@ -1,5 +1,4 @@
 import {
-  append,
   drawnOf,
   elementStatus,
   endId,
@@ -21,8 +20,8 @@ import {
 } from "../core/index.js";
 import { union, type Box, type Size } from "./box.js";
 import { around, FRAME_ROOM, LEAST_FRAME, membersIn, NEW_FRAME } from "./frame-box.js";
-import { layoutOf, layoutOfCriterion } from "./generic-shape.js";
-import { Room, type Way } from "./room.js";
+import { layoutOf, layoutOfCriterion, placesOfShapes, savedPlacesOf, type ShapeAnchor } from "./generic-shape.js";
+import { Room } from "./room.js";
 
 /** Arrows of a whole system belong to its heading, and not to the items below it. */
 export const HEADING_MIDDLE = 26;
@@ -43,6 +42,8 @@ const COLUMN_GAP = 200;
 const ROW_GAP = 56;
 /** Past this height, a column goes on beside itself. */
 const MAX_COLUMN_HEIGHT = 1100;
+/** From a box to the first shape beside it. */
+const BESIDE = 80;
 /** From a box to the first arrow that turns back beside it, and from that one to the next. */
 const FIRST_LANE = 14;
 const LANE = 9;
@@ -182,7 +183,11 @@ export function placeAll(diagram: Diagram): Places {
   const before = known.get(diagram);
   if (before) return before;
   const elements = placeElements(diagram, shownRelations(diagram));
-  const shapes = placeShapes(diagram, elements);
+  const saved = savedPlacesOf(diagram);
+  const shapes =
+    saved.size === (diagram.shapes ?? []).length
+      ? saved
+      : placesOfShapes(diagram, anchorsOf(diagram, elements), roomFor(diagram, new Map<string, Box>([...elements, ...saved])));
   const places = { elements, shapes, frames: placeFrames(diagram, new Map([...elements, ...shapes])) };
   known.set(diagram, places);
   return places;
@@ -200,7 +205,7 @@ function placeElements(diagram: Diagram, relations: ResolvedRelation[]): Map<str
     if (position) boxes.set(element.id, { ...position, ...sizeOf(diagram, element, relations) });
   }
 
-  const shapes = savedShapes(diagram);
+  const shapes = savedPlacesOf(diagram);
   const room = roomFor(diagram, new Map([...boxes, ...shapes]));
   for (const element of diagram.elements) {
     const { id, project } = element;
@@ -297,144 +302,15 @@ function below(boxes: Box[]): number {
   return boxes.length > 0 ? Math.max(...boxes.map(({ y, height }) => y + height)) + ROW_GAP : 0;
 }
 
-function savedShapes(diagram: Diagram): Map<string, Box> {
+/** Where a flow touches each element and item, from the boxes that already have a place. */
+function anchorsOf(diagram: Diagram, elements: Map<string, ElementBox>): Map<string, ShapeAnchor> {
   return new Map(
-    (diagram.shapes ?? []).flatMap((shape) => {
-      const { position } = drawnOf(diagram, shape.id);
-      const { width, height } = layoutOf(shape);
-      return position ? [[shape.id, { ...position, width, height }] as const] : [];
-    }),
-  );
-}
-
-/** From a box to the first shape beside it, and between two shapes that have an arrow between them. */
-const BESIDE = 80;
-const STEP_GAP = 52;
-
-/**
- * Where each generic shape is. Those that the author did not place follow the arrows: beside the element
- * that they start at, and one below the other. They go around everything that has a place already, so that
- * they never move an element and another one at the end moves none of them.
- */
-function placeShapes(diagram: Diagram, elements: Map<string, ElementBox>): Map<string, Box> {
-  const places = savedShapes(diagram);
-  const { shapes = [], flows = [] } = diagram;
-  if (places.size === shapes.length) return places;
-  const byId = new Map(shapes.map((shape) => [shape.id, shape]));
-  /** The box of each element, also for its items, and how far down in it their arrows are. */
-  const anchors = new Map(
     endsIn(diagram).map((end) => {
       const box = elements.get(end.element.id)!;
       const { y, middle } = touchOf(shownEnd(diagram, end), box);
       return [endId(end), { box, middle: y + middle }];
     }),
   );
-
-  const room = roomFor(diagram, new Map<string, Box>([...elements, ...places]));
-  /** On which side of its element a row of steps is. The branches open to that side. */
-  const sides = new Map<string, "left" | "right">();
-  const put = ({ id, project }: GenericShape, box: Box, side: "left" | "right" = "right") => {
-    places.set(id, box);
-    room.add(box, project);
-    sides.set(id, side);
-  };
-  const projects = new Map(membersIn(diagram).map((member) => [member.id, member.project]));
-  for (const { id, project, items = [] } of diagram.elements.filter(isSystem)) {
-    for (const item of items) projects.set(item.id, project);
-  }
-  /** What follows something of another project goes to its own frame, if that has a place, and not beside it. */
-  const goesToItsFrame = ({ project }: GenericShape, near: string) =>
-    project !== projects.get(near) && room.frameOf(project) !== undefined;
-  const putBeside = (shape: GenericShape, id: string, { box, middle }: { box: Box; middle: number }) => {
-    const { width, height } = layoutOf(shape);
-    const { project } = shape;
-    if (goesToItsFrame(shape, id)) return put(shape, { ...room.inside(project!, { width, height }), width, height });
-    const y = box.y + middle - height / 2;
-    const right = room.clear({ x: box.x + box.width + BESIDE, y, width, height }, "down", project);
-    const left = room.clear({ x: box.x - BESIDE - width, y, width, height }, "down", project);
-    // Inside its frame, if one of them is. If not, where it is closer to the element.
-    const inFrame = project === undefined ? undefined : [right, left].find((place) => room.fits(place, project));
-    const best = inFrame ?? room.best(left.y < right.y ? [left, right] : [right, left], project);
-    put(shape, best, best === left ? "left" : "right");
-  };
-  /** Those with a shape after them already. Another one after them is a branch, and goes beside it. */
-  const followed = new Set<string>();
-  /** After a shape or, for one that comes before it, above. */
-  const putNear = (shape: GenericShape, id: string, isBefore: boolean) => {
-    const near = places.get(id)!;
-    const { width, height } = layoutOf(shape);
-    if (goesToItsFrame(shape, id)) {
-      return put(shape, { ...room.inside(shape.project!, { width, height }), width, height });
-    }
-    const side = sides.get(id) ?? "right";
-    const y = isBefore ? near.y - STEP_GAP - height : near.y + near.height + STEP_GAP;
-    const ways: Way[] = isBefore || followed.has(id) ? [side] : ["down", side];
-    if (!isBefore) followed.add(id);
-    const start = { x: near.x + (near.width - width) / 2, y, width, height };
-    put(shape, room.best(ways.map((way) => room.clear(start, way, shape.project)), shape.project), side);
-  };
-
-  const everything = [...room.boxes, ...(diagram.projects ?? []).flatMap(({ id }) => room.frameOf(id) ?? [])];
-  const row = { x: Math.min(0, ...everything.map(({ x }) => x)), y: below(everything) };
-  const arriving = new Map<string, string[]>();
-  const leaving = new Map<string, string[]>();
-  for (const { from, to } of flows) {
-    if (from === to) continue;
-    if (byId.has(to)) append(arriving, to, from);
-    if (byId.has(from)) append(leaving, from, to);
-  }
-  const isPlaced = (id: string) => anchors.has(id) || places.has(id);
-  const follow = (shape: GenericShape, links: Map<string, string[]>): boolean => {
-    const id = links.get(shape.id)?.find(isPlaced);
-    if (id === undefined) return false;
-    const anchor = anchors.get(id);
-    if (anchor) putBeside(shape, id, anchor);
-    else putNear(shape, id, links === leaving);
-    return true;
-  };
-  /** Places all those that can be reached from what has a place, always in the order of the file. */
-  const placeLinked = (wanted: GenericShape[]) => {
-    let left = wanted;
-    for (;;) {
-      const others = left.filter((shape) => !follow(shape, arriving));
-      if (others.length < left.length) {
-        left = others;
-        continue;
-      }
-      const before = left.findIndex((shape) => follow(shape, leaving));
-      if (before < 0) return left;
-      left = left.toSpliced(before, 1);
-    }
-  };
-
-  // Those that are linked to nothing with a place come first, so that a new step does not move them.
-  const linked = new Set([...anchors.keys(), ...places.keys()]);
-  const waiting = [...linked];
-  const neighbours = new Map<string, string[]>();
-  for (const { from, to } of flows) {
-    append(neighbours, from, to);
-    append(neighbours, to, from);
-  }
-  for (let id = waiting.pop(); id !== undefined; id = waiting.pop()) {
-    for (const other of neighbours.get(id) ?? []) {
-      if (linked.has(other)) continue;
-      linked.add(other);
-      waiting.push(other);
-    }
-  }
-  const unplaced = shapes.filter(({ id }) => !places.has(id));
-  let loose = unplaced.filter(({ id }) => !linked.has(id));
-  while (loose.length > 0) {
-    const start = loose.find(({ id }) => !arriving.has(id)) ?? loose[0]!;
-    const { width, height } = layoutOf(start);
-    const { project } = start;
-    const isInFrame = project !== undefined && room.frameOf(project);
-    const place = isInFrame ? room.inside(project, { width, height }) : room.clear({ ...row, width, height }, "right", project);
-    put(start, { ...place, width, height });
-    loose = placeLinked(loose.filter((shape) => shape !== start));
-  }
-  placeLinked(unplaced.filter(({ id }) => linked.has(id)));
-  return places;
 }
 
 /** Whoever starts a relation comes before whoever it reaches, except where the relations go round in a circle. */
