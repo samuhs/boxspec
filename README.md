@@ -9,10 +9,10 @@ Draw your systems as boxes and arrows and give each development agent a ready te
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/open-boxspec-dark.png">
-  <img src="docs/images/open-boxspec-light.png" alt="Open BoxSpec screen with two linked APIs, the logic of an endpoint in shapes and, on the right, the fields of the POST /orders endpoint">
+  <img src="docs/images/open-boxspec-light.png" alt="Open BoxSpec screen with Generic first in the Shapes palette, two linked APIs, the logic of an endpoint in shapes, a table named events with source warehouse and bigquery: shop.analytics.events, and the diagram fields on the right">
 </picture>
 
-![Open BoxSpec demo: draw, export, Markdown for the agent](docs/images/demo.gif)
+![Open BoxSpec demo: Generic first in the palette, a dragged rectangle, widened side panels, a table with PK and FK columns and a BigQuery warehouse source, an experiment diagram, then the orders drawing](docs/images/demo.gif)
 
 People who design a system often describe the drawing several times: once for each project, and again to test the integration between them. In Open BoxSpec you record each decision once, in the drawing, and generate those texts from it.
 
@@ -143,7 +143,8 @@ node dist/cli/main.js open ../my-project/project.boxspec.json
 
 ## Draw
 
-- **Drag shapes** from the palette: API, worker, DAG, front, agent, database, queue, endpoint and others. Link two boxes by dragging from a point on the edge of one to the other.
+- **Drag shapes** from the palette. In both architecture and experiment drawings, **Generic** is the first group: rectangle, circle, triangle, diamond and project. An architecture drawing then lists systems, data (database, queue and table), ML / MLOps, and the items that go inside a system. An experiment drawing lists the experiment boxes after Generic. Link two boxes by dragging from a point on the edge of one to the other.
+- **Widen a side panel** by dragging its inner edge: the Shapes palette on the left, or the properties panel on the right. The default width is the minimum. A panel can grow to half the screen, and the drawing keeps about 360px. The width is saved in `localStorage` and restored the next time the page opens. A double-click on the handle returns that panel to the minimum. When the handle is focused, the arrow keys change the width by 16px, or by 64px with Shift.
 - **Or type**, in the field below the drawing:
 
   ```text
@@ -155,6 +156,28 @@ node dist/cli/main.js open ../my-project/project.boxspec.json
   ```
 
 - **Detail the logic** with rectangles, circles, triangles and diamonds linked to an endpoint.
+- **Describe a table** with a name and columns. Each column has a name, and may have a type and a key (`PK`, `FK` or `none`). A table does not have to belong to a database: `owner` is optional and, when set, is the id of a data box. Optional `source` is `{ "kind": "database" | "datalake" | "warehouse" | "other", "location"? }`, for example warehouse and `bigquery: shop.analytics.events`. A plain string `source` is read as kind `other`. A table with neither `owner` nor `source` is valid; `validate` lists `owner or source not defined` as an open decision. Table is an architecture box.
+
+  ```json
+  {
+    "formatVersion": 1,
+    "name": "Shop tables",
+    "elements": [
+      {
+        "id": "events",
+        "type": "table",
+        "name": "events",
+        "columns": [
+          { "name": "event_id", "type": "string", "key": "PK" },
+          { "name": "order_id", "type": "string", "key": "FK" }
+        ],
+        "source": { "kind": "warehouse", "location": "bigquery: shop.analytics.events" }
+      }
+    ]
+  }
+  ```
+
+  A fuller drawing is in [`examples/tables`](examples/tables).
 - **Separate projects** with frames: what is inside gets the project name in the text.
 - **Choose colors and lines**. They stay on the drawing and are not sent to the agent.
 - **Copy** each text with `Copy`, or write every file with `Export`.
