@@ -260,6 +260,7 @@ const prompt = object({
   ...elementBase,
   type: z.literal("prompt"),
   version: line.optional().describe("The version of the prompt."),
+  text: text.optional().describe("What the prompt says, exported as written. It can be left out."),
 }).meta({
   id: "prompt",
   description: "A versioned prompt inside a system.",

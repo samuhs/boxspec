@@ -385,7 +385,7 @@ test("what is being typed survives a reload after an outside change", async () =
   expect(textIn(folder)).toBe(JSON.stringify(outside, null, 2));
 
   await conflict.getByRole("button", { name: "Reload" }).click();
-  await page.getByText("Vender").waitFor();
+  await page.getByRole("banner").getByTitle("Vender").waitFor();
   await page.getByRole("alert", { name: "This change is not in the file." }).getByText("Set errors of endpoint POST /buy").waitFor();
   expect(await typed(page)).toBe("auth: Bearer JWT");
   await startLine(page);
@@ -650,7 +650,7 @@ test("the quick text and the panel work on the same box, and an outside change l
   writeDiagram(folder, outside);
   await page.evaluate("dispatchEvent(new Event('focus'))");
   await page.getByRole("button", { name: "Reload" }).click();
-  await page.getByRole("banner").getByText("Vender").waitFor();
+  await page.getByRole("banner").getByTitle("Vender").waitFor();
   await page.getByRole("alert", { name: "This change is not in the file." }).getByText("Set stack of system api to Go, Chi.").waitFor();
   expect(await typed(page)).toBe("repo: api-go");
   expect(textIn(folder)).toBe(JSON.stringify(outside, null, 2));

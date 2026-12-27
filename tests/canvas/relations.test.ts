@@ -496,7 +496,7 @@ test("a line typed for a relation survives a refused save, a conflict and a stop
   await page.keyboard.press("Enter");
   expect(await typed(page)).toBe("case: sku sem estoque: pedido recusado");
   await conflict.getByRole("button", { name: "Reload" }).click();
-  await page.getByRole("banner").getByText("Vender").waitFor();
+  await page.getByRole("banner").getByTitle("Vender").waitFor();
   await line(page, /^Quick text for relation orders-api OrderService/).focus();
   await page.keyboard.press("Enter");
   await expect.poll(() => relationsIn(folder)[0].scenarios).toHaveLength(2);
@@ -519,7 +519,7 @@ test("a line typed for a relation that did not reach the file is not applied to 
   await conflict.getByText("Added relation orders-api OrderService -> events.").waitFor();
   await page.keyboard.type("note: um");
   await conflict.getByRole("button", { name: "Reload" }).click();
-  await page.getByRole("banner").getByText("Vender").waitFor();
+  await page.getByRole("banner").getByTitle("Vender").waitFor();
   await line(page).focus();
   await page.keyboard.press("Enter");
   await page.getByRole("alert").getByText("What this line was about is not in the drawing now.").waitFor();

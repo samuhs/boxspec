@@ -300,3 +300,37 @@ test("Escape closes the result of an export that a menu started", async () => {
   await press(page, "Escape");
   await result.waitFor({ state: "detached" });
 });
+
+test("the diagram is in the middle of the header, in the line of the menus, with the name of its file", async () => {
+  const { url } = await serveCanvas(ordersFolder());
+  const page = await newPage({ viewport: { width: 1440, height: 800 } });
+  await page.goto(url);
+  await drawingFitted(page);
+  const bar = page.getByRole("banner");
+  const diagram = bar.getByRole("group", { name: "Diagram", exact: true });
+  await diagram.getByRole("button", { name: "Orders and stock" }).waitFor();
+  await diagram.getByText("orders.boxspec.json", { exact: true }).waitFor();
+  await diagram.getByRole("combobox", { name: "Diagram kind" }).waitFor();
+  const middleOf = async (one: ReturnType<Page["locator"]>) => {
+    const { x, y, width, height } = (await one.boundingBox())!;
+    return { x: x + width / 2, y: y + height / 2 };
+  };
+  const [middle, menus] = [await middleOf(diagram), await middleOf(bar.getByRole("menubar"))];
+  expect(Math.abs(middle.x - 720)).toBeLessThan(2);
+  expect(Math.abs(middle.y - menus.y)).toBeLessThan(3);
+
+  // Nothing of the header is over another part, however wide the window is.
+  for (const width of [1440, 1240, 1140, 1139, 1000, 820, 640, 420]) {
+    await page.setViewportSize({ width, height: 800 });
+    const boxes = await Promise.all(
+      [bar.getByRole("menubar"), diagram, page.locator(".brand-actions")].map(async (one) => (await one.boundingBox())!),
+    );
+    for (const [index, a] of boxes.entries()) {
+      expect(a.x + a.width, `${width}`).toBeLessThanOrEqual(width);
+      for (const b of boxes.slice(index + 1)) {
+        const isApart = a.x + a.width <= b.x || b.x + b.width <= a.x || a.y + a.height <= b.y + 1 || b.y + b.height <= a.y + 1;
+        expect(isApart, `${width}: ${JSON.stringify([a, b])}`).toBe(true);
+      }
+    }
+  }
+});

@@ -61,7 +61,7 @@ Exemplo: `{ "type": "llm", "name": "writer", "model": "gpt-4.1", "parameters": "
 _Avoid_: kind de system, agent
 
 **Prompt**:
-Um prompt versionado dentro de um system. Diz a versão. No arquivo, o `type` é `prompt`.
+Um prompt versionado dentro de um system. Diz a versão e, se o autor quiser, o texto. No arquivo, o `type` é `prompt`.
 Exemplo: `{ "type": "prompt", "name": "rank-explain", "version": "3" }`.
 _Avoid_: kind de system, component genérico
 

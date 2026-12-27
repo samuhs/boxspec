@@ -35,7 +35,7 @@ import {
   type Item,
   type ResolvedRelation,
 } from "./resolved-diagram.js";
-import { joinLines, renderText } from "./text.js";
+import { fenced, joinLines, renderText } from "./text.js";
 
 /** Single-file compact export for agents. */
 export const AGENT_COMPACT_FILE = "agent-compact.md";
@@ -290,8 +290,11 @@ function itemBody(item: Item | SharedResource, _system?: System): string[] {
     case "training":
     case "evaluation":
     case "monitoring":
-    case "prompt":
       return [];
+    case "prompt":
+      if (!item.text) return [];
+      if (!/[\r\n]/.test(item.text)) return [`  - Prompt: ${item.text}`];
+      return ["  - Prompt:", ...fenced(item.text).map((line) => `    ${line}`)];
     case "database":
       return notApplicableFields({ technology: item.technology }).map(asBullet);
     case "queue":
