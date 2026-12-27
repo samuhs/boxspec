@@ -18,11 +18,20 @@ Registre cada decisão uma vez, no desenho. O Open BoxSpec grava o Markdown de q
 
 ## Por que Open BoxSpec
 
-- **Decida uma vez.** O mesmo desenho gera a visão geral, uma especificação por system e o texto da integração.
-- **Entregue ao agente uma especificação completa do sistema.** Nos nossos experimentos, os agentes que receberam o export passaram em **135/135** testes de aceite HTTP na primeira tentativa, com **0** perguntas de clarificação e **0** rodadas de correção ([C3](experiments/export-vs-prose/exp5_c3_real_exporter/RESULTS.md), [C2](experiments/export-vs-prose/README.md#experiment-2-revised-export-prototype-c2)). O C3 usou a saída publicada de `--format agent-compact`. O C2 usou um protótipo escrito à mão desse formato.
-- **Obtenha uma primeira entrega mais fiel nos docs de experimento.** Nos nossos experimentos ([#87](experiments/experiment-diagram-vs-prose/results.md)), com o export a primeira entrega do agente teve fidelidade **0,971**, contra **0,690** com prosa. Correções necessárias **12,89 → 1,22** (cerca de 12 a menos). Tokens excluindo leituras de cache **21.931 → 15.525** (~29% a menos). Tempo de parede **44,7 s → 27,9 s** (~38% mais rápido). O export ficou acima nos 9 pares. Os quatro intervalos de confiança de 95% excluem zero.
+- **Decida uma vez.** Um desenho gera todas as especificações.
+- **Os agentes acertam na primeira vez:** 135/135 testes de aceite, 0 perguntas, 0 rodadas de correção.
+- **Primeira entrega mais fiel nos docs de experimento,** com menos idas e vindas.
 
-Essas rodadas usaram cenários sintéticos ou um diagrama de exemplo, e as amostras são pequenas. Não se afirma economia de tokens para diagramas de sistema: com cache quente, o intervalo cruza zero. Estudos completos e limitações: [diagrama de experimento versus prosa](experiments/experiment-diagram-vs-prose/), [piloto de diagrama de sistema, C2 e C3](experiments/export-vs-prose/README.md), [custo com cache quente](experiments/export-vs-prose/exp4_warm_cache/RESULTS.md).
+Nos nossos experimentos ([#87](experiments/experiment-diagram-vs-prose/results.md)):
+
+| Métrica | Prosa | Export do BoxSpec |
+|---|---|---|
+| Fidelidade da primeira entrega | 0,690 | 0,971 |
+| Correções necessárias | 12,89 | 1,22 |
+| Tokens (excl. leituras de cache) | 21.931 | 15.525 (-29%) |
+| Tempo de parede | 44,7 s | 27,9 s (-38%) |
+
+Essas rodadas usaram cenários sintéticos ou um diagrama de exemplo, e as amostras são pequenas. O resultado 135/135 vem do C3, o export publicado de `--format agent-compact`, e do C2, um protótipo escrito à mão desse formato. No #87 o export ficou acima nos 9 pares, e os quatro intervalos de confiança de 95% excluem zero. Não se afirma economia de tokens para diagramas de sistema: com cache quente, o intervalo cruza zero. Estudos completos e limitações: [diagrama de experimento versus prosa](experiments/experiment-diagram-vs-prose/), [C3](experiments/export-vs-prose/exp5_c3_real_exporter/RESULTS.md), [C2](experiments/export-vs-prose/README.md#experiment-2-revised-export-prototype-c2), [piloto de diagrama de sistema](experiments/export-vs-prose/README.md), [custo com cache quente](experiments/export-vs-prose/exp4_warm_cache/RESULTS.md).
 
 ## Começar
 

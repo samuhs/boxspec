@@ -18,11 +18,20 @@ Record each decision once, in the drawing. Open BoxSpec writes the Markdown the 
 
 ## Why Open BoxSpec
 
-- **Decide once.** The same drawing produces the overview, one spec per system, and the integration text.
-- **Give the agent a complete system spec.** In our experiments, agents given the export passed **135/135** HTTP acceptance tests on the first try, with **0** clarifying questions and **0** correction rounds ([C3](experiments/export-vs-prose/exp5_c3_real_exporter/RESULTS.md), [C2](experiments/export-vs-prose/README.md#experiment-2-revised-export-prototype-c2)). C3 used the shipped `--format agent-compact` output. C2 used a hand-crafted prototype of that format.
-- **Get a closer first delivery on experiment docs.** In our experiments ([#87](experiments/experiment-diagram-vs-prose/results.md)), with the export the agent's first delivery was **0.971** faithful vs **0.690** with prose. Corrections needed **12.89 → 1.22** (about 12 fewer). Tokens excluding cache reads **21,931 → 15,525** (~29% fewer). Wall time **44.7 s → 27.9 s** (~38% faster). The export scored higher in all 9 pairs. All four 95% confidence intervals exclude zero.
+- **Decide once.** One drawing writes every spec.
+- **Agents get it right the first time:** 135/135 acceptance tests, 0 questions, 0 correction rounds.
+- **More faithful first delivery on experiment docs,** with less back-and-forth.
 
-These runs used synthetic scenarios or one example diagram, and the samples are small. Token savings for system diagrams are not claimed: a warm-cache interval crosses zero. Full studies and limitations: [experiment diagram vs prose](experiments/experiment-diagram-vs-prose/), [system diagram pilot, C2 and C3](experiments/export-vs-prose/README.md), [warm-cache cost](experiments/export-vs-prose/exp4_warm_cache/RESULTS.md).
+In our experiments ([#87](experiments/experiment-diagram-vs-prose/results.md)):
+
+| Metric | Prose | BoxSpec export |
+|---|---|---|
+| First-delivery fidelity | 0.690 | 0.971 |
+| Corrections needed | 12.89 | 1.22 |
+| Tokens (excl. cache reads) | 21,931 | 15,525 (-29%) |
+| Wall time | 44.7 s | 27.9 s (-38%) |
+
+These runs used synthetic scenarios or one example diagram, and the samples are small. The 135/135 result is from C3, the published `--format agent-compact` export, and from C2, a hand-written prototype of that format. In #87 the export scored higher in all 9 pairs, and all four 95% confidence intervals exclude zero. Token savings for system diagrams are not claimed: a warm-cache interval crosses zero. Full studies and limitations: [experiment diagram vs prose](experiments/experiment-diagram-vs-prose/), [C3](experiments/export-vs-prose/exp5_c3_real_exporter/RESULTS.md), [C2](experiments/export-vs-prose/README.md#experiment-2-revised-export-prototype-c2), [system diagram pilot](experiments/export-vs-prose/README.md), [warm-cache cost](experiments/export-vs-prose/exp4_warm_cache/RESULTS.md).
 
 ## Quick start
 
