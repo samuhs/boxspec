@@ -1,4 +1,5 @@
 export { append } from "./append.js";
+export { shownSet } from "./edit.js";
 export {
   BOX_KINDS,
   COLUMN_KEYS,

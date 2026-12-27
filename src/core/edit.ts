@@ -250,6 +250,15 @@ function newId(diagram: Diagram, name: string, type: string): string {
 /** They hold the diagram together, so they only change through an operation of their own, or never. */
 const STRUCTURE = ["formatVersion", "id", "type", ...Object.keys(KIND_OF), "items", "layout", "__proto__"];
 
+/** A table source is said as its kind, and its location after a middle dot. Other values stay as they are written. */
+export function shownSet(field: string, value: unknown): string {
+  if (field === "source" && typeof value === "object" && value !== null && "kind" in value) {
+    const { kind, location } = value as { kind: string; location?: string };
+    return location ? `${kind} · ${location}` : kind;
+  }
+  return typeof value === "string" ? value : JSON.stringify(value);
+}
+
 function set(diagram: Diagram, target: Target, field: string, value: unknown): Done {
   const { details, label, system } = findToChange(diagram, target, field);
   if (field === "project" && typeof value === "string") {
@@ -259,7 +268,7 @@ function set(diagram: Diagram, target: Target, field: string, value: unknown): D
     return { selected: target, summary: `Put ${label} in project ${project.name}.` };
   }
   details[field] = value;
-  const shown = typeof value === "string" ? value : JSON.stringify(value);
+  const shown = shownSet(field, value);
   const summary = field === "name" ? `Renamed ${label} to ${shown}.` : `Set ${field} of ${label} to ${shown}.`;
   return { selected: target, summary };
 }

@@ -765,9 +765,15 @@ test("a table source is a kind and a location, saved as one object", async () =>
   await fields.getByLabel("Source kind", { exact: true }).selectOption("warehouse");
   await fields.getByLabel("Source location", { exact: true }).fill("bigquery: shop.analytics.events");
   await page.keyboard.press("Enter");
+  await status(page, "Set source of table events to warehouse · bigquery: shop.analytics.events.");
   await expect
     .poll(() => JSON.parse(readFileSync(join(folder, "test.boxspec.json"), "utf8")).elements[0].source)
     .toEqual({ kind: "warehouse", location: "bigquery: shop.analytics.events" });
+  await fields.getByLabel("Source location", { exact: true }).fill("");
+  await page.keyboard.press("Enter");
+  await fields.getByLabel("Source kind", { exact: true }).selectOption("");
+  await status(page, "Cleared source of table events.");
+  await expect.poll(() => JSON.parse(readFileSync(join(folder, "test.boxspec.json"), "utf8")).elements[0].source).toBeUndefined();
 });
 
 test("going back to a list lands on its first entry, not on what deletes it", async () => {

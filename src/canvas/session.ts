@@ -1,4 +1,4 @@
-import { applyOperations, entryOf, isStyleField, parseDiagram, type Diagram, type EditResult, type Operation, type Target } from "../core/index.js";
+import { applyOperations, entryOf, isStyleField, parseDiagram, shownSet, type Diagram, type EditResult, type Operation, type Target } from "../core/index.js";
 import { isSameTarget, partOf, wordsOf } from "./fields.js";
 import type { Snapshot } from "../server/diagram-file.js";
 import { stepOf, type Intent } from "./intent.js";
@@ -491,7 +491,7 @@ function leftField({ operation, title, field, shown, messages }: FieldDraft): Un
   }
   if (operation.op !== "set") return { summary: `Cleared ${field} of ${title}.`, messages };
   const { value } = operation;
-  return { summary: `Set ${field} of ${title} to ${typeof value === "string" ? value : JSON.stringify(value)}.`, messages };
+  return { summary: `Set ${field} of ${title} to ${shownSet(field, value)}.`, messages };
 }
 
 function isDoneIn({ source }: Snapshot, before: Snapshot, { request }: Change): boolean {
