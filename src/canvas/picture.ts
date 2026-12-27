@@ -33,7 +33,7 @@ import {
 import { arrowPath, clearBow, textPlace, type ArrowPath, type Route } from "./arrow-path.js";
 import { middleOf, overlaps, type Box } from "./box.js";
 import { flowPath, type FlowEndPlace, type FlowPath } from "./flow-path.js";
-import { portsOf, type Port } from "./generic-shape.js";
+import { layoutOf, layoutOfCriterion, linkPortOf, portsOf, type Port, type ShapeLayout } from "./generic-shape.js";
 import { outcomeOf, type Move } from "./intent.js";
 import {
   HEADING_MIDDLE,
@@ -87,8 +87,16 @@ export type ResourceData = {
   missing?: string | undefined;
   /** Whether this box has two arrows with the same verdict. */
   duplicate?: boolean | undefined;
+  /** Of a decision criterion: the lines that fit in the diamond. */
+  layout?: Pick<ShapeLayout, "lines" | "textTop">;
 };
-export type ShapeData = { shape: GenericShape; tag: Tag | undefined };
+export type ShapeData = {
+  shape: GenericShape;
+  tag: Tag | undefined;
+  layout: ShapeLayout;
+  /** Where the author drags a new flow from. */
+  link: Port;
+};
 
 type PictureBox = SpokenBox &
   (
@@ -198,7 +206,15 @@ function boxesOf(diagram: Diagram, { elements, shapes }: Places, tags: Map<strin
           : `${capitalize(role)} ${name}, ${status}${inProject(tag)}`;
         const missing = missingOf(diagram, element);
         const duplicate = duplicatesOf(diagram).boxes.has(id);
-        return [{ id, type: "resource", data: { resource: element, owner, tag, missing, duplicate }, spokenName, role, box }];
+        const layout = element.type === "decisionCriterion" ? layoutOfCriterion(element.rule) : undefined;
+        return [{
+          id,
+          type: "resource",
+          data: { resource: element, owner, tag, missing, duplicate, ...(layout && { layout: { lines: layout.lines, textTop: layout.textTop } }) },
+          spokenName,
+          role,
+          box,
+        }];
       }
       const isClosed = isCollapsed(diagram, element);
       return [
@@ -223,13 +239,15 @@ function boxesOf(diagram: Diagram, { elements, shapes }: Places, tags: Map<strin
     }),
     ...(diagram.shapes ?? []).map((shape): PictureBox => {
       const tag = tags.get(shape.id);
+      const box = shapes.get(shape.id)!;
+      const layout = layoutOf(shape);
       return {
         id: shape.id,
         type: "shape",
-        data: { shape, tag },
+        data: { shape, tag, layout, link: linkPortOf(shape.shape, box) },
         spokenName: `${capitalize(shape.shape)} ${shape.text.trim().replace(/\s+/g, " ")}${inProject(tag)}`,
         role: shape.shape,
-        box: shapes.get(shape.id)!,
+        box,
       };
     }),
   ];

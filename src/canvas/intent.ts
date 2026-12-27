@@ -14,8 +14,8 @@ import {
   type System,
 } from "../core/index.js";
 import { middleOf, overlaps, type Box, type Point, type Size } from "./box.js";
-import { around, frameAt, heldBy, holds, membersIn } from "./frame-box.js";
-import { isCollapsed, placeAll, roomFor, savedFrame, sizeOfNew, type Places } from "./placement.js";
+import { around, frameAt, heldBy, holds, membersIn, roomFor, savedFrame } from "./frame-box.js";
+import { isCollapsed, placeAll, sizeOfNew, type Places } from "./placement.js";
 
 /** A box, a shape or a frame that the author has in the hand, and where it is. A size is only for a frame. */
 export interface Move {
