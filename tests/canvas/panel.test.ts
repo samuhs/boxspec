@@ -109,6 +109,12 @@ test("the panel can edit every field of the format", async () => {
       // A note of an entry only takes room when the author asks for it.
       const [, list, inner] = /^(.+) (note)$/.exec(name) ?? [];
       if (inner) await fields.getByRole("button", { name: `Add note to ${list}`, exact: true }).click();
+      const object = value.$ref?.endsWith("/tableSource") || value.anyOf ? resolve(value.anyOf?.find((option: any) => option.$ref?.endsWith("/tableSource")) ?? value) : undefined;
+      if (object?.properties) {
+        await fields.getByLabel(`${name} kind`, { exact: true }).waitFor();
+        await fields.getByLabel(`${name} location`, { exact: true }).waitFor();
+        continue;
+      }
       const entry = value.type === "array" ? resolve(value.items) : undefined;
       if (!entry || value.items.$ref?.endsWith("/line")) {
         // One control, such as one line of text for each entity.
@@ -744,6 +750,30 @@ test("what the author did not touch in a field stays as it was in the file", asy
   await expect
     .poll(() => JSON.parse(readFileSync(join(folder, "test.boxspec.json"), "utf8")).elements[0])
     .toEqual({ ...queue, topics: [topics[0], { name: "three" }], notes: ["a\r\nbb\nc"] });
+});
+
+test("a table source is a kind and a location, saved as one object", async () => {
+  const folder = tempFolder();
+  writeDiagram(folder, {
+    formatVersion: 1,
+    name: "Test",
+    elements: [{ id: "tb", type: "table", name: "events" }],
+  });
+  const { page } = await openCanvas(folder, "test.boxspec.json");
+  await box(page, "Shared table events, build").click({ position: { x: 20, y: 12 } });
+  const fields = panel(page, "table events");
+  await fields.getByLabel("Source kind", { exact: true }).selectOption("warehouse");
+  await fields.getByLabel("Source location", { exact: true }).fill("bigquery: shop.analytics.events");
+  await page.keyboard.press("Enter");
+  await status(page, "Set source of table events to warehouse · bigquery: shop.analytics.events.");
+  await expect
+    .poll(() => JSON.parse(readFileSync(join(folder, "test.boxspec.json"), "utf8")).elements[0].source)
+    .toEqual({ kind: "warehouse", location: "bigquery: shop.analytics.events" });
+  await fields.getByLabel("Source location", { exact: true }).fill("");
+  await page.keyboard.press("Enter");
+  await fields.getByLabel("Source kind", { exact: true }).selectOption("");
+  await status(page, "Cleared source of table events.");
+  await expect.poll(() => JSON.parse(readFileSync(join(folder, "test.boxspec.json"), "utf8")).elements[0].source).toBeUndefined();
 });
 
 test("going back to a list lands on its first entry, not on what deletes it", async () => {

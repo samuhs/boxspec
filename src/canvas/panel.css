@@ -201,6 +201,11 @@
   min-width: 0;
 }
 
+.source-fields {
+  display: grid;
+  gap: var(--s2);
+}
+
 /* What was written can go up to the side. When n/a comes, it gives it the room. */
 .field.beside:not(.empty, .undecided) > .field-value {
   grid-column: 2 / -1;

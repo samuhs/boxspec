@@ -103,6 +103,8 @@ export type Control =
   | { kind: "texts" }
   | { kind: "rows"; columns: FieldSpec[] }
   | { kind: "choice"; options: Option[] }
+  /** A table source: a kind, and an optional location. */
+  | { kind: "source" }
   /** Yes, no or not said, in one word that a click changes. */
   | { kind: "flag"; words: { yes: string; no: string; unknown: string } }
   /** Nothing to type: it only applies or not. */
@@ -384,11 +386,7 @@ export function sectionsOf(diagram: Diagram, part: Part): Section[] {
           "Data",
           "technology",
           COLUMNS,
-          {
-            field: "source",
-            kind: "line",
-            hint: "such as warehouse: bigquery: proj.dataset.table",
-          },
+          { field: "source", kind: "source" },
           tableOwnerIn(diagram),
         ),
         ...rest,
@@ -676,14 +674,15 @@ function endsIn(diagram: Diagram): Option[] {
 /** What a control shows for the value of a field. */
 export function shownValue({ kind }: Control, saved: unknown): unknown {
   if (kind === "choice" || kind === "flag" || kind === "mark") return saved;
-  if (kind === "line" || kind === "text") return typeof saved === "string" ? saved : shownTableSource(saved);
+  if (kind === "source") return shownSource(saved);
+  if (kind === "line" || kind === "text") return typeof saved === "string" ? saved : "";
   const list = Array.isArray(saved) ? saved : [];
   return kind === "lines" ? list.join("\n") : list;
 }
 
 /** The value of a field for what its control shows, or undefined if nothing was filled in. */
 export function typedValue(spec: FieldSpec, shown: unknown, saved: unknown): unknown {
-  if (spec.field === "source" && isTableSource(saved)) return tableSourceFromLine(typeof shown === "string" ? shown : "");
+  if (spec.kind === "source") return typedSource(shown);
   return tidy(spec, shown, new Set(textsIn(saved)), Array.isArray(saved) && saved.length === 0);
 }
 
@@ -691,18 +690,17 @@ function isTableSource(value: unknown): value is { kind: string; location?: stri
   return typeof value === "object" && value !== null && "kind" in value;
 }
 
-function shownTableSource(saved: unknown): string {
-  if (!isTableSource(saved)) return "";
-  return saved.location ? `${saved.kind}: ${saved.location}` : saved.kind;
+function shownSource(saved: unknown): { kind: string; location: string } {
+  if (!isTableSource(saved)) return { kind: "", location: "" };
+  return { kind: saved.kind, location: saved.location ?? "" };
 }
 
-function tableSourceFromLine(text: string): { kind: (typeof TABLE_SOURCE_KINDS)[number]; location?: string } | undefined {
-  const trimmed = text.trim();
-  if (!trimmed) return undefined;
-  const match = /^(database|datalake|warehouse|other)(?::\s*(.*))?$/.exec(trimmed);
-  if (!match) return { kind: "other", location: trimmed };
-  const location = match[2]?.trim();
-  return location ? { kind: match[1] as (typeof TABLE_SOURCE_KINDS)[number], location } : { kind: match[1] as (typeof TABLE_SOURCE_KINDS)[number] };
+function typedSource(shown: unknown): { kind: (typeof TABLE_SOURCE_KINDS)[number]; location?: string } | undefined {
+  const { kind, location } = shownSource(shown);
+  const place = location.trim();
+  if (!kind && !place) return undefined;
+  const known = TABLE_SOURCE_KINDS.find((one) => one === kind) ?? "other";
+  return place ? { kind: known, location: place } : { kind: known };
 }
 
 /** What the file already has, in `known`, stays as it is. Spaces around what was typed now are dropped. */
@@ -778,6 +776,7 @@ export function problemsAt(part: Part, spec: FieldSpec, shown: unknown, messages
 
 /** The controls of a field: itself, or those of each entry of its list. */
 function pathsOf(spec: FieldSpec, path: string, shown: unknown): string[] {
+  if (spec.kind === "source") return [path, `${path}.kind`, `${path}.location`];
   if (spec.kind !== "rows") return [path];
   return ((shown ?? []) as Row[]).flatMap((row, index) =>
     spec.columns.flatMap((column) => pathsOf(column, `${path}[${index}].${column.field}`, row[column.field])),
