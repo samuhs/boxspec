@@ -5,7 +5,7 @@
  *   node docs/images/src/generate.mjs
  */
 import { spawn } from "node:child_process";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -126,7 +126,10 @@ async function runFlow(page, url, { record }) {
   await page.getByText("This diagram is empty.").waitFor();
   await page.getByRole("banner").getByLabel("Diagram kind", { exact: true }).selectOption("experiment");
   await page.getByRole("region", { name: "Experiment" }).waitFor();
-  await sleep(record ? 2200 : 250);
+  await sleep(record ? 1600 : 250);
+
+  await showHero(page, url);
+  await sleep(record ? 1800 : 250);
 }
 
 async function recordDemo(url) {
@@ -159,7 +162,7 @@ function encodeDemo(webm) {
       "-i",
       mp4,
       "-vf",
-      "fps=8,scale=960:-1:flags=lanczos,palettegen=max_colors=96:stats_mode=diff",
+      "fps=6,scale=900:-1:flags=lanczos,palettegen=max_colors=64:stats_mode=diff",
       "-update",
       "1",
       palette,
@@ -175,7 +178,7 @@ function encodeDemo(webm) {
       "-i",
       palette,
       "-lavfi",
-      "fps=8,scale=960:-1:flags=lanczos[x];[x][1:v]paletteuse=dither=bayer:bayer_scale=5:diff_mode=rectangle",
+      "fps=6,scale=900:-1:flags=lanczos[x];[x][1:v]paletteuse=dither=bayer:bayer_scale=5:diff_mode=rectangle",
       gif,
     ],
     { stdio: "inherit" },
@@ -186,33 +189,44 @@ function resetDiagram() {
   writeFileSync(join(diagramFolder, "shop.boxspec.json"), `${JSON.stringify({ formatVersion: 1, name: "shop", elements: [] }, null, 2)}\n`);
 }
 
-async function showTable(page, url) {
-  resetDiagram();
+function heroDiagram() {
+  const diagram = JSON.parse(readFileSync(join(repo, "examples/orders/orders.boxspec.json"), "utf8"));
+  diagram.elements.push({
+    id: "events",
+    type: "table",
+    name: "events",
+    columns: [
+      { name: "event_id", type: "string", key: "PK" },
+      { name: "order_id", type: "string", key: "FK" },
+    ],
+    source: { kind: "warehouse", location: "bigquery: shop.analytics.events" },
+  });
+  diagram.layout.events = { x: 860, y: 180 };
+  return `${JSON.stringify(diagram, null, 2)}\n`;
+}
+
+async function showHero(page, url) {
+  writeFileSync(join(diagramFolder, "shop.boxspec.json"), heroDiagram());
   await page.goto(url, { waitUntil: "networkidle" });
-  await page.getByText("This diagram is empty.").waitFor();
-  await dragShape(page, "Rectangle", 620, 280);
-  await widen(page, "Resize shapes", "ArrowRight");
-  await widen(page, "Resize fields", "ArrowLeft");
-  await dragShape(page, "Table", 640, 470);
-  await page.locator("#new-name").waitFor();
-  await page.locator("#new-name").fill("events");
-  await page.keyboard.press("Enter");
-  await page.getByRole("group", { name: /Shared table events/ }).click({ position: { x: 24, y: 16 } });
-  await fillColumn(page, 1, "event_id", "string", "PK");
-  await fillColumn(page, 2, "order_id", "string", "FK");
-  await page.getByLabel("Source kind", { exact: true }).selectOption("warehouse");
-  await page.getByLabel("Source location", { exact: true }).fill("bigquery: shop.analytics.events");
-  await page.keyboard.press("Enter");
-  await page.getByText("warehouse: bigquery: shop.analytics.events").waitFor();
+  await page.evaluate(() => {
+    localStorage.removeItem("boxspec-palette-width");
+    localStorage.removeItem("boxspec-panel-width");
+  });
+  await page.reload({ waitUntil: "networkidle" });
+  await page.getByRole("group", { name: /System orders-api/ }).waitFor();
+  await page.getByRole("group", { name: /Shared table events/ }).waitFor();
+  await page.keyboard.press("Escape");
   await page.getByRole("button", { name: "Fit View" }).click();
-  await page.mouse.move(20, 20);
   await sleep(300);
+  await page.getByRole("button", { name: "Fit View" }).click();
+  await page.mouse.move(8, 8);
+  await sleep(400);
 }
 
 async function captureHeroes(url) {
   for (const theme of ["light", "dark"]) {
     await withPage(url, { colorScheme: theme }, async (page) => {
-      await showTable(page, url);
+      await showHero(page, url);
       await page.screenshot({ path: join(images, `open-boxspec-${theme}.png`) });
     });
   }
