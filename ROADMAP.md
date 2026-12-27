@@ -11,9 +11,9 @@ What exists on `main` today:
 - Markdown export: `overview.md`, one `systems/<system>.md` per system to build or change, and `integration.md` when there is a relation to test.
 - JSON Schema and a format guide so a person or an agent can edit the diagram file and then run `validate`.
 - Example diagram in `examples/orders`.
-- Canvas tested in Chromium. The project is not published to npm. The version in this repository is `0.4.0`.
+- Canvas tested in Chromium. The project is not published to npm. The version in this repository is `0.5.0`.
 - Part 1, the ML/MLOps boxes, released in v0.3.0.
-- Part 2, the experiment diagram (`diagramKind: "experiment"`) and its export to the mad-science `to-doc` doc and `experiment-pipeline` file, merged on `main`. Release 0.4.0 is pending. The pre-registered premise test of the experiment-diagram export is in [`experiments/experiment-diagram-vs-prose`](experiments/experiment-diagram-vs-prose/README.md).
+- Part 2, the experiment diagram (`diagramKind: "experiment"`) and its export to the mad-science `to-doc` doc and `experiment-pipeline` file, released in v0.4.0. The pre-registered premise test of the experiment-diagram export is in [`experiments/experiment-diagram-vs-prose`](experiments/experiment-diagram-vs-prose/README.md).
 
 ## Next
 
