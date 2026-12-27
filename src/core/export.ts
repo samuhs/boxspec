@@ -495,8 +495,12 @@ function llmFacts({ model, parameters }: Llm): string[] {
   ];
 }
 
-function promptFacts({ version }: Prompt): string[] {
-  return ["- Type: prompt", ...(version ? [`- Version: ${version}`] : [])];
+function promptFacts({ version, text }: Prompt): string[] {
+  return [
+    "- Type: prompt",
+    ...(version ? [`- Version: ${version}`] : []),
+    ...(text ? [renderText("Prompt", text)] : []),
+  ];
 }
 
 function toolFacts({ description, input, output }: Tool): string[] {

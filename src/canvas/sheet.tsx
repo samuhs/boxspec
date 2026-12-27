@@ -231,7 +231,9 @@ function OpenSheet({ diagram, file, session }: Props) {
         session={session}
         state={state}
         diagram={diagram}
-        about={`${file} \u00b7 ${describeSize(diagram)}`}
+        file={file}
+        size={describeSize(diagram)}
+        onRefused={setRefusal}
         selected={selected?.type}
         actions={actions}
         mode={mode}

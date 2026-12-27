@@ -1171,6 +1171,10 @@
         "version": {
           "description": "The version of the prompt.",
           "$ref": "#/$defs/line"
+        },
+        "text": {
+          "description": "What the prompt says, exported as written. It can be left out.",
+          "$ref": "#/$defs/text"
         }
       },
       "required": [

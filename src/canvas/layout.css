@@ -138,12 +138,12 @@
   z-index: 10;
 }
 
-/* What opens from it is over the tools. */
+/* What opens from it is over the tools. The diagram is in the middle of the page while the sides leave room for it. */
 .brand-bar {
   z-index: 1;
   position: relative;
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-columns: minmax(max-content, 1fr) minmax(0, auto) minmax(max-content, 1fr);
   align-items: center;
   gap: var(--s5);
   height: 54px;
@@ -190,17 +190,29 @@
   fill: var(--on-bar);
 }
 
+.brand-start {
+  display: flex;
+  align-items: center;
+  gap: var(--s6);
+}
+
 .document {
-  display: grid;
+  display: flex;
+  align-items: center;
+  gap: var(--s5);
   min-width: 0;
 }
 
-.document-line {
-  display: flex;
-  align-items: center;
-  gap: var(--s4);
-  min-width: 0;
-  height: 24px;
+.document-title {
+  min-width: 60px;
+}
+
+.document-file {
+  overflow: hidden;
+  color: var(--on-bar-soft);
+  font: var(--text-xs)/16px var(--code);
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .diagram-kind {
@@ -309,14 +321,6 @@
   background: currentColor;
 }
 
-.objective {
-  flex: 1 1 0;
-  min-width: 0;
-  color: var(--on-bar-soft);
-  font-size: var(--text-s);
-}
-
-.objective,
 .tool-row-end p {
   overflow: hidden;
   text-overflow: ellipsis;
@@ -326,6 +330,7 @@
 .brand-actions {
   display: flex;
   align-items: center;
+  justify-self: end;
   gap: var(--s3);
 }
 
@@ -492,6 +497,46 @@
   }
 }
 
+/* Without room for all in one line, the diagram is over the menus. */
+@media (max-width: 1139px) {
+  .brand-bar {
+    grid-template: "logo document actions" 26px "logo menus actions" 24px / auto minmax(0, 1fr) auto;
+    align-content: center;
+    row-gap: 0;
+  }
+
+  .brand-start {
+    display: contents;
+  }
+
+  .logo {
+    grid-area: logo;
+  }
+
+  .menu-bar {
+    grid-area: menus;
+  }
+
+  .document {
+    grid-area: document;
+  }
+
+  .document-title {
+    display: flex;
+    align-items: baseline;
+    gap: var(--s3);
+    min-width: 0;
+  }
+
+  .document-file {
+    min-width: 0;
+  }
+
+  .brand-actions {
+    grid-area: actions;
+  }
+}
+
 /* The other buttons need the room. A screen reader still says its name. */
 @media (max-width: 799px) {
   .brand-bar {
@@ -504,7 +549,7 @@
   }
 
   /* They are also in the fields of the diagram, and in the terminal. */
-  .objective,
+  .document-file,
   .tool-row .file {
     display: none;
   }

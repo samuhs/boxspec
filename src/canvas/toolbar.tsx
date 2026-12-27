@@ -25,15 +25,18 @@ export type MouseMode = "select" | "pan" | "link" | "paint";
 interface Props extends Omit<MenuActions, "isStopped" | "texts" | "onCopy" | "onNaming" | "zoom"> {
   state: SessionState;
   diagram: Diagram;
-  /** The name of the file and how much there is in it. */
-  about: string;
+  file: string;
+  /** How much there is in the file. */
+  size: string;
+  /** Says why something of the header was not done. */
+  onRefused: (why: string | undefined) => void;
   /** Whether the name of the diagram is being typed here. */
   isNaming: boolean;
   onNaming: (isNaming: boolean) => void;
 }
 
 /** Whose page this is, what the diagram is, and what can be done to it. */
-export function Toolbar({ state, diagram, about, isNaming, onNaming, ...props }: Props) {
+export function Toolbar({ state, diagram, file, size, isNaming, onNaming, onRefused, ...props }: Props) {
   const { session, settings, selected, actions, mode, onMode } = props;
   const undo = useRef<HTMLButtonElement>(null);
   const isStopped = state.trouble !== undefined;
@@ -60,19 +63,17 @@ export function Toolbar({ state, diagram, about, isNaming, onNaming, ...props }:
   return (
     <header className="toolbar">
       <div className="brand-bar">
-        <Logo />
-        <div className="document">
-          <div className="document-line">
-            <DiagramName {...{ session, state, diagram }} isEditing={isNaming} onEditing={onNaming} />
-            <DiagramKind session={session} diagram={diagram} stopped={isStopped} />
-            <SaveState session={session} state={state} />
-            {diagram.objective && (
-              <p className="objective" title={diagram.objective}>
-                {diagram.objective}
-              </p>
-            )}
-          </div>
+        <div className="brand-start">
+          <Logo />
           <MenuBar label="Menus" menus={menus} />
+        </div>
+        <div className="document" role="group" aria-label="Diagram">
+          <div className="document-title" title={diagram.objective}>
+            <DiagramName {...{ session, state, diagram }} isEditing={isNaming} onEditing={onNaming} />
+            <p className="document-file">{file}</p>
+          </div>
+          <DiagramKind session={session} diagram={diagram} stopped={isStopped} onRefused={onRefused} />
+          <SaveState session={session} state={state} />
         </div>
         <div className="brand-actions">
           <MenuButton name="Theme" icon={settings.theme} groups={themeGroups(settings)} />
@@ -155,8 +156,8 @@ export function Toolbar({ state, diagram, about, isNaming, onNaming, ...props }:
               }}
             />
           )}
-          <p className="file" title={about}>
-            {about}
+          <p className="file" title={`${file} \u00b7 ${size}`}>
+            {size}
           </p>
         </div>
         <IconButton
@@ -172,13 +173,22 @@ export function Toolbar({ state, diagram, about, isNaming, onNaming, ...props }:
   );
 }
 
+interface DiagramKindProps {
+  session: Session;
+  diagram: Diagram;
+  stopped: boolean;
+  /** Says why the kind stays as it is, or nothing when it changed. */
+  onRefused: (why: string | undefined) => void;
+}
+
 /** Architecture or experiment. Mixing the two kinds of box is refused by the diagram. */
-function DiagramKind({ session, diagram, stopped }: { session: Session; diagram: Diagram; stopped: boolean }) {
+function DiagramKind({ session, diagram, stopped, onRefused }: DiagramKindProps) {
   const kind = diagramKindOf(diagram);
   return (
     <select
       className="diagram-kind"
       aria-label="Diagram kind"
+      title="What this diagram is: an architecture or an experiment"
       value={kind}
       disabled={stopped}
       onChange={(event) => {
@@ -188,8 +198,13 @@ function DiagramKind({ session, diagram, stopped }: { session: Session; diagram:
         const mixed = diagram.elements.some((element) =>
           next === "experiment" ? !isExperimentType(element.type) : isExperimentType(element.type),
         );
-        if (mixed) return;
-        session.edit([{ op: "set", target: { kind: "diagram" }, field: "diagramKind", value: next }]);
+        if (mixed) {
+          return onRefused(
+            `This diagram already has ${kind} boxes, and one diagram cannot have both kinds. To draw an ${next}, open a new file in another folder, or remove these boxes first.`,
+          );
+        }
+        const result = session.edit([{ op: "set", target: { kind: "diagram" }, field: "diagramKind", value: next }]);
+        onRefused(result.ok ? undefined : result.messages.join(" "));
       }}
     >
       <option value="architecture">Architecture</option>

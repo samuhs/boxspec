@@ -10,9 +10,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Canvas
 
 - A click on a box or an arrow opens the properties panel when it is closed, so what is already drawn can be changed. The drawing moves if the panel would cover the box. Dragging, linking, repeating a style and Tab leave the panel closed.
+- The diagram is in the middle of the header, in the line of the menus: its name, the name of its file, its kind and whether it is saved. In a narrow window it stays over the menus. The objective is no longer written in the header; it shows when the mouse is over the name, and in the diagram fields.
+- The Diagram kind selector says why the kind cannot change when the diagram already has boxes of the other kind. Before, nothing happened.
 - On an experiment drawing the status bar counts boxes, relations and the other parts of the drawing. It no longer calls those boxes shared resources.
 - On an experiment drawing the fields hint says to drag a box, the shapes hint says to drag a shape to the drawing, and the quick-text placeholder uses an experiment example. Architecture drawings keep the previous wording.
 - Arrow labels keep a readable size on the screen when the drawing is zoomed out, including below 70%. A label that would cover a box is hidden, and the same text stays in the tooltip of the arrow.
+
+### Format
+
+- Optional `text` in a `prompt`: what the prompt says, in one or more lines. Both export formats write it as `Prompt`. Without it there is no open decision. `formatVersion` stays `1`, and files that use it are not readable by 0.5.0.
 
 ## [0.5.0] - 2026-12-26
 

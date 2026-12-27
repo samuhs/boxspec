@@ -89,7 +89,7 @@ test("the fields of each type are in sections, and none is left out", async () =
     ["ev", { Evaluation: ["metric", "promotionThreshold", "evaluationSet"], ...notes, General: ["name", "status", "customFields"] }],
     ["mo", { Monitoring: ["measures", "threshold", "action"], ...notes, General: ["name", "status", "customFields"] }],
     ["ll", { LLM: ["model", "parameters"], ...notes, General: ["name", "status", "customFields"] }],
-    ["pr", { Prompt: ["version"], ...notes, General: ["name", "status", "customFields"] }],
+    ["pr", { Prompt: ["version", "text"], ...notes, General: ["name", "status", "customFields"] }],
     ["d", { Data: ["technology", "entities"], ...notes, General: ["name", "status", "customFields"] }],
     ["q", { Data: ["technology", "topics", "owner"], ...notes, General: ["name", "status", "project", "customFields"] }],
     ["ds", { Data: ["schema", "updateFrequency", "pii", "owner"], ...notes, General: ["name", "status", "project", "customFields"] }],

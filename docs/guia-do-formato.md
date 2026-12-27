@@ -126,7 +126,7 @@ Para mover um system, shared resource ou shape, arraste-o. Um system é arrastad
 
 A paleta e o painel de campos podem ser fechados e abertos pelos botões do alto. A escolha é lembrada, também quando o comando é iniciado de novo. Com o painel fechado, clicar em uma caixa ou seta o abre, para você ver e mudar o que ela tem. Arrastar, ligar, repetir um estilo e usar `Tab` não o abrem.
 
-No alto ficam o nome do diagram, que muda com um clique, e os menus `File`, `Edit`, `View`, `Settings` e `Help`, com o atalho de cada ação. `Theme`, ao lado de `Export`, escolhe entre o modo claro, o escuro e o do computador. Em `Settings` também se escolhe se a grade aparece e se a página abre com os painéis abertos, fechados ou como você os deixou. Essas preferências ficam em um cookie do navegador, sem nada do diagram, e não mudam o arquivo nem o export.
+No alto ficam, no centro, o nome do diagram, que muda com um clique, o nome do arquivo e o tipo do diagram, que só muda enquanto não há caixas do outro tipo, e, à esquerda, os menus `File`, `Edit`, `View`, `Settings` e `Help`, com o atalho de cada ação. `Theme`, ao lado de `Export`, escolhe entre o modo claro, o escuro e o do computador. Em `Settings` também se escolhe se a grade aparece e se a página abre com os painéis abertos, fechados ou como você os deixou. Essas preferências ficam em um cookie do navegador, sem nada do diagram, e não mudam o arquivo nem o export.
 
 A tela também cria e descreve tudo por [texto rápido](#texto-rápido), na linha abaixo do desenho. `Shortcuts`, ao lado dela, mostra a lista de teclas:
 
@@ -228,7 +228,7 @@ Todo elemento tem `id`, `type` e `name`. O resto é opcional, então um desenho 
 | `evaluation` | Como o modelo é julgado antes de ser promovido (Avaliação) | `items` de um system | `metric`, `promotionThreshold`, `evaluationSet` |
 | `monitoring` | O que é acompanhado depois do deploy (Monitoramento) | `items` de um system | `measures` (`data-drift`, `prediction-drift` ou `metric-drift`), `threshold`, `action` |
 | `llm` | Um modelo de linguagem (LLM) | `items` de um system | `model`, `parameters` |
-| `prompt` | Um prompt versionado | `items` de um system | `version` |
+| `prompt` | Um prompt versionado | `items` de um system | `version`, `text` (opcional: o prompt em si, com quantas linhas precisar) |
 | `database` | Um banco | `items` de um system ou, se for um shared resource, `elements` | `technology`, `entities`; `owner` em `elements` |
 | `queue` | Uma fila | Igual a `database` | `technology`, `topics`, cada um com `name` e `fields`; `owner` em `elements` |
 | `dataset` | Dataset ou feature store (uma caixa só) | `elements`, como shared resource | `schema` (lista de campos), `updateFrequency`, `pii` (`true` ou `false`), `owner` |
@@ -252,7 +252,7 @@ Cada caixa de ML, o shared resource novo e os campos de inferência têm um exem
 - **`evaluation`:** `{ "id": "holdout", "type": "evaluation", "name": "holdout", "metric": "NDCG@10", "promotionThreshold": "0.35", "evaluationSet": "offers-holdout-2026-12" }`
 - **`monitoring`:** `{ "id": "ranker-drift", "type": "monitoring", "name": "ranker-drift", "measures": "prediction-drift", "threshold": "0.1", "action": "retrain" }`
 - **`llm`:** `{ "id": "writer", "type": "llm", "name": "writer", "model": "gpt-4.1", "parameters": "temperature 0.2" }`
-- **`prompt`:** `{ "id": "rank-explain", "type": "prompt", "name": "rank-explain", "version": "3" }`
+- **`prompt`:** `{ "id": "rank-explain", "type": "prompt", "name": "rank-explain", "version": "3", "text": "Explique em uma frase por que a oferta ficou em primeiro." }`. Sem `text`, não há open decision.
 - **`dataset`:** `{ "id": "offers", "type": "dataset", "name": "offers", "owner": "ranker", "schema": [{ "name": "offer_id", "type": "string", "required": true }], "updateFrequency": "hourly", "pii": false }`
 - **`modelRegistry`:** `{ "id": "models", "type": "modelRegistry", "name": "models", "owner": "ranker", "stages": ["staging", "production"], "promotionRule": "NDCG@10 >= 0.35 on the fixed holdout" }`
 - **`vectorStore`:** `{ "id": "explanations", "type": "vectorStore", "name": "explanations", "owner": "ranker", "embedding": "text-embedding-3-small", "chunking": "512 tokens, 64 overlap", "topK": "8" }`

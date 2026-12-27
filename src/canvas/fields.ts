@@ -322,7 +322,12 @@ export function sectionsOf(diagram: Diagram, part: Part): Section[] {
       ];
     case "prompt":
       return [
-        section("Prompt", "behavior", { field: "version", kind: "line", hint: "such as 3" }),
+        section(
+          "Prompt",
+          "behavior",
+          { field: "version", kind: "line", hint: "such as 3" },
+          { field: "text", kind: "text" },
+        ),
         ...rest,
       ];
     case "database": {

@@ -140,6 +140,25 @@ test("the selector at the top switches the palette and writes diagramKind", asyn
   await expect.poll(() => JSON.parse(textIn(folder)).diagramKind).toBe("architecture");
 });
 
+test("the selector at the top says why a drawing with boxes keeps its kind", async () => {
+  const { folder, page } = await openDiagram({
+    formatVersion: 1,
+    name: "Test",
+    elements: [{ id: "shop", type: "system", name: "shop" }],
+  });
+  const before = textIn(folder);
+  const kind = page.getByRole("banner").getByRole("combobox", { name: "Diagram kind" });
+  await kind.selectOption("experiment");
+  const why = page.getByRole("alert").getByText("This diagram already has architecture boxes, and one diagram cannot have both kinds.");
+  await why.waitFor();
+  expect(await kind.inputValue()).toBe("architecture");
+  expect(textIn(folder)).toBe(before);
+
+  const other = await openDiagram(experiment());
+  await other.page.getByRole("banner").getByRole("combobox", { name: "Diagram kind" }).selectOption("architecture");
+  await other.page.getByRole("alert").getByText("This diagram already has experiment boxes").waitFor();
+});
+
 test("each experiment type has its own drawing, not the placeholder rectangle", async () => {
   const { page } = await openDiagram(experiment());
   const drawingOf = async (id: string) => {

@@ -194,3 +194,12 @@ test("the ML items fixture matches the golden exports of both formats", () => {
 test("the orders example still exports the same bytes", () => {
   expect(readInRepo("examples/orders/export/agent-compact.md")).toContain("OrderService");
 });
+
+test("the text of a prompt is optional, and the export keeps it as written", () => {
+  expect(validated(systemWith(prompt))).toEqual([]);
+  const text = "You rank offers.\n\n## Rules\n- answer in ```json";
+  const files = exportedFiles(systemWith({ ...prompt, text }, { ...prompt, id: "short", name: "short", text: "Rank it." }));
+  // In a fence, so that a heading of the prompt is not one of the export.
+  expect(files["systems/api.md"]).toContain(`- Version: 3\n- Prompt:\n\n\`\`\`\`text\n${text}\n\`\`\`\`\n`);
+  expect(block(files["systems/api.md"], "### short")).toBe("### short\n- Type: prompt\n- Version: 3\n- Prompt: Rank it.");
+});
