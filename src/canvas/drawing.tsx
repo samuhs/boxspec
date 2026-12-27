@@ -18,18 +18,16 @@ import {
   elementStatus,
   findById,
   itemStatus,
-  styleOf,
   valueOf,
   type Diagram,
   type Item,
   type Status,
-  type Style,
 } from "../core/index.js";
 import type { ArrowLook } from "./arrow-line.js";
 import type { Box, Point } from "./box.js";
 import { boxesUnder } from "./box-under.js";
 import { FlowArrow, type FlowData } from "./flow-arrow.js";
-import { arrowPaint, boxPaint, isFilled, lineOver } from "./paint.js";
+import { anyFill, isFilled, lineOver, lookOfArrow, lookOfBox } from "./paint.js";
 import type { Move } from "./intent.js";
 import {
   ENDS,
@@ -235,11 +233,11 @@ function KeepInView({ created }: Pick<Props, "created">) {
 /** The picture for React Flow, in the colors that the author chose. */
 function draw(diagram: Diagram, move: Move | undefined): { nodes: Node[]; edges: Edge[]; joined: string | undefined } {
   const { frames, boxes, arrows, joined } = pictureOf(diagram, move);
-  const hasFill = [...diagram.elements, ...(diagram.shapes ?? [])].some(({ id }) => styleOf(diagram, id).fillColor);
+  const hasFill = anyFill(diagram);
   const projects = frames.map(({ id, name, spokenName, role, box }): ProjectNode => ({
     id,
     type: "project",
-    data: { name, paint: boxPaint(styleOf(diagram, id)) },
+    data: { name, paint: lookOfBox(diagram, id) },
     ariaLabel: spokenName,
     ...spoken(role),
     ...place(box),
@@ -253,7 +251,7 @@ function draw(diagram: Diagram, move: Move | undefined): { nodes: Node[]; edges:
     return {
       id,
       type,
-      data: { ...data, role, look: { paint: boxPaint(styleOf(diagram, id), isDashed), isOverFill: hasFill } },
+      data: { ...data, role, look: { paint: lookOfBox(diagram, id, isDashed), isOverFill: hasFill } },
       ariaLabel: spokenName,
       ...spoken(role),
       ...place(box),
@@ -265,7 +263,7 @@ function draw(diagram: Diagram, move: Move | undefined): { nodes: Node[]; edges:
   return {
     // First, so that Tab goes to a project before what is in it.
     nodes: [...projects, ...nodes],
-    edges: arrows.map((arrow) => edgeOf(arrow, styleOf(diagram, arrow.id), hasFill)),
+    edges: arrows.map((arrow) => edgeOf(diagram, arrow, hasFill)),
     joined,
   };
 }
@@ -281,9 +279,8 @@ function place({ x, y, width, height }: Box) {
 }
 
 /** `hasFill` is whether any box has a fill. A flow can pass over any of them. */
-function edgeOf(arrow: PictureArrow, style: Style, hasFill: boolean): Edge<Arrow> | Edge<FlowData> {
+function edgeOf(diagram: Diagram, arrow: PictureArrow, hasFill: boolean): Edge<Arrow> | Edge<FlowData> {
   const { id, spokenName, from, to, text, textAt } = arrow;
-  const { lineWidth, textColor } = style;
   const ends = {
     id,
     source: from.id,
@@ -294,14 +291,12 @@ function edgeOf(arrow: PictureArrow, style: Style, hasFill: boolean): Edge<Arrow
   };
   if (arrow.type === "flow") {
     const { path, label } = arrow;
-    const look: ArrowLook = { paint: arrowPaint(style), lineWidth, textColor, halo: hasFill ? "always" : undefined };
+    const look: ArrowLook = { ...lookOfArrow(diagram, id), halo: hasFill ? "always" : undefined };
     return { ...ends, type: "flow", zIndex: OVER.flow, data: { path, text, label, textAt, ...look } };
   }
   const { route, isInside, fill } = arrow;
   const look: ArrowLook = {
-    paint: arrowPaint(style, isInside ? lineOver(fill) : undefined),
-    lineWidth,
-    textColor,
+    ...lookOfArrow(diagram, id, isInside ? lineOver(fill) : undefined),
     halo: fill ? (isInside ? "selected" : "always") : undefined,
   };
   return {
