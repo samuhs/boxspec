@@ -1,14 +1,14 @@
 /**
- * Rebuilds docs/images/demo.gif, demo.mp4, social-preview.png and social-preview@2x.png
+ * Rebuilds docs/images/demo.gif, demo.mp4 and the light and dark hero screenshots
  * from the real Open BoxSpec app. Run from the repository root after `npm ci && npm run build`.
  *
  *   node docs/images/src/generate.mjs
  */
 import { spawn } from "node:child_process";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { fileURLToPath, pathToFileURL } from "node:url";
+import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
 import { execFileSync } from "node:child_process";
 
@@ -16,14 +16,14 @@ const here = dirname(fileURLToPath(import.meta.url));
 const repo = join(here, "../../..");
 const images = join(here, "..");
 const work = mkdtempSync(join(tmpdir(), "boxspec-images-"));
-const diagramFolder = "/tmp/orders";
+const diagramFolder = "/tmp/shop";
 rmSync(diagramFolder, { recursive: true, force: true });
 mkdirSync(diagramFolder);
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 function startApp() {
-  const child = spawn(process.execPath, [join(repo, "dist/cli/main.js"), "open", join(diagramFolder, "orders.boxspec.json")], {
+  const child = spawn(process.execPath, [join(repo, "dist/cli/main.js"), "open", join(diagramFolder, "shop.boxspec.json")], {
     cwd: repo,
     env: { ...process.env, BROWSER: "none" },
     stdio: ["ignore", "pipe", "pipe"],
@@ -52,7 +52,8 @@ async function withPage(url, options, run) {
     deviceScaleFactor: 1,
     ...options,
   });
-  await context.addCookies([{ name: "boxspec-settings", value: "theme=light", url }]);
+  const theme = options.colorScheme === "dark" ? "dark" : "light";
+  await context.addCookies([{ name: "boxspec-settings", value: `theme=${theme}`, url }]);
   const page = await context.newPage();
   try {
     await run(page, context);
@@ -62,65 +63,70 @@ async function withPage(url, options, run) {
   }
 }
 
-async function typeLine(page, text) {
-  const line = page.locator("#quick-text");
-  await line.click();
-  await line.fill("");
-  await page.keyboard.type(text, { delay: 28 });
-  await sleep(280);
-  await page.keyboard.press("Enter");
+async function dragShape(page, name, x, y) {
+  const button = page.getByRole("region", { name: "Shapes" }).getByRole("button", { name, exact: true });
+  const from = await button.boundingBox();
+  await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(x, y, { steps: 14 });
+  await page.mouse.up();
+}
+
+async function widen(page, name, key) {
+  const handle = page.getByRole("separator", { name, exact: true });
+  await handle.focus();
+  for (let step = 0; step < 4; step++) {
+    await page.keyboard.press(`Shift+${key}`);
+    await sleep(120);
+  }
+}
+
+async function fillColumn(page, index, name, type, key) {
+  await page.getByRole("button", { name: "Add to Columns", exact: true }).click();
+  await page.getByLabel(`Columns ${index} name`, { exact: true }).fill(name);
+  await page.getByLabel(`Columns ${index} type`, { exact: true }).fill(type);
+  await page.getByLabel(`Columns ${index} key`, { exact: true }).selectOption(key);
 }
 
 async function runFlow(page, url, { record }) {
+  const pause = record ? 1400 : 150;
   await page.goto(url, { waitUntil: "networkidle" });
   await page.getByText("This diagram is empty.").waitFor();
-  await sleep(record ? 1500 : 200);
+  await page.getByRole("region", { name: "Generic" }).waitFor();
+  await sleep(record ? 1800 : 150);
 
-  await typeLine(page, "orders-api: Python, FastAPI");
-  await page.getByRole("group", { name: /System orders-api/ }).waitFor();
-  await sleep(record ? 1500 : 200);
-
-  await page.keyboard.press("Enter");
-  await typeLine(page, "POST /orders");
-  await page.getByRole("group", { name: /Endpoint POST \/orders/ }).waitFor();
-  await sleep(record ? 1200 : 200);
-
-  await page.keyboard.press("Enter");
-  await typeLine(page, "in: sku string*, coupon string?");
-  await page.getByText(/Set input of endpoint POST \/orders/).waitFor();
-  await sleep(record ? 1500 : 200);
-
-  await page.getByRole("group", { name: /Endpoint POST \/orders/ }).click();
-  await page.keyboard.press("Enter");
-  await typeLine(page, "step valida estoque");
-  await page.getByRole("group", { name: /Rectangle valida estoque/ }).waitFor();
-  await sleep(record ? 1500 : 200);
-
+  await dragShape(page, "Rectangle", 620, 280);
+  await page.getByRole("group", { name: /Rectangle/ }).waitFor();
   await page.keyboard.press("Escape");
-  await page.keyboard.press("Escape");
-  await page.keyboard.press("Escape");
-  await page.keyboard.press("Enter");
-  await typeLine(page, "stock-api: Go");
-  await page.getByRole("group", { name: /System stock-api/ }).waitFor();
-  await page.keyboard.press("Enter");
-  await typeLine(page, "GET /stock/{sku}");
-  await page.getByRole("group", { name: /Endpoint GET \/stock/ }).waitFor();
-  await page.getByRole("button", { name: "Fit View" }).click();
-  await sleep(record ? 800 : 200);
+  await sleep(pause);
 
-  await page.getByRole("button", { name: "Link two boxes" }).click();
-  await sleep(record ? 400 : 100);
-  await page.getByRole("group", { name: /Endpoint POST \/orders/ }).click();
-  await sleep(record ? 350 : 100);
-  await page.getByRole("group", { name: /Endpoint GET \/stock/ }).click();
-  await page.getByRole("group", { name: /Relation from orders-api POST \/orders/ }).waitFor();
-  await page.keyboard.press("Escape");
-  await page.getByRole("button", { name: "Fit View" }).click();
-  await sleep(record ? 1500 : 250);
+  await widen(page, "Resize shapes", "ArrowRight");
+  await sleep(record ? 800 : 100);
+  await widen(page, "Resize fields", "ArrowLeft");
+  await sleep(pause);
 
-  await page.getByRole("button", { name: "Export", exact: true }).click();
-  await page.getByRole("region", { name: "Export" }).getByText("files written.").waitFor();
-  await sleep(record ? 1500 : 250);
+  await dragShape(page, "Table", 640, 470);
+  await page.locator("#new-name").waitFor();
+  await page.locator("#new-name").fill("events");
+  await page.keyboard.press("Enter");
+  await page.getByRole("group", { name: /Shared table events/ }).waitFor();
+  await page.getByRole("group", { name: /Shared table events/ }).click({ position: { x: 24, y: 16 } });
+  await fillColumn(page, 1, "event_id", "string", "PK");
+  await fillColumn(page, 2, "order_id", "string", "FK");
+  await page.getByLabel("Source kind", { exact: true }).selectOption("warehouse");
+  await page.getByLabel("Source location", { exact: true }).fill("bigquery: shop.analytics.events");
+  await page.keyboard.press("Enter");
+  await page.getByText("warehouse: bigquery: shop.analytics.events").waitFor();
+  await sleep(record ? 2200 : 200);
+
+  await page.getByRole("group", { name: /Rectangle/ }).focus();
+  await page.keyboard.press("Delete");
+  await page.getByRole("group", { name: /Shared table events/ }).focus();
+  await page.keyboard.press("Delete");
+  await page.getByText("This diagram is empty.").waitFor();
+  await page.getByRole("banner").getByLabel("Diagram kind", { exact: true }).selectOption("experiment");
+  await page.getByRole("region", { name: "Experiment" }).waitFor();
+  await sleep(record ? 2200 : 250);
 }
 
 async function recordDemo(url) {
@@ -131,23 +137,10 @@ async function recordDemo(url) {
     { recordVideo: { dir: videoDir, size: { width: 1280, height: 800 } } },
     async (page) => {
       await runFlow(page, url, { record: true });
-      const markdown = readFileSync(join(diagramFolder, "export/systems/orders-api.md"), "utf8");
-      const viewer = join(work, "markdown-viewer.html");
-      const html = readFileSync(join(here, "markdown-viewer.html"), "utf8").replace(
-        '<pre id="md"></pre>',
-        `<pre id="md">${escapeHtml(markdown)}</pre>`,
-      );
-      writeFileSync(viewer, html);
-      await page.goto(pathToFileURL(viewer).href, { waitUntil: "load" });
-      await sleep(2500);
     },
   );
   const recorded = execFileSync("bash", ["-lc", `ls -1 ${videoDir}/*.webm`], { encoding: "utf8" }).trim();
   return recorded;
-}
-
-function escapeHtml(text) {
-  return text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
 }
 
 function encodeDemo(webm) {
@@ -156,7 +149,7 @@ function encodeDemo(webm) {
   const palette = join(work, "palette.png");
   execFileSync(
     "ffmpeg",
-    ["-y", "-ss", "2.2", "-i", webm, "-an", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "23", "-movflags", "+faststart", mp4],
+    ["-y", "-ss", "0.4", "-i", webm, "-an", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "23", "-movflags", "+faststart", mp4],
     { stdio: "inherit" },
   );
   execFileSync(
@@ -189,41 +182,40 @@ function encodeDemo(webm) {
   );
 }
 
-async function captureApp(url) {
-  const shot = join(here, "app-capture.png");
-  await withPage(url, {}, async (page) => {
-    await runFlow(page, url, { record: false });
-    await page.getByRole("button", { name: "Close export result" }).click();
-    await page.getByRole("button", { name: "Close shapes" }).click();
-    await page.getByRole("button", { name: "Close fields" }).click();
-    await page.getByRole("button", { name: "Fit View" }).click();
-    await page.mouse.move(20, 20);
-    await sleep(300);
-    const full = join(work, "app-full.png");
-    await page.screenshot({ path: full });
-    execFileSync("ffmpeg", ["-y", "-i", full, "-vf", "crop=1120:360:80:250", "-update", "1", shot], { stdio: "inherit" });
-  });
-  return shot;
+function resetDiagram() {
+  writeFileSync(join(diagramFolder, "shop.boxspec.json"), `${JSON.stringify({ formatVersion: 1, name: "shop", elements: [] }, null, 2)}\n`);
 }
 
-async function renderSocial() {
-  const html = pathToFileURL(join(here, "social-preview.html")).href;
-  const browser = await chromium.launch({ headless: true });
-  for (const [scale, name] of [
-    [1, "social-preview.png"],
-    [2, "social-preview@2x.png"],
-  ]) {
-    const context = await browser.newContext({
-      viewport: { width: 1280, height: 640 },
-      deviceScaleFactor: scale,
+async function showTable(page, url) {
+  resetDiagram();
+  await page.goto(url, { waitUntil: "networkidle" });
+  await page.getByText("This diagram is empty.").waitFor();
+  await dragShape(page, "Rectangle", 620, 280);
+  await widen(page, "Resize shapes", "ArrowRight");
+  await widen(page, "Resize fields", "ArrowLeft");
+  await dragShape(page, "Table", 640, 470);
+  await page.locator("#new-name").waitFor();
+  await page.locator("#new-name").fill("events");
+  await page.keyboard.press("Enter");
+  await page.getByRole("group", { name: /Shared table events/ }).click({ position: { x: 24, y: 16 } });
+  await fillColumn(page, 1, "event_id", "string", "PK");
+  await fillColumn(page, 2, "order_id", "string", "FK");
+  await page.getByLabel("Source kind", { exact: true }).selectOption("warehouse");
+  await page.getByLabel("Source location", { exact: true }).fill("bigquery: shop.analytics.events");
+  await page.keyboard.press("Enter");
+  await page.getByText("warehouse: bigquery: shop.analytics.events").waitFor();
+  await page.getByRole("button", { name: "Fit View" }).click();
+  await page.mouse.move(20, 20);
+  await sleep(300);
+}
+
+async function captureHeroes(url) {
+  for (const theme of ["light", "dark"]) {
+    await withPage(url, { colorScheme: theme }, async (page) => {
+      await showTable(page, url);
+      await page.screenshot({ path: join(images, `open-boxspec-${theme}.png`) });
     });
-    const page = await context.newPage();
-    await page.goto(html, { waitUntil: "networkidle" });
-    await page.evaluate(() => document.fonts.ready);
-    await page.screenshot({ path: join(images, name), clip: { x: 0, y: 0, width: 1280, height: 640 } });
-    await context.close();
   }
-  await browser.close();
 }
 
 const app = startApp();
@@ -237,8 +229,7 @@ try {
   const app2 = startApp();
   const url2 = await app2.ready;
   try {
-    await captureApp(url2);
-    await renderSocial();
+    await captureHeroes(url2);
   } finally {
     app2.child.kill("SIGINT");
   }
