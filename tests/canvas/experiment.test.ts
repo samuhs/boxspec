@@ -234,6 +234,30 @@ test("a missing verdict marks the decision criterion and a filled result, and an
   expect(await empty.page.locator('.react-flow__node[data-id="r"] .missing-verdict').count()).toBe(0);
 });
 
+test("an experiment drawing uses experiment wording in the fields hint and the quick-text placeholder", async () => {
+  const { page } = await openDiagram(experiment());
+  const hint = page.getByRole("complementary").locator(".hint");
+  await hint.waitFor();
+  expect(await hint.innerText()).toBe(
+    "Select a box or an arrow to change it. Drag a box to move it, or the dot on any box to link it.",
+  );
+  expect(await page.getByRole("textbox", { name: "Quick text for the drawing" }).getAttribute("placeholder")).toBe(
+    "Quick text, such as baseline: logistic regression",
+  );
+
+  const architecture = await openDiagram({
+    formatVersion: 1,
+    name: "Test",
+    elements: [{ id: "shop", type: "system", name: "shop" }],
+  });
+  expect(await architecture.page.getByRole("complementary").locator(".hint").innerText()).toBe(
+    "Select a box or an arrow to change it. Drag a system, shared resource or generic shape to move it, or the dot on any box to link it.",
+  );
+  expect(await architecture.page.getByRole("textbox", { name: "Quick text for the drawing" }).getAttribute("placeholder")).toBe(
+    "Quick text, such as orders-api: Python, FastAPI",
+  );
+});
+
 test("the status bar of an experiment drawing counts boxes, not shared resources", async () => {
   const { page } = await openDiagram(experiment());
   const about = page.locator(".file");

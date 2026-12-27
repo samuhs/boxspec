@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState, type FocusEvent, type KeyboardEvent, type ReactNode } from "react";
-import { isStyleField, TABLE_SOURCE_KINDS, type Diagram, type OpenDecision, type Target } from "../core/index.js";
+import { diagramKindOf, isStyleField, TABLE_SOURCE_KINDS, type Diagram, type OpenDecision, type Target } from "../core/index.js";
 import {
   keyOf,
   labelOf,
@@ -149,8 +149,9 @@ export function Panel({
       )}
       {isDiagram && (
         <p className="hint">
-          Select a box or an arrow to change it. Drag a system, shared resource or generic shape to move it, or the dot
-          on any box to link it.
+          {diagramKindOf(diagram) === "experiment"
+            ? "Select a box or an arrow to change it. Drag a box to move it, or the dot on any box to link it."
+            : "Select a box or an arrow to change it. Drag a system, shared resource or generic shape to move it, or the dot on any box to link it."}
         </p>
       )}
       {typedElsewhere}
