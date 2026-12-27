@@ -319,7 +319,11 @@ test("the diagram is in the middle of the header, in the line of the menus, with
   expect(Math.abs(middle.x - 720)).toBeLessThan(2);
   expect(Math.abs(middle.y - menus.y)).toBeLessThan(3);
 
-  // Nothing of the header is over another part, however wide the window is.
+  // Nothing of the header is over another part, however wide the window is and however long the name.
+  await diagram.getByRole("button", { name: "Orders and stock" }).click();
+  await page.keyboard.type("Orders and stock of every shop ".repeat(5).trim());
+  await page.keyboard.press("Enter");
+  await diagram.getByRole("button", { name: /^Orders and stock of every shop/ }).waitFor();
   for (const width of [1440, 1240, 1140, 1139, 1000, 820, 640, 420]) {
     await page.setViewportSize({ width, height: 800 });
     const boxes = await Promise.all(

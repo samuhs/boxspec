@@ -203,3 +203,13 @@ test("the text of a prompt is optional, and the export keeps it as written", () 
   expect(files["systems/api.md"]).toContain(`- Version: 3\n- Prompt:\n\n\`\`\`\`text\n${text}\n\`\`\`\`\n`);
   expect(block(files["systems/api.md"], "### short")).toBe("### short\n- Type: prompt\n- Version: 3\n- Prompt: Rank it.");
 });
+
+test("the compact export keeps the text of a prompt inside its entry", () => {
+  const folder = tempFolder();
+  const items = [{ ...prompt, text: "You rank.\n\n## Rules" }, { ...prompt, id: "short", name: "short", text: "Rank it." }];
+  writeDiagram(folder, { formatVersion: 1, name: "Test", ...systemWith(...items) });
+  expect(boxspec(folder, "export", "test.boxspec.json", "--format", "agent-compact").status).toBe(0);
+  const compact = filesIn(join(folder, "export"))["agent-compact.md"];
+  expect(compact).toContain("  - Prompt:\n    ```text\n    You rank.\n    \n    ## Rules\n    ```\n");
+  expect(compact).toContain("- **short** | Type: prompt | Version: 3\n  - Prompt: Rank it.\n");
+});
