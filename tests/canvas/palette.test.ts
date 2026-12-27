@@ -627,6 +627,62 @@ test("a browser that keeps nothing still lets the panels close", async () => {
   await palette(page).waitFor({ state: "hidden" });
 });
 
+test("a click on a box or an arrow opens the fields that were closed, to change what is there", async () => {
+  const RATES = "Shared database rates, build";
+  const { folder, page } = await openShop({
+    ...shop,
+    relations: [{ id: "reads", from: "shop", to: "rates" }],
+    layout: { shop: { x: 0, y: 0 }, rates: { x: 900, y: 0 } },
+  });
+  await toggle(page, "Close fields").click();
+  await fields(page).waitFor({ state: "hidden" });
+  await page.getByRole("button", { name: "Fit View" }).click();
+
+  await box(page, RATES).click();
+  const technology = fields(page).getByLabel("Technology", { exact: true });
+  await technology.waitFor();
+  // The fields would cover a box at this side.
+  await expectFree(page, RATES);
+  await technology.fill("MySQL");
+  await technology.press("Enter");
+  await expect.poll(() => elementsIn(folder)[1].technology).toBe("MySQL");
+
+  // Closed again, it stays closed until the next click on something.
+  await toggle(page, "Close fields").click();
+  await page.locator(".react-flow__pane").click({ position: { x: 640, y: 60 } });
+  expect(await fields(page).count()).toBe(0);
+  await page.locator('.react-flow__edge[data-id="reads"] .react-flow__edge-interaction').click({ force: true });
+  await page.getByRole("complementary", { name: "Fields of relation shop -> rates" }).waitFor();
+});
+
+test("what draws or goes from box to box leaves the fields closed", async () => {
+  const RATES = "Shared database rates, build";
+  const { folder, page } = await openShop();
+  await toggle(page, "Close fields").click();
+  await fields(page).waitFor({ state: "hidden" });
+
+  const { x, y } = await placeIn(page, RATES);
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x + 60, y + 40, { steps: 5 });
+  await page.mouse.up();
+  await expect.poll(() => JSON.parse(textIn(folder)).layout?.rates).not.toEqual((shop as any).layout?.rates);
+  expect(await fields(page).count()).toBe(0);
+
+  await tabTo(page, SHOP);
+  expect(await fields(page).count()).toBe(0);
+
+  await toggle(page, "Link two boxes").click();
+  await box(page, "Component Part of shop, build").click();
+  await box(page, RATES).click();
+  await expect.poll(() => relationsIn(folder)?.length).toBe(1);
+  expect(await fields(page).count()).toBe(0);
+
+  await toggle(page, "Repeat a style on other boxes").click();
+  await box(page, RATES).click();
+  expect(await fields(page).count()).toBe(0);
+});
+
 test("an open decision and F4 open the panel that was closed, and what was refused there stays in sight", async () => {
   const { page } = await openShop();
   const focused = () => page.evaluate("document.activeElement.getAttribute('aria-label')");

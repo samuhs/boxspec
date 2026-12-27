@@ -9,6 +9,7 @@ import {
   type KeyboardEvent as ReactKeyboardEvent,
   type SyntheticEvent,
 } from "react";
+import { flushSync } from "react-dom";
 import {
   diagramKindOf,
   isArrow,
@@ -168,8 +169,20 @@ function OpenSheet({ diagram, file, session }: Props) {
     if (!brush) return setBrush(styleSource(diagram, part));
     session.edit([copyingStyle(brush, part.target)]);
   };
-  /** What a click on a box, on an arrow or on nothing does, if it does not only select it. */
+  /** What a click on a box, on an arrow or on nothing does with a tool that is not only for selecting. */
   const pick = { select: undefined, pan: undefined, link: pickEnd, paint: repeatStyle }[mode];
+
+  /** A click on a box or on an arrow is also to see and change what it has. */
+  const openFieldsOf = (id: string | undefined) => {
+    if (id === undefined || hasPanel) return setSelectedId(id);
+    flushSync(() => {
+      setSelectedId(id);
+      setHasPanel(true);
+    });
+    // The fields are on the page now, and they may cover the box.
+    const node = drawing.current?.querySelector(`.react-flow__node[data-id="${CSS.escape(id)}"]`);
+    if (node) reveal(node);
+  };
 
   const [dropTarget, setDropTarget] = useState<string>();
   const add = (shape: Shape, place: Place = placeBy(selected)) => {
@@ -290,7 +303,7 @@ function OpenSheet({ diagram, file, session }: Props) {
           linkOrigin={linkOriginId}
           hasGrid={settings.grid === "on"}
           dropTarget={dropTarget}
-          onSelect={pick ?? setSelectedId}
+          onSelect={pick ?? openFieldsOf}
           onMove={(move) => session.edit({ act: "move", ...move })}
           onLink={link}
         />

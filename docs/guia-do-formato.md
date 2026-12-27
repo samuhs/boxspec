@@ -124,7 +124,7 @@ Selecione qualquer caixa, shape, moldura, relation ou flow. No alto do painel h�
 
 Para mover um system, shared resource ou shape, arraste-o. Um system é arrastado pelo título. Para ligar duas caixas com o mouse, passe sobre a primeira e arraste o ponto da borda direita até a segunda, ou use `Link two boxes`, no alto, e clique nas duas. Soltar a linha fora de uma caixa não cria nada, nem soltar um item no fundo do seu próprio system: para isso, use `Link two boxes` ou o texto rápido. A vista fica parada enquanto você arrasta a linha: para chegar a uma caixa que não aparece, use a roda do mouse sem soltar, ou `Link two boxes`. `Move the view` faz o mouse mover só a vista.
 
-A paleta e o painel de campos podem ser fechados e abertos pelos botões do alto. A escolha é lembrada, também quando o comando é iniciado de novo.
+A paleta e o painel de campos podem ser fechados e abertos pelos botões do alto. A escolha é lembrada, também quando o comando é iniciado de novo. Com o painel fechado, clicar em uma caixa ou seta o abre, para você ver e mudar o que ela tem. Arrastar, ligar, repetir um estilo e usar `Tab` não o abrem.
 
 No alto ficam o nome do diagram, que muda com um clique, e os menus `File`, `Edit`, `View`, `Settings` e `Help`, com o atalho de cada ação. `Theme`, ao lado de `Export`, escolhe entre o modo claro, o escuro e o do computador. Em `Settings` também se escolhe se a grade aparece e se a página abre com os painéis abertos, fechados ou como você os deixou. Essas preferências ficam em um cookie do navegador, sem nada do diagram, e não mudam o arquivo nem o export.
 
