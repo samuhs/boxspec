@@ -132,7 +132,7 @@ O Open BoxSpec roda no seu computador. O servidor só aceita conexões de `127.0
 
 ## Situação
 
-O projeto está em desenvolvimento, e o formato ainda pode mudar. A versão neste repositório é `0.4.0`. A tela foi testada no Chromium; faltam testes no Safari, no Firefox e em telas de toque. O próximo passo planejado é um servidor MCP, para agentes lerem e editarem o desenho diretamente. Veja o [ROADMAP.md](../ROADMAP.md).
+O projeto está em desenvolvimento, e o formato ainda pode mudar. A versão neste repositório é `0.5.0`. A tela foi testada no Chromium; faltam testes no Safari, no Firefox e em telas de toque. O próximo passo planejado é um servidor MCP, para agentes lerem e editarem o desenho diretamente. Veja o [ROADMAP.md](../ROADMAP.md).
 
 ## Desenvolver
 

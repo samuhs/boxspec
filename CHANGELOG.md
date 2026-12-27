@@ -7,6 +7,39 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-26
+
+### Added
+
+- Architecture box `table`, valid only in an architecture drawing. A table has a `name` and optional `columns`. Each column has `name`, and may have `type` and `key` (`PK`, `FK` or `none`). `owner` is optional and, when set, is the id of a data box. A table does not have to belong to a database. Example: [`examples/tables`](examples/tables).
+- Optional table `source`: `{ "kind": "database" | "datalake" | "warehouse" | "other", "location"? }`. `location` is free text, for example `bigquery: proj.dataset.table`. A plain string `source` is still accepted and read as `{ "kind": "other", "location": "<text>" }`.
+
+### Validation
+
+- Missing `columns` on a table is an open decision.
+- A table with neither `owner` nor `source` is valid; `validate` lists `owner or source not defined` as an open decision.
+- An invalid column `key` is a validation error.
+
+### Canvas
+
+- **Generic** is the first palette group on both architecture and experiment drawings. The other groups keep their previous order.
+- The left Shapes panel and the right properties panel can be widened from their inner edge. The current width is the minimum. Each panel stops at half the viewport, and the drawing keeps about 360px. Widths are stored in `localStorage` and restored on load. A double-click on the handle resets that panel to the minimum. When the handle is focused, the arrow keys change the width by 16px, or by 64px with Shift.
+- Table has its own grid icon in the palette, on the canvas box and in the inspector. It sits in the Data group next to Database and Queue.
+- The table panel edits `source` with a kind select (`database`, `datalake`, `warehouse`, `other`) and a location line.
+- The mode hint over the drawing lets clicks through to the box under it.
+
+### Compatibility
+
+- `formatVersion` stays `1`. Diagrams from 0.4.0 parse and export unchanged. Files that use `table` are not readable by 0.4.0: compatibility is one-way. A string `source` from the first table files is read as kind `other`.
+
+### Documentation
+
+- Format guide, JSON Schema and glossary cover the `table` box, columns, optional `owner` and structured `source`.
+- README (English and pt-BR) now includes the pre-registered experiment-diagram premise test result.
+- README demo GIF and light and dark hero images were re-recorded.
+- README English and pt-BR describe Generic first in the palette, resizable side panels, and the table box.
+- README English and pt-BR were rewritten as a concise product page: one-line advantages, a prose versus export table, linked studies, and drawing details moved to [`docs/usage.md`](docs/usage.md) and [`docs/usage.pt-BR.md`](docs/usage.pt-BR.md).
+
 ## [0.4.0] - 2026-12-26
 
 ### Added
@@ -117,7 +150,8 @@ First version of Open BoxSpec.
 - Social preview images at [`docs/images/social-preview.png`](docs/images/social-preview.png) and [`docs/images/social-preview@2x.png`](docs/images/social-preview@2x.png).
 - Generator at [`docs/images/src/generate.mjs`](docs/images/src/generate.mjs).
 
-[Unreleased]: https://github.com/samuhs/boxspec/compare/v0.4.0...HEAD
+[Unreleased]: https://github.com/samuhs/boxspec/compare/v0.5.0...HEAD
+[0.5.0]: https://github.com/samuhs/boxspec/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/samuhs/boxspec/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/samuhs/boxspec/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/samuhs/boxspec/compare/v0.1.0...v0.2.0
