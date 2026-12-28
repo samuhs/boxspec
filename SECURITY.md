@@ -15,6 +15,16 @@ Open BoxSpec runs on your computer.
 
 These limits are covered by the canvas security tests in `tests/canvas/security.test.ts`.
 
+## MCP server
+
+`boxspec mcp` talks to the agent that started it, by stdin and stdout.
+
+- It only opens `.boxspec.json` files in the folder where it was started, after following links. It writes only them and the `export/` beside them, and refuses an export folder that has links.
+- What the agent reads from a diagram goes to the service that the agent uses.
+- The texts of a diagram are given to the agent as data. An agent may still follow a text written to deceive it, so be careful with diagrams from people that you do not trust.
+
+These limits are covered by `tests/mcp.test.ts`.
+
 ## Reporting a vulnerability
 
 Please report security issues with [GitHub private vulnerability reporting](https://github.com/samuhs/boxspec/security/advisories/new) on this repository. Do not open a public issue for a vulnerability.

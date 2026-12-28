@@ -120,20 +120,40 @@ A tela salva sozinha e permite desfazer. Se outro programa mudar o arquivo, como
 | `validate <arquivo>` | Confere o arquivo e lista as decisões em aberto |
 | `export <arquivo>` | Grava os textos em `export/`, ao lado do arquivo |
 | `export <arquivo> --format agent-compact` | Grava um `agent-compact.md` para o agente |
+| `mcp` | Serve os desenhos da pasta atual a um agente, pelo Model Context Protocol. Quem o inicia é o programa do agente |
 
 Rode cada um com `node dist/cli/main.js`, na pasta do repositório.
 
 ## Usar com agentes
 
+### Pelo MCP
+
+Um agente pode ler um projeto que já existe e desenhá-lo enquanto você acompanha. Registre o servidor uma vez, com o caminho completo deste repositório, depois de `npm run build`. No Claude Code:
+
+```sh
+claude mcp add --scope user boxspec -- node /caminho/do/boxspec/dist/cli/main.js mcp
+```
+
+Depois abra o agente na pasta do projeto e peça, por exemplo: "Leia este projeto e monte o desenho dele no boxspec, para eu estudar".
+
+- **Onde fica:** o desenho vai para `boxspec/<nome>.boxspec.json`, nesse projeto, e a tela abre no navegador.
+- **O que entra:** systems, endpoints, bancos, filas e relations, com o status `existing` e uma nota que diz de qual arquivo cada um veio. Peça a lógica de um endpoint quando quiser.
+- **O que não for certo:** o agente é instruído a escrever como pergunta, que aparece em `Open decisions`. Confira no código o que for importante para você.
+- **Juntos:** você pode editar na tela enquanto o agente desenha. `Undo` também desfaz o que ele fez.
+- **Limites:** o servidor só abre arquivos `.boxspec.json` da pasta em que o agente foi iniciado, e só grava neles e no `export/` ao lado. Quem lê o código é o agente, não este servidor.
+- **Depois:** a tela que o agente abriu funciona enquanto a sessão dele durar. Mais tarde, use `open <arquivo>`.
+
+### Pelo arquivo
+
 O desenho é um arquivo JSON, `*.boxspec.json`, que um agente também pode escrever ou atualizar. Peça que ele leia o [guia do formato](guia-do-formato.md) antes e rode `validate` depois de editar. O [JSON Schema](../schema/boxspec.schema.json) ajuda editores a completar os campos.
 
 ## Privacidade
 
-O Open BoxSpec roda no seu computador. O servidor só aceita conexões de `127.0.0.1`, e a página não busca nada na internet.
+O Open BoxSpec roda no seu computador. O servidor só aceita conexões de `127.0.0.1`, e a página não busca nada na internet. Com o MCP, o que o agente lê de um desenho vai para o serviço que ele usa.
 
 ## Situação
 
-O projeto está em desenvolvimento, e o formato ainda pode mudar. A versão neste repositório é `0.5.0`. A tela foi testada no Chromium; faltam testes no Safari, no Firefox e em telas de toque. O próximo passo planejado é um servidor MCP, para agentes lerem e editarem o desenho diretamente. Veja o [ROADMAP.md](../ROADMAP.md).
+O projeto está em desenvolvimento, e o formato ainda pode mudar. A versão neste repositório é `0.5.0`. A tela foi testada no Chromium; faltam testes no Safari, no Firefox e em telas de toque. Veja o [ROADMAP.md](../ROADMAP.md).
 
 ## Desenvolver
 
@@ -146,6 +166,7 @@ npm test
 - `src/core`: formato, validação, edição e geração dos textos, sem acesso a disco, rede ou tela
 - `src/cli`: comandos do terminal
 - `src/server`: servidor local que abre e grava o desenho
+- `src/mcp`: as ferramentas para agentes
 - `src/canvas`: a tela, em React
 
 Os termos do projeto estão no [glossário](../GLOSSARY.md), e as decisões de arquitetura, em [`docs/adr`](adr). Se mudar o formato, rode `npm run schema` para atualizar o JSON Schema. A configuração completa está em [CONTRIBUTING.md](../CONTRIBUTING.md).

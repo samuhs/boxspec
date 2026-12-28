@@ -7,9 +7,13 @@ import { open } from "./open.js";
 import { readText } from "./read-text.js";
 
 const USAGE =
-  "Usage:\n  boxspec validate <diagram>\n  boxspec export <diagram>\n  boxspec export <diagram> --format agent-compact\n  boxspec open <diagram>";
+  "Usage:\n  boxspec validate <diagram>\n  boxspec export <diagram>\n  boxspec export <diagram> --format agent-compact\n  boxspec open <diagram>\n  boxspec mcp";
 
 async function run(args: string[]): Promise<void> {
+  if (args.length === 1 && args[0] === "mcp") {
+    const { serveMcp } = await import("./mcp.js"); // Only this command waits for all that it needs.
+    return serveMcp();
+  }
   const parsed = parseArgs(args);
   if (parsed.command === "open") {
     // Not a file to create: whoever writes an option, such as "--help", wants to know how to use it.

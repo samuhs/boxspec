@@ -47,8 +47,9 @@ Then edit [`docs/guia-do-formato.md`](docs/guia-do-formato.md) so it still descr
 ## Project layout
 
 - `src/core`: format, validation, editing and generation of the texts. No disk, network or screen access.
-- `src/cli`: terminal commands (`open`, `validate`, `export`).
+- `src/cli`: terminal commands (`open`, `validate`, `export`, `mcp`).
 - `src/server`: local server that opens and saves the diagram.
+- `src/mcp`: the MCP tools for agents, limited to the folder of the project.
 - `src/canvas`: the screen, in React.
 - `schema/boxspec.schema.json`: JSON Schema of `*.boxspec.json`.
 - `examples/orders`: complete example and its export.

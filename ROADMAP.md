@@ -7,6 +7,7 @@ This is the current plan for Open BoxSpec. Items under **Later** are ideas, not 
 What exists on `main` today:
 
 - Draw systems as boxes and arrows on a local canvas, and save a `*.boxspec.json` file.
+- MCP server (`boxspec mcp`), so agents can create, read and edit a diagram while the screen follows the file.
 - CLI commands `open`, `validate` and `export`, run from source with Node.js 22 or newer.
 - Markdown export: `overview.md`, one `systems/<system>.md` per system to build or change, and `integration.md` when there is a relation to test.
 - JSON Schema and a format guide so a person or an agent can edit the diagram file and then run `validate`.
@@ -19,7 +20,6 @@ What exists on `main` today:
 
 These are the next planned steps, as stated in the README and the design docs:
 
-- An MCP server so agents can read and edit the diagram directly. The screen already follows the file while an agent edits it.
 - Publish the package to npm.
 - Tests of the canvas on Safari, Firefox and touch screens.
 

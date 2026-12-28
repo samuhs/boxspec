@@ -62,6 +62,7 @@ Veja o [export de pedidos](examples/orders/export) e o [guia de uso](docs/usage.
 - **Caixas de ML / MLOps.** Dataset / feature store, registro de modelos, vector store, modelo, treino, avaliação, monitoramento, LLM e prompt.
 - **Diagramas de experimento.** Hipótese, premissas, dados, baseline, variante, métrica, protocolo, critério de decisão e resultado. O export grava o doc `to-doc` e o arquivo `experiment-pipeline` do mad-science. Veja o [guia do diagrama de experimento](docs/guides/experiment-diagram.md).
 - **Painéis redimensionáveis.** Arraste a borda interna da paleta Shapes ou do painel de propriedades.
+- **Desenhado por um agente.** Com o servidor MCP (`boxspec mcp`), o Claude Code ou outro agente lê um projeto que já existe e o desenha enquanto você acompanha. [Como registrar](docs/usage.pt-BR.md#pelo-mcp).
 - **Exportar e validar.** O export padrão grava `overview.md`, `systems/<system>.md` e `integration.md`. `--format agent-compact` grava um arquivo para o agente. `validate` confere o arquivo e lista as open decisions.
 
 Desenhar, digitar, tabelas, comandos e o que o agente recebe: [docs/usage.pt-BR.md](docs/usage.pt-BR.md). Campos e JSON: [guia do formato](docs/guia-do-formato.md) e [JSON Schema](schema/boxspec.schema.json).
