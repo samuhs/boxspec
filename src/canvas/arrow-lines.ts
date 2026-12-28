@@ -1,5 +1,5 @@
 import { endId, isContract, isShape, isSystem, lineShapeOf, resolveFlows, type Diagram, type FlowEnd } from "../core/index.js";
-import { middleOf, overlaps, type Box, type Point } from "./box.js";
+import { between, middleOf, overlaps, type Box, type Point } from "./box.js";
 import { spread, type Spread } from "./elbow-lanes.js";
 import { edgeOf, ElbowSearch, isSideways, type Around, type Track } from "./elbow-search.js";
 import type { Port } from "./generic-shape.js";
@@ -37,8 +37,8 @@ interface Scene {
   links: Link[];
   /** By the id of each box, with what is written below it. */
   obstacles: Map<string, Box>;
-  /** What the names of the projects take. */
-  names: Box[];
+  /** What the names and the borders of the projects take. */
+  frames: Box[];
   tracks: Map<string, Track>;
 }
 
@@ -63,7 +63,7 @@ export function linesOf(diagram: Diagram, places: Places, { tagged, names }: Wri
   const isMoving = rest !== undefined && rest.places !== places;
   if (isMoving) linesOf(diagram, rest.places, rest);
   const obstacles = obstaclesOf(places, tagged);
-  const scene: Scene = { links: linksOf(diagram, places, "elbow", obstacles), obstacles, names, tracks: new Map() };
+  const scene: Scene = { links: linksOf(diagram, places, "elbow", obstacles), obstacles, frames: [...names, ...bordersOf(places)], tracks: new Map() };
   const { points } = isMoving ? follow(scene, known.get(rest.places)!) : settle(scene);
   const lines = new Map([
     ...straightLines(linksOf(diagram, places, "straight", obstaclesOf(places, new Set()))),
@@ -177,8 +177,17 @@ function findTracks({ links, tracks }: Scene, search: ElbowSearch, kept: (id: st
   }
 }
 
-function aroundOf({ obstacles, names }: Scene): Around {
-  return { boxes: [...obstacles.values()], names };
+function aroundOf({ obstacles, frames }: Scene): Around {
+  return { boxes: [...obstacles.values()], frames };
+}
+
+function bordersOf({ frames }: Places): Box[] {
+  return [...frames.values()].flatMap(({ x, y, width, height }) => [
+    { x, y, width, height: 1 },
+    { x, y: y + height, width, height: 1 },
+    { x, y, width: 1, height },
+    { x: x + width, y, width: 1, height },
+  ]);
 }
 
 function isSamePlace(one: Box, other: Box): boolean {
@@ -197,10 +206,6 @@ function keptTrack({ from, to, points }: Track, link: Link, moved: Box[]): Track
     return box !== start.box && box !== end.box && now.some((point, index) => index > 0 && overlaps(near, between(now[index - 1]!, point)));
   });
   return isBlocked ? undefined : { from: start, to: end, points: now };
-}
-
-function between(one: Point, other: Point): Box {
-  return { x: Math.min(one.x, other.x), y: Math.min(one.y, other.y), width: Math.abs(one.x - other.x) + 0.1, height: Math.abs(one.y - other.y) + 0.1 };
 }
 
 /** How far aside a straight line goes to not be on top of another one, in the order in which it tries. */

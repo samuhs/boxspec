@@ -12,8 +12,8 @@ export interface Track {
 /** What the lines go around. */
 export interface Around {
   boxes: Box[];
-  /** The names of the projects. A line can go over one, if the way around it is much longer. */
-  names: Box[];
+  /** The names and the borders of the frames. A line can go over one, but not along it. */
+  frames: Box[];
 }
 
 /** How far from a box a line goes past it, where there is room. */
@@ -24,8 +24,8 @@ const TOUCH = 2;
 const COST_OF_BEND = 40;
 /** For each pixel over a box. A line can still do it, because one that has no other way must be drawn. */
 const COST_OF_HIDDEN = 40;
-/** For each pixel over the name of a project. */
-const COST_OF_NAME = 3;
+/** For each pixel over the name or the border of a frame. */
+const COST_OF_FRAME = 3;
 /** For each pixel beside others in a place where not all of them fit. */
 const COST_OF_CROWD = 1.5;
 
@@ -48,14 +48,17 @@ export class ElbowSearch {
   #current = 0;
   readonly #waiting = new Queue();
 
-  constructor({ boxes, names }: Around, ends: LineEnd[]) {
+  constructor({ boxes, frames }: Around, ends: LineEnd[]) {
     this.#boxes = boxes;
     const [xs, ys] = [new Set<number>(), new Set<number>()];
     for (const box of boxes) {
       xs.add(box.x - this.#room(box, "left")).add(box.x + box.width + this.#room(box, "right"));
       ys.add(box.y - this.#room(box, "top")).add(box.y + box.height + this.#room(box, "bottom"));
     }
-    for (const { y } of names) ys.add(y - APART / 2);
+    for (const { x, y, width, height } of frames) {
+      xs.add(x - APART / 2).add(x + width + APART / 2);
+      ys.add(y - APART / 2).add(y + height + APART / 2);
+    }
     for (const end of ends) (isSideways(end) ? ys : xs).add(end.at);
     this.#xs = [...xs].sort((a, b) => a - b);
     this.#ys = [...ys].sort((a, b) => a - b);
@@ -66,7 +69,7 @@ export class ElbowSearch {
     this.#before = new Int32Array(size * 2);
     this.#round = new Uint32Array(size * 2);
     for (const box of boxes) this.#cover(box, COST_OF_HIDDEN);
-    for (const name of names) this.#cover(name, COST_OF_NAME);
+    for (const part of frames) this.#cover(part, COST_OF_FRAME);
   }
 
   /** The best way between any of the first ends and any of the others, but not back to the same side of a box. */

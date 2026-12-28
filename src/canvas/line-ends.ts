@@ -16,6 +16,8 @@ export interface LineEnd {
   max: number;
   /** Where the outline is, for a place along the side. */
   touch(at: number): Point;
+  /** Whether the outline is not a straight side, so that its middle is where a line should end. */
+  isPointed: boolean;
   /** How much longer a line may be to not end here. */
   cost: number;
 }
@@ -41,6 +43,7 @@ export function lineEnd(side: Port["side"], touched: Box, box: Box, outline: Out
       if (isSideways) return { x: far ? x + width - inset : x + inset, y: at };
       return { x: at, y: far ? y + height - inset : y + inset };
     },
+    isPointed: outline !== "rectangle",
     cost: 0,
   };
 }

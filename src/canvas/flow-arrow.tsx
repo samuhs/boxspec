@@ -21,7 +21,7 @@ export function FlowArrow({ id, data }: EdgeProps<Edge<FlowData>>) {
       <ArrowLine id={id} d={path.d} look={data!} />
       <path className="flow-head" d={path.head(lineWidth === undefined ? 1 : 0.5 + lineWidth / 3)} />
       {text && (
-        <ArrowLabel x={x} y={y} className="arrow-text flow-text" color={textColor} title={label}>
+        <ArrowLabel x={x} y={y} className="arrow-text flow-text" color={textColor} title={label} isOverFrames={path.points !== undefined}>
           {text}
         </ArrowLabel>
       )}

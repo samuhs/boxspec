@@ -154,3 +154,16 @@ test("elbow arrows follow a box that is dragged", async () => {
   expect(held).toContain("Q");
   await expect.poll(() => looks(page, "reads")).toEqual(["elbow"]);
 });
+
+test.each(["elbow", "straight"])("the text of an arrow is seen inside the frame of a project when the drawing is %s", async (lineShape) => {
+  const inside = <Box extends object>(boxes: Box[]) => boxes.map((box) => ({ ...box, project: "loja" }));
+  const { elements, shapes } = diagram;
+  const { page } = await open({ lineShape, projects: [{ id: "loja", name: "Loja" }], elements: inside(elements), shapes: inside(shapes) });
+  for (const text of ["SQL", "sim"]) {
+    const label = page.locator(".arrow-text").getByText(text, { exact: true });
+    await expect.poll(() => label.evaluate((shown) => getComputedStyle(shown).visibility)).toBe("visible");
+    const [own, frame] = [(await label.boundingBox())!, (await page.locator(".react-flow__node-project").boundingBox())!];
+    expect(own.y).toBeGreaterThan(frame.y);
+    expect(own.y).toBeLessThan(frame.y + frame.height);
+  }
+});

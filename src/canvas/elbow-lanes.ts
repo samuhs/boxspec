@@ -68,7 +68,8 @@ function straightened(line: Line, around: Around): Line {
     const [one, other] = [stretchOf(line, step - 1, isDown, around), stretchOf(line, step + 1, isDown, around)];
     const [min, max] = [Math.max(one.min, other.min), Math.min(one.max, other.max)];
     if (min > max) continue;
-    const at = Math.min(max, Math.max(min, (one.place + other.place) / 2));
+    const middle = one.isFirm === other.isFirm ? (one.place + other.place) / 2 : one.isFirm ? one.place : other.place;
+    const at = Math.min(max, Math.max(min, middle));
     const [low, high] = [Math.min(one.low, other.low), Math.max(one.high, other.high)];
     const way = isDown ? { x: at, y: low, width: 0.1, height: high - low } : { x: low, y: at, width: high - low, height: 0.1 };
     if (around.boxes.some((box) => overlaps(box, way))) continue;
@@ -92,6 +93,8 @@ interface Stretch {
   /** Where it is now, and how far it can go to each side. */
   place: number;
   wanted: number;
+  /** Whether it ends in the point of a shape, where it looks better than beside it. */
+  isFirm: boolean;
   min: number;
   max: number;
   /** How much of the other axis it takes. */
@@ -115,24 +118,24 @@ function spreadAlong(lines: Line[], isDown: boolean, around: Around): [Track, Tr
   });
 }
 
-function stretchOf(line: Line, index: number, isDown: boolean, { boxes, names }: Around): Stretch {
+function stretchOf(line: Line, index: number, isDown: boolean, { boxes, frames }: Around): Stretch {
   const { track, places, start, end } = line;
   const place = places[index]!;
   const ends = [index === 0 ? start : places[index - 1]!, index === places.length - 1 ? end : places[index + 1]!];
   const [low, high] = [Math.min(...ends), Math.max(...ends)];
   let [min, max] = [-Infinity, Infinity];
-  const limit = (box: Box, isName: boolean) => {
+  const limit = (box: Box, isFrame: boolean) => {
     const [from, to, near, far] = isDown
       ? [box.y, box.y + box.height, box.x, box.x + box.width]
       : [box.x, box.x + box.width, box.y, box.y + box.height];
     if (to <= low || from >= high) return;
     if (far <= place) min = Math.max(min, far);
     else if (near >= place) max = Math.min(max, near);
-    else if (!isName) isOver = true;
+    else if (!isFrame) isOver = true;
   };
   let isOver = false;
   for (const box of boxes) limit(box, false);
-  for (const name of names) limit(name, true);
+  for (const part of frames) limit(part, true);
   if (isOver) min = max = place; // It had no other way.
   const room = max - min;
   const margin = Math.min(MARGIN, room / 4);
@@ -148,7 +151,7 @@ function stretchOf(line: Line, index: number, isDown: boolean, { boxes, names }:
     free.max = Math.max(free.min, Math.min(bounds[1], free.max));
     free.wanted = own;
   }
-  return { line, index, place, low, high, ...free, wanted: Math.min(free.max, Math.max(free.min, free.wanted)) };
+  return { line, index, place, low, high, ...free, isFirm: side?.isPointed ?? false, wanted: Math.min(free.max, Math.max(free.min, free.wanted)) };
 }
 
 /** Which of two stretches has to come first, by their places in the list. */

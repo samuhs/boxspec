@@ -33,7 +33,7 @@ import {
 import { arrowPath, clearBow, textPlace, type ArrowPath, type Route } from "./arrow-path.js";
 import { linesOf, type ArrowLine, type Written } from "./arrow-lines.js";
 import { labelScaleOf } from "./label-scale.js";
-import { middleOf, overlaps, type Box } from "./box.js";
+import { between, middleOf, overlaps, type Box } from "./box.js";
 import { flowPath, lineFlow, type FlowEndPlace, type FlowPath } from "./flow-path.js";
 import { layoutOf, layoutOfCriterion, linkPortOf, portsOf, type Port, type ShapeLayout } from "./generic-shape.js";
 import { outcomeOf, type Move, type Outcome } from "./intent.js";
@@ -154,7 +154,7 @@ export function pictureOf(diagram: Diagram, move?: Move, zoom = 1): Picture {
   const tags = tagsOf(diagram, outcome);
   const rest = move && outcomeOf(diagram);
   const lines = linesOf(diagram, places, writtenIn(diagram, places, tags), rest && { places: rest.places, ...writtenIn(diagram, rest.places, tagsOf(diagram, rest)) });
-  const write = writer(diagram, places, tags, labelScaleOf(zoom));
+  const write = writer(diagram, places, tags, labelScaleOf(zoom), lines);
   return {
     frames: framesOf(diagram, places, [...projects.values()]),
     boxes: boxesOf(diagram, places, tags),
@@ -282,6 +282,7 @@ function writer(
   places: Places,
   tags: Map<string, Tag | undefined>,
   scale: number,
+  lines: Map<string, ArrowLine>,
 ): Write {
   const boxes = [...places.elements, ...places.shapes];
   const taken: Box[] = [
@@ -292,8 +293,11 @@ function writer(
       return text === undefined ? [] : [{ x, y: y + height, width: Math.min(width, text.length * 7), height: 24 }];
     }),
   ];
+  // A straight arrow goes over anything, so the box around it says nothing. Those in elbow have thin ones.
+  const stretches = [...lines.values()].flatMap(({ points }) => points.slice(1).map((point, index) => [points[index]!, point] as const));
+  const thin = stretches.filter(([one, other]) => one.x === other.x || one.y === other.y).map(([one, other]) => between(one, other));
   return (path, text) => {
-    const { progress, box } = textPlace(path, text, taken, scale);
+    const { progress, box } = textPlace(path, text, taken, scale, path.points && thin);
     if (text) taken.push(box);
     return { text, textAt: progress };
   };
