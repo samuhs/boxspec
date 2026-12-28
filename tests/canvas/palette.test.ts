@@ -707,7 +707,8 @@ test("an open decision and F4 open the panel that was closed, and what was refus
 
 test("a drop while the file is in conflict changes nothing and says why", async () => {
   const { folder, page } = await openShop();
-  const outside = { ...shop, objective: "Vender" };
+  // The id that the new box would have is taken.
+  const outside = { ...shop, objective: "Vender", elements: [...shop.elements, { id: "api", type: "system", name: "api" }] };
   const putBack = breakFile(folder, "test.boxspec.json");
   const broken = textIn(folder);
   // The page does not know of it yet, so it finds out when it saves.

@@ -48,6 +48,23 @@ test("boxes that arrive in the file are drawn, marked, brought into view, and un
   expect(await page.getByRole("alert").count()).toBe(0);
 });
 
+test("with one box after the other, each one is marked for its time, and the view follows after the author adds one too", async () => {
+  const { folder, write, read } = start(system("one"));
+  const { page } = await openCanvas(folder, "test.boxspec.json");
+  await page.getByRole("textbox", { name: "Quick text for the drawing" }).focus();
+  await page.keyboard.type("mine: Go");
+  await page.keyboard.press("Enter");
+  await expect.poll(() => read().elements).toHaveLength(2);
+  const mine = read().elements;
+  write(...mine, system("two"));
+  await box(page, "two").waitFor();
+  const names = ["three", "four", "five", "six", "seven", "eight", "nine", "ten"];
+  write(...mine, system("two"), ...names.map((name) => system(name)));
+  await box(page, "ten").waitFor();
+  expect(await box(page, "two").getAttribute("class")).toContain("arrived");
+  await expect.poll(() => Promise.all(names.map((name) => isInWindow(page, name)))).toEqual(names.map(() => true));
+});
+
 test("the view stays where the author left it", async () => {
   const { folder, write } = start(system("one"));
   const { page } = await openCanvas(folder, "test.boxspec.json");

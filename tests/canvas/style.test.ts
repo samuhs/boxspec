@@ -418,14 +418,16 @@ test("a color that did not get to the file, because it changed outside, can be c
   const { folder, page } = await openStyle();
   await select(page, "shop");
   await button(page, "More styles").click();
+  const whole = textIn(folder);
   const putBack = breakFile(folder, "test.boxspec.json");
   await details(page).getByRole("textbox", { name: "Fill color", exact: true }).fill("#123456");
   await page.keyboard.press("Enter");
   await page.getByRole("alert").getByText("Changed the style of system shop: fillColor #123456.").waitFor();
-  putBack();
+  const outside = { ...JSON.parse(whole), layout: { shop: { fillColor: "#ffffff" } } }; // Of the same thing.
+  putBack(JSON.stringify(outside));
   await button(page, "Reload").click();
   await page.getByText("Changed the style of system shop: fillColor #123456.").waitFor();
-  expect(layoutIn(folder)).toBeUndefined();
+  expect(layoutIn(folder)).toEqual(outside.layout);
 });
 
 test("what is selected can be seen over a fill of the color of the selection", async () => {

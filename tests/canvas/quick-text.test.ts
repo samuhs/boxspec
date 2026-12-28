@@ -371,7 +371,8 @@ test("what is being typed survives a reload after an outside change", async () =
   const { folder, page } = await openShop();
   await startLine(page, "buy");
   await page.keyboard.type("err: 409: sem estoque");
-  const outside = { ...shop, objective: "Vender" };
+  const outside = JSON.parse(JSON.stringify({ ...shop, objective: "Vender" }));
+  outside.elements[0].items[0].errors = ["410: saiu de linha"]; // The same field.
   const putBack = breakFile(folder, "test.boxspec.json");
   await page.keyboard.press("Enter");
   const conflict = page.getByRole("alert", { name: "The file was changed outside this page." });

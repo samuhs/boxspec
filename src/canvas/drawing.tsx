@@ -6,7 +6,6 @@ import {
   ReactFlow,
   useEdge,
   useInternalNode,
-  useReactFlow,
   useViewport,
   type Edge,
   type EdgeTypes,
@@ -47,7 +46,7 @@ import { ProjectFrame, Resizing, type ProjectNode } from "./project-frame.js";
 import { RelationArrow, type Arrow } from "./relation-arrow.js";
 import { lookClass, Outline, SHAPE_NAMES, ShapeIcon, shapeOf, type IconLook, type ShapeId } from "./shapes.js";
 import type { MouseMode } from "./toolbar.js";
-import { fitOptions, isInFreeArea, useView } from "./view.js";
+import { afterFrame, fitOptions, isInFreeArea, useView, viewChoice } from "./view.js";
 import { ZOOM } from "./zoom.js";
 
 /** The colors and lines that the author chose, for the style sheet. */
@@ -119,7 +118,7 @@ export function Drawing(props: Props) {
           origin && canDrop(diagram, origin, node.id) && "can-drop",
           (node.id === dropTarget || node.id === joined) && "drop-target",
           node.id === linkOrigin && "link-origin",
-          marked?.has(node.id) && "arrived",
+          marked.has(node.id) && "arrived",
         ]
           .filter(Boolean)
           .join(" "),
@@ -181,6 +180,9 @@ export function Drawing(props: Props) {
         selectionKeyCode={null}
         panActivationKeyCode={null}
         panOnScroll
+        // A press of the mouse also starts a move, even if nothing moves. One step of the wheel only starts it.
+        onMoveStart={(event) => event?.type === "wheel" && (viewChoice.isAuthors = true)}
+        onMove={(event) => event && (viewChoice.isAuthors = true)} // Without an event, it was the page.
         minZoom={ZOOM.min}
         maxZoom={ZOOM.max}
         fitView={!wasEmpty} // Otherwise the first box would jump away from where it was dropped.
@@ -232,9 +234,7 @@ function KeepInView({ created }: Pick<Props, "created">) {
       if (created.takesFocus) drawn.focus();
       if (!isInFreeArea(drawn.getBoundingClientRect())) fit();
     };
-    // The panels and the open decisions may cover more now, and the page only knows it after the next frame.
-    let frame = requestAnimationFrame(() => (frame = requestAnimationFrame(show)));
-    return () => cancelAnimationFrame(frame);
+    return afterFrame(show); // The panels and the open decisions may cover more now.
   }, [created, isDrawn, fit]);
   return null;
 }
@@ -242,37 +242,27 @@ function KeepInView({ created }: Pick<Props, "created">) {
 /** How long the author has to notice what someone else changed, in milliseconds. */
 const MARK_FOR = 4000;
 
-function useMarked(arrived: Arrived | undefined): ReadonlySet<string> | undefined {
-  const [old, setOld] = useState<Arrived>();
+/** Each box for its own time, even if others arrive meanwhile. */
+function useMarked(arrived: Arrived | undefined): ReadonlySet<string> {
+  const [marks, setMarks] = useState<ReadonlyMap<string, Arrived>>(new Map());
   useEffect(() => {
     if (!arrived) return;
-    const timer = setTimeout(() => setOld(arrived), MARK_FOR);
-    return () => clearTimeout(timer);
+    setMarks((old) => new Map([...old, ...[...arrived.changed].map((id) => [id, arrived] as const)]));
+    setTimeout(() => setMarks((old) => new Map([...old].filter(([, mark]) => mark !== arrived))), MARK_FOR);
   }, [arrived]);
-  return arrived === old ? undefined : arrived?.changed;
+  return useMemo(() => new Set(marks.keys()), [marks]);
 }
 
 /** Shows the whole drawing when someone else adds boxes, until the author moves the view. */
 function FollowArrived({ arrived }: Pick<Props, "arrived">) {
   const { fit } = useView();
-  const { getViewport } = useReactFlow();
-  /** The view as the page left it. */
-  const own = useRef<string>(undefined);
-  const viewNow = () => JSON.stringify(getViewport());
-  // The page only knows where it put the drawing after the next frame.
-  const afterFrame = (action: () => void) => {
-    let frame = requestAnimationFrame(() => (frame = requestAnimationFrame(action)));
-    return () => cancelAnimationFrame(frame);
-  };
-  useEffect(() => afterFrame(() => (own.current = viewNow())), []);
   useEffect(() => {
-    if (!arrived?.added.size || own.current !== viewNow()) return;
-    let cancel = afterFrame(() => {
-      fit();
-      cancel = afterFrame(() => (own.current = viewNow()));
+    if (!arrived?.added.size) return;
+    return afterFrame(() => {
+      // Nothing may move under a box that the author is dragging.
+      if (!viewChoice.isAuthors && !document.querySelector(".react-flow__node.dragging")) fit();
     });
-    return () => cancel();
-  }, [arrived]);
+  }, [arrived, fit]);
   return null;
 }
 

@@ -1,10 +1,10 @@
-import { applyOperations, entryOf, everythingIn, findById, type Diagram, type Operation, type Target } from "../core/index.js";
+import { applyOperations, drawnOf, entryOf, everythingIn, findById, type Diagram, type Operation, type Target } from "../core/index.js";
 
 // What changed in the file outside this page, and whether what the author did over the older file still fits.
 
 /** What came from outside. */
 export interface Arrived {
-  /** The ids of the boxes that are new or different, for the author to notice them. */
+  /** The ids of the boxes that are new or different, for the author to notice them. For an item that is not drawn, its system. */
   changed: ReadonlySet<string>;
   /** Of those, the new ones. */
   added: ReadonlySet<string>;
@@ -30,13 +30,17 @@ export function arrivedIn(before: Diagram, now: Diagram): Arrived {
   const isDifferent = [...all].filter(([id, { text }]) => old.has(id) && old.get(id)!.text !== text);
   const gone = [...old.keys()].filter((id) => !all.has(id));
   const boxes = (some: typeof isNew) => some.flatMap(([id, { isArrow }]) => (isArrow ? [] : [id]));
+  const drawn = (id: string) => {
+    const system = findById(now, id)?.system;
+    return system && drawnOf(now, system.id).isCollapsed ? system.id : id;
+  };
   const counts = [
     [isNew.length, "new"],
     [isDifferent.length, "changed"],
     [gone.length, "removed"],
   ].flatMap(([count, what]) => (count ? [`${count} ${what}`] : []));
   return {
-    changed: new Set(boxes([...isNew, ...isDifferent])),
+    changed: new Set(boxes([...isNew, ...isDifferent]).map(drawn)),
     added: new Set(boxes(isNew)),
     summary: `Changed outside this page${counts.length > 0 ? `: ${counts.join(", ")}` : ""}.`,
   };
@@ -99,13 +103,14 @@ function valuesOf(diagram: Diagram, target: Target): Record<string, unknown> | u
   return findById(diagram, target.id)?.details as Record<string, unknown> | undefined;
 }
 
-/** The arrows that go away with something, and what is owned by it or in it. */
+/** The arrows that go away with something, what is owned by it or in it, and the places and looks that go too. */
 function linksOf(diagram: Diagram, target: Target): unknown {
   if (target.kind === "diagram") return diagram;
   const { items = [] } = (valuesOf(diagram, target) ?? {}) as { items?: { id: string }[] };
   const ids = new Set([target.id, ...items.map(({ id }) => id)]);
-  return everythingIn(diagram).flatMap(({ details }) => {
-    const { from, to, owner, project } = details as { from?: string; to?: string; owner?: string; project?: string };
-    return [from, to, owner, project].some((id) => id !== undefined && ids.has(id)) ? [details] : [];
+  const links = everythingIn(diagram).flatMap(({ details }) => {
+    const { id, from, to, owner, project } = details as { id: string; from?: string; to?: string; owner?: string; project?: string };
+    return [from, to, owner, project].some((end) => end !== undefined && ids.has(end)) ? [[details, entryOf(diagram, id)]] : [];
   });
+  return [links, [...ids].map((id) => entryOf(diagram, id))];
 }

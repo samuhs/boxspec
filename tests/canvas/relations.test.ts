@@ -487,7 +487,8 @@ test("a line typed for a relation survives a refused save, a conflict and a stop
   await box(page, ARROWS.asks).focus();
   await page.keyboard.press("Enter");
   await page.keyboard.type("timeout: 1 s");
-  const outside = { ...linked, objective: "Vender" };
+  const [asks, ...others] = linked.relations;
+  const outside = { ...linked, objective: "Vender", relations: [{ ...asks, timeout: "9 s" }, ...others] };
   const putBack = breakFile(folder, "test.boxspec.json");
   await page.keyboard.press("Enter");
   const conflict = page.getByRole("alert", { name: "The file was changed outside this page." });
@@ -513,7 +514,8 @@ test("a line typed for a relation that did not reach the file is not applied to 
   const { folder, page } = await openProject();
   await startLine(page, "service");
   await page.keyboard.type("-> events");
-  const outside = { ...project, objective: "Vender" };
+  const elements = project.elements.filter(({ id }) => id !== "events");
+  const outside = { ...project, objective: "Vender", elements };
   const putBack = breakFile(folder, "test.boxspec.json");
   await page.keyboard.press("Enter");
   const conflict = page.getByRole("alert", { name: "The file was changed outside this page." });
