@@ -119,6 +119,10 @@ _Avoid_: Comentário, descrição
 As cores e a linha que o autor escolhe para uma parte do desenho. É só visual: fica em `layout` e nunca vai para o export. Nos textos em português, aparência.
 _Avoid_: Tema, formato, status
 
+**Line shape**:
+Por onde passa uma relation ou um flow: em curva (`curved`), em trechos retos que desviam das caixas (`elbow`) ou direto de ponta a ponta (`straight`). O desenho tem um, e cada relation ou flow pode ter o seu, como parte do **Style**.
+_Avoid_: Tipo de linha (é contínua, tracejada ou pontilhada), rota
+
 ### Saída
 
 **Export**:

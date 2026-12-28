@@ -1,5 +1,6 @@
 import { expect, test } from "vitest";
 import { applyOperations, type Operation } from "../src/core/index.js";
+import { formatText } from "../src/mcp/format-text.js";
 import { boxspec, exportedFiles, tempFolder, writeDiagram } from "./cli.js";
 import { verdicts } from "./published-schema.js";
 
@@ -41,6 +42,10 @@ test("operations give a line shape to the drawing and to an arrow, and take both
     styled("flow", "starts", null),
   ]);
   expect(back.ok && JSON.parse(back.source)).toEqual(drawn);
+});
+
+test("an agent is told of the line shapes, for both kinds of drawing", () => {
+  for (const kind of ["architecture", "experiment"] as const) expect(formatText(kind)).toContain('- lineShape: "curved" | "elbow" | "straight"');
 });
 
 test("a line shape that does not exist, or of a box, is refused in plain words", () => {
