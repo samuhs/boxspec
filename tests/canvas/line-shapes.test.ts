@@ -176,6 +176,22 @@ test("the text of an elbow arrow covers no box", () => {
   expect(covered).toEqual([]);
 });
 
+test("the text of an elbow arrow does not cover another line that crosses it, if there is another place", () => {
+  const diagram = read({
+    lineShape: "elbow",
+    elements: [system("a"), system("b")],
+    relations: [{ id: "r", from: "a", to: "b", protocol: "HTTP" }],
+    shapes: ["top", "low"].map((id) => ({ id, shape: "rectangle", text: "x" })),
+    flows: [{ id: "f", from: "top", to: "low" }],
+    layout: { a: { x: 0, y: 300 }, b: { x: 750, y: 300 }, top: { x: 440, y: 0 }, low: { x: 440, y: 604 } },
+  });
+  const [relation, flow] = pictureOf(diagram).arrows;
+  const crossing = partsOf(flow!)[0]![0].x;
+  expect(crossing).toBe(500);
+  expect(Math.abs(pathOf(relation!).pointAt(relation!.textAt).x - crossing)).toBeGreaterThan(20);
+  expect(relation!.textAt).toBeGreaterThan(0.3);
+});
+
 test("a change in one place does not move the elbow arrows that are far from it", () => {
   const far = ["c", "d"].map((id) => system(id));
   const base = { ...three, lineShape: "elbow", elements: [...three.elements, ...far] };

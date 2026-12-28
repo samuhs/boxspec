@@ -14,6 +14,8 @@ export interface ArrowPath {
   d: string;
   /** From 0, at the start, to 1. */
   pointAt(progress: number): Point;
+  /** Its ends and its corners, if it has straight stretches. */
+  points?: Point[];
 }
 
 export function arrowPath(source: Point, target: Point, route: Route): ArrowPath {
@@ -84,6 +86,7 @@ export function linePath(points: Point[]): ArrowPath {
   const lengths = points.slice(1).map((point, index) => distance(points[index]!, point));
   const total = lengths.reduce((sum, length) => sum + length, 0);
   return {
+    points,
     d: [`M${first.x},${first.y}`, ...corners, `L${last.x},${last.y}`].join(" "),
     pointAt: (progress) => {
       let left = total * progress;
@@ -109,10 +112,16 @@ export function towards(from: Point, to: Point, length: number): Point {
 /** From the middle to both ends, closer than any text could need. */
 const TEXT_PLACES = [0.5, 0.45, 0.55, 0.4, 0.6, 0.35, 0.65, 0.3, 0.7, 0.25, 0.75, 0.2, 0.8];
 
-/** Where on the arrow its text covers nothing in `taken`, or the middle if there is no such place. */
-export function textPlace(path: ArrowPath, text: string, taken: Box[], scale = 1): { progress: number; box: Box } {
+/**
+ * Where on the arrow its text covers nothing in `taken`, or the middle if there is no such place. Of several, the one
+ * that covers the least of `lines`, which cannot always be left free.
+ */
+export function textPlace(path: ArrowPath, text: string, taken: Box[], scale = 1, lines: Box[] = []): { progress: number; box: Box } {
   const places = TEXT_PLACES.map((progress) => ({ progress, box: textBox(path.pointAt(progress), text, scale) }));
-  return places.find(({ box }) => taken.every((other) => !overlaps(box, other))) ?? places[0]!;
+  const free = places.filter(({ box }) => taken.every((other) => !overlaps(box, other)));
+  if (free.length === 0 || lines.length === 0) return free[0] ?? places[0]!;
+  const covered = ({ box }: { box: Box }) => lines.filter((line) => overlaps(box, line)).length;
+  return free.map((place) => ({ place, covered: covered(place) })).reduce((best, other) => (other.covered < best.covered ? other : best)).place;
 }
 
 /** About the size that the text has in the drawing, larger when the label is kept readable while zoomed out. */

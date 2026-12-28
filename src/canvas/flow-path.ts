@@ -16,8 +16,6 @@ export interface FlowEndPlace {
 export interface FlowPath extends ArrowPath {
   from: Port;
   to: Port;
-  /** Its corners and its ends, if it has straight stretches. */
-  points?: Point[];
   /** For the "d" of the head of the arrow, which is bigger in a thick one. */
   head(scale: number): string;
 }
@@ -91,7 +89,7 @@ function curve(start: Port, end: Port, stretch: number, bow: number): FlowPath {
 
 /** A flow in straight stretches. */
 export function lineFlow({ from, to, points }: ArrowLine): FlowPath {
-  return { from, to, points, ...linePath(points), head: (scale) => head(points.at(-2)!, points.at(-1)!, scale) };
+  return { from, to, ...linePath(points), head: (scale) => head(points.at(-2)!, points.at(-1)!, scale) };
 }
 
 /** Two strokes that open backwards from the point of the arrow. */

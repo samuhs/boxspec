@@ -15,6 +15,12 @@ export function overlaps(a: Box, b: Box): boolean {
   return a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
 }
 
+/** Around the line from one point to the other, which has no width itself. */
+export function between(one: Point, other: Point): Box {
+  const [width, height] = [Math.abs(one.x - other.x), Math.abs(one.y - other.y)];
+  return { x: Math.min(one.x, other.x), y: Math.min(one.y, other.y), width: width || 0.1, height: height || 0.1 };
+}
+
 /** The smallest box with both. */
 export function union(first: Box, second: Box): Box {
   const [x, y] = [Math.min(first.x, second.x), Math.min(first.y, second.y)];

@@ -61,6 +61,7 @@ export function RelationArrow(props: EdgeProps<Edge<Arrow>>) {
           className={`arrow-text${duplicate ? " duplicate-verdict" : ""}`}
           color={textColor}
           title={text}
+          isOverFrames={route.kind === "line"}
         >
           {verdict && (
             <span className="verdict-glyph" aria-hidden="true">

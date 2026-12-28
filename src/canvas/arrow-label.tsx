@@ -8,6 +8,8 @@ interface Props {
   className: string;
   color: string | undefined;
   title?: string | undefined;
+  /** Whether it can be over the frame of a project. On a curve it is as always: a frame hides it, as a box does. */
+  isOverFrames: boolean;
   children: ReactNode;
 }
 
@@ -38,7 +40,7 @@ const NUDGES: [number, number][] = [
 ];
 
 /** The text of an arrow, kept readable when the drawing is zoomed out, and hidden if it would cover a box. */
-export function ArrowLabel({ x, y, className, color, title, children }: Props) {
+export function ArrowLabel({ x, y, className, color, title, isOverFrames, children }: Props) {
   const { zoom } = useViewport();
   const label = useRef<HTMLSpanElement>(null);
   const [place, setPlace] = useState<Place>({ x: 0, y: 0, hidden: false, key: "" });
@@ -54,14 +56,14 @@ export function ArrowLabel({ x, y, className, color, title, children }: Props) {
     }
     if (place.hidden || place.x !== 0 || place.y !== 0) return;
     const box = element.getBoundingClientRect();
-    const nodes = [...document.querySelectorAll(".react-flow__node")].map((node) => node.getBoundingClientRect());
+    const nodes = [...document.querySelectorAll(isOverFrames ? ".react-flow__node:not(.react-flow__node-project)" : ".react-flow__node")].map((node) => node.getBoundingClientRect());
     if (!nodes.some((node) => overlaps(box, node))) return;
     const found = NUDGES.map(([dx, dy]) => ({ dx, dy, moved: shift(box, dx, dy) })).find(
       ({ moved }) => !nodes.some((node) => overlaps(moved, node)),
     );
     if (!found) setPlace({ x: 0, y: 0, hidden: true, key });
     else setPlace({ x: found.dx / zoom, y: found.dy / zoom, hidden: false, key });
-  }, [zoom, key, place]);
+  }, [zoom, key, place, isOverFrames]);
 
   const style: CSSProperties = {
     transform: arrowLabelTransform(x + place.x, y + place.y, zoom),
