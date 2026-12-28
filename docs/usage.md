@@ -146,20 +146,14 @@ Then open the agent in the folder of the project and ask, for example: "Read thi
 
 #### The skill
 
-The MCP works on its own. The skill in [`skills/boxspec`](../skills/boxspec/SKILL.md) also teaches the agent to draw well: which box to use, how to keep the arrows tidy, one color for each project, and the overview before the logic. For Claude Code, copy its folder from the root of this repository:
+The MCP works on its own. The skill in [`.claude/skills/boxspec`](../.claude/skills/boxspec/SKILL.md) also teaches the agent to draw well: which box to use, how to keep the arrows tidy, one color for each project, and the overview before the logic. Who opens Claude Code in this repository already has it. For another project, copy the folder to that project, from the root of this repository:
 
 ```sh
-mkdir -p ~/.claude/skills
-cp -R skills/boxspec ~/.claude/skills/
+mkdir -p /path/to/project/.claude/skills
+cp -R .claude/skills/boxspec /path/to/project/.claude/skills/
 ```
 
-Without a copy of this repository, the [`skills`](https://github.com/vercel-labs/skills) tool does the same, and other agents than Claude Code are also accepted in `-a`:
-
-```sh
-npx skills add samuhs/boxspec -g -a claude-code
-```
-
-Open a new session of the agent after that. It uses the skill when you ask for a drawing, or when you type `/boxspec`. To update it, do the same again.
+To have it in every project of your computer, copy it to `~/.claude/skills/` instead. Then open a new session and type `/boxspec` before what you want, such as "/boxspec read this project and draw it". To update it, copy it again.
 
 ### By the file
 

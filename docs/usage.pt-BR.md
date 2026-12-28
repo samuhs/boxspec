@@ -146,20 +146,14 @@ Depois abra o agente na pasta do projeto e peça, por exemplo: "Leia este projet
 
 #### A skill
 
-O MCP funciona sozinho. A skill em [`skills/boxspec`](../skills/boxspec/SKILL.md) ensina também o agente a desenhar bem: que caixa usar, como manter as setas organizadas, uma cor para cada projeto, e a visão geral antes da lógica. No Claude Code, copie a pasta dela, a partir da raiz deste repositório:
+O MCP funciona sozinho. A skill em [`.claude/skills/boxspec`](../.claude/skills/boxspec/SKILL.md) ensina também o agente a desenhar bem: que caixa usar, como manter as setas organizadas, uma cor para cada projeto, e a visão geral antes da lógica. Quem abre o Claude Code neste repositório já a tem. Para outro projeto, copie a pasta para ele, a partir da raiz deste repositório:
 
 ```sh
-mkdir -p ~/.claude/skills
-cp -R skills/boxspec ~/.claude/skills/
+mkdir -p /caminho/do/projeto/.claude/skills
+cp -R .claude/skills/boxspec /caminho/do/projeto/.claude/skills/
 ```
 
-Sem uma cópia deste repositório, a ferramenta [`skills`](https://github.com/vercel-labs/skills) faz o mesmo, e o `-a` aceita também outros agentes além do Claude Code:
-
-```sh
-npx skills add samuhs/boxspec -g -a claude-code
-```
-
-Depois, abra uma sessão nova do agente. Ele usa a skill quando você pede um desenho, ou quando você digita `/boxspec`. Para atualizá-la, faça o mesmo outra vez.
+Para tê-la em todos os projetos do seu computador, copie para `~/.claude/skills/`. Depois, abra uma sessão nova e digite `/boxspec` antes do pedido, como em "/boxspec leia este projeto e monte o desenho dele". Para atualizá-la, copie outra vez.
 
 ### Pelo arquivo
 

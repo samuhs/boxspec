@@ -9,7 +9,7 @@ import { publishedSchema } from "./published-schema.js";
 
 // The examples of the skill are run by the real server, as an agent would send them.
 
-const FOLDER = inRepo("skills/boxspec");
+const FOLDER = inRepo(".claude/skills/boxspec");
 const files = Object.fromEntries(
   readdirSync(FOLDER, { recursive: true, encoding: "utf8" })
     .filter((path) => path.endsWith(".md"))

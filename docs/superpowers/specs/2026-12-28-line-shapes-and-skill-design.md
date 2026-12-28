@@ -24,7 +24,7 @@ Cada ligação é uma só curva, que só sobe ou desce um pouco. Com várias cai
 - Fora: arrastar as quebras à mão e mudar o arranjo automático das caixas.
 
 ## Parte 2: skill
-- Fica em `skills/boxspec/`, neste repositório, no formato de skills para agentes, com instalação documentada. O MCP continua servindo sem ela.
+- Fica em `.claude/skills/boxspec/`, neste repositório, no formato de skills para agentes, com instalação documentada. O MCP continua servindo sem ela.
 - Ensina quando usar cada caixa e quando não usar; como organizar as ligações (`elbow` no desenho, endpoint certo como destino, sem setas repetidas, fontes parecidas agrupadas em poucas caixas); projetos com moldura e uma cor cada, e cor neutra para serviços externos; e o trabalho em etapas, com a visão geral primeiro, a lógica só quando o autor pedir e uma conferência no fim.
 - Não repete a lista de campos, que vem de `describe_format`, nem contradiz as instruções do MCP.
 - As operações mostradas como exemplo são conferidas por um teste contra o formato real.
