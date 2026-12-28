@@ -173,6 +173,15 @@
   stroke-width: 2.2;
 }
 
+.line-shape {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--s3);
+  font-size: var(--text-m);
+  font-weight: 600;
+}
+
 .style-details .hint {
   font-size: var(--text-s);
 }

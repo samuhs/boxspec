@@ -1,4 +1,6 @@
 import type { Text } from "./copy-buttons.js";
+import { LINE_SHAPES, type Diagram } from "../core/index.js";
+import { labelOf, saving, THE_DIAGRAM } from "./fields.js";
 import type { MenuGroup, MenuSpec } from "./menu.js";
 import type { Session } from "./session.js";
 import { changeSettings, type Settings } from "./settings.js";
@@ -8,6 +10,7 @@ import type { ZoomActions } from "./zoom.js";
 /** What the menus of the header can do. */
 export interface MenuActions {
   session: Session;
+  diagram: Diagram;
   /** Whether nothing can be changed until a problem is solved. */
   isStopped: boolean;
   settings: Settings;
@@ -45,6 +48,23 @@ function choiceOf<Name extends "theme" | "start">(name: Name, labels: Record<Set
     isOneOf: true,
     onChoose: () => changeSettings({ [name]: value }),
   }));
+}
+
+/** How the arrows of the whole drawing are. The one of always leaves nothing in the file. */
+function linesGroup({ session, diagram, isStopped }: MenuActions): MenuGroup {
+  const { lineShape = "curved" } = diagram;
+  return {
+    label: "Lines",
+    entries: LINE_SHAPES.map((shape) => ({
+      label: labelOf(shape),
+      isOn: lineShape === shape,
+      isOneOf: true,
+      isDisabled: isStopped,
+      onChoose: () => {
+        if (shape !== lineShape) session.edit([saving(THE_DIAGRAM, "lineShape", shape === "curved" ? undefined : shape)]);
+      },
+    })),
+  };
 }
 
 export function themeGroups(settings: Settings): MenuGroup[] {
@@ -138,6 +158,7 @@ export function menusOf(does: MenuActions): MenuSpec[] {
             { label: "Fit the drawing", onChoose: zoom.fit },
           ],
         },
+        linesGroup(does),
         { entries: [grid] },
       ],
     },
