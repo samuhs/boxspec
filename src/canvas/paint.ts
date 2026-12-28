@@ -6,6 +6,7 @@ import {
   readStyleValue,
   STYLE_FIELDS,
   styleOf,
+  whyNotFor,
   withEntries,
   type Diagram,
   type LineType,
@@ -202,7 +203,7 @@ export function copyingStyle({ style, isArrow: isFromArrow }: StyleSource, targe
   const fields = isFromArrow === isArrow(target) ? STYLE_FIELDS : (["lineColor", "lineType", "lineWidth"] as const);
   const own = Object.fromEntries(fields.flatMap((field) => (style[field] === undefined ? [] : [[field, style[field]]])));
   const change = { ...nothing(fields), ...own };
-  if (isArrow(target)) delete change.fillColor;
+  for (const field of STYLE_FIELDS) if (whyNotFor(field, isArrow(target))) delete change[field];
   return restyling(target as Styled, change);
 }
 

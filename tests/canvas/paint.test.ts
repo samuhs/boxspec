@@ -55,7 +55,15 @@ test("copying a style from a box to an arrow takes only the line, and back to no
   expect(copyingStyle(fromBox, { kind: "element", id: "stock" })).toMatchObject({
     style: { fillColor: "#dde8fc", lineColor: "#487cd4", textColor: "#26221c", lineType: "dashed", lineWidth: 3 },
   });
-  expect(DEFAULT_STYLE).toEqual({ fillColor: null, lineColor: null, textColor: null, lineType: null, lineWidth: null });
+  expect(DEFAULT_STYLE).toEqual({ fillColor: null, lineColor: null, textColor: null, lineType: null, lineWidth: null, lineShape: null });
+});
+
+test("the line shape of an arrow goes to another arrow, also when it is the one of the drawing, and never to a box", () => {
+  const arrow = { name: "calls", isArrow: true, style: { lineShape: "elbow" as const, lineWidth: 2 } };
+  expect(copyingStyle(arrow, { kind: "flow", id: "starts" })).toMatchObject({ style: { lineShape: "elbow", lineWidth: 2 } });
+  expect(copyingStyle({ ...arrow, style: {} }, { kind: "relation", id: "reads" })).toMatchObject({ style: { lineShape: null } });
+  const box = { kind: "element", id: "shop" } as const;
+  for (const source of [arrow, { ...arrow, isArrow: false, style: {} }]) expect(copyingStyle(source, box)).not.toHaveProperty("style.lineShape");
 });
 
 test("a color that is still being chosen is shown, and one that cannot be read is left out", () => {

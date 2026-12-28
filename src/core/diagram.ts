@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { fileName } from "./file-name.js";
+import { LINE_SHAPES } from "./style.js";
 
 export const FORMAT_VERSION = 1;
 
@@ -583,6 +584,7 @@ const drawn = z.unknown().meta({
     textColor: color("The text. Without it, the page chooses one that can be read on the fill."),
     lineType: { description: "How the border or the arrow is drawn.", examples: ["solid", "dashed", "dotted"] },
     lineWidth: { description: "In pixels, from 1 to 8.", examples: [2] },
+    lineShape: { description: "Of a relation or flow, over the one of the diagram.", examples: [...LINE_SHAPES] },
   },
 });
 
@@ -595,6 +597,12 @@ export const diagramSchema = object({
     .enum(DIAGRAM_KINDS, { error: `Unknown diagram kind. Use one of: ${DIAGRAM_KINDS.join(", ")}.` })
     .optional()
     .describe("architecture when absent, or experiment. Experiment boxes are valid only with experiment."),
+  lineShape: z
+    .enum(LINE_SHAPES, { error: `Unknown line shape. Use one of: ${LINE_SHAPES.join(", ")}.` })
+    .optional()
+    .describe(
+      "How the arrows are drawn: curved when absent, elbow for horizontal and vertical lines that go around the boxes, or straight. Never exported.",
+    ),
   ...annotations,
   projects: z.array(project).optional(),
   elements: z

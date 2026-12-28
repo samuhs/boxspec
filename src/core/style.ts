@@ -1,6 +1,10 @@
 export const LINE_TYPES = ["solid", "dashed", "dotted"] as const;
 export type LineType = (typeof LINE_TYPES)[number];
 
+/** How an arrow goes from one end to the other. Without a choice, it is curved. */
+export const LINE_SHAPES = ["curved", "elbow", "straight"] as const;
+export type LineShape = (typeof LINE_SHAPES)[number];
+
 /** In pixels of the drawing. */
 const LINE_WIDTH = { min: 1, max: 8 };
 
@@ -12,9 +16,11 @@ export interface Style {
   textColor?: string;
   lineType?: LineType;
   lineWidth?: number;
+  /** Only of an arrow. Without it, the arrow has the one of the drawing. */
+  lineShape?: LineShape;
 }
 
-export const STYLE_FIELDS = ["fillColor", "lineColor", "textColor", "lineType", "lineWidth"] as const;
+export const STYLE_FIELDS = ["fillColor", "lineColor", "textColor", "lineType", "lineWidth", "lineShape"] as const;
 export type StyleField = (typeof STYLE_FIELDS)[number];
 
 export function isStyleField(field: string): field is StyleField {
@@ -45,9 +51,9 @@ function readColor(written: unknown): Read<string> {
   return { ok: false, reason: `${what} Use hex, such as #dde8fc, or RGB, such as 10, 20, 30.` };
 }
 
-function readLineType(written: unknown): Read<LineType> {
-  const value = LINE_TYPES.find((type) => type === written);
-  return value ? { ok: true, value } : { ok: false, reason: `Use one of: ${LINE_TYPES.join(", ")}.` };
+function readOneOf<Value extends string>(values: readonly Value[], written: unknown): Read<Value> {
+  const value = values.find((one) => one === written);
+  return value ? { ok: true, value } : { ok: false, reason: `Use one of: ${values.join(", ")}.` };
 }
 
 function readLineWidth(written: unknown): Read<number> {
@@ -58,8 +64,14 @@ function readLineWidth(written: unknown): Read<number> {
 
 /** What the drawing can use of a value written in a file or in the page, or why it cannot. */
 export function readStyleValue(field: StyleField, written: unknown): Read<string | number> {
-  if (field === "lineType") return readLineType(written);
+  if (field === "lineType") return readOneOf(LINE_TYPES, written);
+  if (field === "lineShape") return readOneOf(LINE_SHAPES, written);
   return field === "lineWidth" ? readLineWidth(written) : readColor(written);
 }
 
-export const NO_FILL = "An arrow has no fill.";
+/** Why a field of a style is not for an arrow, or is only for one. */
+export function whyNotFor(field: StyleField, isArrow: boolean): string | undefined {
+  if (field === "fillColor" && isArrow) return "An arrow has no fill.";
+  if (field === "lineShape" && !isArrow) return "Only a relation or a flow has a line shape.";
+  return undefined;
+}

@@ -115,7 +115,8 @@ Selecione qualquer caixa, shape, moldura, relation ou flow. No alto do painel h�
 
 - **Voltar ao padrão:** o primeiro quadrado da fileira, `Default style`, desfaz todas as escolhas de uma vez.
 - **Repetir em várias caixas:** selecione a que já tem a aparência, clique em `Repeat a style on other boxes`, no alto, e depois em cada uma das outras. `Esc` termina. Com o teclado, `Enter` na caixa vale como o clique. Entre uma caixa e uma relation ou flow, só a linha é repetida. A partir de uma caixa sem escolhas, as outras voltam ao padrão.
-- **Outras opções:** `More styles`, ao lado da fileira, mostra as mesmas cores em versão escura, a cor do fundo, da linha e do texto, o tipo de linha (contínua, tracejada ou pontilhada) e a espessura.
+- **Outras opções:** `More styles`, ao lado da fileira, mostra as mesmas cores em versão escura, a cor do fundo, da linha e do texto, o tipo de linha (contínua, tracejada ou pontilhada) e a espessura. Em uma relation ou flow, mostra também o caminho da linha.
+- **O caminho das linhas:** em `View`, no alto, ou em `Line shape`, nos campos do diagram, escolha para o desenho todo `Curved`, o padrão, `Elbow`, com trechos horizontais e verticais que desviam das caixas, ou `Straight`, reta de ponta a ponta. Para uma só relation ou flow, use `Line shape` em `More styles`: `As in the drawing` volta ao do desenho todo. Com muitas caixas, `Elbow` deixa o desenho mais fácil de ler.
 - **Qualquer cor:** escolha no seletor ou digite em hex, como `#dde8fc` ou `abc`, ou em RGB, como `10, 20, 30` ou `rgb(10, 20, 30)`. Não há transparência. Apagar o texto do campo volta só essa cor ao padrão.
 - **O texto** é escolhido pela tela para ser lido sobre o fundo. Se você escolher a cor dele, ela é respeitada, com um aviso se a leitura ficar difícil.
 - **O status** continua escrito na caixa, com as cores de sempre. A linha tracejada é só o padrão de `existing`.
@@ -215,7 +216,7 @@ Quem desenvolve o Open BoxSpec precisa do Chromium dos testes, instalado uma vez
 
 ## Estrutura
 
-O diagram tem `formatVersion` (sempre `1`), `name`, `objective`, `diagramKind`, `elements`, `relations`, `shapes`, `flows` e `projects`. `diagramKind` é opcional: `architecture` quando está ausente, ou `experiment`. Em `layout` ficam as posições visuais, o tamanho das molduras, os systems recolhidos e a [aparência](#aparência), que não entram no export. Mexa só na aparência, se o autor pedir.
+O diagram tem `formatVersion` (sempre `1`), `name`, `objective`, `diagramKind`, `lineShape`, `elements`, `relations`, `shapes`, `flows` e `projects`. `diagramKind` é opcional: `architecture` quando está ausente, ou `experiment`. `lineShape` também é opcional e diz [como as relations e os flows são desenhados](#aparência). Em `layout` ficam as posições visuais, o tamanho das molduras, os systems recolhidos e a [aparência](#aparência), que não entram no export. Mexa só na aparência, se o autor pedir.
 
 Todo elemento tem `id`, `type` e `name`. O resto é opcional, então um desenho incompleto é válido.
 
@@ -389,11 +390,14 @@ No export, o nome fica na linha de dados de cada system e shared resource, como 
 | `textColor` | Cor do texto. Sem ela, a tela escolhe uma legível sobre o fundo |
 | `lineType` | `solid`, `dashed` ou `dotted` |
 | `lineWidth` | Espessura em pixels, de 1 a 8 |
+| `lineShape` | Só de uma relation ou flow: `curved`, `elbow` ou `straight`. Sem ele, vale o do diagram |
 | `x` e `y` | Posição, gravada pela tela |
 | `width` e `height` | Tamanho da moldura de um projeto, gravado pela tela |
 | `collapsed` | Se o system esconde os itens, gravado pela tela |
 
 - **Escreva cores como `#rrggbb`**, que é como a tela as grava.
+- **Para o desenho todo**, `lineShape` fica no próprio diagram, ao lado de `name`, e não em `layout`: `curved`, que vale quando ele está ausente, faz curvas; `elbow` usa trechos horizontais e verticais que desviam das caixas; `straight` vai reto de ponta a ponta e pode passar sobre caixas. O de uma relation ou flow, em `layout`, prevalece.
+- **Dentro de um system**, as relations entre os itens passam sempre pela lateral dele, em qualquer `lineShape`.
 - **Não é preciso ter posição** para ter aparência. Não invente `x` e `y`: sem eles, a tela escolhe o lugar.
 - **Um valor errado** não invalida o diagram: o desenho o ignora, e `validate` mostra um `Warning` com o motivo.
 - **Apagar os campos** volta à aparência padrão.

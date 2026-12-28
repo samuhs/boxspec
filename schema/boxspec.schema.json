@@ -20,6 +20,15 @@
         "experiment"
       ]
     },
+    "lineShape": {
+      "description": "How the arrows are drawn: curved when absent, elbow for horizontal and vertical lines that go around the boxes, or straight. Never exported.",
+      "type": "string",
+      "enum": [
+        "curved",
+        "elbow",
+        "straight"
+      ]
+    },
     "customFields": {
       "type": "array",
       "items": {
@@ -2968,6 +2977,14 @@
           "description": "In pixels, from 1 to 8.",
           "examples": [
             2
+          ]
+        },
+        "lineShape": {
+          "description": "Of a relation or flow, over the one of the diagram.",
+          "examples": [
+            "curved",
+            "elbow",
+            "straight"
           ]
         }
       }

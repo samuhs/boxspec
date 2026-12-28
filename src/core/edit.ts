@@ -6,7 +6,7 @@ import { rewriteJson } from "./json-text.js";
 import { entryOf } from "./layout.js";
 import { parseDiagram, type Problem } from "./parse.js";
 import { valueAt, type Path } from "./path.js";
-import { NO_FILL, readStyleValue, STYLE_FIELDS, type StyleField } from "./style.js";
+import { readStyleValue, STYLE_FIELDS, whyNotFor, type StyleField } from "./style.js";
 import { isShape, isSystem, projectOf } from "./resolved-diagram.js";
 import { shorten } from "./text.js";
 
@@ -26,6 +26,7 @@ const styleChange = z.strictObject({
   textColor: z.string().nullable().optional(),
   lineType: z.string().nullable().optional(),
   lineWidth: z.number().nullable().optional(),
+  lineShape: z.string().nullable().optional(),
 } satisfies Record<StyleField, z.ZodType>);
 
 const operation = z.discriminatedUnion("op", [
@@ -428,7 +429,8 @@ function restyle(diagram: Diagram, target: Target, style: StyleChange): Done {
       delete entry[field];
       continue;
     }
-    if (field === "fillColor" && isArrow(target)) throw new Refusal(NO_FILL);
+    const misplaced = whyNotFor(field, isArrow(target));
+    if (misplaced) throw new Refusal(misplaced);
     const read = readStyleValue(field, value);
     if (!read.ok) throw new Refusal(read.reason);
     entry[field] = read.value;
