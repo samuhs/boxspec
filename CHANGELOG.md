@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Canvas
 
+- The arrows of a drawing can be `Curved`, as always, `Elbow` or `Straight`, chosen in the View menu or in the diagram fields. `Elbow` goes around the boxes in horizontal and vertical stretches with round corners, and gives each line a place of its own in a passage. `Straight` goes from end to end, also over boxes. One arrow can have its own shape in `More styles`, which repeating a style takes along. Without a choice, nothing changes. Arrows inside a system stay beside its items.
 - The page follows the file. What another program changes, such as an agent, is drawn in about a second, said in the status line and marked for a few seconds, and what is being typed stays. The view shows the boxes that arrive until the author moves it.
 - Undo and Redo include what changed outside while the page was open. Before, an outside change cleared the history.
 - A change made over an older file goes in when it is about something else. When it is about the same thing, nothing is overwritten and the notice shows as before. A file with an error keeps the drawing on the page until it is put right.
@@ -26,6 +27,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Format
 
+- Optional `lineShape` in the diagram, and in the `layout` entry of a relation or flow, which prevails: `curved`, `elbow` or `straight`. It is never exported. `formatVersion` stays `1`, and a file with it in the diagram is not readable by 0.5.0.
 - Optional `text` in a `prompt`: what the prompt says, in one or more lines. Both export formats write it as `Prompt`. Without it there is no open decision. `formatVersion` stays `1`, and files that use it are not readable by 0.5.0.
 
 ## [0.5.0] - 2026-12-26
