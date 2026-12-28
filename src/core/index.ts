@@ -18,6 +18,7 @@ export {
   SHAPE_FORMS,
   valueOf,
   type Diagram,
+  type DiagramKind,
   type DiagramElement,
   type ExperimentBox,
   type GenericShape,
