@@ -144,6 +144,23 @@ Depois abra o agente na pasta do projeto e peça, por exemplo: "Leia este projet
 - **Limites:** as ferramentas do agente só abrem arquivos `.boxspec.json` da pasta em que o agente foi iniciado, e só gravam neles e no `export/` ao lado. Quem lê o código é o agente, não este servidor.
 - **Depois:** a tela que o agente abriu funciona enquanto a sessão dele durar. Mais tarde, use `open <arquivo>`.
 
+#### A skill
+
+O MCP funciona sozinho. A skill em [`skills/boxspec`](../skills/boxspec/SKILL.md) ensina também o agente a desenhar bem: que caixa usar, como manter as setas organizadas, uma cor para cada projeto, e a visão geral antes da lógica. No Claude Code, copie a pasta dela, a partir da raiz deste repositório:
+
+```sh
+mkdir -p ~/.claude/skills
+cp -R skills/boxspec ~/.claude/skills/
+```
+
+Sem uma cópia deste repositório, a ferramenta [`skills`](https://github.com/vercel-labs/skills) faz o mesmo, e o `-a` aceita também outros agentes além do Claude Code:
+
+```sh
+npx skills add samuhs/boxspec -g -a claude-code
+```
+
+Depois, abra uma sessão nova do agente. Ele usa a skill quando você pede um desenho, ou quando você digita `/boxspec`. Para atualizá-la, faça o mesmo outra vez.
+
 ### Pelo arquivo
 
 O desenho é um arquivo JSON, `*.boxspec.json`, que um agente também pode escrever ou atualizar. Peça que ele leia o [guia do formato](guia-do-formato.md) antes e rode `validate` depois de editar. O [JSON Schema](../schema/boxspec.schema.json) ajuda editores a completar os campos.

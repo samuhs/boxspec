@@ -144,6 +144,23 @@ Then open the agent in the folder of the project and ask, for example: "Read thi
 - **Limits:** the agent's tools only open `.boxspec.json` files in the folder where the agent was started, and write only them and the `export/` beside them. The code is read by the agent, not by this server.
 - **After:** the screen that the agent opened works while its session goes on. Later, use `open <file>`.
 
+#### The skill
+
+The MCP works on its own. The skill in [`skills/boxspec`](../skills/boxspec/SKILL.md) also teaches the agent to draw well: which box to use, how to keep the arrows tidy, one color for each project, and the overview before the logic. For Claude Code, copy its folder from the root of this repository:
+
+```sh
+mkdir -p ~/.claude/skills
+cp -R skills/boxspec ~/.claude/skills/
+```
+
+Without a copy of this repository, the [`skills`](https://github.com/vercel-labs/skills) tool does the same, and other agents than Claude Code are also accepted in `-a`:
+
+```sh
+npx skills add samuhs/boxspec -g -a claude-code
+```
+
+Open a new session of the agent after that. It uses the skill when you ask for a drawing, or when you type `/boxspec`. To update it, do the same again.
+
 ### By the file
 
 The drawing is a JSON file, `*.boxspec.json`, which an agent can also write or update. Ask it to read the [format guide](guia-do-formato.md) first (in Portuguese) and to run `validate` after editing. The [JSON Schema](../schema/boxspec.schema.json) helps editors complete the fields.
