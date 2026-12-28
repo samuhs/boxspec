@@ -54,8 +54,8 @@ const known = new WeakMap<Places, Scene & { lines: Map<string, ArrowLine> }>();
 
 /**
  * Every arrow that is not a curve, by its id. Those that stay inside a system are not here: they run beside its items.
- * `rest` is the same drawing without a box in the hand:
- * while that moves, only the lines that it touches look for another way.
+ * `rest` is the same drawing without a box in the hand: while that moves, only the lines that it touches look for
+ * another way.
  */
 export function linesOf(diagram: Diagram, places: Places, { tagged, names }: Written, rest?: Written & { places: Places }): Map<string, ArrowLine> {
   const before = known.get(places);
@@ -64,7 +64,7 @@ export function linesOf(diagram: Diagram, places: Places, { tagged, names }: Wri
   if (isMoving) linesOf(diagram, rest.places, rest);
   const obstacles = obstaclesOf(places, tagged);
   const scene: Scene = { links: linksOf(diagram, places, "elbow", obstacles), obstacles, frames: [...names, ...bordersOf(places)], tracks: new Map() };
-  const { points } = isMoving ? follow(scene, known.get(rest.places)!) : settle(scene);
+  const { points } = scene.links.length === 0 ? { points: [] } : isMoving ? follow(scene, known.get(rest.places)!) : settle(scene);
   const lines = new Map([
     ...straightLines(linksOf(diagram, places, "straight", obstaclesOf(places, new Set()))),
     ...[...scene.tracks].map(([id, { from, to }], index) => [id, lineOf(from, to, points[index]!)] as const),

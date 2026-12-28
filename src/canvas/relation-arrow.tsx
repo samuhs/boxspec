@@ -17,13 +17,28 @@ export type Arrow = ArrowLook & {
 
 const GLYPH = { confirma: "✓", refuta: "×", inconclusivo: "?" } as const;
 
-/** The head points where the last stretch of the line goes. */
-function lineWithHead(points: Point[], size: number, within: number): { d: string; head: string } {
+interface Drawn {
+  /** For the "d" of the line and of its head. */
+  d: string;
+  head: string;
+}
+
+/** `back` is where the line comes from, and `within` how far inside the head it ends. */
+function curveWithHead(source: Point, tip: Point, back: 1 | -1, route: Route, size: number, within: number): Drawn {
+  return {
+    d: arrowPath(source, { x: tip.x + back * within, y: tip.y }, route).d,
+    head: `M${tip.x},${tip.y} l${back * size},${-size / 2} v${size} z`,
+  };
+}
+
+/** The head points where the last stretch of the line goes, and is not longer than it. */
+function lineWithHead(points: Point[], size: number, within: number): Drawn {
   const [before, tip] = [points.at(-2)!, points.at(-1)!];
-  const base = towards(tip, before, size);
+  const fitting = Math.min(size, Math.max(9, Math.hypot(tip.x - before.x, tip.y - before.y)));
+  const base = towards(tip, before, fitting);
   const aside = { x: (tip.y - base.y) / 2, y: (base.x - tip.x) / 2 };
   return {
-    d: linePath([...points.slice(0, -1), towards(tip, before, within)]).d,
+    d: linePath([...points.slice(0, -1), towards(tip, before, within * (fitting / size))]).d,
     head: `M${tip.x},${tip.y} L${base.x + aside.x},${base.y + aside.y} L${base.x - aside.x},${base.y - aside.y} z`,
   };
 }
@@ -36,15 +51,10 @@ export function RelationArrow(props: EdgeProps<Edge<Arrow>>) {
   // The head of a thick line is bigger, up to where it fits, and the line ends inside it.
   const size = lineWidth === undefined ? 9 : Math.min(isInside ? 12 : 30, 6 + lineWidth * 2);
   const within = lineWidth === undefined ? 0 : size * 0.7;
-  const { d, head } = route.kind === "line" ? lineWithHead(route.points, size, within) : curveWithHead();
-  function curveWithHead() {
-    const back = targetPosition === Position.Left ? -1 : 1;
-    const end = { x: targetX + back * within, y: targetY };
-    return {
-      d: arrowPath({ x: sourceX, y: sourceY }, end, route).d,
-      head: `M${targetX},${targetY} l${back * size},${-size / 2} v${size} z`,
-    };
-  }
+  const { d, head } =
+    route.kind === "line"
+      ? lineWithHead(route.points, size, within)
+      : curveWithHead({ x: sourceX, y: sourceY }, { x: targetX, y: targetY }, targetPosition === Position.Left ? -1 : 1, route, size, within);
   return (
     <g
       className={`${isInside ? "arrow inside" : "arrow contract"}${duplicate ? " duplicate-verdict" : ""}`}
