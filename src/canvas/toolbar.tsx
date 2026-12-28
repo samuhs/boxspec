@@ -51,6 +51,7 @@ export function Toolbar({ state, diagram, file, size, isNaming, onNaming, onRefu
   const status = isStopped ? last : (working ?? last);
   const menus = menusOf({
     ...props,
+    diagram,
     isStopped,
     texts,
     zoom,

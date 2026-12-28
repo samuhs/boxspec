@@ -2,12 +2,14 @@ import { useEffect, useId, useRef, useState, type CSSProperties, type KeyboardEv
 import {
   isArrow,
   isContract,
+  LINE_SHAPES,
   LINE_TYPES,
   readStyleValue,
   resolveRelation,
   styleOf,
   valueOf,
   type Diagram,
+  type LineShape,
   type LineType,
   type Style,
   type StyleChange,
@@ -107,7 +109,7 @@ export function StyleDetails({ drafts, ...props }: Props & { drafts: FieldDraft[
   const target = part.target as Styled;
   const isLine = isArrow(target);
   const shown = styleOf(previewing(diagram, drafts), target.id);
-  const { lineType, lineWidth } = styleOf(diagram, target.id);
+  const { lineType, lineWidth, lineShape } = styleOf(diagram, target.id);
   const edit = (change: StyleChange) => session.edit([restyling(target, change)]);
   const widths = [...new Set([...WIDTHS, ...(lineWidth ? [lineWidth] : [])])].sort((a, b) => a - b);
   const hasTextDraft = drafts.some((draft) => isDraftOf(draft, target, "textColor"));
@@ -157,6 +159,23 @@ export function StyleDetails({ drafts, ...props }: Props & { drafts: FieldDraft[
           ))}
         </select>
       </div>
+      {hasLineShape(diagram, part) && (
+        <label className="line-shape">
+          <span>Line shape</span>
+          <select
+            value={lineShape ?? ""}
+            disabled={isStopped}
+            onChange={({ target: { value } }) => edit({ lineShape: (value || null) as LineShape | null })}
+          >
+            <option value="">as in the drawing: {diagram.lineShape ?? "curved"}</option>
+            {LINE_SHAPES.map((shape) => (
+              <option key={shape} value={shape}>
+                {shape}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
       {warningsOf(shown, isLine).map((warning) => (
         <p key={warning} className="hint">
           {warning}
@@ -173,6 +192,13 @@ function LineSample({ type }: { type: LineType }) {
       <path d="M2.500 6h27" strokeDasharray={dashes} strokeLinecap={type === "dotted" ? "round" : "butt"} />
     </svg>
   );
+}
+
+/** An arrow that stays inside a system always runs beside its items. */
+function hasLineShape(diagram: Diagram, { target }: Part): boolean {
+  if (target.kind === "flow") return true;
+  const relation = target.kind === "relation" ? resolveRelation(diagram, target.id) : undefined;
+  return relation !== undefined && isContract(relation);
 }
 
 /** An arrow only has a color for its text if the drawing writes one on it. */
