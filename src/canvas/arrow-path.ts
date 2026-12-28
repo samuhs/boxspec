@@ -5,7 +5,9 @@ export type Route =
   /** Straight across the space between two boxes. `bow` moves it up or down, away from others with the same ends. */
   | { kind: "across"; bow: number }
   /** Out of the right side, along a vertical line and back. `turn` is how far the line is from the ends. */
-  | { kind: "around"; turn: number };
+  | { kind: "around"; turn: number }
+  /** In straight stretches between these points, which start and end where the arrow does. */
+  | { kind: "line"; points: Point[] };
 
 export interface ArrowPath {
   /** For the "d" of an SVG path. */
@@ -15,7 +17,14 @@ export interface ArrowPath {
 }
 
 export function arrowPath(source: Point, target: Point, route: Route): ArrowPath {
-  return route.kind === "across" ? across(source, target, route.bow) : around(source, target, route.turn);
+  switch (route.kind) {
+    case "across":
+      return across(source, target, route.bow);
+    case "around":
+      return around(source, target, route.turn);
+    case "line":
+      return linePath(route.points);
+  }
 }
 
 function across(source: Point, target: Point, bow: number): ArrowPath {
@@ -58,6 +67,43 @@ function around(source: Point, target: Point, turn: number): ArrowPath {
     ].join(" "),
     pointAt: (progress) => ({ x, y: source.y + (target.y - source.y) * progress }),
   };
+}
+
+/** How round a corner is, where there is room. */
+const ROUND = 8;
+
+/** Through all the points, with round corners. */
+export function linePath(points: Point[]): ArrowPath {
+  const [first, last] = [points[0]!, points.at(-1)!];
+  const corners = points.slice(1, -1).map((corner, index) => {
+    const [before, after] = [points[index]!, points[index + 2]!];
+    const reach = Math.min(ROUND, distance(before, corner) / 2, distance(corner, after) / 2);
+    const [start, end] = [towards(corner, before, reach), towards(corner, after, reach)];
+    return `L${start.x},${start.y} Q${corner.x},${corner.y} ${end.x},${end.y}`;
+  });
+  const lengths = points.slice(1).map((point, index) => distance(points[index]!, point));
+  const total = lengths.reduce((sum, length) => sum + length, 0);
+  return {
+    d: [`M${first.x},${first.y}`, ...corners, `L${last.x},${last.y}`].join(" "),
+    pointAt: (progress) => {
+      let left = total * progress;
+      for (const [index, length] of lengths.entries()) {
+        if (left <= length) return towards(points[index]!, points[index + 1]!, left);
+        left -= length;
+      }
+      return last;
+    },
+  };
+}
+
+function distance(one: Point, other: Point): number {
+  return Math.hypot(one.x - other.x, one.y - other.y);
+}
+
+/** So far from a point on the way to another one. */
+export function towards(from: Point, to: Point, length: number): Point {
+  const share = length / (distance(from, to) || 1);
+  return { x: from.x + (to.x - from.x) * share, y: from.y + (to.y - from.y) * share };
 }
 
 /** From the middle to both ends, closer than any text could need. */

@@ -31,12 +31,14 @@ import {
   type Verdict,
 } from "../core/index.js";
 import { arrowPath, clearBow, textPlace, type ArrowPath, type Route } from "./arrow-path.js";
+import { linesOf, type ArrowLine, type Written } from "./arrow-lines.js";
 import { labelScaleOf } from "./label-scale.js";
 import { middleOf, overlaps, type Box } from "./box.js";
-import { flowPath, type FlowEndPlace, type FlowPath } from "./flow-path.js";
+import { flowPath, lineFlow, type FlowEndPlace, type FlowPath } from "./flow-path.js";
 import { layoutOf, layoutOfCriterion, linkPortOf, portsOf, type Port, type ShapeLayout } from "./generic-shape.js";
-import { outcomeOf, type Move } from "./intent.js";
+import { outcomeOf, type Move, type Outcome } from "./intent.js";
 import {
+  ENDS,
   HEADING_MIDDLE,
   isCollapsed,
   itemBox,
@@ -142,15 +144,29 @@ export type PictureArrow = Spoken & {
     | { type: "flow"; path: FlowPath; /** All of its text. */ label: string | undefined }
   );
 
-/** Arrows leave a little below where they arrive, so that two opposite ones stay apart. */
-export const ENDS = { arrive: -6, leave: 6 };
 /** The most letters on a flow. The rest shows when the mouse is over it, and in its field. */
 const MAX_LABEL = 36;
 
 /** What is drawn while the author has a box or a frame in the hand, or nothing. */
 export function pictureOf(diagram: Diagram, move?: Move, zoom = 1): Picture {
-  const { places, projects, strays, joined } = outcomeOf(diagram, move);
-  const tags = new Map(
+  const outcome = outcomeOf(diagram, move);
+  const { places, projects, joined } = outcome;
+  const tags = tagsOf(diagram, outcome);
+  const rest = move && outcomeOf(diagram);
+  const lines = linesOf(diagram, places, writtenIn(diagram, places, tags), rest && { places: rest.places, ...writtenIn(diagram, rest.places, tagsOf(diagram, rest)) });
+  const write = writer(diagram, places, tags, labelScaleOf(zoom));
+  return {
+    frames: framesOf(diagram, places, [...projects.values()]),
+    boxes: boxesOf(diagram, places, tags),
+    // The texts of the relations take their places first, and those of the flows go around them.
+    arrows: [...relationArrows(diagram, places, lines, write), ...flowArrows(diagram, places, lines, write)],
+    joined,
+  };
+}
+
+/** What each box says about its project. */
+function tagsOf(diagram: Diagram, { projects, strays }: Outcome): Map<string, Tag | undefined> {
+  return new Map(
     [...projects].map(([id, project]): [string, Tag | undefined] => {
       const text = projectName(diagram, { project });
       if (text !== undefined) {
@@ -160,14 +176,18 @@ export function pictureOf(diagram: Diagram, move?: Move, zoom = 1): Picture {
       return [id, strays.has(id) ? { text: "no project", isOutside: true } : undefined];
     }),
   );
-  const write = writer(diagram, places, tags, labelScaleOf(zoom));
-  return {
-    frames: framesOf(diagram, places, [...projects.values()]),
-    boxes: boxesOf(diagram, places, tags),
-    // The texts of the relations take their places first, and those of the flows go around them.
-    arrows: [...relationArrows(diagram, places, write), ...flowArrows(diagram, places, write)],
-    joined,
-  };
+}
+
+function writtenIn(diagram: Diagram, places: Places, tags: Map<string, Tag | undefined>): Written {
+  return { tagged: new Set([...tags].flatMap(([id, tag]) => (tag ? [id] : []))), names: namesOfFrames(diagram, places) };
+}
+
+/** What the name of each project takes in the corner of its frame. */
+function namesOfFrames(diagram: Diagram, { frames }: Places): Box[] {
+  return (diagram.projects ?? []).map(({ id, name }) => {
+    const { x, y, width } = frames.get(id)!;
+    return { x, y, width: Math.min(width, name.length * 9 + 60), height: 40 };
+  });
 }
 
 /** `members` has the project of each box, if any. */
@@ -259,17 +279,14 @@ type Write = (path: ArrowPath, text: string) => Pick<PictureArrow, "text" | "tex
 /** Finds the place of each text, where it covers no box, no name, no tag and no text that was written before. */
 function writer(
   diagram: Diagram,
-  { elements, shapes, frames }: Places,
+  places: Places,
   tags: Map<string, Tag | undefined>,
   scale: number,
 ): Write {
-  const boxes = [...elements, ...shapes];
+  const boxes = [...places.elements, ...places.shapes];
   const taken: Box[] = [
     ...boxes.map(([, box]) => box),
-    ...(diagram.projects ?? []).map(({ id, name }) => {
-      const { x, y, width } = frames.get(id)!;
-      return { x, y, width: Math.min(width, name.length * 9 + 60), height: 40 };
-    }),
+    ...namesOfFrames(diagram, places),
     ...boxes.flatMap(([id, { x, y, width, height }]) => {
       const text = tags.get(id)?.text;
       return text === undefined ? [] : [{ x, y: y + height, width: Math.min(width, text.length * 7), height: 24 }];
@@ -282,7 +299,7 @@ function writer(
   };
 }
 
-function relationArrows(diagram: Diagram, { elements }: Places, write: Write): PictureArrow[] {
+function relationArrows(diagram: Diagram, { elements }: Places, lines: Map<string, ArrowLine>, write: Write): PictureArrow[] {
   const relations = shownRelations(diagram);
   const lanes = new Map(diagram.elements.flatMap((element) => [...lanesIn(element, relations)]));
   const bows = bowsOf(relations, ({ from, to }) => [endId(from), endId(to)], 32);
@@ -301,11 +318,13 @@ function relationArrows(diagram: Diagram, { elements }: Places, write: Write): P
     const goesRight = target.x >= source.x + source.width;
     const goesLeft = target.x + target.width <= source.x;
     const isInside = !isContract(relation);
-    const start = portOf(from, source, goesLeft ? "left" : "right", "leave");
-    const end = portOf(to, target, goesRight ? "left" : "right", "arrive");
+    const line = lines.get(details.id);
+    const start = line?.from ?? portOf(from, source, goesLeft ? "left" : "right", "leave");
+    const end = line?.to ?? portOf(to, target, goesRight ? "left" : "right", "arrive");
 
     let route: Route;
-    if (isInside) route = { kind: "around", turn: laneOffset(lanes.get(details.id)!) };
+    if (line) route = { kind: "line", points: line.points };
+    else if (isInside) route = { kind: "around", turn: laneOffset(lanes.get(details.id)!) };
     else if (goesRight || goesLeft) {
       const others = [...elements.values()].filter((box) => box !== source && box !== target);
       route = { kind: "across", bow: clearBow(start, end, bows.get(relation)!, others) };
@@ -339,7 +358,7 @@ function describe({ details }: ResolvedRelation): string {
   return [valueOf(details.protocol), mode].filter(Boolean).join(", ");
 }
 
-function flowArrows(diagram: Diagram, { elements, shapes }: Places, write: Write): PictureArrow[] {
+function flowArrows(diagram: Diagram, { elements, shapes }: Places, lines: Map<string, ArrowLine>, write: Write): PictureArrow[] {
   const all: Box[] = [...elements.values(), ...shapes.values()];
   const flows = resolveFlows(diagram);
   const bows = bowsOf(flows, ({ details: { from, to } }) => [from, to], 70);
@@ -374,7 +393,8 @@ function flowArrows(diagram: Diagram, { elements, shapes }: Places, write: Write
     const others = all.filter(
       (box) => box !== start.holder && box !== end.holder && !isBehind(box, start.box) && !isBehind(box, end.box),
     );
-    const path = flowPath(start, end, bows.get(flow)!, others);
+    const line = lines.get(details.id);
+    const path = line ? lineFlow(line) : flowPath(start, end, bows.get(flow)!, others);
     use("leave", details.from, path.from);
     use("arrive", details.to, path.to);
     const letters = [...(details.label ?? "").trim()];

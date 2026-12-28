@@ -25,6 +25,9 @@ import { layoutOf, layoutOfCriterion, placesOfShapes, savedPlacesOf, type ShapeA
 /** Arrows of a whole system belong to its heading, and not to the items below it. */
 export const HEADING_MIDDLE = 26;
 
+/** Arrows leave a little below where they arrive, so that two opposite ones stay apart. */
+export const ENDS = { arrive: -6, leave: 6 };
+
 /** Sizes in pixels. They come from the content and not from the screen, so a diagram always opens the same way. */
 const HEADER_HEIGHT = 66;
 const ITEM_HEIGHT = 48;

@@ -32,7 +32,6 @@ import { anyFill, isFilled, lineOver, lookOfArrow, lookOfBox } from "./paint.js"
 import type { Move } from "./intent.js";
 import type { Arrived } from "./outside.js";
 import {
-  ENDS,
   pictureOf,
   type ItemData,
   type PictureArrow,
@@ -41,7 +40,7 @@ import {
   type SystemData,
   type Tag,
 } from "./picture.js";
-import { HEADING_MIDDLE } from "./placement.js";
+import { ENDS, HEADING_MIDDLE } from "./placement.js";
 import { ProjectFrame, Resizing, type ProjectNode } from "./project-frame.js";
 import { RelationArrow, type Arrow } from "./relation-arrow.js";
 import { lookClass, Outline, SHAPE_NAMES, ShapeIcon, shapeOf, type IconLook, type ShapeId } from "./shapes.js";
@@ -325,8 +324,9 @@ function edgeOf(diagram: Diagram, arrow: PictureArrow, hasFill: boolean): Edge<A
     id,
     source: from.id,
     target: to.id,
-    sourceHandle: from.isShape ? "out" : `out-${from.side}`,
-    targetHandle: to.isShape ? "in" : `in-${to.side}`,
+    // React Flow needs one that exists. An arrow that ends at the top or at the bottom knows by itself where that is.
+    sourceHandle: from.isShape ? "out" : `out-${from.side === "left" ? "left" : "right"}`,
+    targetHandle: to.isShape ? "in" : `in-${to.side === "left" ? "left" : "right"}`,
     ariaLabel: spokenName,
   };
   if (arrow.type === "flow") {
