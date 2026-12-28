@@ -63,7 +63,7 @@ See the [orders export](examples/orders/export) and the [usage guide](docs/usage
 - **Experiment diagrams.** Hypothesis, premises, data, baseline, variant, metric, protocol, decision criterion, and result. Export writes the mad-science `to-doc` doc and `experiment-pipeline` file. See the [experiment diagram guide](docs/guides/experiment-diagram.md).
 - **Resizable panels.** Drag the inner edge of the Shapes palette or the properties panel.
 - **Drawn by an agent.** With the MCP server (`boxspec mcp`), Claude Code or another agent reads a project that exists and draws it while you watch. [How to register it](docs/usage.md#by-mcp).
-- **A skill for the agent.** [`skills/boxspec`](skills/boxspec/SKILL.md) teaches it which box to use, tidy arrows and one color for each project. [How to install it](docs/usage.md#the-skill).
+- **A skill for the agent.** [`.claude/skills/boxspec`](.claude/skills/boxspec/SKILL.md) teaches it which box to use, tidy arrows and one color for each project. [How to install it](docs/usage.md#the-skill).
 - **Export and validate.** Default export writes `overview.md`, `systems/<system>.md`, and `integration.md`. `--format agent-compact` writes one file for the agent. `validate` checks the file and lists open decisions.
 
 Drawing, typing, tables, commands, and what the agent receives: [docs/usage.md](docs/usage.md). Fields and JSON: [format guide](docs/guia-do-formato.md) (Portuguese) and [JSON Schema](schema/boxspec.schema.json).

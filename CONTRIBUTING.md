@@ -51,7 +51,7 @@ Then edit [`docs/guia-do-formato.md`](docs/guia-do-formato.md) so it still descr
 - `src/server`: local server that opens and saves the diagram.
 - `src/mcp`: the MCP tools for agents, limited to the folder of the project.
 - `src/canvas`: the screen, in React.
-- `skills/boxspec`: the skill that teaches agents to draw well. Its JSON examples are run by `tests/skill.test.ts`.
+- `.claude/skills/boxspec`: the skill that teaches agents to draw well. Its JSON examples are run by `tests/skill.test.ts`.
 - `schema/boxspec.schema.json`: JSON Schema of `*.boxspec.json`.
 - `examples/orders`: complete example and its export.
 - `examples/ranking`: example with ML/MLOps boxes and its export.
