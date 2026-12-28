@@ -8,6 +8,7 @@ import {
 import { ROW_GAP } from "./arrange.js";
 import type { Box, Point } from "./box.js";
 import { membersIn, type Room, type Way } from "./frame-box.js";
+import { stepBlocksOf, type StepBlock } from "./step-block.js";
 
 type Form = GenericShape["shape"];
 
@@ -181,8 +182,8 @@ const BESIDE = 80;
 const STEP_GAP = 52;
 
 /**
- * Where each generic shape is. Those that the author did not place follow the arrows: beside the element
- * that they start at, and one below the other. They go around everything that has a place already, so that
+ * Where each generic shape is. Those that the author did not place follow the arrows: the steps of one logic
+ * are arranged together, beside the element that they start at. They go around everything that has a place already, so that
  * they never move an element and another one at the end moves none of them.
  *
  * `placed` has the shapes with a place. `anchors` has, for each element and item, where a flow touches it. `room` has
@@ -195,12 +196,15 @@ export function placesOfShapes(
   room: Room,
 ): Map<string, Box> {
   const places = new Map(placed);
-  const { shapes = [], flows = [] } = diagram;
+  const { shapes = [] } = diagram;
   if (places.size === shapes.length) return places;
-  const byId = new Map(shapes.map((shape) => [shape.id, shape]));
+  const blocks = stepBlocksOf(shapes.filter(({ id }) => !places.has(id)), diagram.flows, layoutOf);
+  const byId = new Map(blocks.map((block) => [block.id, block]));
+  const blockOf = new Map(blocks.flatMap(({ id, steps }) => [...steps.keys()].map((step) => [step, id] as const)));
+  const flows = (diagram.flows ?? []).map(({ from, to }) => ({ from: blockOf.get(from) ?? from, to: blockOf.get(to) ?? to }));
   /** On which side of its element a row of steps is. The branches open to that side. */
   const sides = new Map<string, "left" | "right">();
-  const put = ({ id, project }: GenericShape, box: Box, side: "left" | "right" = "right") => {
+  const put = ({ id, project }: StepBlock, box: Box, side: "left" | "right" = "right") => {
     places.set(id, box);
     room.add(box, project);
     sides.set(id, side);
@@ -210,13 +214,12 @@ export function placesOfShapes(
     for (const item of items) projects.set(item.id, project);
   }
   /** What follows something of another project goes to its own frame, if that has a place, and not beside it. */
-  const goesToItsFrame = ({ project }: GenericShape, near: string) =>
+  const goesToItsFrame = ({ project }: StepBlock, near: string) =>
     project !== projects.get(near) && room.frameOf(project) !== undefined;
-  const putBeside = (shape: GenericShape, id: string, { box, middle }: ShapeAnchor) => {
-    const { width, height } = layoutOf(shape);
-    const { project } = shape;
+  const putBeside = (shape: StepBlock, id: string, { box, middle }: ShapeAnchor) => {
+    const { width, height, project, firstHeight } = shape;
     if (goesToItsFrame(shape, id)) return put(shape, { ...room.inside(project!, { width, height }), width, height });
-    const y = box.y + middle - height / 2;
+    const y = box.y + middle - firstHeight / 2;
     const right = room.clear({ x: box.x + box.width + BESIDE, y, width, height }, "down", project);
     const left = room.clear({ x: box.x - BESIDE - width, y, width, height }, "down", project);
     // Inside its frame, if one of them is. If not, where it is closer to the element.
@@ -227,9 +230,9 @@ export function placesOfShapes(
   /** Those with a shape after them already. Another one after them is a branch, and goes beside it. */
   const followed = new Set<string>();
   /** After a shape or, for one that comes before it, above. */
-  const putNear = (shape: GenericShape, id: string, isBefore: boolean) => {
+  const putNear = (shape: StepBlock, id: string, isBefore: boolean) => {
     const near = places.get(id)!;
-    const { width, height } = layoutOf(shape);
+    const { width, height } = shape;
     if (goesToItsFrame(shape, id)) {
       return put(shape, { ...room.inside(shape.project!, { width, height }), width, height });
     }
@@ -251,7 +254,7 @@ export function placesOfShapes(
     if (byId.has(from)) append(leaving, from, to);
   }
   const isPlaced = (id: string) => anchors.has(id) || places.has(id);
-  const follow = (shape: GenericShape, links: Map<string, string[]>): boolean => {
+  const follow = (shape: StepBlock, links: Map<string, string[]>): boolean => {
     const id = links.get(shape.id)?.find(isPlaced);
     if (id === undefined) return false;
     const anchor = anchors.get(id);
@@ -260,7 +263,7 @@ export function placesOfShapes(
     return true;
   };
   /** Places all those that can be reached from what has a place, always in the order of the file. */
-  const placeLinked = (wanted: GenericShape[]) => {
+  const placeLinked = (wanted: StepBlock[]) => {
     let left = wanted;
     for (;;) {
       const others = left.filter((shape) => !follow(shape, arriving));
@@ -289,18 +292,20 @@ export function placesOfShapes(
       waiting.push(other);
     }
   }
-  const unplaced = shapes.filter(({ id }) => !places.has(id));
-  let loose = unplaced.filter(({ id }) => !linked.has(id));
+  let loose = blocks.filter(({ id }) => !linked.has(id));
   while (loose.length > 0) {
     const start = loose.find(({ id }) => !arriving.has(id)) ?? loose[0]!;
-    const { width, height } = layoutOf(start);
-    const { project } = start;
+    const { width, height, project } = start;
     const isInFrame = project !== undefined && room.frameOf(project);
     const place = isInFrame ? room.inside(project, { width, height }) : room.clear({ ...row, width, height }, "right", project);
     put(start, { ...place, width, height });
     loose = placeLinked(loose.filter((shape) => shape !== start));
   }
-  placeLinked(unplaced.filter(({ id }) => linked.has(id)));
+  placeLinked(blocks.filter(({ id }) => linked.has(id)));
+  for (const { id, steps } of blocks) {
+    const { x, y } = places.get(id)!;
+    for (const [step, box] of steps) places.set(step, { ...box, x: x + box.x, y: y + box.y });
+  }
   return places;
 }
 

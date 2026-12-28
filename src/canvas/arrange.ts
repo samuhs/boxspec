@@ -35,21 +35,25 @@ const MOST_KNOWN = 50;
 /** Blocks by their number, from the top, in columns from the left. */
 type Columns = number[][];
 
-const known = new Map<string, Map<string, Point>>();
+/** Keeps the last answers of a search over blocks and links. */
+export function remembering(search: (blocks: Block[], links: Link[]) => Map<string, Point>): typeof search {
+  const known = new Map<string, Map<string, Point>>();
+  return (blocks, links) => {
+    const asked = JSON.stringify([blocks.map(({ id, width, height }) => [id, width, height]), links.map(({ from, to }) => [from, to])]);
+    const before = known.get(asked);
+    if (before) return before;
+    const found = search(blocks, links);
+    if (known.size >= MOST_KNOWN) known.delete(known.keys().next().value!);
+    known.set(asked, found);
+    return found;
+  };
+}
 
 /**
  * Puts the blocks in columns, so that the drawing has about the shape of a window, what is linked is close, and most
  * arrows go to the right. The same blocks and links, in the same order, always give the same places.
  */
-export function arrange(blocks: Block[], links: Link[]): Map<string, Point> {
-  const asked = JSON.stringify([blocks.map(({ id, width, height }) => [id, width, height]), links.map(({ from, to }) => [from, to])]);
-  const before = known.get(asked);
-  if (before) return before;
-  const found = search(blocks, links);
-  if (known.size >= MOST_KNOWN) known.delete(known.keys().next().value!);
-  known.set(asked, found);
-  return found;
-}
+export const arrange = remembering(search);
 
 function search(blocks: Block[], links: Link[]): Map<string, Point> {
   const numbers = new Map(blocks.map(({ id }, index) => [id, index]));
@@ -235,7 +239,7 @@ function crossingsIn(columns: Columns, blocks: Block[], pairs: (readonly [number
   return count;
 }
 
-/** Moves one block at a time to where it is best, until no move helps. */
+/** Moves one block at a time, or with all below it, to where it is best, until no move helps. */
 function improve(start: Columns, cost: (columns: Columns) => number, looks: number): { columns: Columns; cost: number } {
   let columns = start;
   let least = cost(columns);
@@ -243,12 +247,16 @@ function improve(start: Columns, cost: (columns: Columns) => number, looks: numb
   for (let isBetter = true; isBetter && looks > 0; ) {
     isBetter = false;
     for (const block of order) {
-      const without = columns.map((column) => column.filter((other) => other !== block)).filter((column) => column.length > 0);
       const options: Columns[] = [];
-      for (let index = 0; index <= without.length; index++) {
-        options.push(without.toSpliced(index, 0, [block]));
-        const column = without[index];
-        for (let row = 0; column && row <= column.length; row++) options.push(without.with(index, column.toSpliced(row, 0, block)));
+      const column = columns.find((all) => all.includes(block))!;
+      const below = column.slice(column.indexOf(block));
+      for (const moved of below.length > 1 ? [[block], below] : [[block]]) {
+        const without = columns.map((all) => all.filter((other) => !moved.includes(other))).filter((all) => all.length > 0);
+        for (let index = 0; index <= without.length; index++) {
+          options.push(without.toSpliced(index, 0, moved));
+          const other = without[index];
+          for (let row = 0; other && row <= other.length; row++) options.push(without.with(index, other.toSpliced(row, 0, ...moved)));
+        }
       }
       looks -= options.length;
       for (const option of options) {
