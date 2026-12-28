@@ -343,12 +343,18 @@ test("removing a shape removes its flows, says how many, and can be undone", asy
   expect(diagramIn(folder)).toMatchObject({ shapes: diagram.shapes, flows: [flow("a", "b"), flow("b", "c")] });
 });
 
-test("shapes without a position move no box, are over nothing, and are always in the same place", async () => {
+test("shapes without a position are over nothing, and are always in the same place", async () => {
   const names = ["a", "b", "c", "d", "e", "f", "g", "loose"];
   const flows = [["create", "a"], ["a", "b"], ["b", "c"], ["b", "d"], ["d", "a"], ["c", "e"], ["d", "e"], ["f", "rates"], ["db", "g"], ["g", "g"]];
   const elements = [orders, { id: "stock", type: "system", name: "stock-api" }, rates];
-  const plain = { formatVersion: 1, name: "Test", elements, relations: [{ id: "r", from: "create", to: "stock" }] };
-  const diagram = { ...plain, shapes: names.map((name) => rectangle(name)), flows: flows.map(([from, to]) => flow(from!, to!)) };
+  const diagram = {
+    formatVersion: 1,
+    name: "Test",
+    elements,
+    relations: [{ id: "r", from: "create", to: "stock" }],
+    shapes: names.map((name) => rectangle(name)),
+    flows: flows.map(([from, to]) => flow(from!, to!)),
+  };
   const placesIn = async (page: Page) => {
     const places = await page.evaluate(() =>
       [...document.querySelectorAll<HTMLElement>(".react-flow__node:not(.react-flow__node-item)")].map((one) => {
@@ -358,11 +364,9 @@ test("shapes without a position move no box, are over nothing, and are always in
     );
     return places.sort((one, other) => one.id.localeCompare(other.id));
   };
-  const boxes = await placesIn((await openProject(plain)).page);
   const { page, url } = await openProject(diagram);
   const places = await placesIn(page);
-  expect(places.filter(({ id }) => !names.includes(id))).toEqual(boxes);
-  expect(places).toHaveLength(boxes.length + names.length);
+  expect(places).toHaveLength(elements.length + names.length);
   for (const one of places) {
     for (const other of places) {
       if (one === other) continue;

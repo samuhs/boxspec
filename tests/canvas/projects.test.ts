@@ -650,9 +650,10 @@ test("a frame that loses its only box stays where it was", async () => {
 test("moving a frame saves the places of the others, so that they stay where they are", async () => {
   const { folder, page } = await openProject({ ...framed, layout: undefined });
   const others = ["stock", "rates", "note", "estoque"];
-  const placesOf = () => Promise.all(others.map((id) => node(page, id).boundingBox()));
+  // In the drawing, and not on the screen: near the edge of the window, a drag moves the view too.
+  const placesOf = () => Promise.all(others.map((id) => node(page, id).evaluate((one: HTMLElement) => one.style.transform)));
   const before = await placesOf();
-  await drag(page, LOJA, 30, -80);
+  await drag(page, LOJA, 30, 40);
   await status(page, /^Moved project Loja/);
   expect(await placesOf()).toEqual(before);
   await expect.poll(() => Object.keys(diagramIn(folder).layout ?? {}).sort()).toEqual(["estoque", "loja", "note", "rates", "shop", "stock"]);

@@ -5,6 +5,7 @@ import {
   type Diagram,
   type GenericShape,
 } from "../core/index.js";
+import { ROW_GAP } from "./arrange.js";
 import type { Box, Point } from "./box.js";
 import { membersIn, type Room, type Way } from "./frame-box.js";
 
@@ -178,19 +179,22 @@ export function savedPlacesOf(diagram: Diagram): Map<string, Box> {
 /** From a box to the first shape beside it, and between two shapes that have an arrow between them. */
 const BESIDE = 80;
 const STEP_GAP = 52;
-/** Under all the boxes, with some room. The same as the columns of the systems. */
-const ROW_GAP = 56;
 
 /**
  * Where each generic shape is. Those that the author did not place follow the arrows: beside the element
  * that they start at, and one below the other. They go around everything that has a place already, so that
  * they never move an element and another one at the end moves none of them.
  *
- * `anchors` has, for each element and item, where a flow touches it. `room` has the boxes and frames
- * that already have a place, with the saved shapes among them.
+ * `placed` has the shapes with a place. `anchors` has, for each element and item, where a flow touches it. `room` has
+ * the boxes and frames that already have a place, with those shapes among them.
  */
-export function placesOfShapes(diagram: Diagram, anchors: Map<string, ShapeAnchor>, room: Room): Map<string, Box> {
-  const places = savedPlacesOf(diagram);
+export function placesOfShapes(
+  diagram: Diagram,
+  placed: Map<string, Box>,
+  anchors: Map<string, ShapeAnchor>,
+  room: Room,
+): Map<string, Box> {
+  const places = new Map(placed);
   const { shapes = [], flows = [] } = diagram;
   if (places.size === shapes.length) return places;
   const byId = new Map(shapes.map((shape) => [shape.id, shape]));

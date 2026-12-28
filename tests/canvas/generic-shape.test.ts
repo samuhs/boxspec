@@ -94,7 +94,7 @@ function placed(diagram: Diagram) {
     }),
   );
   const saved = savedPlacesOf(diagram);
-  return placesOfShapes(diagram, anchors, roomFor(diagram, new Map([...elements, ...saved])));
+  return placesOfShapes(diagram, saved, anchors, roomFor(diagram, new Map([...elements, ...saved])));
 }
 
 test("a shape that follows an element sits beside it, and one after another sits below", () => {

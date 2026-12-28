@@ -36,7 +36,7 @@ test("the page is of Open BoxSpec, and each menu has only what works", async () 
   const menus: Record<string, string[]> = {
     File: ["Diagram details", "Rename the diagram", "Import a project", "Export files", "overview", "integration", "orders-api", "stock-api"],
     Edit: ["Undo", "Redo", "Rename", "Collapse", "Remove", "Link two boxes", "Repeat a style on other boxes"],
-    View: ["Shapes panel", "Fields panel", "Open decisions", "Zoom in", "Zoom out", "Real size", "Fit the drawing", "Curved", "Elbow", "Straight", "Grid"],
+    View: ["Shapes panel", "Fields panel", "Open decisions", "Zoom in", "Zoom out", "Real size", "Fit the drawing", "Arrange", "Curved", "Elbow", "Straight", "Grid"],
     Settings: ["System", "Light", "Dark", "Grid", "As I left them", "Both open", "Both closed"],
     Help: ["How to begin", "Shortcuts"],
   };

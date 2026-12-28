@@ -32,6 +32,8 @@ export type Intent =
   | Operation[]
   | ({ act: "move" } & Move)
   | { act: "collapse"; id: string; isCollapsed: boolean }
+  /** All of it again, also what the author placed. */
+  | { act: "arrange" }
   /** Something new, with its middle at a point. */
   | { act: "drop"; adding: Adding; middle: Point };
 
@@ -45,16 +47,39 @@ export function stepOf(source: string, intent: Intent): Operation[] {
     // What is new must be seen, and the system that opens for it stays where it is.
     const closed = systemToOpen(diagram, intent);
     const opening = closed ? collapsing(diagram, closed.id, false) : [];
-    return withProjects(source, diagram, [...opening.map(placing), ...intent], entriesOf(opening));
+    return holding(source, diagram, withProjects(source, diagram, [...opening.map(placing), ...intent], entriesOf(opening)));
   }
   switch (intent.act) {
     case "move":
       return moving(diagram, intent);
     case "collapse":
       return collapsing(diagram, intent.id, intent.isCollapsed).map(placing);
+    case "arrange":
+      return arranging(diagram);
     case "drop":
       return dropping(source, diagram, intent.adding, intent.middle);
   }
+}
+
+/**
+ * What has no saved place gets one from what is around it, so a box or an arrow more could move all the others in front
+ * of the author. When that would happen, they are saved where they are.
+ */
+function holding(source: string, before: Diagram, operations: Operation[]): Operation[] {
+  const free = unsaved(before);
+  if (free.length === 0) return operations;
+  const done = applyOperations(source, operations);
+  if (!done.ok || done.source === source) return operations;
+  const after: Diagram = JSON.parse(done.source);
+  const places = placeAll(after);
+  const now = new Map<string, Box>([...places.elements, ...places.shapes, ...places.frames]);
+  // Those that the operations placed are where the author wants them.
+  const staying = free.filter(([id]) => now.has(id) && !drawnOf(after, id).position);
+  const isMoved = ([id, { x, y }]: (typeof staying)[number]) => {
+    const own = rounded(now.get(id)!);
+    return own.x !== x || own.y !== y;
+  };
+  return staying.some(isMoved) ? [...operations, placing(Object.fromEntries(staying))] : operations;
 }
 
 /** The drawing while the author has something in the hand, as it would be if they left it there. */
@@ -151,6 +176,17 @@ function moving(diagram: Diagram, move: Move): Operation[] {
 function collapsing(diagram: Diagram, id: string, isCollapsed: boolean): SavedPlaces[] {
   const position = drawnOf(diagram, id).position ?? rounded(boxOf(placeAll(diagram), id)!);
   return saving(diagram, { [id]: { ...position, collapsed: isCollapsed } });
+}
+
+/** Saves the places that the page would choose. Without any saved place, they are what is drawn already. */
+function arranging(diagram: Diagram): Operation[] {
+  const all = [...membersIn(diagram), ...(diagram.projects ?? [])].map(({ id }) => id);
+  if (!all.some((id) => drawnOf(diagram, id).position)) return [];
+  const layout = Object.entries(diagram.layout ?? {}).map(([id, entry]) => {
+    const { x, y, width, height, ...others } = Object(entry);
+    return [id, others];
+  });
+  return [placing(Object.fromEntries(unsaved({ ...diagram, layout: Object.fromEntries(layout) })))];
 }
 
 function dropping(source: string, diagram: Diagram, adding: Adding, middle: Point): Operation[] {
