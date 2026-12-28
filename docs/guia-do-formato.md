@@ -14,6 +14,8 @@ Notas, dúvidas, campos livres e qualquer outro texto do diagram ou do export de
 
 ## Editar, validar, exportar
 
+Se você é um agente com o MCP do boxspec, use as ferramentas dele em vez de escrever o arquivo: elas já validam cada edição. Veja [como registrar](usage.pt-BR.md#pelo-mcp).
+
 Prepare o Open BoxSpec uma vez, na raiz deste repositório, com Node 22 ou mais novo. Ele ainda não está no npm.
 
 ```sh

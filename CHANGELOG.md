@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### MCP
+
+- `boxspec mcp` serves the diagrams of a project to an agent, with tools to list, create, read, edit, validate, export and open them, and to learn the format. An edit is a list of operations, all or none, over the revision that the agent read. Only `.boxspec.json` files in the folder where it starts can be used. Its instructions say how to draw a project that already exists. New dependency: `@modelcontextprotocol/server`.
+
 ### Canvas
 
 - The page follows the file. What another program changes, such as an agent, is drawn in about a second, said in the status line and marked for a few seconds, and what is being typed stays. The view shows the boxes that arrive until the author moves it.

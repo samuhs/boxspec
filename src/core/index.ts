@@ -27,7 +27,7 @@ export {
   type System,
   type Verdict,
 } from "./diagram.js";
-export { applyOperations, idOfNew, readOperations, type Adding, type CreatedTarget, type EditResult, type Operation, type Places, type StyleChange, type Target } from "./edit.js";
+export { applyOperations, idOfNew, operationsSchema, readOperations, type Adding, type CreatedTarget, type EditResult, type Operation, type Places, type StyleChange, type Target } from "./edit.js";
 export {
   AGENT_COMPACT_FILE,
   AGENT_COMPACT_HEADER,

@@ -173,7 +173,7 @@ test.each([[[]], [["publish", "a.json"]], [["validate"]], [["open"]], [["open", 
       status: 1,
       stdout: "",
       stderr:
-        "Usage:\n  boxspec validate <diagram>\n  boxspec export <diagram>\n  boxspec export <diagram> --format agent-compact\n  boxspec open <diagram>\n",
+        "Usage:\n  boxspec validate <diagram>\n  boxspec export <diagram>\n  boxspec export <diagram> --format agent-compact\n  boxspec open <diagram>\n  boxspec mcp\n",
     });
   },
 );

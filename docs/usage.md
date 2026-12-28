@@ -120,20 +120,40 @@ The screen saves on its own and supports undo. If another program changes the fi
 | `validate <file>` | Checks the file and lists the open decisions |
 | `export <file>` | Writes the texts to `export/`, next to the file |
 | `export <file> --format agent-compact` | Writes one `agent-compact.md` for the agent |
+| `mcp` | Serves the drawings of the current folder to an agent, by the Model Context Protocol. The agent's program starts it |
 
 Run each one with `node dist/cli/main.js`, from the repository folder.
 
 ## Use with agents
 
+### By MCP
+
+An agent can read a project that already exists and draw it while you watch. Register the server once, with the full path of this repository after `npm run build`. In Claude Code:
+
+```sh
+claude mcp add --scope user boxspec -- node /path/to/boxspec/dist/cli/main.js mcp
+```
+
+Then open the agent in the folder of the project and ask, for example: "Read this project and draw it in boxspec, so that I can study it".
+
+- **Where:** the drawing goes to `boxspec/<name>.boxspec.json` in that project, and the screen opens in the browser.
+- **What comes in:** systems, endpoints, databases, queues and relations, with the status `existing` and a note that says which file each one comes from. Ask for the logic of an endpoint when you want it.
+- **What is not certain:** the agent is told to write it as a question, which shows in `Open decisions`. Check what matters to you against the code.
+- **Together:** you can edit on the screen while the agent draws. `Undo` takes back what it did too.
+- **Limits:** the server only opens `.boxspec.json` files in the folder where the agent was started, and writes only them and the `export/` beside them. The code is read by the agent, not by this server.
+- **After:** the screen that the agent opened works while its session goes on. Later, use `open <file>`.
+
+### By the file
+
 The drawing is a JSON file, `*.boxspec.json`, which an agent can also write or update. Ask it to read the [format guide](guia-do-formato.md) first (in Portuguese) and to run `validate` after editing. The [JSON Schema](../schema/boxspec.schema.json) helps editors complete the fields.
 
 ## Privacy
 
-Open BoxSpec runs on your computer. The server accepts connections only from `127.0.0.1`, and the page fetches nothing from the internet.
+Open BoxSpec runs on your computer. The server accepts connections only from `127.0.0.1`, and the page fetches nothing from the internet. With the MCP, what the agent reads from a drawing goes to the service that the agent uses.
 
 ## Status
 
-The project is in development, and the format may still change. The version in this repository is `0.5.0`. The screen has been tested in Chromium; tests on Safari, Firefox and touch screens are still missing. The next planned step is an MCP server, so that agents can read and edit the drawing directly. See [ROADMAP.md](../ROADMAP.md).
+The project is in development, and the format may still change. The version in this repository is `0.5.0`. The screen has been tested in Chromium; tests on Safari, Firefox and touch screens are still missing. See [ROADMAP.md](../ROADMAP.md).
 
 ## Develop
 
@@ -146,6 +166,7 @@ npm test
 - `src/core`: format, validation, editing and generation of the texts, with no disk, network or screen access
 - `src/cli`: terminal commands
 - `src/server`: local server that opens and saves the drawing
+- `src/mcp`: the tools for agents
 - `src/canvas`: the screen, in React
 
 Project terms are in the [glossary](../GLOSSARY.md), and architecture decisions are in [`docs/adr`](adr). If you change the format, run `npm run schema` to update the JSON Schema. See [CONTRIBUTING.md](../CONTRIBUTING.md) for the full setup.

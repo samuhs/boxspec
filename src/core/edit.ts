@@ -79,6 +79,9 @@ const operation = z.discriminatedUnion("op", [
   z.strictObject({ op: z.literal("style"), target, style: styleChange }),
 ]);
 
+/** For whoever has to say to an agent what it can ask for. */
+export const operationsSchema = z.array(operation).min(1);
+
 /** What an operation changes: the diagram itself, an element with its items, a relation, a shape, a flow or a project. */
 export type Target = z.infer<typeof target>;
 
@@ -103,7 +106,7 @@ class Refusal extends Error {}
 
 /** The operations in a value that came from outside, or undefined if it is anything else. */
 export function readOperations(value: unknown): Operation[] | undefined {
-  return z.array(operation).min(1).safeParse(value).data;
+  return operationsSchema.safeParse(value).data;
 }
 
 /** Does all the operations on the text of a diagram, or none if the result would not be a valid diagram. */
