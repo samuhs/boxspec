@@ -107,6 +107,7 @@ node dist/cli/main.js open ../my-project/project.boxspec.json
   A fuller drawing is in [`examples/tables`](../examples/tables).
 - **Separate projects** with frames: what is inside gets the project name in the text.
 - **Choose colors and lines**. They stay on the drawing and are not sent to the agent.
+- **Go on with another project** in `Import`: choose a `.boxspec.json` from the recent ones or from your folders. The current project is saved first, and the chosen one is edited in its own file. The `export/` folder cannot be imported, because it does not keep the drawing. The last paths are kept in `~/.boxspec/recent.json`.
 - **Copy** each text with `Copy`, or write every file with `Export`.
 
 The screen saves on its own and supports undo. If the file changes outside the screen, the screen does not overwrite that change. All shortcuts are in `Help`.

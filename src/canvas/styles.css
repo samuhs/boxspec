@@ -583,6 +583,65 @@ textarea {
   right: var(--s7);
 }
 
+.import {
+  width: min(640px, calc(100vw - 48px));
+}
+
+.import > .refusal {
+  margin-top: var(--s5);
+  overflow-wrap: anywhere;
+}
+
+.import-lists {
+  display: grid;
+  gap: var(--s6);
+  margin-top: var(--s6);
+}
+
+.import-lists ul {
+  display: grid;
+  gap: 2px;
+  max-height: 34vh;
+  margin: var(--s2) 0 0;
+  padding: 2px;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.import-lists li button {
+  display: flex;
+  align-items: center;
+  gap: var(--s4);
+  width: 100%;
+  height: auto;
+  min-height: 34px;
+  padding: var(--s2) var(--s4);
+  text-align: left;
+  font-weight: 400;
+  background: none;
+  border-color: transparent;
+  box-shadow: none;
+}
+
+.import-lists li button:hover:enabled {
+  background: var(--raised);
+}
+
+.import-lists li span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.import-lists small {
+  display: block;
+  color: var(--ink-soft);
+}
+
+.import-place {
+  font: var(--text-s)/1.5 var(--code);
+  overflow-wrap: anywhere;
+}
+
 .how-to-begin {
   width: min(560px, calc(100vw - 48px));
 }

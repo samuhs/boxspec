@@ -13,10 +13,10 @@ export function App() {
   const { snapshot, source, failure } = state;
   useEffect(() => {
     void session.load();
-    // The author may paste the right address in this same tab, which does not load the page again.
+    // Another address in this same tab is another diagram, or the right address. The browser does not load the page again.
     const listening = new AbortController();
     const { signal } = listening;
-    addEventListener("hashchange", session.load, { signal });
+    addEventListener("hashchange", () => location.reload(), { signal });
     addEventListener("focus", session.check, { signal });
     document.addEventListener("visibilitychange", () => document.hidden || void session.check(), { signal });
     // The browser asks before it closes the page.

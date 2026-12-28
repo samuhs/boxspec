@@ -107,6 +107,7 @@ node dist/cli/main.js open ../meu-projeto/projeto.boxspec.json
   Um desenho mais completo está em [`examples/tables`](../examples/tables).
 - **Separe os projetos** com molduras: o que está dentro ganha o nome do projeto no texto.
 - **Escolha cores e linhas**, que ficam só no desenho e não vão para o agente.
+- **Continue outro projeto** em `Import`: escolha um `.boxspec.json` na lista de recentes ou nas suas pastas. O projeto atual é salvo antes, e o escolhido é editado no próprio arquivo. A pasta `export/` não pode ser importada, porque não guarda o desenho. Os últimos caminhos ficam em `~/.boxspec/recent.json`.
 - **Copie** cada texto em `Copy` ou grave todos os arquivos em `Export`.
 
 A tela salva sozinha e permite desfazer. Se o arquivo mudar por fora, ela não sobrescreve essa mudança. Todos os atalhos estão em `Help`.

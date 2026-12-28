@@ -1,5 +1,7 @@
 import { spawn, type ChildProcess } from "node:child_process";
+import { mkdtempSync, rmSync } from "node:fs";
 import { mkdir } from "node:fs/promises";
+import { tmpdir } from "node:os";
 import { request } from "node:http";
 import { join } from "node:path";
 import { afterAll, expect, onTestFinished, vi } from "vitest";
@@ -31,11 +33,15 @@ function launch(): Promise<Browser> {
   });
 }
 
+/** Where the last diagrams are remembered, so that no test touches the list of who runs it. */
+const HOME = mkdtempSync(join(tmpdir(), "boxspec-home-"));
+afterAll(() => rmSync(HOME, { recursive: true, force: true }));
+
 /** Runs `boxspec open` until its address is in the terminal. The process ends with the test, even if it fails. */
 export async function serveCanvas(folder: string, file = "orders.boxspec.json", env: NodeJS.ProcessEnv = {}) {
   const child = spawn(process.execPath, [main, "open", file], {
     cwd: folder,
-    env: { ...process.env, BROWSER: "none", ...env },
+    env: { ...process.env, BROWSER: "none", BOXSPEC_HOME: HOME, ...env },
     stdio: ["ignore", "pipe", "pipe"],
   });
   const kill = () => child.kill("SIGKILL");

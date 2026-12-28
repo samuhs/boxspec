@@ -369,7 +369,7 @@
 }
 
 /* On the bar, a button is as light as the bar is dark. */
-.export > button,
+:is(.export > button, .bar-button),
 .copy > .primary {
   display: flex;
   flex: none;
@@ -383,7 +383,7 @@
   box-shadow: var(--edge) var(--bar-deep);
 }
 
-.export > button:hover:enabled {
+:is(.export > button, .bar-button):hover:enabled {
   color: var(--bar-ink);
   background: var(--on-bar-soft);
 }
@@ -567,16 +567,23 @@
     padding-left: var(--s1);
   }
 
-  .export > button {
+  :is(.export > button, .bar-button) {
     padding: 0 var(--s2);
   }
 
-  .export > button > span {
+  :is(.export > button, .bar-button) > span {
     position: absolute;
     overflow: hidden;
     width: 1px;
     height: 1px;
     clip-path: inset(50%);
+  }
+}
+
+/* It is also in the File menu, which needs the room. */
+@media (max-width: 559px) {
+  .bar-button {
+    display: none !important;
   }
 }
 
