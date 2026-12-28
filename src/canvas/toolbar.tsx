@@ -77,6 +77,16 @@ export function Toolbar({ state, diagram, file, size, isNaming, onNaming, onRefu
         </div>
         <div className="brand-actions">
           <MenuButton name="Theme" icon={settings.theme} groups={themeGroups(settings)} />
+          <button
+            type="button"
+            className="bar-button"
+            title="Open another project and go on editing it"
+            aria-haspopup="dialog"
+            onClick={props.onImport}
+          >
+            <Icon name="import" />
+            <span>Import</span>
+          </button>
           <ExportButton session={session} exported={state.exported} />
           <CopyButtons texts={texts} />
         </div>

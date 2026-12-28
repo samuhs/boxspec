@@ -216,6 +216,25 @@ export class Session {
     return line.text.trim() !== "" || fields.some((field) => isTyped(field, source));
   }
 
+  /** Saves what is being typed and waits for the file to have it all. Says whether nothing would be lost now. */
+  readonly saveAll = async (): Promise<boolean> => {
+    this.finishRename();
+    this.closeFields();
+    await new Promise<void>((resolve) => {
+      const isOver = () => {
+        const { trouble, pending, exported } = this.#state;
+        return trouble !== undefined || (pending.length === 0 && exported?.outcome !== "working");
+      };
+      if (isOver()) return resolve();
+      const stop = this.subscribe(() => {
+        if (!isOver()) return;
+        stop();
+        resolve();
+      });
+    });
+    return !this.hasUnsaved();
+  };
+
   readonly discardUnsaved = () => this.#set({ unsaved: [] });
 
   /**

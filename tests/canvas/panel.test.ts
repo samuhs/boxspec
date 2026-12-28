@@ -475,7 +475,7 @@ test("the panel works with the keyboard and its fields have labels", async () =>
   };
   const focused = () => page.evaluate("document.activeElement.getAttribute('aria-label')");
   const goTo = async (name: string) => {
-    for (let count = 0; count < 60; count++) {
+    for (let count = 0; count < 80; count++) {
       if ((await focused()) === name) return;
       await press("Tab");
     }

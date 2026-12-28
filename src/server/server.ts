@@ -1,14 +1,16 @@
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
-import { readdirSync, readFileSync } from "node:fs";
+import { readdirSync, readFileSync, realpathSync } from "node:fs";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import type { AddressInfo } from "node:net";
-import { extname, join, sep } from "node:path";
+import { basename, dirname, extname, isAbsolute, join, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { CliError } from "../cli/cli-error.js";
 import { InterruptedExport } from "../cli/export-files.js";
-import { readOperations } from "../core/index.js";
+import { parseDiagramForCanvas, readOperations } from "../core/index.js";
 import { describeFileError, describeRefusedWrite, errorCode } from "../file-error.js";
+import { describeFolderError, isDiagramName, isFile, listFolder } from "./browse.js";
 import { DiagramFile, readSnapshot, type SaveResult } from "./diagram-file.js";
+import { remember } from "./recent.js";
 
 /** Only the author's own computer can reach it. */
 const ADDRESS = "127.0.0.1";
@@ -20,6 +22,8 @@ const CALLS: Record<string, "GET" | "POST"> = {
   "/api/undo": "POST",
   "/api/redo": "POST",
   "/api/export": "POST",
+  "/api/browse": "POST",
+  "/api/open": "POST",
 };
 
 /** The browser runs and loads only what this server sends, and nothing written inside the page. */
@@ -57,35 +61,60 @@ export interface CanvasServer {
   close(): Promise<void>;
 }
 
-/** Serves the canvas and one diagram, on a free port. */
+/** A diagram that some page may be showing. */
+interface OpenDiagram {
+  /** Says which diagram a call is about, so a page left open never changes the one opened after it. */
+  token: string;
+  /** As the author gave it. */
+  path: string;
+  file: DiagramFile;
+}
+
+/** Serves the canvas and one diagram, on a free port. The author can open others from the canvas. */
 export async function startServer(diagramPath: string): Promise<CanvasServer> {
-  const token = randomBytes(32).toString("base64url");
   const files = canvasFiles();
-  const diagram = new DiagramFile(diagramPath);
+  /** By the real path, so that a diagram opened again goes on with the same history. */
+  const diagrams = new Map<string, OpenDiagram>();
+  const open = (path: string): OpenDiagram => {
+    const realPath = realpathSync(path);
+    const diagram = diagrams.get(realPath) ?? {
+      token: randomBytes(32).toString("base64url"),
+      path,
+      file: new DiagramFile(path),
+    };
+    diagrams.set(realPath, diagram);
+    remember(resolve(path));
+    return diagram;
+  };
+  const { token } = open(diagramPath);
   let origin = "";
 
   const server = createServer((request, response) => {
     // Nothing decodes or joins this path: it only finds an entry among those known below.
     const path = request.url!.split("?")[0]!;
     const isCall = path.startsWith("/api/");
-    if (!isFromCanvas(request, origin) || (isCall && !hasToken(request, token))) {
+    const diagram = isCall ? diagramOf(request, [...diagrams.values()]) : undefined;
+    if (!isFromCanvas(request, origin) || (isCall && !diagram)) {
       return sendJson(response, 403, {
         message: "Open BoxSpec does not accept this address. Open the one that it shows in the terminal.",
       });
     }
     const file = files.get(path);
     const method = file ? "GET" : Object.hasOwn(CALLS, path) && CALLS[path];
-    if (!method) return sendJson(response, 404, { message: "Not found." });
+    if (!method || (!file && !diagram)) return sendJson(response, 404, { message: "Not found." });
     if (request.method !== method) return sendJson(response, 405, { message: `Only ${method} is accepted here.` });
     if (file) return send(response, 200, file.type, file.content);
+    const { path: diagramPath, file: diagramFile } = diagram!;
     if (method === "GET") return sendDiagram(response, diagramPath);
     readBody(request).then(
       (body) => {
         if (body === TOO_BIG) {
           return sendJson(response, 413, { message: "This change is too big for the canvas. Make it in the file." });
         }
-        if (path === "/api/export") return exportFiles(response, diagram, diagramPath, body);
-        saveChange(response, diagram, diagramPath, path, body);
+        if (path === "/api/export") return exportFiles(response, diagramFile, diagramPath, body);
+        if (path === "/api/browse") return sendListing(response, diagramPath, body);
+        if (path === "/api/open") return openOther(response, open, body);
+        saveChange(response, diagramFile, diagramPath, path, body);
       },
       () => response.destroy(), // The page is gone.
     );
@@ -114,10 +143,12 @@ function isFromCanvas({ headers }: IncomingMessage, origin: string): boolean {
   return `http://${headers.host}` === origin && (headers.origin === undefined || headers.origin === origin);
 }
 
-function hasToken({ headers }: IncomingMessage, token: string): boolean {
+/** The diagram whose token the call has. */
+function diagramOf({ headers }: IncomingMessage, diagrams: OpenDiagram[]): OpenDiagram | undefined {
   // Digests have the same size, so the time of the comparison says nothing about the token.
   const digest = (text: string) => createHash("sha256").update(text).digest();
-  return timingSafeEqual(digest(String(headers["x-boxspec-token"])), digest(token));
+  const given = digest(String(headers["x-boxspec-token"]));
+  return diagrams.filter(({ token }) => timingSafeEqual(given, digest(token)))[0];
 }
 
 function sendDiagram(response: ServerResponse, path: string): void {
@@ -174,6 +205,41 @@ function saveChange(response: ServerResponse, diagram: DiagramFile, path: string
     case "refused":
       return sendJson(response, 422, { messages: result.messages });
   }
+}
+
+/** The folder asked for or, without one, that of the diagram. */
+function sendListing(response: ServerResponse, diagramPath: string, body: unknown): void {
+  const { folder = dirname(resolve(diagramPath)) } = (body ?? {}) as Record<string, unknown>;
+  if (!isFullPath(folder)) return sendJson(response, 400, { message: "Say which folder to look at." });
+  try {
+    sendJson(response, 200, listFolder(resolve(folder), resolve(diagramPath)));
+  } catch (error) {
+    sendJson(response, 422, { messages: [`Cannot look at ${folder}: ${describeFolderError(error)}`] });
+  }
+}
+
+/** Gives the token of another diagram. One that has errors is not opened, and nothing is ever written. */
+function openOther(response: ServerResponse, open: (path: string) => OpenDiagram, body: unknown): void {
+  const { path } = (body ?? {}) as Record<string, unknown>;
+  if (!isFullPath(path) || !isDiagramName(path)) return sendJson(response, 400, { message: "Say which diagram to open." });
+  const refuse = (message: string) => sendJson(response, 422, { messages: [message] });
+  try {
+    // A pipe or a device would never end.
+    if (!isFile(path)) return refuse(`Cannot open ${path}: it is not there any more.`);
+    const parsed = parseDiagramForCanvas(readSnapshot(path).source);
+    if (!parsed.ok) {
+      const [first, ...others] = parsed.problems;
+      const more = others.length === 0 ? "" : ` There ${others.length === 1 ? "is 1 more error" : `are ${others.length} more errors`}.`;
+      return refuse(`${basename(path)} was not opened, because it has errors. Line ${first!.line}: ${first!.message}${more}`);
+    }
+    sendJson(response, 200, { token: open(path).token });
+  } catch (error) {
+    refuse(`Cannot open ${path}: ${describeFileError(error)}`);
+  }
+}
+
+function isFullPath(path: unknown): path is string {
+  return typeof path === "string" && isAbsolute(path) && !path.includes("\0");
 }
 
 function exportFiles(response: ServerResponse, diagram: DiagramFile, path: string, body: unknown): void {

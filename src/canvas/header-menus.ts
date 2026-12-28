@@ -28,6 +28,7 @@ export interface MenuActions {
   hasDecisions: boolean | undefined;
   onDecisions: (isOpen: boolean) => void;
   zoom: ZoomActions;
+  onImport: () => void;
   onHelp: (what: Help) => void;
 }
 
@@ -70,7 +71,12 @@ export function menusOf(does: MenuActions): MenuSpec[] {
             { label: "Rename the diagram", isDisabled: isStopped, onChoose: does.onNaming },
           ],
         },
-        { entries: [{ label: "Export files", onChoose: () => void session.exportFiles() }] },
+        {
+          entries: [
+            { label: "Import a project", onChoose: does.onImport },
+            { label: "Export files", onChoose: () => void session.exportFiles() },
+          ],
+        },
         {
           label: "Copy the text of",
           // The whole diagram first, because there can be many systems.

@@ -74,7 +74,7 @@ Status: change | Stack: Go | Repo: stock-api
 
 - Se o arquivo não existe, é criado um diagram vazio, com o nome tirado do nome do arquivo **(proposta)**. Se a pasta não existe, é erro.
 - Se o arquivo tem erros de validação, a tela os lista com linha e correção, sem permitir edição, até que o arquivo seja corrigido por fora **(proposta)**.
-- Um servidor abre um diagram.
+- Um servidor começa com um diagram. `Import` abre outros no mesmo servidor, cada um com o seu token.
 
 ## Parte 3: a tela
 Layout inspirado no draw.io, pedido pelo autor depois de usar a primeira versão da tela. O nome visível do produto é **Open BoxSpec**; o comando, o pacote, a extensão dos arquivos e o export continuam com `boxspec`.
@@ -194,6 +194,16 @@ Uma linha fica sempre visível embaixo do desenho, e `Enter` leva o cursor até 
 - Há um botão de copiar para cada system que gera arquivo, para a visão geral e para a integração. O texto é idêntico ao do `export`.
 - `Export` grava os arquivos com as mesmas regras do comando, inclusive a recusa quando a pasta é de outro diagram e o aviso de arquivos que sobraram.
 
+### Importar
+
+`Import`, ao lado de `Export` e no menu `File`, troca o diagram da página por outro `.boxspec.json` do computador, que continua sendo editado no arquivo original.
+
+- **Abordagens**: abrir o original, escolhida pelo autor, ou gravar uma cópia ao lado do diagram atual, que deixaria duas versões do mesmo desenho. O navegador não diz onde está um arquivo escolhido na janela dele, por isso a lista é da própria página.
+- A lista tem os últimos diagrams abertos, guardados em `~/.boxspec/recent.json`, e as pastas do computador, só com pastas e arquivos `.boxspec.json`. O que começa com ponto não aparece.
+- Antes da troca, tudo o que foi digitado é gravado. Se algo não puder ser gravado, ou se o arquivo escolhido tiver erros, a página diz o motivo e fica onde está.
+- Cada diagram tem o seu token no mesmo servidor. Uma aba que ficou em outro diagram continua nele, e "Voltar" no navegador retorna ao anterior, com o seu histórico de desfazer.
+- A pasta `export/` não pode ser importada: ela não guarda posições nem aparência.
+
 ## Salvar sem perder trabalho
 - Cada alteração é uma operação do core: recebe o conteúdo atual do arquivo e devolve o novo ou os problemas. A tela nunca monta JSON por conta própria. O MCP usará as mesmas operações.
 - Uma operação nunca grava um diagram inválido. Campos vazios são permitidos e viram open decisions.
@@ -208,9 +218,10 @@ Uma linha fica sempre visível embaixo do desenho, e `Enter` leva o cursor até 
 ## Segurança
 - O servidor escuta só em `127.0.0.1`, em uma porta livre, e confere `Host` e `Origin`.
 - O endereço leva um token da sessão, exigido em todas as chamadas que leem ou alteram o diagram.
-- A tela só lê e grava o diagram aberto e o export dele. Nenhum caminho vem do navegador.
+- A tela só grava o diagram do seu token e o export dele. O único caminho que vem do navegador é o de `Import`, para listar uma pasta ou abrir um `.boxspec.json`.
 - O cookie de preferências tem só tema, grade e painéis, com `SameSite=Strict`. O token e qualquer dado do diagram nunca entram nele, porque outros servidores locais também o recebem. O que se lê dele é comparado com os valores conhecidos, e o resto é ignorado. Com cookies bloqueados a tela funciona com os valores padrão.
 - Textos do diagram são mostrados como texto, nunca como HTML. Nada é buscado na internet.
+- Quem tem o token de um diagram pode listar pastas e abrir outros arquivos `.boxspec.json` do computador. Nenhum outro arquivo é lido, e a listagem dá só nomes e caminhos.
 
 ## Arquitetura
 ```

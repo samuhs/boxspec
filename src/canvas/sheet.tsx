@@ -30,6 +30,7 @@ import { findPart, partOf, THE_DIAGRAM, type Part } from "./fields.js";
 import type { Help } from "./header-menus.js";
 import { HowToBegin } from "./how-to-begin.js";
 import { IconButton } from "./icon-button.js";
+import { ImportDialog } from "./import-dialog.js";
 import type { Intent } from "./intent.js";
 import { creating, type Place, type Shape } from "./new-box.js";
 import { Notice } from "./notice.js";
@@ -112,6 +113,7 @@ function OpenSheet({ diagram, file, session }: Props) {
   const [wanted, setWanted] = useState<Wanted>();
   const settings = useSettings();
   const [isNaming, setIsNaming] = useState(false);
+  const [isImporting, setIsImporting] = useState(false);
   const [help, setHelp] = useState<Help>();
   const [hasStyleDetails, setHasStyleDetails] = useState(false);
   const previewed = useMemo(() => previewing(diagram, state.fields), [diagram, state.fields]);
@@ -248,6 +250,7 @@ function OpenSheet({ diagram, file, session }: Props) {
         onNaming={setIsNaming}
         hasDecisions={decisions.length > 0 ? showsDecisions : undefined}
         onDecisions={setShowsDecisions}
+        onImport={() => setIsImporting(true)}
         onHelp={setHelp}
       />
 
@@ -395,6 +398,7 @@ function OpenSheet({ diagram, file, session }: Props) {
         </div>
       </div>
 
+      {isImporting && <ImportDialog session={session} onClose={() => setIsImporting(false)} />}
       {help === "shortcuts" && <Shortcuts onClose={() => setHelp(undefined)} />}
       {help === "begin" && <HowToBegin onClose={() => setHelp(undefined)} />}
     </div>
