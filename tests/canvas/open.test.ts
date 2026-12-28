@@ -224,7 +224,10 @@ test("the author's positions are kept", async () => {
   const [left, right, below] = [await place("left"), await place("right"), await place("below")];
   const scale = (right.x - left.x) / 600;
   expect(right.y - left.y).toBeCloseTo(100 * scale, 0);
-  expect(below.y).toBeGreaterThan(right.y + right.height);
+  // The one without a place is over none of them.
+  for (const { x, y, width, height } of [left, right]) {
+    expect(below.x >= x + width || below.x + below.width <= x || below.y >= y + height || below.y + below.height <= y).toBe(true);
+  }
 });
 
 test("every relation has an arrow of its own", async () => {

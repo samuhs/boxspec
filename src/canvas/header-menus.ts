@@ -5,6 +5,7 @@ import type { MenuGroup, MenuSpec } from "./menu.js";
 import type { Session } from "./session.js";
 import { changeSettings, type Settings } from "./settings.js";
 import type { BoxActions, MouseMode } from "./toolbar.js";
+import { afterFrame } from "./view.js";
 import type { ZoomActions } from "./zoom.js";
 
 /** What the menus of the header can do. */
@@ -156,6 +157,18 @@ export function menusOf(does: MenuActions): MenuSpec[] {
             { label: "Zoom out", isDisabled: !zoom.canGoOut, onChoose: zoom.out },
             { label: "Real size", onChoose: zoom.reset },
             { label: "Fit the drawing", onChoose: zoom.fit },
+          ],
+        },
+        {
+          entries: [
+            {
+              label: "Arrange",
+              isDisabled: isStopped || does.diagram.elements.length + (does.diagram.shapes?.length ?? 0) === 0,
+              onChoose: () => {
+                session.edit({ act: "arrange" });
+                afterFrame(zoom.fit);
+              },
+            },
           ],
         },
         linesGroup(does),

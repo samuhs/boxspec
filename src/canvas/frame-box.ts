@@ -1,4 +1,5 @@
 import { drawnOf, type Diagram } from "../core/index.js";
+import { ROW_GAP } from "./arrange.js";
 import { middleOf, overlaps, union, type Box, type Point, type Size } from "./box.js";
 
 /** Between the frame of a project and what is in it: the name goes at the top, and the tags of the shapes below them. */
@@ -60,8 +61,6 @@ export type Way = "left" | "right" | "down";
 
 /** The least between two boxes. */
 const CLEARANCE = 24;
-/** Under all the boxes, with some room. The same as the columns of the systems. */
-const ROW_GAP = 56;
 
 /** What has a place already, while the page looks for one for something else. */
 export class Room {

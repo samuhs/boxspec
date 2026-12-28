@@ -18,8 +18,9 @@ import {
   type SharedResource,
   type System,
 } from "../core/index.js";
-import type { Box, Size } from "./box.js";
-import { FRAME_ROOM, NEW_FRAME, placeFrames, roomFor } from "./frame-box.js";
+import { arrange, arrangeAround, type Block, type Link } from "./arrange.js";
+import { union, type Box, type Size } from "./box.js";
+import { NEW_FRAME, placeFrames, roomFor } from "./frame-box.js";
 import { layoutOf, layoutOfCriterion, placesOfShapes, savedPlacesOf, type ShapeAnchor } from "./generic-shape.js";
 
 /** Arrows of a whole system belong to its heading, and not to the items below it. */
@@ -39,13 +40,6 @@ const HEADING_ICON = 36;
 const ITEM_ICON = 26;
 const MIN_WIDTH = 250;
 const MAX_WIDTH = 460;
-/** Between two neighbours: room for the arrows and what is written on them. */
-const COLUMN_GAP = 200;
-const ROW_GAP = 56;
-/** Past this height, a column goes on beside itself. */
-const MAX_COLUMN_HEIGHT = 1100;
-/** From a box to the first shape beside it. */
-const BESIDE = 80;
 /** From a box to the first arrow that turns back beside it, and from that one to the next. */
 const FIRST_LANE = 14;
 const LANE = 9;
@@ -184,12 +178,12 @@ const known = new WeakMap<Diagram, Places>();
 export function placeAll(diagram: Diagram): Places {
   const before = known.get(diagram);
   if (before) return before;
-  const elements = placeElements(diagram, shownRelations(diagram));
-  const saved = savedPlacesOf(diagram);
+  const { elements, shapes: steps } = placeElements(diagram, shownRelations(diagram));
+  const saved = new Map([...savedPlacesOf(diagram), ...steps]);
   const shapes =
     saved.size === (diagram.shapes ?? []).length
       ? saved
-      : placesOfShapes(diagram, anchorsOf(diagram, elements), roomFor(diagram, new Map<string, Box>([...elements, ...saved])));
+      : placesOfShapes(diagram, saved, anchorsOf(diagram, elements), roomFor(diagram, new Map<string, Box>([...elements, ...saved])));
   const places = { elements, shapes, frames: placeFrames(diagram, new Map([...elements, ...shapes])) };
   known.set(diagram, places);
   return places;
@@ -197,10 +191,10 @@ export function placeAll(diagram: Diagram): Places {
 
 /**
  * Where each system and shared resource is. The positions of the author come from "layout".
- * The others go in the frame of their project, if it has a place, or in columns, below everything,
- * so that every arrow that can goes from left to right.
+ * The others go in the frame of their project, if it has a place, or beside what they are linked to. Without any
+ * place in the file, `arrange` chooses all of them.
  */
-function placeElements(diagram: Diagram, relations: ResolvedRelation[]): Map<string, ElementBox> {
+function placeElements(diagram: Diagram, relations: ResolvedRelation[]): Pick<Places, "elements" | "shapes"> {
   const boxes = new Map<string, ElementBox>();
   for (const element of diagram.elements) {
     const { position } = drawnOf(diagram, element.id);
@@ -219,42 +213,100 @@ function placeElements(diagram: Diagram, relations: ResolvedRelation[]): Map<str
   }
 
   const frames = (diagram.projects ?? []).flatMap(({ id }) => room.frameOf(id) ?? []);
-  const placed = [...boxes.values(), ...frames];
-  const top = below([...placed, ...shapes.values()]);
-  let x = placed.length ? Math.min(...placed.map((box) => box.x)) : 0;
-  const columns = columnsOf(diagram, relations).map((column) => column.filter(({ id }) => !boxes.has(id)));
-  // Each project apart, so that no frame goes over another one.
-  for (const project of new Set(columns.flat().map((element) => element.project))) {
-    const isFramed = project !== undefined;
-    const start = top + (isFramed ? FRAME_ROOM.top : 0);
-    if (isFramed) x += FRAME_ROOM.side;
-    for (const column of columns) {
-      let y = start;
-      let width = 0;
-      for (const element of column) {
-        if (element.project !== project) continue;
-        const size = sizeOf(diagram, element, relations);
-        if (y > start && y + size.height > start + MAX_COLUMN_HEIGHT) {
-          x += width + COLUMN_GAP;
-          y = start;
-          width = 0;
-        }
-        boxes.set(element.id, { x, y, ...size });
-        y += size.height + ROW_GAP;
-        width = Math.max(width, size.width);
-      }
-      if (width) x += width + COLUMN_GAP;
-    }
-    // The steps without a place go beside these.
-    const steps = (diagram.shapes ?? []).filter((shape) => shape.project === project && !shapes.has(shape.id));
-    if (isFramed && steps.length > 0) x += Math.max(...steps.map((shape) => layoutOf(shape).width)) + BESIDE;
+  const blocks = blocksOf(diagram, relations, new Set(boxes.keys()));
+  const placed = new Map<string, Box>([...boxes, ...shapes]);
+  const blockOf = new Map<string, string>([
+    ...[...placed.keys()].map((id) => [id, id] as const),
+    ...blocks.flatMap((block) => [...block.elements.keys(), ...block.shapes.keys()].map((id) => [id, block.id] as const)),
+  ]);
+  // A flow can touch an item, which is where its system is.
+  for (const { element, item } of endsIn(diagram)) if (item) blockOf.set(item.id, blockOf.get(element.id)!);
+  const links = linksBetween(diagram, relations, blockOf);
+  const obstacles = [...placed.values(), ...frames];
+  const corners = obstacles.length > 0 ? arrangeAround(blocks, links, placed, obstacles) : arrange(blocks, links);
+  const found = new Map<string, Box>();
+  for (const { id, elements, shapes: steps } of blocks) {
+    const corner = corners.get(id)!;
+    const moved = <Any extends Box>(box: Any): Any => ({ ...box, x: corner.x + box.x, y: corner.y + box.y });
+    for (const [element, box] of elements) boxes.set(element, moved(box));
+    for (const [step, box] of steps) found.set(step, moved(box));
   }
-  return boxes;
+  return { elements: boxes, shapes: found };
 }
 
-/** Under all the boxes, with some room. */
-function below(boxes: Box[]): number {
-  return boxes.length > 0 ? Math.max(...boxes.map(({ y, height }) => y + height)) + ROW_GAP : 0;
+/** What stays together: a project, or a box in none, with the steps that follow it. Its places are from its corner. */
+interface PlacedBlock extends Block {
+  elements: Map<string, ElementBox>;
+  shapes: Map<string, Box>;
+}
+
+/** All that has no place yet and follows nothing that has one. */
+function blocksOf(diagram: Diagram, relations: ResolvedRelation[], placed: Set<string>): PlacedBlock[] {
+  const groups = new Map<string, { project: string | undefined; elements: DiagramElement[]; shapes: GenericShape[] }>();
+  const groupOf = new Map<string, string>();
+  for (const element of diagram.elements) {
+    if (placed.has(element.id)) continue;
+    const id = element.project ?? element.id;
+    if (!groups.has(id)) groups.set(id, { project: element.project, elements: [], shapes: [] });
+    groups.get(id)!.elements.push(element);
+    groupOf.set(element.id, id);
+    if (isSystem(element)) for (const item of element.items ?? []) groupOf.set(item.id, id);
+  }
+
+  // A step goes with its project or, without one, with what comes before it.
+  let waiting = (diagram.shapes ?? []).filter(({ id }) => !drawnOf(diagram, id).position);
+  const join = (shape: GenericShape, group: string) => {
+    groups.get(group)!.shapes.push(shape);
+    groupOf.set(shape.id, group);
+  };
+  for (const shape of waiting) if (shape.project !== undefined && groups.has(shape.project)) join(shape, shape.project);
+  for (let count = -1; count !== waiting.length; ) {
+    waiting = waiting.filter(({ id }) => !groupOf.has(id));
+    count = waiting.length;
+    for (const { from, to } of diagram.flows ?? []) {
+      const shape = waiting.find(({ id, project }) => id === to && project === undefined && !groupOf.has(id));
+      if (shape && groupOf.has(from)) join(shape, groupOf.get(from)!);
+    }
+    waiting = waiting.filter(({ id }) => !groupOf.has(id));
+  }
+
+  return [...groups].map(([id, { project, elements, shapes }]) => {
+    const isOwn = ({ from, to }: { from: string; to: string }) => groupOf.get(from) === id && groupOf.get(to) === id;
+    const sizes = new Map(elements.map((element) => [element.id, sizeOf(diagram, element, relations)]));
+    const corners = arrange(
+      elements.map((element) => ({ id: element.id, ...sizes.get(element.id)! })),
+      linksBetween(diagram, relations, new Map(elements.map((element) => [element.id, element.id]))),
+    );
+    const boxes = new Map(elements.map((element) => [element.id, { ...corners.get(element.id)!, ...sizes.get(element.id)! }]));
+    const own: Diagram = {
+      ...diagram,
+      elements,
+      shapes,
+      relations: [],
+      flows: (diagram.flows ?? []).filter(isOwn),
+      projects: (diagram.projects ?? []).filter((other) => other.id === project),
+    };
+    const steps = shapes.length > 0 ? placesOfShapes(own, new Map(), anchorsOf(own, boxes), roomFor(own, boxes)) : new Map<string, Box>();
+    const inside = new Map<string, Box>([...boxes, ...steps]);
+    const frames = placeFrames(own, inside);
+    const all = [...inside.values(), ...frames.values()];
+    const { x, y, width, height } = all.reduce(union);
+    const fromCorner = <Any extends Box>(places: Map<string, Any>) =>
+      new Map([...places].map(([key, box]) => [key, { ...box, x: box.x - x, y: box.y - y }]));
+    return { id, width, height, elements: fromCorner(boxes), shapes: fromCorner(steps) };
+  });
+}
+
+/** The arrows from one block to another. */
+function linksBetween(diagram: Diagram, relations: ResolvedRelation[], blockOf: Map<string, string>): Link[] {
+  const ends = [
+    ...relations.map(({ from, to }) => [from.element.id, to.element.id] as const),
+    ...(diagram.flows ?? []).map(({ from, to }) => [from, to] as const),
+  ];
+  return ends.flatMap(([from, to]) => {
+    const [start, end] = [blockOf.get(from), blockOf.get(to)];
+    return start === undefined || end === undefined ? [] : [{ from: start, to: end }];
+  });
 }
 
 /** Where a flow touches each element and item, from the boxes that already have a place. */
@@ -266,36 +318,6 @@ function anchorsOf(diagram: Diagram, elements: Map<string, ElementBox>): Map<str
       return [endId(end), { box, middle: y + middle }];
     }),
   );
-}
-
-/** Whoever starts a relation comes before whoever it reaches, except where the relations go round in a circle. */
-function columnsOf(diagram: Diagram, relations: ResolvedRelation[]): DiagramElement[][] {
-  type Element = DiagramElement;
-  const next = new Map<Element, Set<Element>>(diagram.elements.map((element) => [element, new Set()]));
-  for (const { from, to } of relations.filter(isContract)) next.get(from.element)!.add(to.element);
-
-  // Depth first: an element is finished after all that it reaches, and an arrow back to an open one is a circle.
-  const state = new Map<Element, "open" | "finished">();
-  const finished: Element[] = [];
-  const forward = new Map<Element, Element[]>();
-  const visit = (element: Element) => {
-    state.set(element, "open");
-    forward.set(element, [...next.get(element)!].filter((target) => state.get(target) !== "open"));
-    for (const target of forward.get(element)!) if (!state.has(target)) visit(target);
-    state.set(element, "finished");
-    finished.push(element);
-  };
-  for (const element of diagram.elements) if (!state.has(element)) visit(element);
-
-  const column = new Map<Element, number>();
-  for (const element of finished.toReversed()) {
-    const own = column.get(element) ?? 0;
-    column.set(element, own);
-    for (const target of forward.get(element)!) column.set(target, Math.max(column.get(target) ?? 0, own + 1));
-  }
-  const columns: Element[][] = [];
-  for (const element of diagram.elements) (columns[column.get(element)!] ??= []).push(element);
-  return columns;
 }
 
 function clamp(value: number, min: number, max: number): number {

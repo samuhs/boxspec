@@ -14,6 +14,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Canvas
 
+- Boxes without a saved place are arranged in about the shape of the window, near what they are linked to, so big drawings open much larger and with shorter arrows. Before, each project went beside the last one, in one long strip. Drawings where nothing was ever moved look different when opened; what has a saved place stays where it is.
+- `Arrange`, in the View menu, arranges the whole drawing again, also what was placed by hand. Undo brings the places back.
+- A box added to a drawing goes near what it is linked to, and no longer below everything. What is on the page stays in place when a box or an arrow is added.
 - The arrows of a drawing can be `Curved`, as always, `Elbow` or `Straight`, chosen in the View menu or in the diagram fields. `Elbow` goes around the boxes in horizontal and vertical stretches with round corners, and gives each line a place of its own in a passage. `Straight` goes from end to end, also over boxes. One arrow can have its own shape in `More styles`, which repeating a style takes along. Without a choice, nothing changes. Arrows inside a system stay beside its items.
 - The page follows the file. What another program changes, such as an agent, is drawn in about a second, said in the status line and marked for a few seconds, and what is being typed stays. The view shows the boxes that arrive until the author moves it.
 - Undo and Redo include what changed outside while the page was open. Before, an outside change cleared the history.

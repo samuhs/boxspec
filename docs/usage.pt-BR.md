@@ -108,6 +108,7 @@ node dist/cli/main.js open ../meu-projeto/projeto.boxspec.json
 - **Separe os projetos** com molduras: o que está dentro ganha o nome do projeto no texto.
 - **Escolha cores e linhas**, que ficam só no desenho e não vão para o agente.
 - **Escolha o caminho das setas** em `View`, ou em `Line shape` nos campos do diagram: `Curved`, o padrão; `Elbow`, em trechos horizontais e verticais que desviam das caixas; ou `Straight`, reta de ponta a ponta, também sobre caixas. Com muitas caixas, `Elbow` é o mais fácil de ler. Uma seta pode ter o seu, em `More styles`, `Line shape`. As setas entre dois itens do mesmo system passam sempre ao lado deles.
+- **Organize o desenho** em `View`, `Arrange`: a tela põe todas as caixas perto do que elas ligam, em um formato próximo ao da janela. Ela nunca faz isso sozinha com o que você posicionou, e `Undo` devolve as suas posições.
 - **Continue outro projeto** em `Import`: escolha um `.boxspec.json` na lista de recentes ou nas suas pastas. O projeto atual é salvo antes, e o escolhido é editado no próprio arquivo. A pasta `export/` não pode ser importada, porque não guarda o desenho. Os últimos caminhos ficam em `~/.boxspec/recent.json`.
 - **Copie** cada texto em `Copy` ou grave todos os arquivos em `Export`.
 
