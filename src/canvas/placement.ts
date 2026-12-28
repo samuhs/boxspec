@@ -20,8 +20,9 @@ import {
 } from "../core/index.js";
 import { arrange, arrangeAround, type Block, type Link } from "./arrange.js";
 import { union, type Box, type Size } from "./box.js";
-import { NEW_FRAME, placeFrames, roomFor } from "./frame-box.js";
+import { NEW_FRAME, placeFrames, roomFor, type Room } from "./frame-box.js";
 import { layoutOf, layoutOfCriterion, placesOfShapes, savedPlacesOf, type ShapeAnchor } from "./generic-shape.js";
+import { stepBlocksOf } from "./step-block.js";
 
 /** Arrows of a whole system belong to its heading, and not to the items below it. */
 export const HEADING_MIDDLE = 26;
@@ -40,6 +41,10 @@ const HEADING_ICON = 36;
 const ITEM_ICON = 26;
 const MIN_WIDTH = 250;
 const MAX_WIDTH = 460;
+/** How much closer a logic is to what it follows than two systems are, because less is written on its arrow. */
+const CLOSER = 100;
+/** How many arrows between systems the one to a logic counts as, so that it stays beside its endpoint. */
+const NEAR = 4;
 /** From a box to the first arrow that turns back beside it, and from that one to the next. */
 const FIRST_LANE = 14;
 const LANE = 9;
@@ -213,7 +218,7 @@ function placeElements(diagram: Diagram, relations: ResolvedRelation[]): Pick<Pl
   }
 
   const frames = (diagram.projects ?? []).flatMap(({ id }) => room.frameOf(id) ?? []);
-  const blocks = blocksOf(diagram, relations, new Set(boxes.keys()));
+  const blocks = blocksOf(diagram, relations, new Set(boxes.keys()), room);
   const placed = new Map<string, Box>([...boxes, ...shapes]);
   const blockOf = new Map<string, string>([
     ...[...placed.keys()].map((id) => [id, id] as const),
@@ -234,14 +239,14 @@ function placeElements(diagram: Diagram, relations: ResolvedRelation[]): Pick<Pl
   return { elements: boxes, shapes: found };
 }
 
-/** What stays together: a project, or a box in none, with the steps that follow it. Its places are from its corner. */
+/** What stays together: a project with its steps, or a box in none with those that follow it, or just such steps. Its places are from its corner. */
 interface PlacedBlock extends Block {
   elements: Map<string, ElementBox>;
   shapes: Map<string, Box>;
 }
 
 /** All that has no place yet and follows nothing that has one. */
-function blocksOf(diagram: Diagram, relations: ResolvedRelation[], placed: Set<string>): PlacedBlock[] {
+function blocksOf(diagram: Diagram, relations: ResolvedRelation[], placed: Set<string>, room: Room): PlacedBlock[] {
   const groups = new Map<string, { project: string | undefined; elements: DiagramElement[]; shapes: GenericShape[] }>();
   const groupOf = new Map<string, string>();
   for (const element of diagram.elements) {
@@ -253,40 +258,56 @@ function blocksOf(diagram: Diagram, relations: ResolvedRelation[], placed: Set<s
     if (isSystem(element)) for (const item of element.items ?? []) groupOf.set(item.id, id);
   }
 
-  // A step goes with its project or, without one, with what comes before it.
+  // A step goes with its project or, without one, with what comes before it. After a project it stays out of the frame.
   let waiting = (diagram.shapes ?? []).filter(({ id }) => !drawnOf(diagram, id).position);
   const join = (shape: GenericShape, group: string) => {
     groups.get(group)!.shapes.push(shape);
     groupOf.set(shape.id, group);
   };
-  for (const shape of waiting) if (shape.project !== undefined && groups.has(shape.project)) join(shape, shape.project);
+  for (const shape of waiting) {
+    const { project } = shape;
+    if (project === undefined) continue;
+    if (!groups.has(project) && !room.frameOf(project)) groups.set(project, { project, elements: [], shapes: [] });
+    if (groups.has(project)) join(shape, project);
+  }
   for (let count = -1; count !== waiting.length; ) {
     waiting = waiting.filter(({ id }) => !groupOf.has(id));
     count = waiting.length;
     for (const { from, to } of diagram.flows ?? []) {
       const shape = waiting.find(({ id, project }) => id === to && project === undefined && !groupOf.has(id));
-      if (shape && groupOf.has(from)) join(shape, groupOf.get(from)!);
+      const before = groupOf.get(from);
+      if (!shape || before === undefined) continue;
+      const isInFrame = groups.get(before)!.project !== undefined;
+      if (isInFrame) groups.set(shape.id, { project: undefined, elements: [], shapes: [] });
+      join(shape, isInFrame ? shape.id : before);
     }
     waiting = waiting.filter(({ id }) => !groupOf.has(id));
   }
 
   return [...groups].map(([id, { project, elements, shapes }]) => {
-    const isOwn = ({ from, to }: { from: string; to: string }) => groupOf.get(from) === id && groupOf.get(to) === id;
     const sizes = new Map(elements.map((element) => [element.id, sizeOf(diagram, element, relations)]));
+    const logics = stepBlocksOf(shapes, diagram.flows, layoutOf);
+    const members = new Map([
+      ...elements.flatMap((element) => [element, ...(isSystem(element) ? (element.items ?? []) : [])].map(({ id: end }) => [end, element.id] as const)),
+      ...logics.flatMap((logic) => [...logic.steps.keys()].map((step) => [step, logic.id] as const)),
+    ]);
     const corners = arrange(
-      elements.map((element) => ({ id: element.id, ...sizes.get(element.id)! })),
-      linksBetween(diagram, relations, new Map(elements.map((element) => [element.id, element.id]))),
+      [
+        ...elements.map((element) => ({ id: element.id, ...sizes.get(element.id)! })),
+        ...logics.map((logic) => ({ id: logic.id, width: Math.max(logic.width - CLOSER, 1), height: logic.height })),
+      ],
+      linksBetween(diagram, relations, members).flatMap((link) =>
+        logics.some(({ id: logic }) => logic === link.from || logic === link.to) ? new Array<Link>(NEAR).fill(link) : [link],
+      ),
     );
     const boxes = new Map(elements.map((element) => [element.id, { ...corners.get(element.id)!, ...sizes.get(element.id)! }]));
-    const own: Diagram = {
-      ...diagram,
-      elements,
-      shapes,
-      relations: [],
-      flows: (diagram.flows ?? []).filter(isOwn),
-      projects: (diagram.projects ?? []).filter((other) => other.id === project),
-    };
-    const steps = shapes.length > 0 ? placesOfShapes(own, new Map(), anchorsOf(own, boxes), roomFor(own, boxes)) : new Map<string, Box>();
+    const steps = new Map(
+      logics.flatMap((logic) => {
+        const { x, y } = corners.get(logic.id)!;
+        return [...logic.steps].map(([step, box]) => [step, { ...box, x: x - CLOSER + box.x, y: y + box.y }] as const);
+      }),
+    );
+    const own: Diagram = { ...diagram, elements, shapes, projects: (diagram.projects ?? []).filter((other) => other.id === project) };
     const inside = new Map<string, Box>([...boxes, ...steps]);
     const frames = placeFrames(own, inside);
     const all = [...inside.values(), ...frames.values()];

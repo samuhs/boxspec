@@ -95,6 +95,64 @@ test("a new box goes beside what a flow links to one of its items", () => {
   expect(places.new!.x).toBeGreaterThan(3500);
 });
 
+/** A logic after an endpoint, with the flows as "a>b". Each step has its id as its text. */
+const logicOf = (...flows: string[]) => {
+  const pairs = flows.map((one) => one.split(">") as [string, string]);
+  const steps = [...new Set(pairs.flat())].filter((id) => id !== "start");
+  return {
+    shapes: steps.map((id) => ({ id, shape: "rectangle", text: id })),
+    flows: pairs.map(([from, to], index) => ({ id: `f${index}`, from, to })),
+  };
+};
+const shop = { id: "shop", type: "system", name: "shop", items: [{ id: "start", type: "endpoint", name: "POST /orders" }] };
+
+test("a logic reads down, beside its endpoint, with the first branch below and the other at its side", () => {
+  const { elements, shapes } = placeAll(read({ elements: [shop], ...logicOf("start>check", "check>save", "check>refuse", "save>answer") }));
+  const at = (id: string) => shapes.get(id)!;
+  expect(at("check").x).toBeGreaterThan(elements.get("shop")!.x + elements.get("shop")!.width);
+  expect(at("save").x).toBe(at("check").x);
+  expect(at("answer").x).toBe(at("check").x);
+  expect([at("check").y, at("save").y, at("answer").y]).toEqual([at("check").y, at("save").y, at("answer").y].toSorted((a, b) => a - b));
+  expect(at("refuse").x).toBeGreaterThan(at("check").x + at("check").width);
+  expect(at("refuse").y).toBe(at("check").y);
+});
+
+test("no step is above one that comes before it, also where the logic goes back to its start", () => {
+  const forward = ["start>a", "a>b", "b>c", "b>x", "c>d", "x>y", "y>d", "d>e", "e>f", "e>g", "g>h", "f>i", "h>i"];
+  const places = cornersOf(read({ elements: [shop], ...logicOf(...forward, "h>a", "i>b") }));
+  const above = forward.slice(1).filter((flow) => {
+    const [from, to] = flow.split(">") as [string, string];
+    return places[to]!.y < places[from]!.y;
+  });
+  expect(above).toEqual([]);
+  expect(Math.min(...["a", "b", "c", "d", "e", "f", "g", "h", "i", "x", "y"].map((id) => places[id]!.y))).toBe(places.a!.y);
+});
+
+test("a logic without places goes beside its endpoint, and what the author placed stays", () => {
+  const layout = { shop: { x: 0, y: 0 }, stock: { x: 330, y: 0 }, mail: { x: 0, y: 400 } };
+  const diagram = read({ elements: [shop, system("stock"), system("mail")], ...logicOf("start>a", "a>b", "a>c", "b>d"), layout });
+  const { elements, shapes } = placeAll(diagram);
+  expect(cornersOf(diagram)).toMatchObject(layout);
+  const boxes = [...elements.values(), ...shapes.values()];
+  expect(boxes.some((one, index) => boxes.slice(index + 1).some((other) => overlaps(one, other)))).toBe(false);
+});
+
+test("no step is in the frame of a project that is not its own", () => {
+  const { shapes, flows } = logicOf("start>c", "c>d", "d>a", "a>b", "b>e", "e>f");
+  const projectOf: Record<string, string> = { a: "store", b: "store", e: "office", f: "office" };
+  const diagram = read({
+    projects: [{ id: "store", name: "Store" }, { id: "office", name: "Office" }],
+    elements: [{ ...shop, project: "store" }, system("stock"), system("mail")],
+    shapes: shapes.map((shape) => ({ ...shape, project: projectOf[shape.id] })),
+    flows,
+  });
+  const places = placeAll(diagram);
+  const strangers = [...places.frames].flatMap(([project, frame]) =>
+    [...places.elements, ...places.shapes].filter(([id, box]) => (id === "shop" ? "store" : projectOf[id]) !== project && overlaps(frame, box)).map(([id]) => `${id} in ${project}`),
+  );
+  expect(strangers).toEqual([]);
+});
+
 const after = (diagram: Diagram, intent: Parameters<typeof stepOf>[1]): Diagram => {
   const source = JSON.stringify(diagram);
   const done = applyOperations(source, stepOf(source, intent));
