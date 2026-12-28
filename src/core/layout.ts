@@ -2,7 +2,7 @@ import type { Diagram } from "./diagram.js";
 import { everythingIn, isArrow } from "./identified.js";
 import { isObject } from "./json-text.js";
 import { formatPath } from "./path.js";
-import { NO_FILL, readStyleValue, STYLE_FIELDS, type Style } from "./style.js";
+import { readStyleValue, STYLE_FIELDS, whyNotFor, type LineShape, type Style } from "./style.js";
 
 // All that an entry of `layout` means, and what is ignored in it: the format accepts anything there, so what is wrong
 // is left out here, as if it was not in the file. What each value of a style can be is in style.ts.
@@ -43,6 +43,11 @@ export function styleOf(diagram: Diagram, id: string): Style {
   );
 }
 
+/** How an arrow is drawn: as the author chose for it, or as the others of the drawing. */
+export function lineShapeOf(diagram: Diagram, arrow: string): LineShape {
+  return styleOf(diagram, arrow).lineShape ?? diagram.lineShape ?? "curved";
+}
+
 /** What is written about something, right or wrong, for whoever changes it or shows it as it is. */
 export function entryOf({ layout }: Diagram, id: string): Record<string, unknown> {
   const entry = layout && Object.hasOwn(layout, id) ? layout[id] : undefined;
@@ -63,7 +68,7 @@ export function listStyleWarnings(diagram: Diagram): string[] {
     const entry = entryOf(diagram, id);
     return STYLE_FIELDS.filter((field) => Object.hasOwn(entry, field)).flatMap((field) => {
       const read = readStyleValue(field, entry[field]);
-      const reason = field === "fillColor" && isArrow(found) ? NO_FILL : read.ok ? undefined : read.reason;
+      const reason = whyNotFor(field, isArrow(found)) ?? (read.ok ? undefined : read.reason);
       return reason ? [`${formatPath(["layout", id, field])}: ${reason} The drawing ignores it.`] : [];
     });
   });

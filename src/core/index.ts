@@ -42,7 +42,7 @@ export { fileName } from "./file-name.js";
 export { endAt, everythingIn, findById, isArrow, nameOf, resolveRelation, typeOf, type Identified } from "./identified.js";
 export { INTEGRATION_FILE } from "./integration.js";
 export { diagramJsonSchema } from "./json-schema.js";
-export { drawnOf, entryOf, listStyleWarnings, styleOf, withEntries } from "./layout.js";
+export { drawnOf, entryOf, lineShapeOf, listStyleWarnings, styleOf, withEntries } from "./layout.js";
 export { listOpenDecisions, renderOpenDecisions, type OpenDecision } from "./open-decisions.js";
 export { parseDiagram, parseDiagramForCanvas, type ParseResult, type Problem } from "./parse.js";
 export { interpretQuickText, type QuickText } from "./quick-text.js";
@@ -74,9 +74,12 @@ export {
 } from "./resolved-diagram.js";
 export {
   isStyleField,
+  LINE_SHAPES,
   LINE_TYPES,
   readStyleValue,
   STYLE_FIELDS,
+  whyNotFor,
+  type LineShape,
   type LineType,
   type Style,
   type StyleField,
