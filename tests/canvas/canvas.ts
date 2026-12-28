@@ -1,5 +1,5 @@
 import { spawn, type ChildProcess } from "node:child_process";
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { mkdir } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { request } from "node:http";
@@ -125,6 +125,14 @@ export async function drawingFitted(page: Page): Promise<void> {
   })()`;
   // Not waitForFunction, which uses "eval" to look again, and the page does not allow it.
   await expect.poll(() => page.evaluate(isFitted)).toBe(true);
+}
+
+/** Leaves the file with an error, which is what stops the page. Gives what puts it back, or puts another text there. */
+export function breakFile(folder: string, file = "orders.boxspec.json"): (text?: string) => void {
+  const path = join(folder, file);
+  const before = readFileSync(path, "utf8");
+  writeFileSync(path, `${before}{`);
+  return (text = before) => writeFileSync(path, text);
 }
 
 /** The button of each text is in a list that opens. */

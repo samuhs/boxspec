@@ -4,7 +4,7 @@ import { join } from "node:path";
 import type { Locator, Page } from "playwright";
 import { expect, test } from "vitest";
 import { tempFolder, writeDiagram } from "../cli.js";
-import { drawingFitted, newPage, openCanvas } from "./canvas.js";
+import { breakFile, drawingFitted, newPage, openCanvas } from "./canvas.js";
 
 const box = (page: Page, name: string | RegExp) => page.getByRole("group", { name, exact: true });
 const style = (page: Page) => page.getByRole("group", { name: "Style", exact: true });
@@ -418,9 +418,11 @@ test("a color that did not get to the file, because it changed outside, can be c
   const { folder, page } = await openStyle();
   await select(page, "shop");
   await button(page, "More styles").click();
-  writeFileSync(join(folder, "test.boxspec.json"), textIn(folder).replace('"Go"', '"Rust"'));
+  const putBack = breakFile(folder, "test.boxspec.json");
   await details(page).getByRole("textbox", { name: "Fill color", exact: true }).fill("#123456");
   await page.keyboard.press("Enter");
+  await page.getByRole("alert").getByText("Changed the style of system shop: fillColor #123456.").waitFor();
+  putBack();
   await button(page, "Reload").click();
   await page.getByText("Changed the style of system shop: fillColor #123456.").waitFor();
   expect(layoutIn(folder)).toBeUndefined();
@@ -544,7 +546,7 @@ test("no style is repeated, or offered to be, while nothing can be saved", async
   await select(page, "shop");
   await button(page, "Repeat a style on other boxes").click();
   await status(page, /^Style of shop/);
-  writeFileSync(join(folder, "test.boxspec.json"), textIn(folder).replace('"Go"', '"Rust"'));
+  breakFile(folder, "test.boxspec.json");
   await box(page, "System stock, change").click({ position: { x: 20, y: 12 } });
   await button(page, "Reload").waitFor();
   expect(await page.getByText("choose each box or arrow").count()).toBe(0);

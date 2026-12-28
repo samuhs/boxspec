@@ -4,7 +4,7 @@ import type { Locator, Page } from "playwright";
 import { expect, test } from "vitest";
 import { ordersExample, ordersFolder, tempFolder, writeDiagram } from "../cli.js";
 import { publishedSchema } from "../published-schema.js";
-import { openCanvas, openDecisions } from "./canvas.js";
+import { breakFile, openCanvas, openDecisions } from "./canvas.js";
 
 const box = (page: Page, name: string) => page.getByRole("group", { name, exact: true });
 /** What the page says about the last change. */
@@ -638,19 +638,22 @@ test("what is being typed is not lost when the file changes outside or the serve
   await stack.fill("Rust");
   const outside = ordersText.replace('"stack": "Go"', '"stack": "Zig"');
   writeFileSync(path, outside);
-  await page.evaluate("dispatchEvent(new Event('focus'))");
-  const conflict = page.getByRole("alert", { name: "The file was changed outside this page." });
-  await conflict.waitFor();
-  // It can be finished, but nothing else can be started.
+  await box(page, STOCK).getByText("Zig").waitFor();
+  // The author says which one stays.
   expect(await stack.inputValue()).toBe("Rust");
   await page.keyboard.type(", Axum");
-  expect(await panel(page, "system stock-api").getByLabel("Repository").getAttribute("readonly")).not.toBeNull();
-  await conflict.getByRole("button", { name: "Reload" }).click();
-  const unsaved = page.getByRole("alert", { name: "This change is not in the file." });
-  await unsaved.getByText("Set stack of system stock-api to Rust, Axum.").waitFor();
-  expect(await stack.inputValue()).toBe("Zig");
+  await page.keyboard.press("Enter");
+  await page.getByText("This was changed to Zig while you were typing.").waitFor();
   expect(readFileSync(path, "utf8")).toBe(outside);
-  await unsaved.getByRole("button", { name: "Discard" }).click();
+  await stack.press("Escape");
+  expect(await stack.inputValue()).toBe("Zig");
+
+  const putBack = breakFile(folder);
+  const conflict = page.getByRole("alert", { name: "The file was changed outside this page." });
+  await conflict.waitFor();
+  expect(await panel(page, "system stock-api").getByLabel("Repository").getAttribute("readonly")).not.toBeNull();
+  putBack();
+  await conflict.waitFor({ state: "detached" });
 
   await stop();
   await stack.fill("Odin");
@@ -726,8 +729,7 @@ test("a list does not grow while nothing can be saved", async () => {
   const folder = ordersFolder();
   const { page } = await openCanvas(folder);
   await select(page, ORDERS);
-  writeFileSync(join(folder, "orders.boxspec.json"), ordersText.replace('"stack": "Go"', '"stack": "Rust"'));
-  await page.evaluate("dispatchEvent(new Event('focus'))");
+  breakFile(folder);
   await page.getByRole("alert", { name: "The file was changed outside this page." }).waitFor();
   const fields = panel(page, "system orders-api");
   await fields.getByLabel("Requirements 1 name", { exact: true }).press("Enter");

@@ -3,7 +3,7 @@ import { join } from "node:path";
 import type { Page } from "playwright";
 import { expect, test } from "vitest";
 import { boxspec, filesIn, ordersFolder, readInRepo, tempFolder, writeDiagram } from "../cli.js";
-import { openCanvas, openDecisions } from "./canvas.js";
+import { breakFile, openCanvas, openDecisions } from "./canvas.js";
 
 const box = (page: Page, name: string) => page.getByRole("group", { name, exact: true });
 /** Where a line is typed. Its name says what the line is about. */
@@ -372,7 +372,7 @@ test("what is being typed survives a reload after an outside change", async () =
   await startLine(page, "buy");
   await page.keyboard.type("err: 409: sem estoque");
   const outside = { ...shop, objective: "Vender" };
-  writeDiagram(folder, outside);
+  const putBack = breakFile(folder, "test.boxspec.json");
   await page.keyboard.press("Enter");
   const conflict = page.getByRole("alert", { name: "The file was changed outside this page." });
   await conflict.getByText("Set errors of endpoint POST /buy").waitFor();
@@ -382,7 +382,7 @@ test("what is being typed survives a reload after an outside change", async () =
   await preview(page, "Nothing can be changed until the problem above is solved. This text stays here.");
   await page.keyboard.press("Enter");
   expect(await typed(page)).toBe("auth: Bearer JWT");
-  expect(textIn(folder)).toBe(JSON.stringify(outside, null, 2));
+  putBack(JSON.stringify(outside, null, 2));
 
   await conflict.getByRole("button", { name: "Reload" }).click();
   await page.getByRole("banner").getByTitle("Vender").waitFor();
@@ -441,8 +441,6 @@ test("a line typed for a box that is gone is not applied to anything else", asyn
   await page.keyboard.type("note: guarda por 7 dias");
   const outside = { ...shop, elements: shop.elements.slice(0, 2) };
   writeDiagram(folder, outside);
-  await page.evaluate("dispatchEvent(new Event('focus'))");
-  await page.getByRole("button", { name: "Reload" }).click();
   await box(page, BOXES.events).waitFor({ state: "hidden" });
   expect(await typed(page)).toBe("note: guarda por 7 dias");
   await line(page).focus();
@@ -462,8 +460,6 @@ test("a line is not applied to a box of another system that got the same id outs
   const [system, ...others] = shop.elements;
   const outside = { ...shop, elements: [{ ...system, name: "stock", id: "stock" }, ...others] };
   writeDiagram(folder, outside);
-  await page.evaluate("dispatchEvent(new Event('focus'))");
-  await page.getByRole("button", { name: "Reload" }).click();
   await box(page, "System stock, build").waitFor();
   await line(page).focus();
   await page.keyboard.press("Enter");
@@ -648,15 +644,13 @@ test("the quick text and the panel work on the same box, and an outside change l
   await stack.fill("Go, Chi");
   const outside = { ...JSON.parse(textIn(folder)), objective: "Vender" };
   writeDiagram(folder, outside);
-  await page.evaluate("dispatchEvent(new Event('focus'))");
-  await page.getByRole("button", { name: "Reload" }).click();
   await page.getByRole("banner").getByTitle("Vender").waitFor();
-  await page.getByRole("alert", { name: "This change is not in the file." }).getByText("Set stack of system api to Go, Chi.").waitFor();
+  expect(await stack.inputValue()).toBe("Go, Chi");
   expect(await typed(page)).toBe("repo: api-go");
   expect(textIn(folder)).toBe(JSON.stringify(outside, null, 2));
   await line(page, "Quick text for system api").focus();
   await page.keyboard.press("Enter");
-  await expect.poll(() => JSON.parse(textIn(folder)).elements[0]).toMatchObject({ stack: "Go, Echo", repository: "api-go" });
+  await expect.poll(() => JSON.parse(textIn(folder)).elements[0]).toMatchObject({ stack: "Go, Chi", repository: "api-go" });
 });
 
 test("a line for a selected relation changes it", async () => {

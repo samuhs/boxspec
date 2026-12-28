@@ -4,7 +4,7 @@ import type { Page } from "playwright";
 import { expect, test } from "vitest";
 import { pictureOf } from "../../src/canvas/picture.js";
 import { boxspec, filesIn, tempFolder, writeDiagram } from "../cli.js";
-import { openCanvas } from "./canvas.js";
+import { breakFile, openCanvas } from "./canvas.js";
 
 const box = (page: Page, name: string) => page.getByRole("group", { name, exact: true });
 /** Where a line is typed. Its name says what the line is about. */
@@ -488,13 +488,14 @@ test("a line typed for a relation survives a refused save, a conflict and a stop
   await page.keyboard.press("Enter");
   await page.keyboard.type("timeout: 1 s");
   const outside = { ...linked, objective: "Vender" };
-  writeDiagram(folder, outside);
+  const putBack = breakFile(folder, "test.boxspec.json");
   await page.keyboard.press("Enter");
   const conflict = page.getByRole("alert", { name: "The file was changed outside this page." });
   await conflict.getByText("Set timeout of relation OrderService -> GET /stock/{sku} to 1 s.").waitFor();
   await page.keyboard.type("case: sku sem estoque: pedido recusado");
   await page.keyboard.press("Enter");
   expect(await typed(page)).toBe("case: sku sem estoque: pedido recusado");
+  putBack(JSON.stringify(outside, null, 2));
   await conflict.getByRole("button", { name: "Reload" }).click();
   await page.getByRole("banner").getByTitle("Vender").waitFor();
   await line(page, /^Quick text for relation orders-api OrderService/).focus();
@@ -513,11 +514,12 @@ test("a line typed for a relation that did not reach the file is not applied to 
   await startLine(page, "service");
   await page.keyboard.type("-> events");
   const outside = { ...project, objective: "Vender" };
-  writeDiagram(folder, outside);
+  const putBack = breakFile(folder, "test.boxspec.json");
   await page.keyboard.press("Enter");
   const conflict = page.getByRole("alert", { name: "The file was changed outside this page." });
   await conflict.getByText("Added relation orders-api OrderService -> events.").waitFor();
   await page.keyboard.type("note: um");
+  putBack(JSON.stringify(outside, null, 2));
   await conflict.getByRole("button", { name: "Reload" }).click();
   await page.getByRole("banner").getByTitle("Vender").waitFor();
   await line(page).focus();

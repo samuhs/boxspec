@@ -210,8 +210,8 @@ Uma linha fica sempre visível embaixo do desenho, e `Enter` leva o cursor até 
 - Só o trecho alterado muda no arquivo, para manter a formatação e diffs pequenos.
 - Ids são criados a partir do nome, ficam únicos e não mudam quando o nome muda.
 - A tela salva a cada operação concluída, sem botão. A gravação é atômica.
-- Cada gravação informa a revisão lida, calculada do conteúdo do arquivo. Se ele mudou por fora, a gravação é recusada. A tela mostra a alteração que não entrou, com um botão para copiá-la, e oferece recarregar. Ela também confere a revisão ao voltar ao foco.
-- Desfazer e refazer valem para a sessão. Se o arquivo mudou por fora, o histórico recomeça.
+- Cada gravação informa a revisão lida, calculada do conteúdo do arquivo. Se ele mudou por fora, a gravação é recusada. Quando a alteração mexe em outra coisa, a tela a refaz sobre o arquivo novo. Quando mexe na mesma, ou o arquivo tem erro, a tela mostra a alteração que não entrou, com um botão para copiá-la, e oferece recarregar. Ela acompanha o arquivo enquanto está visível (ver `2026-12-28-mcp-design.md`).
+- Desfazer e refazer valem para a sessão e incluem o que mudou por fora com a tela aberta.
 - Apagar um system apaga seus itens e as relations ligadas a eles, e limpa o `owner` que apontava para ele. A tela diz quantos elementos saíram e oferece desfazer.
 - Se o servidor cair, a tela avisa, para de aceitar edições e mantém visível o que não foi salvo.
 

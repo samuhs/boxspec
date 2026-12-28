@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { expect, test } from "vitest";
 import { Session, type SaveAnswer, type Server } from "../../src/canvas/session.js";
 import type { Diagram, Operation, Target } from "../../src/core/index.js";
-import { DiagramFile, readSnapshot } from "../../src/server/diagram-file.js";
+import { DiagramFile } from "../../src/server/diagram-file.js";
 import { tempFolder, writeDiagram } from "../cli.js";
 
 // What a session accepts and when, at its interface. What the author sees of it is tested in a browser, in the other
@@ -23,7 +23,7 @@ async function openSession() {
   const file = new DiagramFile(path);
   const calls: string[] = [];
   const server = {
-    loadDiagram: async () => readSnapshot(path),
+    loadDiagram: async () => file.read(),
     save: async (revision, request): Promise<SaveAnswer> => {
       calls.push(request.call);
       return request.call === "operations" ? file.edit(revision, request.operations) : file[request.call](revision);
@@ -41,16 +41,27 @@ async function openSession() {
     diagram,
     element: (id: string) => diagram().elements.find((element) => element.id === id),
     /** Someone else changes the file. */
-    changeOutside: () => writeFileSync(path, JSON.stringify({ ...diagram(), objective: "Vender" })),
+    changeOutside: (change: (diagram: Diagram) => void) => {
+      const changed = diagram();
+      change(changed);
+      writeFileSync(path, JSON.stringify(changed));
+    },
+    /** Someone else leaves the file with an error, and the page notices it. Gives what puts the file back. */
+    breakOutside: async () => {
+      const text = readFileSync(path);
+      writeFileSync(path, "{");
+      await session.check();
+      await session.check();
+      return () => writeFileSync(path, text);
+    },
     /** Waits for everything that is on its way. */
     settled: () => expect.poll(() => session.getState().trouble !== undefined || session.getState().pending.length === 0).toBe(true),
   };
 }
 
 test("while saving has stopped, no new change is accepted", async () => {
-  const { session, calls, changeOutside } = await openSession();
-  changeOutside();
-  await session.check();
+  const { session, calls, breakOutside } = await openSession();
+  await breakOutside();
   const before = session.getState();
   expect(before.trouble).toEqual({ kind: "conflict" });
   expect(session.edit({ act: "move", id: "shop", position: { x: 300, y: 300 } })).toEqual({ ok: false, messages: [] });
@@ -59,16 +70,16 @@ test("while saving has stopped, no new change is accepted", async () => {
 });
 
 test("while saving has stopped, there is nothing to undo or redo", async () => {
-  const { session, calls, element, settled, changeOutside } = await openSession();
+  const { session, calls, element, settled, breakOutside } = await openSession();
   session.edit([setting(shop, "stack", "Go")]);
   session.edit([setting(shop, "stack", "Rust")]);
   expect(session.undo()).toBe(true);
   await settled();
-  changeOutside();
-  await session.check();
+  const putRight = await breakOutside();
   calls.length = 0;
   expect([session.undo(), session.redo()]).toEqual([false, false]);
   expect(session.getState().pending).toEqual([]);
+  putRight();
   await session.load();
   expect(calls).toEqual([]);
   expect(element("shop")).toMatchObject({ stack: "Go" });
@@ -93,9 +104,8 @@ test("undo takes back what is still being typed in a field, and redo brings it b
 });
 
 test("while saving has stopped, nothing new can be typed in a field or as a name", async () => {
-  const { session, changeOutside } = await openSession();
-  changeOutside();
-  await session.check();
+  const { session, breakOutside } = await openSession();
+  await breakOutside();
   const before = session.getState();
   typing(session, shop, "stack", "Go");
   session.startRename(shop, "system", "shop");
@@ -103,12 +113,11 @@ test("while saving has stopped, nothing new can be typed in a field or as a name
 });
 
 test("what was already being typed when saving stopped can be finished, and waits with what was not saved", async () => {
-  const { session, element, settled, changeOutside } = await openSession();
+  const { session, element, settled, breakOutside } = await openSession();
   typing(session, shop, "stack", "Ru");
   typing(session, stock, "stack", "Zig");
   session.startRename(stock, "system", "stock");
-  changeOutside();
-  await session.check();
+  const putRight = await breakOutside();
 
   typing(session, shop, "stack", "Rust");
   session.finishField(shop, "stack");
@@ -122,6 +131,7 @@ test("what was already being typed when saving stopped can be finished, and wait
   typing(session, shop, "stack", "Go");
   expect(session.getState().fields).toEqual([]);
 
+  putRight();
   await session.load();
   expect(session.getState()).toMatchObject({ trouble: undefined, pending: [], unsaved: summaries.map((summary) => ({ summary })) });
   expect(element("shop")).toEqual(system("shop"));
@@ -131,14 +141,13 @@ test("what was already being typed when saving stopped can be finished, and wait
 });
 
 test("a refused value can still be put right, or replace another one, while saving has stopped", async () => {
-  const { session, changeOutside } = await openSession();
+  const { session, breakOutside } = await openSession();
   typing(session, shop, "name", "stock");
   session.finishField(shop, "name");
   expect(session.getState().fields[0]!.messages).not.toEqual([]);
   session.edit([setting(shop, "name", "store")]);
   await expect.poll(() => session.getState().pending).toEqual([]);
-  changeOutside();
-  await session.check();
+  await breakOutside();
   typing(session, shop, "name", "sales");
   session.finishField(shop, "name");
   expect(session.getState().fields).toMatchObject([{ isOutdated: true, messages: ["This was changed to store while you were typing."] }]);
@@ -200,7 +209,7 @@ test("changes made while another one is on its way wait for it, and stop with it
   session.edit([setting(shop, "stack", "Go")]);
   expect(session.edit([setting(shop, "stack", "Rust")]).ok).toBe(true);
   expect(session.undo()).toBe(true);
-  changeOutside();
+  changeOutside(({ elements }) => void Object.assign(elements[0]!, { stack: "Java" }));
   release();
   await expect.poll(() => session.getState().trouble).toEqual({ kind: "conflict" });
   expect(calls).toEqual(["operations"]);
@@ -223,4 +232,147 @@ test("undoing a removal takes back only that, and what is typed since then stays
   expect(calls).toEqual(["operations", "undo"]);
   expect(diagram()).toEqual(START);
   expect(session.getState().fields).toMatchObject([{ shown: "Go", messages: [] }]);
+});
+
+const stackOf = (session: Session, id: string) =>
+  (JSON.parse(session.getState().source) as Diagram).elements.find((element) => element.id === id);
+
+test("what changed outside is shown, said and marked, and what is being typed stays", async () => {
+  const { session, element, settled, changeOutside } = await openSession();
+  typing(session, stock, "stack", "Zi");
+  session.startRename(stock, "system", "stock");
+  session.typeName("inven");
+  session.typeLine({ text: "billing: Go", about: "the drawing", isRefused: false });
+  changeOutside(({ elements }) => {
+    Object.assign(elements[0]!, { stack: "Go" });
+    elements.push(system("bank") as Diagram["elements"][number]);
+  });
+  await session.check();
+  expect(stackOf(session, "shop")).toMatchObject({ stack: "Go" });
+  const state = session.getState();
+  expect(state).toMatchObject({
+    trouble: undefined,
+    unsaved: [],
+    done: { summary: "Changed outside this page: 1 new, 1 changed." },
+    draft: { name: "inven" },
+    fields: [{ shown: "Zi" }],
+    line: { text: "billing: Go" },
+  });
+  expect([...state.arrived!.changed].sort()).toEqual(["bank", "shop"]);
+  expect([...state.arrived!.added]).toEqual(["bank"]);
+
+  typing(session, stock, "stack", "Zig");
+  session.finishField(stock, "stack");
+  session.finishRename();
+  await settled();
+  expect(element("stock")).toMatchObject({ name: "inven", stack: "Zig" });
+  expect(element("shop")).toMatchObject({ stack: "Go" });
+});
+
+test("a change made over an older file goes in when it is about something else", async () => {
+  const { session, diagram, settled, changeOutside } = await openSession();
+  changeOutside(({ elements }) => void Object.assign(elements[0]!, { stack: "Go" }));
+  session.edit([setting(shop, "repository", "shop")]);
+  session.edit([{ op: "add", element: { type: "system", name: "bank" } }, { op: "connect", from: "shop", to: "bank" }]);
+  await settled();
+  expect(session.getState()).toMatchObject({ trouble: undefined, unsaved: [] });
+  expect(diagram().elements).toMatchObject([{ stack: "Go", repository: "shop" }, {}, { id: "bank" }]);
+  expect(diagram().relations).toMatchObject([{ from: "shop", to: "bank" }]);
+});
+
+test("a change to what also changed outside overwrites nothing", async () => {
+  const changes: [string, Operation[], (diagram: Diagram) => void][] = [
+    ["the same field", [setting(shop, "stack", "Rust")], ({ elements }) => void Object.assign(elements[0]!, { stack: "Go" })],
+    ["a removal of what changed", [{ op: "remove", target: shop }], ({ elements }) => void Object.assign(elements[0]!, { stack: "Go" })],
+    [
+      "a removal that would take a new relation",
+      [{ op: "remove", target: shop }],
+      (diagram) => void Object.assign(diagram, { relations: [{ id: "r", from: "shop", to: "stock" }] }),
+    ],
+    ["something that is gone", [setting(shop, "stack", "Rust")], (diagram) => void diagram.elements.shift()],
+    [
+      "the same place",
+      [{ op: "place", layout: { shop: { x: 1, y: 1 } } }],
+      (diagram) => void Object.assign(diagram, { layout: { shop: { x: 9, y: 9 } } }),
+    ],
+    [
+      "a new box whose id was taken",
+      [{ op: "add", element: { type: "system", name: "Bank!" } }, setting({ kind: "element", id: "bank" }, "stack", "Rust")],
+      ({ elements }) => void elements.push(system("bank") as Diagram["elements"][number]),
+    ],
+  ];
+  for (const [about, operations, outside] of changes) {
+    const { session, diagram, changeOutside } = await openSession();
+    changeOutside(outside);
+    const before = diagram();
+    session.edit(operations);
+    await expect.poll(() => session.getState().trouble, { message: about }).toEqual({ kind: "conflict" });
+    expect(diagram(), about).toEqual(before);
+    expect(session.getState().pending, about).toHaveLength(1);
+  }
+});
+
+test("a name that changed outside while another one was being typed is not overwritten without asking", async () => {
+  const { session, element, settled, changeOutside } = await openSession();
+  session.startRename(shop, "system", "shop");
+  session.typeName("store");
+  changeOutside(({ elements }) => void Object.assign(elements[0]!, { name: "market" }));
+  await session.check();
+  session.finishRename();
+  expect(session.getState().draft).toMatchObject({ name: "store", messages: ["This was changed to market while you were typing."] });
+  expect(element("shop")).toMatchObject({ name: "market" });
+  session.finishRename(); // The author insists.
+  await settled();
+  expect(element("shop")).toMatchObject({ name: "store" });
+});
+
+test("undo and redo go through what changed outside, one step each", async () => {
+  const { session, diagram, element, settled, changeOutside } = await openSession();
+  session.edit([setting(shop, "stack", "Go")]);
+  await settled();
+  changeOutside(({ elements }) => void Object.assign(elements[1]!, { stack: "Rust" }));
+  await session.check();
+  session.edit([setting(shop, "repository", "shop")]);
+  await settled();
+  const last = diagram();
+  for (const [shopNow, stockNow] of [
+    [{ ...system("shop"), stack: "Go" }, { ...system("stock"), stack: "Rust" }],
+    [{ ...system("shop"), stack: "Go" }, system("stock")],
+    [system("shop"), system("stock")],
+  ]) {
+    session.undo();
+    await settled();
+    expect([element("shop"), element("stock")]).toEqual([shopNow, stockNow]);
+  }
+  for (let count = 0; count < 3; count++) session.redo();
+  await settled();
+  expect(diagram()).toEqual(last);
+});
+
+test("an undo asked for over an older file does not undo something else", async () => {
+  const { session, element, settled, changeOutside } = await openSession();
+  session.edit([setting(shop, "stack", "Go")]);
+  await settled();
+  changeOutside(({ elements }) => void Object.assign(elements[1]!, { stack: "Rust" }));
+  session.undo();
+  await settled();
+  expect([element("shop"), element("stock")]).toMatchObject([{ stack: "Go" }, { stack: "Rust" }]);
+  expect(session.getState()).toMatchObject({
+    trouble: undefined,
+    done: { summary: "The file changed outside this page before that, so nothing was undone." },
+  });
+  expect(stackOf(session, "stock")).toMatchObject({ stack: "Rust" });
+});
+
+test("a file with an error leaves the drawing as it was, and the page goes on when it is put right", async () => {
+  const { session, settled, element, breakOutside } = await openSession();
+  const { source } = session.getState();
+  const putRight = await breakOutside();
+  expect(session.getState()).toMatchObject({ source, trouble: { kind: "conflict" } });
+  putRight();
+  await session.check();
+  expect(session.getState().trouble).toBeUndefined();
+  session.edit([setting(shop, "stack", "Go")]);
+  await settled();
+  expect(element("shop")).toMatchObject({ stack: "Go" });
 });
