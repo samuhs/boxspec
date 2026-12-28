@@ -140,7 +140,7 @@ Then open the agent in the folder of the project and ask, for example: "Read thi
 - **What comes in:** systems, endpoints, databases, queues and relations, with the status `existing` and a note that says which file each one comes from. Ask for the logic of an endpoint when you want it.
 - **What is not certain:** the agent is told to write it as a question, which shows in `Open decisions`. Check what matters to you against the code.
 - **Together:** you can edit on the screen while the agent draws. `Undo` takes back what it did too.
-- **Limits:** the server only opens `.boxspec.json` files in the folder where the agent was started, and writes only them and the `export/` beside them. The code is read by the agent, not by this server.
+- **Limits:** the agent's tools only open `.boxspec.json` files in the folder where the agent was started, and write only them and the `export/` beside them. The code is read by the agent, not by this server.
 - **After:** the screen that the agent opened works while its session goes on. Later, use `open <file>`.
 
 ### By the file

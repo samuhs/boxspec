@@ -2,7 +2,6 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
-import { CliError } from "../cli/cli-error.js";
 import { openInBrowser } from "../cli/browser.js";
 import {
   DIAGRAM_KINDS,
@@ -39,13 +38,23 @@ interface Answer {
   [other: string]: unknown;
 }
 
-/** The tools for the diagrams of one folder. `close` stops the screens that they opened. */
-export function createServer(folder: string): { server: McpServer; close: () => Promise<void> } {
+/**
+ * The tools for the diagrams of one folder. The protocol may ask for more than one server in the same session, and all
+ * of them share the screens. `close` stops the screens.
+ */
+export function diagramTools(folder: string): { createServer: () => McpServer; close: () => Promise<void> } {
   const project = new ProjectFolder(folder);
-  /** By the path of the diagram. */
-  const screens = new Map<string, Promise<CanvasServer>>();
-  const server = new McpServer({ name: "boxspec", version: version() }, { instructions: INSTRUCTIONS });
+  const screens = new Screens();
+  const createServer = () => {
+    const server = new McpServer({ name: "boxspec", version: version() }, { instructions: INSTRUCTIONS });
+    addReading(server, project);
+    addWriting(server, project, screens);
+    return server;
+  };
+  return { createServer, close: () => screens.close() };
+}
 
+function addReading(server: McpServer, project: ProjectFolder): void {
   server.registerTool(
     "describe_format",
     {
@@ -61,18 +70,58 @@ export function createServer(folder: string): { server: McpServer; close: () => 
   server.registerTool(
     "list_diagrams",
     {
-      description: "Lists the diagrams in the folder of the project.",
+      description: "Lists the diagrams in the folder of the project. Leaves out hidden folders, dependencies and what a build makes.",
       inputSchema: z.object({}),
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
     () =>
       answer(() => {
         const { paths, isWhole } = project.list();
-        const found = paths.length === 0 ? "There is no diagram in this project yet. create_diagram makes one." : paths.join("\n");
+        const found = paths.length === 0 ? "I found no diagram in this project. create_diagram makes one." : paths.join("\n");
         return isWhole ? [found] : [found, "The folder is very big, so there may be others."];
       }),
   );
 
+  server.registerTool(
+    "read_diagram",
+    {
+      description: "Gives the whole text of a diagram and its revision, which edit_diagram asks for.",
+      inputSchema: z.object({ path }),
+      annotations: { readOnlyHint: true, openWorldHint: false },
+    },
+    ({ path }) =>
+      answerWithTexts(() => {
+        const { source, revision } = new DiagramFile(project.find(path)).read();
+        return [`Revision: ${revision}`, source];
+      }),
+  );
+
+  server.registerTool(
+    "validate_diagram",
+    {
+      description: "Says whether a diagram is valid, with its problems, and lists the decisions that are still open.",
+      inputSchema: z.object({ path }),
+      annotations: { readOnlyHint: true, openWorldHint: false },
+    },
+    ({ path }) =>
+      answerWithTexts(() => {
+        const result = parseDiagram(new DiagramFile(project.find(path)).read().source);
+        if (!result.ok) {
+          const problems = result.problems.map((problem) => `Line ${problem.line}: ${problem.path && `${problem.path}: `}${problem.message}`);
+          return [`${path} is not valid. Put it right in the file: edit_diagram only changes a valid one.`, problems.join("\n")];
+        }
+        const decisions = listOpenDecisions(result.diagram);
+        const warnings = listStyleWarnings(result.diagram);
+        return [
+          `${path} is valid.`,
+          ...(warnings.length > 0 ? [`Warnings:\n${warnings.join("\n")}`] : []),
+          ...(decisions.length > 0 ? [`Open decisions, for the author:\n${renderOpenDecisions(decisions)}`] : ["There are no open decisions."]),
+        ];
+      }),
+  );
+}
+
+function addWriting(server: McpServer, project: ProjectFolder, screens: Screens): void {
   server.registerTool(
     "create_diagram",
     {
@@ -91,20 +140,6 @@ export function createServer(folder: string): { server: McpServer; close: () => 
   );
 
   server.registerTool(
-    "read_diagram",
-    {
-      description: "Gives the whole text of a diagram and its revision, which edit_diagram asks for.",
-      inputSchema: z.object({ path }),
-      annotations: { readOnlyHint: true, openWorldHint: false },
-    },
-    ({ path }) =>
-      answer(() => {
-        const { source, revision } = new DiagramFile(project.find(path)).read();
-        return [`Revision: ${revision}`, DATA, source];
-      }),
-  );
-
-  server.registerTool(
     "edit_diagram",
     {
       description:
@@ -117,7 +152,7 @@ export function createServer(folder: string): { server: McpServer; close: () => 
       annotations: { readOnlyHint: false, destructiveHint: true, openWorldHint: false },
     },
     ({ path, revision, operations }) =>
-      answer(() => {
+      answerWithTexts(() => {
         const result = new DiagramFile(project.find(path)).edit(revision, operations);
         if (result.outcome === "refused") throw new Refusal(`Nothing was changed.\n${result.messages.join("\n")}`);
         if (result.outcome === "conflict") {
@@ -136,30 +171,6 @@ export function createServer(folder: string): { server: McpServer; close: () => 
   );
 
   server.registerTool(
-    "validate_diagram",
-    {
-      description: "Says whether a diagram is valid, with its problems, and lists the decisions that are still open.",
-      inputSchema: z.object({ path }),
-      annotations: { readOnlyHint: true, openWorldHint: false },
-    },
-    ({ path }) =>
-      answer(() => {
-        const result = parseDiagram(new DiagramFile(project.find(path)).read().source);
-        if (!result.ok) {
-          const problems = result.problems.map((problem) => `Line ${problem.line}: ${problem.path && `${problem.path}: `}${problem.message}`);
-          return [`${path} is not valid. Put it right in the file: edit_diagram only changes a valid one.`, DATA, problems.join("\n")];
-        }
-        const decisions = listOpenDecisions(result.diagram);
-        const warnings = listStyleWarnings(result.diagram);
-        return [
-          `${path} is valid.`,
-          ...(warnings.length > 0 ? [`Warnings:\n${warnings.join("\n")}`] : []),
-          ...(decisions.length > 0 ? [DATA, `Open decisions, for the author:\n${renderOpenDecisions(decisions)}`] : ["There are no open decisions."]),
-        ];
-      }),
-  );
-
-  server.registerTool(
     "export_diagram",
     {
       description: 'Writes the texts for development agents in "export", beside the diagram, over the ones of its last export.',
@@ -167,7 +178,7 @@ export function createServer(folder: string): { server: McpServer; close: () => 
       annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false },
     },
     ({ path }) =>
-      answer(() => {
+      answerWithTexts(() => {
         const real = project.find(path);
         project.checkExport(real);
         const file = new DiagramFile(real);
@@ -190,27 +201,44 @@ export function createServer(folder: string): { server: McpServer; close: () => 
     ({ path }) =>
       answer(async () => {
         const real = project.find(path);
-        const isNew = !screens.has(real);
-        if (isNew) screens.set(real, startServer(real));
-        let url: string;
-        try {
-          ({ url } = await screens.get(real)!);
-        } catch (error) {
-          screens.delete(real);
-          throw error;
-        }
-        if (process.env.BROWSER !== "none") openInBrowser(url, () => console.error(`The browser did not open ${url}`));
+        await screens.open(real);
         return [
-          `${project.shown(real)} is open at ${url}`,
-          `The screen works while this session goes on, and saves in the file. After that, the author can open it with: node ${JSON.stringify(MAIN)} open ${JSON.stringify(real)}`,
+          `${project.shown(real)} is open in the browser of the author.`,
+          `The screen works while this session goes on, and saves in the file. After that, or if the browser did not open, the author can run: node ${JSON.stringify(MAIN)} open ${JSON.stringify(real)}`,
         ];
       }),
   );
+}
 
-  const close = async () => {
-    await Promise.allSettled([...screens.values()].map(async (screen) => (await screen).close()));
-  };
-  return { server, close };
+/** One for each diagram, by its path. */
+class Screens {
+  readonly #servers = new Map<string, Promise<CanvasServer>>();
+
+  /**
+   * The address has the key of the screen, which can open the other folders of the computer too. So it only goes to the
+   * author, in the browser and in stderr, and never to the agent.
+   */
+  async open(path: string): Promise<void> {
+    if (!this.#servers.has(path)) this.#servers.set(path, startServer(path));
+    try {
+      const { url } = await this.#servers.get(path)!;
+      console.error(`${path} is open at ${url}`);
+      if (process.env.BROWSER !== "none") openInBrowser(url, () => console.error("The browser did not open."));
+    } catch (error) {
+      this.#servers.delete(path);
+      throw error;
+    }
+  }
+
+  async close(): Promise<void> {
+    await Promise.allSettled([...this.#servers.values()].map(async (server) => (await server).close()));
+  }
+}
+
+/** For what repeats texts of a diagram, also when it is refused. */
+async function answerWithTexts(action: () => string[]): Promise<Answer> {
+  const { content, ...others } = await answer(action);
+  return { ...others, content: [{ type: "text", text: DATA }, ...content] };
 }
 
 /** Each part of an answer has its own block. What the agent can solve is an answer too, and not a failure of the server. */
@@ -219,9 +247,8 @@ async function answer(action: () => string[] | Promise<string[]>): Promise<Answe
   try {
     return { content: blocks(await action()) };
   } catch (error) {
-    // A `CliError` and the errors of the disk already say what to do.
-    const isKnown = error instanceof Refusal || error instanceof CliError || errorCode(error) === undefined;
-    const message = isKnown && error instanceof Error ? error.message : describeFileError(error);
+    // The disk gives a code, and its message has to be put in words. All the others already have a message.
+    const message = errorCode(error) === undefined && error instanceof Error ? error.message : describeFileError(error);
     return { content: blocks([message]), isError: true };
   }
 }

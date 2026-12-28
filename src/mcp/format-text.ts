@@ -1,4 +1,4 @@
-import { diagramJsonSchema, isExperimentType } from "../core/index.js";
+import { diagramJsonSchema, isExperimentType, type DiagramKind } from "../core/index.js";
 
 // The format in few words, for an agent that does not have the guide. It comes from the definition that validates it.
 
@@ -10,6 +10,8 @@ interface Schema {
   anyOf?: Schema[];
   oneOf?: Schema[];
   items?: Schema;
+  pattern?: string;
+  allOf?: Schema[];
   properties?: Record<string, Schema>;
   required?: string[];
   description?: string;
@@ -22,11 +24,11 @@ const LEFT_OUT = ["drawn"];
 /** Fields that no operation sets, because they come from the others. */
 const STRUCTURE = ["id", "type", "items"];
 
-export function formatText(kind: "architecture" | "experiment"): string {
+export function formatText(diagramKind: DiagramKind): string {
   const { $defs, properties = {} } = diagramJsonSchema() as Schema & { $defs: Definitions };
   const typeOf = (definition: Schema) => definition.properties?.type?.const as string | undefined;
   const boxes = Object.entries($defs).filter(([, definition]) => typeOf(definition) !== undefined);
-  const ofKind = boxes.filter(([, definition]) => isExperimentType(typeOf(definition)!) === (kind === "experiment"));
+  const ofKind = boxes.filter(([, definition]) => isExperimentType(typeOf(definition)!) === (diagramKind === "experiment"));
   const shared = commonFields(ofKind.map(([, definition]) => definition));
   // What the boxes of the other kind use, and these do not, would only be noise.
   const used = reachable($defs, [...ofKind.map(([name]) => name), "project", "relation", "shape", "flow", "customField"]);
@@ -35,7 +37,7 @@ export function formatText(kind: "architecture" | "experiment"): string {
   );
   const itemsOfSystem = new Set(refsIn($defs.system?.properties?.items));
   const place = (name: string) => {
-    if (name === "system" || kind === "experiment") return "";
+    if (name === "system" || diagramKind === "experiment") return "";
     return itemsOfSystem.has(name) ? " (item: needs a parent system)" : " (outside a system: no parent)";
   };
   const diagram = Object.entries(properties).filter(([, field]) => refsIn(field).every((name) => !$defs[name]?.properties?.id));
@@ -49,7 +51,7 @@ export function formatText(kind: "architecture" | "experiment"): string {
     ...Object.entries(shared).map((field) => fieldLine(field, ["id", "name"])),
     "",
     "# Types of box",
-    ...(kind === "architecture" ? ['An item is in the "items" of its system. Add each one with "add" and the id of the system as "parent".'] : []),
+    ...(diagramKind === "architecture" ? ['An item is in the "items" of its system. Add each one with "add" and the id of the system as "parent".'] : []),
     ...ofKind.flatMap(([name, definition]) => [
       `## "${typeOf(definition)}"${place(name)}`,
       ...(definition.description ? [definition.description] : []),
@@ -58,7 +60,7 @@ export function formatText(kind: "architecture" | "experiment"): string {
         .map((field) => fieldLine(field, definition.required ?? [])),
     ]),
     "",
-    "# Arrows, shapes, projects and the values of the fields above",
+    "# Relations, flows, shapes, projects and the values of the fields above",
     ...values.flatMap(([name, definition]) => [
       `## ${name}`,
       ...(definition.description ? [definition.description] : []),
@@ -80,7 +82,9 @@ function fieldLine([name, field]: [string, Schema], required: string[]): string 
 }
 
 /** Such as `"build" | "change"` or `list of field`. */
-function valueText({ $ref, const: only, enum: options, anyOf, oneOf, items, type, properties, required = [] }: Schema): string {
+function valueText(schema: Schema): string {
+  if (isOneLine(schema)) return "line";
+  const { $ref, const: only, enum: options, anyOf, oneOf, items, type, properties, required = [] } = schema;
   if (only !== undefined) return JSON.stringify(only);
   if (options) return options.map((option) => JSON.stringify(option)).join(" | ");
   if ($ref) return nameIn($ref);
@@ -92,6 +96,11 @@ function valueText({ $ref, const: only, enum: options, anyOf, oneOf, items, type
     return `{ ${fields.join(", ")} }`;
   }
   return type ?? "any value";
+}
+
+/** A text that has its own message about line breaks is not a reference to "line", but accepts the same. */
+function isOneLine({ pattern, allOf = [] }: Schema): boolean {
+  return pattern === "^[^\\r\\n]*$" || allOf.some(isOneLine);
 }
 
 const nameIn = (ref: string) => ref.split("/").at(-1)!;

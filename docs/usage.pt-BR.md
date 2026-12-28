@@ -140,7 +140,7 @@ Depois abra o agente na pasta do projeto e peça, por exemplo: "Leia este projet
 - **O que entra:** systems, endpoints, bancos, filas e relations, com o status `existing` e uma nota que diz de qual arquivo cada um veio. Peça a lógica de um endpoint quando quiser.
 - **O que não for certo:** o agente é instruído a escrever como pergunta, que aparece em `Open decisions`. Confira no código o que for importante para você.
 - **Juntos:** você pode editar na tela enquanto o agente desenha. `Undo` também desfaz o que ele fez.
-- **Limites:** o servidor só abre arquivos `.boxspec.json` da pasta em que o agente foi iniciado, e só grava neles e no `export/` ao lado. Quem lê o código é o agente, não este servidor.
+- **Limites:** as ferramentas do agente só abrem arquivos `.boxspec.json` da pasta em que o agente foi iniciado, e só gravam neles e no `export/` ao lado. Quem lê o código é o agente, não este servidor.
 - **Depois:** a tela que o agente abriu funciona enquanto a sessão dele durar. Mais tarde, use `open <arquivo>`.
 
 ### Pelo arquivo

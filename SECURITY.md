@@ -20,6 +20,7 @@ These limits are covered by the canvas security tests in `tests/canvas/security.
 `boxspec mcp` talks to the agent that started it, by stdin and stdout.
 
 - It only opens `.boxspec.json` files in the folder where it was started, after following links. It writes only them and the `export/` beside them, and refuses an export folder that has links.
+- `open_diagram` starts the local server above, which can open other diagrams of this computer for the author, by `Import`. Its address, with the token, goes to the browser and to stderr, and never to the agent. The last diagrams opened are kept in `~/.boxspec/recent.json`.
 - What the agent reads from a diagram goes to the service that the agent uses.
 - The texts of a diagram are given to the agent as data. An agent may still follow a text written to deceive it, so be careful with diagrams from people that you do not trust.
 
