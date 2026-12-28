@@ -49,6 +49,8 @@ export interface Draft {
   name: string;
   /** Why the diagram did not accept this name. */
   messages: string[];
+  /** The name that came from outside meanwhile, if the author was told of it. */
+  toReplace?: string;
 }
 
 /** What is being typed in a field of the panel. It is kept here so that nothing on the page can lose it. */
@@ -199,10 +201,9 @@ export class Session {
   readonly follow = (): Promise<void> => this.#check(false);
 
   async #check(saysFailure: boolean): Promise<void> {
-    const { snapshot, trouble, pending } = this.#state;
-    // After a trouble, the author reads the file again or repeats the change. Without a change to repeat, there is
-    // only a file to wait for.
-    if (!snapshot || (trouble && (trouble.kind === "failed" || pending.length > 0))) return;
+    const { snapshot, trouble } = this.#state;
+    // After a failure, the author repeats the change. After a conflict, the file may still be put right.
+    if (!snapshot || trouble?.kind === "failed") return;
     if (this.#isSending) {
       this.#mustCheck = true;
       return;
@@ -216,15 +217,25 @@ export class Session {
     }
     // Something was saved, read or stopped in the meantime, so this was about an older file.
     if (this.#isSending || this.#state.snapshot !== snapshot || this.#state.trouble !== trouble) return this.#check(saysFailure);
+    if (this.#state.pending.length > 0) {
+      if (current.revision !== snapshot.revision && !this.#carryOver(current)) return;
+      this.#set({ trouble: undefined });
+      return void this.#send();
+    }
     if (current.revision === snapshot.revision) {
       if (trouble) this.#set({ trouble: undefined });
       return;
     }
     // Without a drawing on the page, the errors are what there is to show.
     if (parseDiagram(current.source).ok || !parseDiagram(snapshot.source).ok) return this.#adopt(current);
-    const isSeenAgain = this.#broken === current.revision;
-    this.#broken = current.revision;
-    if (isSeenAgain && !trouble) this.#set({ trouble: { kind: "conflict" } });
+    this.#seeBroken(current);
+  }
+
+  /** Stops only for an error that is there twice. */
+  #seeBroken({ revision }: Snapshot) {
+    const isSeenAgain = this.#broken === revision;
+    this.#broken = revision;
+    if (isSeenAgain && !this.#state.trouble) this.#set({ trouble: { kind: "conflict" } });
   }
 
   /** Goes on from the file as someone else left it, with what the author did and is not saved done over it. */
@@ -233,9 +244,9 @@ export class Session {
     const { source } = snapshot;
     this.#broken = undefined;
     const shown = this.#redone(source, this.#state.pending);
-    const both = [parseDiagram(old), parseDiagram(shown)] as const;
-    const arrived = both[0].ok && both[1].ok ? arrivedIn(JSON.parse(old), JSON.parse(shown)) : undefined;
-    const isGone = draft !== undefined && (!both[1].ok || partOf(JSON.parse(shown), draft.target) === undefined);
+    const [wasDrawn, isDrawn] = [parseDiagram(old).ok, parseDiagram(shown).ok];
+    const arrived = wasDrawn && isDrawn ? arrivedIn(JSON.parse(old), JSON.parse(shown)) : undefined;
+    const isGone = draft !== undefined && (!isDrawn || partOf(JSON.parse(shown), draft.target) === undefined);
     this.#set({
       snapshot,
       source: shown,
@@ -243,7 +254,7 @@ export class Session {
       done: arrived && { summary: arrived.summary, isRemoval: false },
       arrived,
       ...(exported?.outcome !== "working" && { exported: undefined }),
-      ...(both[1].ok && this.#fieldsWith(shown)),
+      ...(isDrawn && this.#fieldsWith(shown)),
     });
     if (!isGone) return;
     const lost = isChanged(draft) ? [{ summary: describeDraft(draft), messages: draft.messages }] : [];
@@ -361,7 +372,7 @@ export class Session {
   }
 
   startRename(target: Draft["target"], type: string, written: string) {
-    const name = written.replace(/\r\n?/g, "\n"); // The only line break that the browser knows.
+    const name = asTyped(written);
     const { draft, trouble } = this.#state;
     // One that was refused stays until the author solves it.
     if (!draft && !trouble) this.#set({ draft: { target, type, oldName: name, name, messages: [] } });
@@ -373,20 +384,23 @@ export class Session {
 
   readonly cancelRename = () => this.#set({ draft: undefined });
 
-  /** Keeps the name and says why if the diagram does not accept it. */
-  readonly finishRename = () => {
+  /** The author went on to something else. Keeps the name and says why if the diagram does not accept it. */
+  readonly finishRename = () => this.#finishRename(false);
+
+  /** The author asked for the name. The second time, it goes over one that came from outside. */
+  readonly submitRename = () => this.#finishRename(true);
+
+  #finishRename(isAsked: boolean) {
     const { draft } = this.#state;
     if (!draft) return;
-    const { target, name } = draft;
-    const written = String(partOf(JSON.parse(this.#state.source), target)?.values[target.kind === "shape" ? "text" : "name"] ?? "");
-    const now = written.replace(/\r\n?/g, "\n");
-    if (now !== draft.oldName && isChanged(draft) && now !== name.trim()) {
-      const messages = [`This was changed to ${now} while you were typing.`];
-      return this.#set({ draft: { ...draft, oldName: now, messages } }); // Another Enter goes over it.
+    const now = writtenName(this.#state.source, draft.target);
+    const isOutdated = now !== draft.oldName && isChanged(draft) && now !== draft.name.trim();
+    if (isOutdated && !(isAsked && draft.toReplace === now)) {
+      return this.#set({ draft: { ...draft, toReplace: now, messages: [changedMeanwhile(`changed to ${now}`)] } });
     }
     const result = isChanged(draft) ? this.#change([renaming(draft)]) : undefined;
     this.#set({ draft: result?.ok === false ? { ...draft, messages: result.messages } : undefined });
-  };
+  }
 
   /** While saving has stopped, only what was already being typed goes on. */
   typeField(typed: Omit<FieldDraft, "before" | "messages">) {
@@ -406,7 +420,7 @@ export class Session {
     const current = jsonOf(this.#state.source, target, field);
     if (current !== draft.before && isTyped(draft, this.#state.source)) {
       const now = current === "" ? "cleared" : `changed to ${current.replace(/^"(.*)"$/, "$1")}`;
-      return keep({ isOutdated: true, messages: [`This was ${now} while you were typing.`] });
+      return keep({ isOutdated: true, messages: [changedMeanwhile(now)] });
     }
     const result = this.#change([draft.operation]);
     if (!result.ok) {
@@ -482,7 +496,7 @@ export class Session {
       if (answer.outcome === "conflict" && isDoneIn(answer.current, before, change)) {
         answer = { outcome: "saved", snapshot: answer.current };
       }
-      if (answer.outcome === "conflict" && this.#goesOnOver(answer.current)) continue;
+      if (answer.outcome === "conflict" && this.#carryOver(answer.current)) continue;
       switch (answer.outcome) {
         case "saved":
           this.#settle(answer.snapshot);
@@ -507,23 +521,27 @@ export class Session {
     await this.check();
   }
 
-  /** Whether what is waiting to be saved can go on over a file that someone else changed. */
-  #goesOnOver(current: Snapshot): boolean {
+  /** Takes what is waiting to be saved to a file that someone else changed. Says no if it does not fit there. */
+  #carryOver(current: Snapshot): boolean {
     const { pending, snapshot } = this.#state;
     if (!parseDiagram(current.source).ok) return false;
     if (pending.every(({ request }) => request.call !== "operations")) {
-      // They were about what the author saw. Now they would take back something else.
-      const { call } = pending[0]!.request;
-      this.#set({ pending: [] });
-      this.#adopt(current);
-      const summary = `The file changed outside this page before that, so nothing was ${call === "undo" ? "undone" : "redone"}.`;
-      this.#set({ done: { summary, isRemoval: false } });
+      this.#dropTravels(current);
       return true;
     }
     const steps = pending.flatMap(({ request }) => (request.call === "operations" ? [request.operations] : []));
     if (steps.length < pending.length || !fitsOver(snapshot!.source, current.source, steps)) return false;
     this.#adopt(current);
     return true;
+  }
+
+  /** An undo was about what the author saw. Over another file it would take back something else. */
+  #dropTravels(current: Snapshot) {
+    const isUndo = this.#state.pending[0]!.request.call === "undo";
+    this.#set({ pending: [] });
+    this.#adopt(current);
+    const summary = `The file changed outside this page before that, so nothing was ${isUndo ? "undone" : "redone"}.`;
+    this.#set({ done: { summary, isRemoval: false } });
   }
 
   /** The text of the diagram with the changes that are on their way to it. */
@@ -612,8 +630,24 @@ export function whatIsTyped({ target }: Draft): string {
 }
 
 function renaming({ target, name }: Draft): Operation {
-  if (target.kind === "shape") return { op: "set", target, field: "text", value: tidyText(name) };
-  return { op: "set", target, field: "name", value: name.trim() };
+  return { op: "set", target, field: nameField(target), value: target.kind === "shape" ? tidyText(name) : name.trim() };
+}
+
+function nameField({ kind }: Draft["target"]): string {
+  return kind === "shape" ? "text" : "name";
+}
+
+function writtenName(source: string, target: Draft["target"]): string {
+  return asTyped(String(partOf(JSON.parse(source), target)?.values[nameField(target)] ?? ""));
+}
+
+/** With the only line break that the browser knows. */
+function asTyped(text: string): string {
+  return text.replace(/\r\n?/g, "\n");
+}
+
+function changedMeanwhile(how: string): string {
+  return `This was ${how} while you were typing.`;
 }
 
 /** Without what is empty around it. The spaces before the first line are its indentation, as in the others. */

@@ -19,7 +19,7 @@ What exists on `main` today:
 
 These are the next planned steps, as stated in the README and the design docs:
 
-- An MCP server so agents can read and edit the diagram directly. The design also describes live update of the canvas when an agent edits the file, using the same core operations and revision checks as the screen.
+- An MCP server so agents can read and edit the diagram directly. The screen already follows the file while an agent edits it.
 - Publish the package to npm.
 - Tests of the canvas on Safari, Firefox and touch screens.
 

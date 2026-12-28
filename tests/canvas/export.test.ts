@@ -162,7 +162,7 @@ test("nothing is exported while something typed was not accepted or is not in th
   await box(page, ORDERS).focus();
   await page.keyboard.press("Delete");
   await page.getByRole("alert", { name: "The file was changed outside this page." }).waitFor();
-  putBack();
+  putBack(before["orders.boxspec.json"]!.replace("FastAPI", "Flask")); // Of what was removed.
   await page.getByRole("button", { name: "Reload" }).click();
   await page.getByRole("alert", { name: "This change is not in the file." }).waitFor();
   await exportButton(page).click();

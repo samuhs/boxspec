@@ -73,6 +73,15 @@ export function isInFreeArea(box: Area): boolean {
   );
 }
 
+/** Whether the author chose what to see, by moving the drawing or with the zoom. There is one drawing in a page. */
+export const viewChoice = { isAuthors: false };
+
+/** Does something when the page knows how much is free and where it put the drawing: after the next frame. */
+export function afterFrame(action: () => void): () => void {
+  let frame = requestAnimationFrame(() => (frame = requestAnimationFrame(action)));
+  return () => cancelAnimationFrame(frame);
+}
+
 /** How the page moves the drawing for the author. */
 export function useView() {
   const { fitView, getViewport, setViewport } = useReactFlow();

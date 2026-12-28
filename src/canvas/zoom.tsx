@@ -1,6 +1,6 @@
 import { useReactFlow, useViewport } from "@xyflow/react";
 import { IconButton } from "./icon-button.js";
-import { useView } from "./view.js";
+import { useView, viewChoice } from "./view.js";
 
 export const ZOOM = { min: 0.05, max: 2 };
 
@@ -19,14 +19,18 @@ export function useZoom(): ZoomActions {
   const { zoomIn, zoomOut, zoomTo } = useReactFlow();
   const { zoom: level } = useViewport();
   const { fit } = useView();
+  const choosing = (action: () => void, isAuthors = true) => () => {
+    viewChoice.isAuthors = isAuthors;
+    action();
+  };
   return {
     level,
     canGoIn: level < ZOOM.max,
     canGoOut: level > ZOOM.min,
-    in: () => void zoomIn(),
-    out: () => void zoomOut(),
-    reset: () => void zoomTo(1),
-    fit,
+    in: choosing(() => void zoomIn()),
+    out: choosing(() => void zoomOut()),
+    reset: choosing(() => void zoomTo(1)),
+    fit: choosing(fit, false), // The author wants to see it all, and what arrives too.
   };
 }
 

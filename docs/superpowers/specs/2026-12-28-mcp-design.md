@@ -20,7 +20,7 @@ O protocolo vem do pacote oficial para TypeScript, `@modelcontextprotocol/server
 - `Undo` desfaz também o que mudou por fora com a tela aberta. Muda a regra de `2026-12-23-canvas-design.md`, em que uma mudança externa recomeçava o histórico. Um pedido de desfazer feito sobre uma versão antiga não é executado, para não desfazer outra coisa.
 - Se o arquivo fica inválido, o desenho continua na tela com o aviso de conflito. Quando ele volta a ser válido, a tela segue sozinha.
 - Enquanto o autor não mover a vista, ela se ajusta para mostrar as caixas que chegam por fora **(proposta)**.
-- A página pergunta ao servidor a cada segundo, só enquanto está visível **(proposta)**. Uma conexão aberta por aba esgotaria o limite do navegador, porque as abas têm a mesma origem.
+- A página pergunta ao servidor a cada segundo, só enquanto está visível **(proposta)**. Se essa consulta falhar, a tela só avisa ao voltar ao foco ou na próxima alteração, para não assustar com uma falha passageira. Uma conexão aberta por aba esgotaria o limite do navegador, porque as abas têm a mesma origem.
 
 ## Parte 2: `boxspec mcp`
 - Fala MCP por stdin e stdout. Registro no Claude Code: `claude mcp add --scope user boxspec -- node <boxspec>/dist/cli/main.js mcp`.

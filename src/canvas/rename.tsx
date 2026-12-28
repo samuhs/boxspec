@@ -52,7 +52,7 @@ export function Rename({ session, draft, onFocusBox }: Props) {
       className="rename card"
       onSubmit={(event) => {
         event.preventDefault();
-        session.finishRename();
+        session.submitRename();
         if (!session.getState().draft) onFocusBox(id);
       }}
       onKeyDown={(event) => {

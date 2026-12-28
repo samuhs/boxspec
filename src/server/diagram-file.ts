@@ -44,8 +44,10 @@ export class DiagramFile {
   /** What the file had before each change of this session, byte by byte, and after each one undone. */
   #undo: Buffer[] = [];
   #redo: Buffer[] = [];
-  /** The file as this session last saw it. If it is not like this any more, someone else changed it. */
+  /** The file as this session last saw it without an error. If it is not like this any more, someone else changed it. */
   #last: Buffer | undefined;
+  /** The last undo or redo, for a page that did not hear of it and asks again. */
+  #lastTravel: { name: string; from: string; to: string } | undefined;
 
   constructor(path: string) {
     this.#path = path;
@@ -80,11 +82,11 @@ export class DiagramFile {
   }
 
   undo(revision: string): SaveResult {
-    return this.#change(revision, (_, bytes) => this.#travel(bytes, this.#undo, this.#redo, "undo"));
+    return this.#travel(revision, this.#undo, this.#redo, "undo");
   }
 
   redo(revision: string): SaveResult {
-    return this.#change(revision, (_, bytes) => this.#travel(bytes, this.#redo, this.#undo, "redo"));
+    return this.#travel(revision, this.#redo, this.#undo, "redo");
   }
 
   /** Reads and writes without a pause too, so it never has half of a change. Throws what `writeExport` does. */
@@ -108,23 +110,32 @@ export class DiagramFile {
 
   /** What someone else changed is one more step of the history. */
   #see(bytes: Buffer): void {
-    const last = this.#last;
+    if (this.#last?.equals(bytes)) return;
+    // With an error, it may be half of what another program is writing. Nobody wants to go back to that.
+    if (!isDiagram(bytes)) return;
+    if (this.#last) {
+      this.#undo.push(this.#last);
+      this.#redo = [];
+    }
     this.#last = bytes;
-    if (!last || last.equals(bytes)) return;
-    this.#redo = [];
-    // With an error, it may be half of what another program was writing. Nobody wants to go back to that.
-    if (parseDiagram(new TextDecoder().decode(last)).ok) this.#undo.push(last);
   }
 
-  #travel(bytes: Buffer, from: Buffer[], to: Buffer[], name: string): SaveResult {
-    const wanted = from.at(-1);
-    if (!wanted) return { outcome: "refused", messages: [`There is nothing to ${name}.`] };
-    const saved = this.#write(bytes, wanted);
-    if (saved.outcome === "saved") {
-      from.pop();
-      to.push(bytes);
-    }
-    return saved;
+  #travel(revision: string, from: Buffer[], to: Buffer[], name: "undo" | "redo"): SaveResult {
+    const result = this.#change(revision, (_, bytes) => {
+      if (!isDiagram(bytes)) return { outcome: "refused", messages: [`The file has an error, so there is nothing to ${name}.`] };
+      const wanted = from.at(-1);
+      if (!wanted) return { outcome: "refused", messages: [`There is nothing to ${name}.`] };
+      const saved = this.#write(bytes, wanted);
+      if (saved.outcome === "saved") {
+        from.pop();
+        to.push(bytes);
+        this.#lastTravel = { name, from: revision, to: saved.snapshot.revision };
+      }
+      return saved;
+    });
+    const { from: before, to: after, name: done } = this.#lastTravel ?? {};
+    const isDone = result.outcome === "conflict" && done === name && before === revision && after === result.current.revision;
+    return isDone ? { outcome: "saved", snapshot: result.current } : result;
   }
 
   #write(before: Buffer, after: Buffer): SaveResult {
@@ -134,6 +145,10 @@ export class DiagramFile {
     this.#last = after;
     return { outcome: "saved", snapshot: snapshotOf(this.#path, after) };
   }
+}
+
+function isDiagram(bytes: Buffer): boolean {
+  return parseDiagram(new TextDecoder().decode(bytes)).ok;
 }
 
 function snapshotOf(path: string, bytes: Buffer): Snapshot {

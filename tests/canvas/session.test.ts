@@ -22,16 +22,25 @@ async function openSession() {
   const path = join(folder, "test.boxspec.json");
   const file = new DiagramFile(path);
   const calls: string[] = [];
+  let isAnswerLost = false;
   const server = {
     loadDiagram: async () => file.read(),
     save: async (revision, request): Promise<SaveAnswer> => {
       calls.push(request.call);
-      return request.call === "operations" ? file.edit(revision, request.operations) : file[request.call](revision);
+      const answer = request.call === "operations" ? file.edit(revision, request.operations) : file[request.call](revision);
+      if (!isAnswerLost) return answer;
+      isAnswerLost = false;
+      return { outcome: "failed", message: "The answer was lost." };
     },
     exportFiles: async (revision) => file.export(revision),
   } satisfies Server;
   const session = new Session(server);
   await session.load();
+  const spoil = () => {
+    const text = readFileSync(path);
+    writeFileSync(path, "{");
+    return () => writeFileSync(path, text);
+  };
   const diagram = (): Diagram => JSON.parse(readFileSync(path, "utf8"));
   return {
     session,
@@ -48,12 +57,15 @@ async function openSession() {
     },
     /** Someone else leaves the file with an error, and the page notices it. Gives what puts the file back. */
     breakOutside: async () => {
-      const text = readFileSync(path);
-      writeFileSync(path, "{");
+      const putRight = spoil();
       await session.check();
       await session.check();
-      return () => writeFileSync(path, text);
+      return putRight;
     },
+    /** The same, before the page notices it. */
+    spoil,
+    /** The next change is written, but the page does not hear of it. */
+    loseAnswer: () => (isAnswerLost = true),
     /** Waits for everything that is on its way. */
     settled: () => expect.poll(() => session.getState().trouble !== undefined || session.getState().pending.length === 0).toBe(true),
   };
@@ -234,7 +246,7 @@ test("undoing a removal takes back only that, and what is typed since then stays
   expect(session.getState().fields).toMatchObject([{ shown: "Go", messages: [] }]);
 });
 
-const stackOf = (session: Session, id: string) =>
+const shownElement = (session: Session, id: string) =>
   (JSON.parse(session.getState().source) as Diagram).elements.find((element) => element.id === id);
 
 test("what changed outside is shown, said and marked, and what is being typed stays", async () => {
@@ -248,7 +260,7 @@ test("what changed outside is shown, said and marked, and what is being typed st
     elements.push(system("bank") as Diagram["elements"][number]);
   });
   await session.check();
-  expect(stackOf(session, "shop")).toMatchObject({ stack: "Go" });
+  expect(shownElement(session, "shop")).toMatchObject({ stack: "Go" });
   const state = session.getState();
   expect(state).toMatchObject({
     trouble: undefined,
@@ -284,6 +296,11 @@ test("a change to what also changed outside overwrites nothing", async () => {
   const changes: [string, Operation[], (diagram: Diagram) => void][] = [
     ["the same field", [setting(shop, "stack", "Rust")], ({ elements }) => void Object.assign(elements[0]!, { stack: "Go" })],
     ["a removal of what changed", [{ op: "remove", target: shop }], ({ elements }) => void Object.assign(elements[0]!, { stack: "Go" })],
+    [
+      "a removal of what got another place",
+      [{ op: "remove", target: shop }],
+      (diagram) => void Object.assign(diagram, { layout: { shop: { x: 9, y: 9 } } }),
+    ],
     [
       "a removal that would take a new relation",
       [{ op: "remove", target: shop }],
@@ -321,7 +338,12 @@ test("a name that changed outside while another one was being typed is not overw
   session.finishRename();
   expect(session.getState().draft).toMatchObject({ name: "store", messages: ["This was changed to market while you were typing."] });
   expect(element("shop")).toMatchObject({ name: "market" });
-  session.finishRename(); // The author insists.
+  // Leaving the name is not choosing it, and neither is what comes after.
+  session.finishRename();
+  session.exportFiles();
+  await settled();
+  expect(element("shop")).toMatchObject({ name: "market" });
+  session.submitRename(); // The author insists.
   await settled();
   expect(element("shop")).toMatchObject({ name: "store" });
 });
@@ -361,7 +383,7 @@ test("an undo asked for over an older file does not undo something else", async 
     trouble: undefined,
     done: { summary: "The file changed outside this page before that, so nothing was undone." },
   });
-  expect(stackOf(session, "stock")).toMatchObject({ stack: "Rust" });
+  expect(shownElement(session, "stock")).toMatchObject({ stack: "Rust" });
 });
 
 test("a file with an error leaves the drawing as it was, and the page goes on when it is put right", async () => {
@@ -375,4 +397,56 @@ test("a file with an error leaves the drawing as it was, and the page goes on wh
   session.edit([setting(shop, "stack", "Go")]);
   await settled();
   expect(element("shop")).toMatchObject({ stack: "Go" });
+});
+
+test("a change made while the file had an error is saved when it is put right", async () => {
+  const { session, element, settled, changeOutside, spoil } = await openSession();
+  const putRight = spoil();
+  session.edit([setting(shop, "stack", "Go")]);
+  await expect.poll(() => session.getState().trouble).toEqual({ kind: "conflict" });
+  putRight();
+  changeOutside(({ elements }) => void Object.assign(elements[1]!, { stack: "Rust" }));
+  await session.follow();
+  await settled();
+  expect(session.getState()).toMatchObject({ trouble: undefined, unsaved: [] });
+  expect([element("shop"), element("stock")]).toMatchObject([{ stack: "Go" }, { stack: "Rust" }]);
+});
+
+test("a file that had an error for a moment leaves the history as it was", async () => {
+  const { session, element, settled, breakOutside } = await openSession();
+  for (const stack of ["Go", "Rust"]) session.edit([setting(shop, "stack", stack)]);
+  await settled();
+  session.undo();
+  await settled();
+  const putRight = await breakOutside();
+  putRight();
+  await session.check();
+  session.redo();
+  await settled();
+  expect(element("shop")).toMatchObject({ stack: "Rust" });
+  session.undo();
+  await settled();
+  expect(element("shop")).toMatchObject({ stack: "Go" });
+});
+
+test("an undo whose answer was lost is not done twice, and is said to be done", async () => {
+  const { session, element, settled, loseAnswer } = await openSession();
+  for (const stack of ["Go", "Rust"]) session.edit([setting(shop, "stack", stack)]);
+  await settled();
+  loseAnswer();
+  session.undo();
+  await expect.poll(() => session.getState().trouble).toMatchObject({ kind: "failed" });
+  await session.retry();
+  await settled();
+  expect(element("shop")).toMatchObject({ stack: "Go" });
+  expect(session.getState()).toMatchObject({ trouble: undefined, done: { summary: "Undid the last change." } });
+});
+
+test("what arrives in a collapsed system marks the system", async () => {
+  const { session, changeOutside } = await openSession();
+  changeOutside((diagram) => void Object.assign(diagram, { layout: { shop: { x: 0, y: 0, collapsed: true } } }));
+  await session.check();
+  changeOutside(({ elements }) => void Object.assign(elements[0]!, { items: [{ id: "part", type: "component", name: "Part" }] }));
+  await session.check();
+  expect(session.getState().arrived!.changed).toContain("shop");
 });
