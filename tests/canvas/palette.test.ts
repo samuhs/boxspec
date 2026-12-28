@@ -3,7 +3,7 @@ import { join } from "node:path";
 import type { Page } from "playwright";
 import { expect, test } from "vitest";
 import { tempFolder, writeDiagram } from "../cli.js";
-import { drawingFitted, newPage, openCanvas, openDecisions, serveCanvas } from "./canvas.js";
+import { breakFile, drawingFitted, newPage, openCanvas, openDecisions, serveCanvas } from "./canvas.js";
 
 const box = (page: Page, name: string) => page.getByRole("group", { name, exact: true });
 const palette = (page: Page) => page.getByRole("region", { name: "Shapes" });
@@ -708,7 +708,8 @@ test("an open decision and F4 open the panel that was closed, and what was refus
 test("a drop while the file is in conflict changes nothing and says why", async () => {
   const { folder, page } = await openShop();
   const outside = { ...shop, objective: "Vender" };
-  writeDiagram(folder, outside);
+  const putBack = breakFile(folder, "test.boxspec.json");
+  const broken = textIn(folder);
   // The page does not know of it yet, so it finds out when it saves.
   await dropShape(page, "API", await placeIn(page, SHOP));
   const conflict = page.getByRole("alert", { name: "The file was changed outside this page." });
@@ -725,7 +726,7 @@ test("a drop while the file is in conflict changes nothing and says why", async 
   await page.mouse.up();
   await refusal(page, why);
   expect(await box(page, "Queue queue of shop, build").count()).toBe(0);
-  expect(textIn(folder)).toBe(JSON.stringify(outside, null, 2));
+  expect(textIn(folder)).toBe(broken);
 
   // The list of texts opens below the notice, and not over it.
   await page.getByRole("banner").getByRole("button", { name: "Copy", exact: true }).click();
@@ -733,6 +734,7 @@ test("a drop while the file is in conflict changes nothing and says why", async 
   expect((await page.getByRole("group", { name: "Text of each system" }).boundingBox())!.y).toBeGreaterThan(notice.y + notice.height);
   await page.keyboard.press("Escape");
 
+  putBack(JSON.stringify(outside, null, 2));
   await conflict.getByRole("button", { name: "Reload" }).click();
   await page.getByText(why).waitFor({ state: "hidden" });
   await page.getByRole("alert", { name: "These changes are not in the file." }).getByText("Renamed component api to orders-api.").waitFor();

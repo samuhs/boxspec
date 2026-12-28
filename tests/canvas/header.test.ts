@@ -3,7 +3,7 @@ import { join } from "node:path";
 import type { Page } from "playwright";
 import { expect, test } from "vitest";
 import { defaultOrdersExport, filesIn, ordersExample, ordersFolder } from "../cli.js";
-import { drawingFitted, newPage, openCanvas, serveCanvas } from "./canvas.js";
+import { breakFile, drawingFitted, newPage, openCanvas, serveCanvas } from "./canvas.js";
 
 const box = (page: Page, name: string) => page.getByRole("group", { name, exact: true });
 const ORDERS = "System orders-api, build, project Loja";
@@ -246,11 +246,12 @@ test("a name typed in the header is not lost when the file changes outside", asy
   await page.getByRole("textbox", { name: "Diagram name" }).fill("Loja");
   const path = join(folder, "orders.boxspec.json");
   writeFileSync(path, readFileSync(path, "utf8").replace("FastAPI", "Flask"));
-  await page.evaluate("dispatchEvent(new Event('focus'))");
-  await page.getByRole("banner").getByText("Not saving", { exact: true }).waitFor();
-  await page.getByRole("button", { name: "Reload" }).click();
-  await page.getByRole("alert", { name: "This change is not in the file." }).getByText("Loja").waitFor();
+  await page.getByRole("status").getByText("Changed outside this page: 1 changed.").waitFor();
+  expect(await page.getByRole("textbox", { name: "Diagram name" }).inputValue()).toBe("Loja");
   expect(diagramIn(folder).name).toBe("Orders and stock");
+  await page.keyboard.press("Enter");
+  await expect.poll(() => diagramIn(folder).name).toBe("Loja");
+  expect(readFileSync(path, "utf8")).toContain("Flask");
 });
 
 test("a click on the reason keeps the name in the header, and the ring of its button can be seen", async () => {
@@ -274,9 +275,7 @@ test("a name cannot be typed in the header when nothing can be saved", async () 
   const folder = ordersFolder();
   const { page } = await openCanvas(folder);
   await choose(page, "File", "Rename the diagram");
-  const path = join(folder, "orders.boxspec.json");
-  writeFileSync(path, readFileSync(path, "utf8").replace("FastAPI", "Flask"));
-  await page.evaluate("dispatchEvent(new Event('focus'))");
+  breakFile(folder);
   await page.getByRole("banner").getByText("Not saving", { exact: true }).waitFor();
   expect(await page.getByRole("textbox", { name: "Diagram name" }).isEditable()).toBe(false);
 });

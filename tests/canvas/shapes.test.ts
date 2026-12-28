@@ -4,7 +4,7 @@ import { join } from "node:path";
 import type { Page } from "playwright";
 import { expect, test } from "vitest";
 import { boxspec, tempFolder, writeDiagram } from "../cli.js";
-import { newPage, openCanvas, drawingFitted, openCopies } from "./canvas.js";
+import { breakFile, drawingFitted, newPage, openCanvas, openCopies } from "./canvas.js";
 
 const box = (page: Page, name: string | RegExp) => page.getByRole("group", { name, exact: true });
 const palette = (page: Page) => page.getByRole("region", { name: "Shapes" });
@@ -419,9 +419,8 @@ test("a text being typed is not lost when the file changes", async () => {
   const changed = JSON.stringify({ ...project, name: "Other", shapes: [rectangle("a", "valida")] }, null, 2);
   writeFileSync(fileIn(folder), changed);
   await page.keyboard.press("Enter");
-  await page.getByRole("button", { name: "Reload" }).first().click();
-  await page.getByText("consulta o saldo").first().waitFor();
-  expect(textIn(folder)).toBe(changed);
+  await box(page, "Rectangle consulta o saldo").waitFor();
+  await expect.poll(() => textIn(folder)).toBe(changed.replace("valida", "consulta o saldo"));
 });
 
 test.each(["light", "dark"] as const)("the text and the outline of a shape can be read in %s colours", async (colorScheme) => {

@@ -3,7 +3,7 @@ import { join } from "node:path";
 import type { Page } from "playwright";
 import { expect, test } from "vitest";
 import { boxspec, defaultOrdersExport, filesIn, ordersFolder, tempFolder, writeDiagram } from "../cli.js";
-import { openCanvas } from "./canvas.js";
+import { breakFile, openCanvas } from "./canvas.js";
 
 const exportButton = (page: Page) => page.getByRole("button", { name: "Export", exact: true });
 const result = (page: Page) => page.getByRole("region", { name: "Export" });
@@ -54,12 +54,19 @@ test("an export folder of another diagram is refused with the same explanation a
   expect(filesIn(folder)).toEqual(before);
 });
 
-test("a file changed outside is not exported before reloading", async () => {
+test("an export is of the file as it is, and one with an error is not exported", async () => {
   const folder = ordersFolder();
   const { page } = await openCanvas(folder);
   const path = join(folder, "orders.boxspec.json");
   const outside = readFileSync(path, "utf8").replace('"FastAPI"', '"Flask"');
   writeFileSync(path, outside);
+  await exportButton(page).click();
+  await result(page).getByText("5 files written.").waitFor();
+  expect(exportIn(folder)["systems/orders-api.md"]).toContain("Flask");
+  await box(page, ORDERS).getByText("Flask").waitFor();
+  rmSync(join(folder, "export"), { recursive: true });
+
+  const putBack = breakFile(folder);
   await exportButton(page).click();
   const conflict = page.getByRole("alert", { name: "The file was changed outside this page." });
   await conflict.waitFor();
@@ -69,10 +76,10 @@ test("a file changed outside is not exported before reloading", async () => {
   await result(page).getByRole("button", { name: "Close export result" }).click();
   await exportButton(page).click();
   await result(page).getByText(why).waitFor();
-  expect(filesIn(folder)).toEqual({ "orders.boxspec.json": outside });
+  expect(Object.keys(filesIn(folder))).toEqual(["orders.boxspec.json"]);
 
-  await conflict.getByRole("button", { name: "Reload" }).click();
-  await result(page).waitFor({ state: "detached" });
+  putBack();
+  await conflict.waitFor({ state: "detached" });
   await exportButton(page).click();
   await result(page).getByText("5 files written.").waitFor();
   const other = tempFolder();
@@ -151,9 +158,11 @@ test("nothing is exported while something typed was not accepted or is not in th
   // Left behind by a reload.
   await page.reload();
   await box(page, ORDERS).waitFor();
-  writeFileSync(join(folder, "orders.boxspec.json"), `${before["orders.boxspec.json"]}\n`);
+  const putBack = breakFile(folder);
   await box(page, ORDERS).focus();
   await page.keyboard.press("Delete");
+  await page.getByRole("alert", { name: "The file was changed outside this page." }).waitFor();
+  putBack();
   await page.getByRole("button", { name: "Reload" }).click();
   await page.getByRole("alert", { name: "This change is not in the file." }).waitFor();
   await exportButton(page).click();

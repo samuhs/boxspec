@@ -105,7 +105,7 @@ export async function startServer(diagramPath: string): Promise<CanvasServer> {
     if (request.method !== method) return sendJson(response, 405, { message: `Only ${method} is accepted here.` });
     if (file) return send(response, 200, file.type, file.content);
     const { path: diagramPath, file: diagramFile } = diagram!;
-    if (method === "GET") return sendDiagram(response, diagramPath);
+    if (method === "GET") return sendDiagram(response, diagramFile, diagramPath);
     readBody(request).then(
       (body) => {
         if (body === TOO_BIG) {
@@ -151,10 +151,10 @@ function diagramOf({ headers }: IncomingMessage, diagrams: OpenDiagram[]): OpenD
   return diagrams.filter(({ token }) => timingSafeEqual(given, digest(token)))[0];
 }
 
-function sendDiagram(response: ServerResponse, path: string): void {
+function sendDiagram(response: ServerResponse, diagram: DiagramFile, path: string): void {
   let snapshot;
   try {
-    snapshot = readSnapshot(path);
+    snapshot = diagram.read();
   } catch (error) {
     return sendJson(response, 500, { message: `Cannot read ${path}: ${describeFileError(error)}` });
   }

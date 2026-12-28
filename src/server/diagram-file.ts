@@ -44,11 +44,18 @@ export class DiagramFile {
   /** What the file had before each change of this session, byte by byte, and after each one undone. */
   #undo: Buffer[] = [];
   #redo: Buffer[] = [];
-  /** How this session left the file. If it is not like this any more, the history is of another file. */
-  #lastRevision: string | undefined;
+  /** The file as this session last saw it. If it is not like this any more, someone else changed it. */
+  #last: Buffer | undefined;
 
   constructor(path: string) {
     this.#path = path;
+  }
+
+  /** Also keeps what someone else changed since the last time, for the author to undo it. */
+  read(): Snapshot {
+    const bytes = readFileSync(this.#path);
+    this.#see(bytes);
+    return snapshotOf(this.#path, bytes);
   }
 
   // These do nothing if the file is no longer at `revision`, and throw if the disk does not allow them.
@@ -95,11 +102,18 @@ export class DiagramFile {
   #change(revision: string, change: (current: Snapshot, bytes: Buffer) => SaveResult): SaveResult {
     const bytes = readFileSync(this.#path);
     const current = snapshotOf(this.#path, bytes);
-    if (current.revision !== this.#lastRevision) {
-      this.#undo = [];
-      this.#redo = [];
-    }
+    this.#see(bytes);
     return current.revision === revision ? change(current, bytes) : { outcome: "conflict", current };
+  }
+
+  /** What someone else changed is one more step of the history. */
+  #see(bytes: Buffer): void {
+    const last = this.#last;
+    this.#last = bytes;
+    if (!last || last.equals(bytes)) return;
+    this.#redo = [];
+    // With an error, it may be half of what another program was writing. Nobody wants to go back to that.
+    if (parseDiagram(new TextDecoder().decode(last)).ok) this.#undo.push(last);
   }
 
   #travel(bytes: Buffer, from: Buffer[], to: Buffer[], name: string): SaveResult {
@@ -117,9 +131,8 @@ export class DiagramFile {
     if (!after.equals(before) && !replaceFile(this.#path, before, after)) {
       return { outcome: "conflict", current: readSnapshot(this.#path) };
     }
-    const snapshot = snapshotOf(this.#path, after);
-    this.#lastRevision = snapshot.revision;
-    return { outcome: "saved", snapshot };
+    this.#last = after;
+    return { outcome: "saved", snapshot: snapshotOf(this.#path, after) };
   }
 }
 

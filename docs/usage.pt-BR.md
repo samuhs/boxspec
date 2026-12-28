@@ -110,7 +110,7 @@ node dist/cli/main.js open ../meu-projeto/projeto.boxspec.json
 - **Continue outro projeto** em `Import`: escolha um `.boxspec.json` na lista de recentes ou nas suas pastas. O projeto atual é salvo antes, e o escolhido é editado no próprio arquivo. A pasta `export/` não pode ser importada, porque não guarda o desenho. Os últimos caminhos ficam em `~/.boxspec/recent.json`.
 - **Copie** cada texto em `Copy` ou grave todos os arquivos em `Export`.
 
-A tela salva sozinha e permite desfazer. Se o arquivo mudar por fora, ela não sobrescreve essa mudança. Todos os atalhos estão em `Help`.
+A tela salva sozinha e permite desfazer. Se outro programa mudar o arquivo, como um agente, a tela mostra a mudança em cerca de um segundo, e `Undo` também a desfaz. Se os dois mexerem na mesma coisa, nada é sobrescrito, e ela avisa. Todos os atalhos estão em `Help`.
 
 ## Comandos
 

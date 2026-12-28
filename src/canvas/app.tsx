@@ -7,6 +7,9 @@ import { Session } from "./session.js";
 import { Sheet } from "./sheet.js";
 import { Unsaved } from "./unsaved.js";
 
+/** In milliseconds. A page asks again and again, because one that waited for an answer would hold a connection. */
+const FOLLOW_EVERY = 1000;
+
 export function App() {
   const [session] = useState(() => new Session(server));
   const state = useSyncExternalStore(session.subscribe, session.getState);
@@ -19,9 +22,18 @@ export function App() {
     addEventListener("hashchange", () => location.reload(), { signal });
     addEventListener("focus", session.check, { signal });
     document.addEventListener("visibilitychange", () => document.hidden || void session.check(), { signal });
+    // Someone else, such as an agent, may be changing the file while the author looks at it.
+    const follow = async () => {
+      if (!document.hidden) await session.follow();
+      if (!signal.aborted) timer = setTimeout(follow, FOLLOW_EVERY);
+    };
+    let timer = setTimeout(follow, FOLLOW_EVERY);
     // The browser asks before it closes the page.
     addEventListener("beforeunload", (event) => session.hasUnsaved() && event.preventDefault(), { signal });
-    return () => listening.abort();
+    return () => {
+      listening.abort();
+      clearTimeout(timer);
+    };
   }, [session]);
 
   if (failure) {

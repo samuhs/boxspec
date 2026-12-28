@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Canvas
 
+- The page follows the file. What another program changes, such as an agent, is drawn in about a second, said in the status line and marked for a few seconds, and what is being typed stays. The view shows the boxes that arrive until the author moves it.
+- Undo and Redo include what changed outside while the page was open. Before, an outside change cleared the history.
+- A change made over an older file goes in when it is about something else. When it is about the same thing, nothing is overwritten and the notice shows as before. A file with an error keeps the drawing on the page until it is put right.
 - `Import`, beside `Export` and in the File menu, opens another `.boxspec.json` of this computer on the same page, to go on editing it in its own file. It has the last diagrams opened and the folders of the computer. The current one is saved first; if something cannot be saved, or the chosen file has errors, the page stays where it is and says why. The last ten paths are kept in `~/.boxspec/recent.json`.
 - A click on a box or an arrow opens the properties panel when it is closed, so what is already drawn can be changed. The drawing moves if the panel would cover the box. Dragging, linking, repeating a style and Tab leave the panel closed.
 - The diagram is in the middle of the header, in the line of the menus: its name, the name of its file, its kind and whether it is saved. In a narrow window it stays over the menus. The objective is no longer written in the header; it shows when the mouse is over the name, and in the diagram fields.

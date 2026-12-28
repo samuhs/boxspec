@@ -303,6 +303,7 @@ function OpenSheet({ diagram, file, session }: Props) {
           diagram={previewed}
           selected={shownId}
           created={created}
+          arrived={state.arrived}
           canChange={!state.trouble}
           mode={mode}
           linkOrigin={linkOriginId}

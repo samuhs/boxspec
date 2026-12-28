@@ -6,6 +6,7 @@ import {
   ReactFlow,
   useEdge,
   useInternalNode,
+  useReactFlow,
   useViewport,
   type Edge,
   type EdgeTypes,
@@ -30,6 +31,7 @@ import { boxesUnder } from "./box-under.js";
 import { FlowArrow, type FlowData } from "./flow-arrow.js";
 import { anyFill, isFilled, lineOver, lookOfArrow, lookOfBox } from "./paint.js";
 import type { Move } from "./intent.js";
+import type { Arrived } from "./outside.js";
 import {
   ENDS,
   pictureOf,
@@ -82,6 +84,8 @@ interface Props {
   selected: string | undefined;
   /** The last box or arrow that the author created. It is brought into view if it is outside. */
   created: Created | undefined;
+  /** The last thing that changed outside the page. */
+  arrived: Arrived | undefined;
   canChange: boolean;
   mode: MouseMode;
   /** While two boxes are being linked, the box where the new relation starts. */
@@ -99,10 +103,11 @@ interface Props {
 }
 
 export function Drawing(props: Props) {
-  const { diagram, selected, created, canChange, mode, linkOrigin, hasGrid, dropTarget, onSelect, onMove, onLink } = props;
+  const { diagram, selected, created, arrived, canChange, mode, linkOrigin, hasGrid, dropTarget, onSelect, onMove, onLink } = props;
   const [move, setMove] = useState<Move>();
   const { zoom } = useViewport();
   const { nodes, edges, joined } = useMemo(() => draw(diagram, move, zoom), [diagram, move, zoom]);
+  const marked = useMarked(arrived);
   /** The box where the line that is being dragged starts. */
   const [origin, setOrigin] = useState<string>();
   const shown = useMemo(
@@ -114,11 +119,12 @@ export function Drawing(props: Props) {
           origin && canDrop(diagram, origin, node.id) && "can-drop",
           (node.id === dropTarget || node.id === joined) && "drop-target",
           node.id === linkOrigin && "link-origin",
+          marked?.has(node.id) && "arrived",
         ]
           .filter(Boolean)
           .join(" "),
       })),
-    [diagram, nodes, selected, origin, dropTarget, linkOrigin, joined],
+    [diagram, nodes, selected, origin, dropTarget, linkOrigin, joined, marked],
   );
   const shownEdges = useMemo(() => edges.map((edge) => ({ ...edge, selected: edge.id === selected })), [edges, selected]);
 
@@ -187,6 +193,7 @@ export function Drawing(props: Props) {
       >
         {hasGrid && <Background variant={BackgroundVariant.Dots} gap={25} size={2} />}
         <KeepInView created={created} />
+        <FollowArrived arrived={arrived} />
       </ReactFlow>
     </Resizing>
   );
@@ -229,6 +236,43 @@ function KeepInView({ created }: Pick<Props, "created">) {
     let frame = requestAnimationFrame(() => (frame = requestAnimationFrame(show)));
     return () => cancelAnimationFrame(frame);
   }, [created, isDrawn, fit]);
+  return null;
+}
+
+/** How long the author has to notice what someone else changed, in milliseconds. */
+const MARK_FOR = 4000;
+
+function useMarked(arrived: Arrived | undefined): ReadonlySet<string> | undefined {
+  const [old, setOld] = useState<Arrived>();
+  useEffect(() => {
+    if (!arrived) return;
+    const timer = setTimeout(() => setOld(arrived), MARK_FOR);
+    return () => clearTimeout(timer);
+  }, [arrived]);
+  return arrived === old ? undefined : arrived?.changed;
+}
+
+/** Shows the whole drawing when someone else adds boxes, until the author moves the view. */
+function FollowArrived({ arrived }: Pick<Props, "arrived">) {
+  const { fit } = useView();
+  const { getViewport } = useReactFlow();
+  /** The view as the page left it. */
+  const own = useRef<string>(undefined);
+  const viewNow = () => JSON.stringify(getViewport());
+  // The page only knows where it put the drawing after the next frame.
+  const afterFrame = (action: () => void) => {
+    let frame = requestAnimationFrame(() => (frame = requestAnimationFrame(action)));
+    return () => cancelAnimationFrame(frame);
+  };
+  useEffect(() => afterFrame(() => (own.current = viewNow())), []);
+  useEffect(() => {
+    if (!arrived?.added.size || own.current !== viewNow()) return;
+    let cancel = afterFrame(() => {
+      fit();
+      cancel = afterFrame(() => (own.current = viewNow()));
+    });
+    return () => cancel();
+  }, [arrived]);
   return null;
 }
 

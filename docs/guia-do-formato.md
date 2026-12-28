@@ -55,7 +55,7 @@ No alto, **Diagram kind** troca entre arquitetura e experimento e grava `diagram
 
 `Export`, ao lado de `Copy`, grava em `export/`, ao lado do diagram, os mesmos arquivos do comando `export`. Antes, salva o que ainda estiver a caminho, inclusive o campo ou o nome que você está digitando. O resultado aparece abaixo do botão, com a pasta, quantos arquivos foram gravados e as sobras de um export anterior, que são mantidas. `Esc` fecha.
 
-- **Nada é exportado** se a pasta for de outro diagram, com a mesma explicação do comando, se o arquivo mudou por fora ou se algo que você fez não está no arquivo. A tela diz o que resolver antes.
+- **Nada é exportado** se a pasta for de outro diagram, com a mesma explicação do comando, se o arquivo está com erro ou se algo que você fez não está no arquivo. A tela diz o que resolver antes.
 - **Um texto rápido digitado e não aplicado** não faz parte do diagram: o export é feito sem ele, e a tela avisa.
 - **Se o disco não deixar gravar**, a tela mostra o motivo e quantos arquivos já tinham sido gravados.
 
@@ -156,7 +156,7 @@ O painel à direita tem **todos os campos** do que está selecionado: um system,
 Em toda a tela:
 
 - **Cada alteração é gravada na hora**, sem botão, e muda só o seu trecho do arquivo. O que deixaria o diagram inválido é recusado com o motivo.
-- **Se o arquivo mudar por fora ou em outra aba**, nada é sobrescrito: a tela avisa ao voltar para ela ou na próxima alteração. Use `Reload` para ver o arquivo atual. O que não entrou continua na tela, com um botão para copiar, até você descartar. O histórico de desfazer recomeça.
+- **Se o arquivo mudar por fora ou em outra aba**, a tela mostra a mudança em cerca de um segundo e destaca as caixas novas e alteradas por alguns segundos. O que você está digitando continua lá, e `Undo` também desfaz o que veio de fora. Se você e o outro mexerem na mesma coisa, nada é sobrescrito: a tela avisa, e `Reload` mostra o arquivo atual. O que não entrou continua na tela, com um botão para copiar, até você descartar. Se o arquivo ficar com erro, o desenho continua na tela até ele ser corrigido.
 - **Se não der para gravar**, por falta de permissão ou porque o comando foi encerrado, a tela mostra o motivo e guarda a alteração. `Try again` tenta de novo.
 
 - **Arquivo que não existe:** é criado vazio, com o nome tirado do nome do arquivo. A pasta precisa existir.

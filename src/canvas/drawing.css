@@ -49,6 +49,13 @@
   border-radius: var(--round);
 }
 
+/* Someone else has just changed it. */
+.react-flow__node.arrived {
+  border-radius: var(--round-l);
+  outline: 3px solid var(--accent);
+  outline-offset: 5px;
+}
+
 .react-flow__node.drop-target .outline .body {
   fill: var(--box-fill, var(--accent-soft));
 }

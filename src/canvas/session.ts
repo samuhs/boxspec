@@ -2,6 +2,7 @@ import { applyOperations, entryOf, isStyleField, parseDiagram, shownSet, type Di
 import { isSameTarget, partOf, wordsOf } from "./fields.js";
 import type { Snapshot } from "../server/diagram-file.js";
 import { stepOf, type Intent } from "./intent.js";
+import { arrivedIn, fitsOver, type Arrived } from "./outside.js";
 
 /** How a session talks to who has the file. */
 export interface Server {
@@ -112,6 +113,8 @@ export interface SessionState {
   unsaved: Unsaved[];
   /** What the last saved change did. */
   done?: { summary: string; isRemoval: boolean };
+  /** The last thing that changed outside this page and is shown now. */
+  arrived?: Arrived;
   exported?: Exported;
   draft?: Draft;
   /** At most one for each field. */
@@ -134,6 +137,8 @@ export class Session {
   #isSending = false;
   /** Whether to look for changes made outside when nothing is on its way any more. */
   #mustCheck = false;
+  /** The last file with an error that was found. Another program may only be in the middle of writing it. */
+  #broken: string | undefined;
   readonly #server: Server;
 
   constructor(server: Server) {
@@ -187,27 +192,63 @@ export class Session {
     else await this.check();
   };
 
-  /** Finds out if the file changed outside. While a change is on its way, it waits for the answer. */
-  readonly check = async (): Promise<void> => {
-    const { snapshot, trouble } = this.#state;
-    // After a trouble, the author reads the file again or repeats the change.
-    if (!snapshot || trouble) return;
+  /** Shows what changed outside. While a change is on its way, it waits for the answer. */
+  readonly check = (): Promise<void> => this.#check(true);
+
+  /** The same, to be done all the time: that the file cannot be read is only said when the author needs it. */
+  readonly follow = (): Promise<void> => this.#check(false);
+
+  async #check(saysFailure: boolean): Promise<void> {
+    const { snapshot, trouble, pending } = this.#state;
+    // After a trouble, the author reads the file again or repeats the change. Without a change to repeat, there is
+    // only a file to wait for.
+    if (!snapshot || (trouble && (trouble.kind === "failed" || pending.length > 0))) return;
     if (this.#isSending) {
       this.#mustCheck = true;
       return;
     }
-    let found: SessionState["trouble"];
+    let current: Snapshot;
     try {
-      const { revision } = await this.#server.loadDiagram();
-      if (revision !== snapshot.revision) found = { kind: "conflict" };
+      current = await this.#server.loadDiagram();
     } catch (error) {
-      found = { kind: "failed", message: (error as Error).message };
+      if (saysFailure && !this.#state.trouble) this.#set({ trouble: { kind: "failed", message: (error as Error).message } });
+      return;
     }
-    if (!found || this.#state.trouble) return;
-    // Something was saved or read in the meantime, so this was about an older file.
-    if (this.#isSending || this.#state.snapshot !== snapshot) return this.check();
-    this.#set({ trouble: found });
-  };
+    // Something was saved, read or stopped in the meantime, so this was about an older file.
+    if (this.#isSending || this.#state.snapshot !== snapshot || this.#state.trouble !== trouble) return this.#check(saysFailure);
+    if (current.revision === snapshot.revision) {
+      if (trouble) this.#set({ trouble: undefined });
+      return;
+    }
+    // Without a drawing on the page, the errors are what there is to show.
+    if (parseDiagram(current.source).ok || !parseDiagram(snapshot.source).ok) return this.#adopt(current);
+    const isSeenAgain = this.#broken === current.revision;
+    this.#broken = current.revision;
+    if (isSeenAgain && !trouble) this.#set({ trouble: { kind: "conflict" } });
+  }
+
+  /** Goes on from the file as someone else left it, with what the author did and is not saved done over it. */
+  #adopt(snapshot: Snapshot) {
+    const { source: old, draft, exported } = this.#state;
+    const { source } = snapshot;
+    this.#broken = undefined;
+    const shown = this.#redone(source, this.#state.pending);
+    const both = [parseDiagram(old), parseDiagram(shown)] as const;
+    const arrived = both[0].ok && both[1].ok ? arrivedIn(JSON.parse(old), JSON.parse(shown)) : undefined;
+    const isGone = draft !== undefined && (!both[1].ok || partOf(JSON.parse(shown), draft.target) === undefined);
+    this.#set({
+      snapshot,
+      source: shown,
+      trouble: undefined,
+      done: arrived && { summary: arrived.summary, isRemoval: false },
+      arrived,
+      ...(exported?.outcome !== "working" && { exported: undefined }),
+      ...(both[1].ok && this.#fieldsWith(shown)),
+    });
+    if (!isGone) return;
+    const lost = isChanged(draft) ? [{ summary: describeDraft(draft), messages: draft.messages }] : [];
+    this.#set({ draft: undefined, unsaved: [...this.#state.unsaved, ...lost] });
+  }
 
   /** Whether closing the page would lose something that the author did. */
   hasUnsaved(): boolean {
@@ -302,7 +343,9 @@ export class Session {
       case "failed":
         return this.#set({ exported: { outcome: "refused", reason: answer.message } });
       case "conflict":
-        this.#set({ trouble: { kind: "conflict" } }); // The next time around, this is the reason.
+        // The files are always of what is in the file, which the page shows from now on too.
+        if (parseDiagram(answer.current.source).ok) this.#adopt(answer.current);
+        else this.#set({ trouble: { kind: "conflict" } }); // The next time around, this is the reason.
     }
   }
 
@@ -334,6 +377,13 @@ export class Session {
   readonly finishRename = () => {
     const { draft } = this.#state;
     if (!draft) return;
+    const { target, name } = draft;
+    const written = String(partOf(JSON.parse(this.#state.source), target)?.values[target.kind === "shape" ? "text" : "name"] ?? "");
+    const now = written.replace(/\r\n?/g, "\n");
+    if (now !== draft.oldName && isChanged(draft) && now !== name.trim()) {
+      const messages = [`This was changed to ${now} while you were typing.`];
+      return this.#set({ draft: { ...draft, oldName: now, messages } }); // Another Enter goes over it.
+    }
     const result = isChanged(draft) ? this.#change([renaming(draft)]) : undefined;
     this.#set({ draft: result?.ok === false ? { ...draft, messages: result.messages } : undefined });
   };
@@ -432,6 +482,7 @@ export class Session {
       if (answer.outcome === "conflict" && isDoneIn(answer.current, before, change)) {
         answer = { outcome: "saved", snapshot: answer.current };
       }
+      if (answer.outcome === "conflict" && this.#goesOnOver(answer.current)) continue;
       switch (answer.outcome) {
         case "saved":
           this.#settle(answer.snapshot);
@@ -456,13 +507,37 @@ export class Session {
     await this.check();
   }
 
+  /** Whether what is waiting to be saved can go on over a file that someone else changed. */
+  #goesOnOver(current: Snapshot): boolean {
+    const { pending, snapshot } = this.#state;
+    if (!parseDiagram(current.source).ok) return false;
+    if (pending.every(({ request }) => request.call !== "operations")) {
+      // They were about what the author saw. Now they would take back something else.
+      const { call } = pending[0]!.request;
+      this.#set({ pending: [] });
+      this.#adopt(current);
+      const summary = `The file changed outside this page before that, so nothing was ${call === "undo" ? "undone" : "redone"}.`;
+      this.#set({ done: { summary, isRemoval: false } });
+      return true;
+    }
+    const steps = pending.flatMap(({ request }) => (request.call === "operations" ? [request.operations] : []));
+    if (steps.length < pending.length || !fitsOver(snapshot!.source, current.source, steps)) return false;
+    this.#adopt(current);
+    return true;
+  }
+
+  /** The text of the diagram with the changes that are on their way to it. */
+  #redone(source: string, pending: Change[]): string {
+    return pending.reduce((before, { request }) => {
+      const result = request.call === "operations" && applyOperations(before, request.operations);
+      return result && result.ok ? result.source : before; // If it no longer fits, the server says why in its turn.
+    }, source);
+  }
+
   /** The first change is over. The others are shown over what the file has now. */
   #settle(snapshot: Snapshot) {
     const pending = this.#state.pending.slice(1);
-    const source = pending.reduce((before, { request }) => {
-      const result = request.call === "operations" && applyOperations(before, request.operations);
-      return result && result.ok ? result.source : before; // If it no longer fits, the server says why in its turn.
-    }, snapshot.source);
+    const source = this.#redone(snapshot.source, pending);
     this.#set({ snapshot, source, pending, ...this.#fieldsWith(source) });
   }
 

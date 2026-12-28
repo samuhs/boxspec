@@ -1,9 +1,9 @@
 import { chmodSync, lstatSync, mkdirSync, readdirSync, readFileSync, statSync, symlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import type { Locator, Page } from "playwright";
+import type { Locator, Page, Route } from "playwright";
 import { expect, test } from "vitest";
 import { boxspec, defaultOrdersExport, filesIn, ordersExample, ordersFolder, tempFolder, writeDiagram } from "../cli.js";
-import { newPage, openCanvas } from "./canvas.js";
+import { breakFile, newPage, openCanvas } from "./canvas.js";
 
 const box = (page: Page, name: string) => page.getByRole("group", { name, exact: true });
 /** What the page says about the last change. */
@@ -141,7 +141,8 @@ test("a file changed outside is never overwritten", async () => {
   await rename(page, STOCK, "inventory-api");
   await status(page, /^Renamed/);
 
-  const outside = ordersText.replace('"stack": "Go"', '"stack": "Rust"');
+  const outside = ordersText.replace('"stack": "Go"', '"stack": "Rust"').replace('"name": "orders-api"', '"name": "shop-api"');
+  await page.route("**/api/diagram", (route) => route.abort()); // The page has not heard of it when the author goes on.
   writeFileSync(path, outside);
   await rename(page, ORDERS, "sales-api");
   const alert = page.getByRole("alert", { name: "The file was changed outside this page." });
@@ -156,19 +157,20 @@ test("a file changed outside is never overwritten", async () => {
   await alert.getByText("Copied.").waitFor();
   expect(await page.evaluate("navigator.clipboard.readText()")).toBe("Renamed system orders-api to sales-api.");
 
+  await page.unroute("**/api/diagram");
   await alert.getByRole("button", { name: "Reload" }).click();
   await box(page, STOCK).getByText("Rust").waitFor();
-  await box(page, ORDERS).waitFor();
+  await box(page, "System shop-api, build, project Loja").waitFor();
   // It can still be copied after that, until the author says otherwise.
   const unsaved = page.getByRole("alert", { name: "This change is not in the file." });
   await unsaved.getByText("Renamed system orders-api to sales-api.").waitFor();
   await unsaved.getByRole("button", { name: "Discard" }).click();
   await unsaved.waitFor({ state: "hidden" });
 
-  // The history was of the other file, so undoing does not bring that one back.
+  // What came from outside is the last step of the history.
   await page.getByRole("button", { name: "Undo" }).click();
-  await status(page, "There is nothing to undo.");
-  expect(readFileSync(path, "utf8")).toBe(outside);
+  await box(page, "System inventory-api, change, project Estoque").waitFor();
+  expect(ordersIn(folder)).toBe(ordersText.replace('"name": "stock-api"', '"name": "inventory-api"'));
 });
 
 test("focusing the page notices a change made outside", async () => {
@@ -177,13 +179,10 @@ test("focusing the page notices a change made outside", async () => {
   const focus = () => page.evaluate("dispatchEvent(new Event('focus'))");
   await box(page, STOCK).waitFor();
   await focus();
-  await page.waitForLoadState("networkidle");
   expect(await page.getByRole("alert").count()).toBe(0);
 
   writeFileSync(join(folder, "orders.boxspec.json"), ordersText.replace('"stack": "Go"', '"stack": "Rust"'));
   await focus();
-  await page.getByRole("alert", { name: "The file was changed outside this page." }).waitFor();
-  await page.getByRole("button", { name: "Reload" }).click();
   await box(page, STOCK).getByText("Rust").waitFor();
   expect(await page.getByRole("alert").count()).toBe(0);
 });
@@ -208,8 +207,6 @@ test("a change made outside while another one is being saved is noticed", async 
   writeFileSync(join(folder, "orders.boxspec.json"), outside);
   await page.evaluate("dispatchEvent(new Event('focus'))");
   answer();
-  await page.getByRole("alert", { name: "The file was changed outside this page." }).waitFor();
-  await page.getByRole("button", { name: "Reload" }).click();
   await box(page, "System inventory-api, change, project Estoque").getByText("Rust").waitFor();
   expect(ordersIn(folder)).toBe(outside);
 });
@@ -220,6 +217,8 @@ test("a second tab gets the conflict instead of overwriting", async () => {
   const other = await newPage();
   await other.goto(url);
   await box(other, STOCK).waitFor();
+  const isDeaf = (route: Route) => route.abort(); // It has not heard of what the first one does.
+  await other.route("**/api/diagram", isDeaf);
 
   await rename(page, STOCK, "inventory-api");
   await status(page, /^Renamed/);
@@ -230,13 +229,16 @@ test("a second tab gets the conflict instead of overwriting", async () => {
   expect(ordersIn(folder)).toBe(saved);
 
   // Undoing in this tab does not take back what the other one did either.
+  await other.unroute("**/api/diagram");
   await alert.getByRole("button", { name: "Reload" }).click();
   await box(other, "System inventory-api, change, project Estoque").waitFor();
+  await page.route("**/api/diagram", isDeaf);
   await rename(other, ORDERS, "sales-api");
   await status(other, /^Renamed/);
   const newer = ordersIn(folder);
   await page.getByRole("button", { name: "Undo" }).click();
-  await page.getByRole("alert", { name: "The file was changed outside this page." }).waitFor();
+  await status(page, "The file changed outside this page before that, so nothing was undone.");
+  await box(page, "System sales-api, build, project Loja").waitFor();
   expect(ordersIn(folder)).toBe(newer);
 });
 
@@ -420,8 +422,6 @@ test("a name being typed is not lost when the file changes outside", async () =>
   await page.getByRole("alert").getByText("Rename one of them.").waitFor();
   const { layout, shapes, flows, projects, ...outside } = JSON.parse(ordersText);
   writeDiagram(folder, { ...outside, elements: [], relations: [] }, "orders.boxspec.json");
-  await page.evaluate("dispatchEvent(new Event('focus'))");
-  await page.getByRole("button", { name: "Reload" }).click();
   await page.getByText("This diagram is empty.").waitFor();
   const unsaved = page.getByRole("alert", { name: "This change is not in the file." });
   await unsaved.getByText("Renamed system stock-api to Orders API.").waitFor();
@@ -519,21 +519,24 @@ test.each(["conflict", "failed"])("a drag that had already started when saving s
     await page.mouse.move(x + 12, y + 8);
     await page.mouse.move(x + 60, y + 90, { steps: 3 });
     expect(await placeOf(what)).not.toBe(place);
-    if (kind === "conflict") writeDiagram(folder, { ...diagram, objective: `Vender ${x}` });
+    const putBack = kind === "conflict" ? breakFile(folder, "test.boxspec.json") : undefined;
     isLost = kind === "failed";
     await page.evaluate("dispatchEvent(new Event('focus'))");
     const alert = page.getByRole("alert");
     await alert.getByRole("button", { name: "Reload" }).waitFor();
     const text = readFileSync(file, "utf8");
+    const now = JSON.stringify({ ...diagram, objective: `Vender ${x}` }, null, 2);
     await page.mouse.move(x + 70, y + 100);
     await page.mouse.up();
 
     await expect.poll(() => placeOf(what)).toBe(place);
     expect(await alert.getByRole("listitem").count()).toBe(0);
     isLost = false;
-    await alert.getByRole("button", { name: kind === "failed" ? "Try again" : "Reload" }).click();
-    await alert.waitFor({ state: "detached" });
     expect(readFileSync(file, "utf8")).toBe(text);
+    putBack?.(now);
+    if (kind === "failed") await alert.getByRole("button", { name: "Try again" }).click();
+    await alert.waitFor({ state: "detached" });
+    expect(readFileSync(file, "utf8")).toBe(putBack ? now : text);
     await expect.poll(() => placeOf(what)).toBe(place);
   }
 });
